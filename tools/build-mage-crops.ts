@@ -10,7 +10,7 @@ import { cropOf, tucked, type Crop, type Reach } from './mage-crop-shape.ts';
 import { lapOver, type Lap } from './mage-lap.ts';
 import { openEdges, placesOf } from './mage-piping-shape.ts';
 import { mended, sealed } from './mage-seal-shape.ts';
-import { blank, blended, byteWeights, compress, evened, facesOf, garments, strongest, wornShares, type Shares } from './mage-worn-parts.ts';
+import { blank, blended, byteWeights, compress, evened, facesOf, garments, seated, strongest, wornShares, type Shares } from './mage-worn-parts.ts';
 
 const CONFIG = {
   wardrobe: 'public/models/wear/mage/wardrobe.glb',
@@ -29,7 +29,7 @@ const BELT: Reach = { low: 0.92, high: 0.95 };
 const WAIST: Reach = { low: 0.92, high: 2 };
 const HEM: Reach = { low: 0.7, high: 0.8 };
 const WHOLE: Reach = { low: 0, high: 2 };
-const OVER_SHORTS: Settling = { down: 0.007, out: 1 };
+const OVER_SHORTS: Settling = { down: 0.007, out: 1.022 };
 const BEHIND_BELT: Tuck = { from: 0.945, to: 0.924 };
 const OVER_SKIN: Reach = { low: 0.87, high: 0.91 };
 
@@ -159,7 +159,7 @@ function followed(document: Document, buffer: GltfBuffer, part: Primitive, world
   });
   const slots: readonly number[] = [0, 1, 2, 3];
   const values: Readonly<Record<'JOINTS_0' | 'WEIGHTS_0', readonly number[]>> = {
-    JOINTS_0: pulls.flatMap((shares: readonly (readonly [string, number])[]): readonly number[] => slots.map((slot: number): number => Math.max(0, joints.indexOf(shares[slot]?.[0] ?? '')))),
+    JOINTS_0: pulls.flatMap((shares: readonly (readonly [string, number])[]): readonly number[] => seated(joints, shares)),
     WEIGHTS_0: pulls.flatMap((shares: readonly (readonly [string, number])[]): readonly number[] => byteWeights(slots.map((slot: number): number => shares[slot]?.[1] ?? 0))),
   };
   for (const [semantic, source] of [['JOINTS_0', held], ['WEIGHTS_0', shared]] as const) {

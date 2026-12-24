@@ -924,7 +924,7 @@
         "scale": 0.8
       }
     },
-    "hiddenNodes": [],
+    "hiddenNodes": ["hair_hood"],
     "bodyParts": {
       "head": [
         "DEF-spine.006"

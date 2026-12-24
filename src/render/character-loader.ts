@@ -50,6 +50,7 @@ import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } fr
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
+import { hairCoverOf, type HairCover } from './hair-cover.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
 import { createMageFace, type MageFace } from './mage-face.ts';
 import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-dynamics.ts';
@@ -138,7 +139,7 @@ export const CHARACTER_FEATHER: string = `diffuseColor.a = smoothstep( ${CHARACT
 
 interface WornPiece {
   readonly region: WearableDef['region'];
-  readonly coversHair: boolean;
+  readonly def: WearableDef;
   readonly meshes: SkinnedMesh[];
   readonly materials: MeshStandardMaterial[];
 }
@@ -384,8 +385,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
-  let hairCovered: boolean = false;
-  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => hairCovered);
+  let hairCover: HairCover = 'none';
+  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => hairCover !== 'none');
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
@@ -423,7 +424,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     for (const body of cast) body.mesh.castShadow = false;
     for (const mesh of wornCast) mesh.castShadow = false;
     if (casting === null) return;
-    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${hairCovered}`;
+    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${hairCover}`;
     const pieces: CasterPiece[] = [
       ...cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) })),
       ...wornCast.map((mesh: SkinnedMesh): CasterPiece => ({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null })),
@@ -440,11 +441,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     castTogether();
   };
   const coverHair = (): void => {
-    if (mage === null) return;
-    const covered: boolean = [...worn.values()].some((piece: WornPiece): boolean => piece.coversHair);
-    if (covered === hairCovered) return;
-    hairCovered = covered;
-    mage.setHairCovered(covered);
+    const cover: HairCover = mage === null ? 'none' : hairCoverOf([...worn.values()].map((piece: WornPiece): WearableDef => piece.def));
+    if (cover === hairCover) return;
+    hairCover = cover;
+    mage?.setHairCover(cover);
   };
   let pendant: SkinnedMesh | null = null;
   const removePendant = (): void => {
@@ -469,7 +469,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     }
   };
   const build = (wearable: LoadedWearable, fitted: readonly BufferGeometry[], skinAnchor: SkinnedMesh): WornPiece => {
-    const piece: WornPiece = { region: wearable.def.region, meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair') };
+    const piece: WornPiece = { region: wearable.def.region, meshes: [], materials: [], def: wearable.def };
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;

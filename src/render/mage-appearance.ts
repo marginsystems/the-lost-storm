@@ -4,6 +4,7 @@ import { BOUNCE_THREE } from '../three-kit/bounce-light/three-adapter.ts';
 import { NETTED_SKIN } from './bare-skin.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES } from './hero-appearance.ts';
 import { shadeFarNet } from './net-shade.ts';
+import type { HairCover } from './hair-cover.ts';
 import { CREATOR_HAIR, type HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
 
@@ -23,7 +24,7 @@ interface MorphControl {
 
 export interface MageAppearance {
   dye(material: MeshStandardMaterial): void;
-  setHairCovered(covered: boolean): void;
+  setHairCover(cover: HairCover): void;
   set(appearance?: HeroAppearance): void;
 }
 
@@ -70,6 +71,7 @@ export const MAGE_LIGHT = {
 const MORPHS: readonly MageHair[] = ['MageHairSwept', 'MageHairCollar'];
 const HELM_MORPH: string = 'MageHairHelm';
 const CROWN_NODE: string = 'hair_crown';
+const HOOD_NODE: string = 'hair_hood';
 const MAP: string = '#include <map_fragment>';
 const LIGHTS_END: string = '#include <lights_fragment_end>';
 const COLOR: string = '#include <color_fragment>';
@@ -328,6 +330,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   };
   const hair: Object3D | undefined = model.getObjectByName('hair');
   const hairCrown: Object3D | undefined = model.getObjectByName(CROWN_NODE);
+  const hairHood: Object3D | undefined = model.getObjectByName(HOOD_NODE);
   model.traverse((node: Object3D): void => {
     if (!(node instanceof Mesh)) return;
     const weights: number[] | undefined = node.morphTargetInfluences;
@@ -344,11 +347,13 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     for (const entry of materials) if (entry instanceof MeshStandardMaterial) dye(entry);
   });
   let activeHair: MageHair | null = null;
-  let hairCovered: boolean = false;
+  let hairCover: HairCover = 'none';
   const syncHair = (): void => {
-    if (hair !== undefined) hair.visible = !hairCovered || helmMorphs.length > 0;
-    if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
-    for (const { influences, index } of helmMorphs) influences[index] = Number(hairCovered);
+    const open: boolean = hairCover === 'none';
+    if (hair !== undefined) hair.visible = open || helmMorphs.length > 0;
+    if (hairCrown !== undefined) hairCrown.visible = open;
+    if (hairHood !== undefined) hairHood.visible = hairCover === 'hood';
+    for (const { influences, index } of helmMorphs) influences[index] = Number(!open);
     for (const { name, influences, index } of morphs) influences[index] = Number(activeHair === name);
   };
   const set = (next?: HeroAppearance): void => {
@@ -381,8 +386,8 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   return {
     dye,
     set,
-    setHairCovered(covered: boolean): void {
-      hairCovered = covered;
+    setHairCover(cover: HairCover): void {
+      hairCover = cover;
       syncHair();
     },
   };

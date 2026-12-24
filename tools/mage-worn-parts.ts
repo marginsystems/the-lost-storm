@@ -148,6 +148,19 @@ export function strongest(shares: Shares): readonly (readonly [string, number])[
   return kept.map(([joint, share]: readonly [string, number]): readonly [string, number] => [joint, share / total]);
 }
 
+export function jointIn(joints: readonly string[], name: string): number {
+  const index: number = joints.indexOf(name);
+  if (index < 0) throw new Error(`Missing joint ${name}`);
+  return index;
+}
+
+export function seated(joints: readonly string[], pulls: readonly (readonly [string, number])[]): readonly number[] {
+  return Array.from({ length: WORN.influences }, (_: unknown, slot: number): number => {
+    const pull: readonly [string, number] | undefined = pulls[slot];
+    return pull === undefined ? 0 : jointIn(joints, pull[0]);
+  });
+}
+
 export function garments(document: Document, names: readonly string[], wanted: string): readonly Garment[] {
   const joints: readonly string[] = required(document.getRoot().listSkins()[0], 'skin').listJoints().map((joint: Node): string => joint.getName());
   return names.flatMap((name: string): readonly Garment[] => {

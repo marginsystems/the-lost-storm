@@ -11,6 +11,7 @@ export function fitProblems(content: Content): string[] {
   }
   for (const def of content.wearables.values()) {
     for (const frame of def.frames ?? []) need(frames.has(frame), `wearable ${def.id} fits unknown frame ${frame}`);
+    need(def.showsFringe !== true || def.covers.includes('hair'), `wearable ${def.id} shows the fringe of hair it does not cover`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
     for (const [frame, tints] of def.pieceTintsByFrame ?? []) {
       need(frames.has(frame), `wearable ${def.id} tints unknown frame ${frame}`);

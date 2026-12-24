@@ -26,6 +26,7 @@ export interface WearableDef {
   readonly pieces: readonly string[];
   readonly region: WearRegion;
   readonly covers: readonly WearRegion[];
+  readonly showsFringe?: boolean;
   readonly frames?: readonly string[];
   readonly fit: string | null;
   readonly fits: Readonly<Record<string, string>>;

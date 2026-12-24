@@ -244,6 +244,7 @@ function wearable(value: unknown, where: string): WearableDef {
     region: choice(source, 'region', WEAR_REGIONS, where),
     ...(source['frames'] === undefined ? {} : { frames: textList(source, 'frames', where) }),
     covers: source['covers'] === undefined ? [] : choiceList(source, 'covers', WEAR_REGIONS, where),
+    ...(source['showsFringe'] === undefined ? {} : { showsFringe: flag(source, 'showsFringe', where) }),
     fit: source['fit'] === undefined ? null : text(source, 'fit', where),
     fits: dressing(source['fits'], `${where}.fits`),
     surfaces: dressing(source['surfaces'], `${where}.surfaces`),

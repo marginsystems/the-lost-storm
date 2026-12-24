@@ -34,3 +34,12 @@ void test('every bone that comes loose is a joint of the body it falls from', ()
     for (const { joint } of bones ?? []) assert.ok(joints.has(joint), `${id} has no joint ${joint}`);
   }
 });
+
+void test('every part a body keeps hidden at first is a part of its model', (): void => {
+  const hiding: readonly RigDef[] = [...loadContent().rigs.values()].filter((rig: RigDef): boolean => rig.hiddenNodes.length > 0);
+  assert.ok(hiding.length > 0);
+  for (const { id, url, hiddenNodes } of hiding) {
+    const parts: ReadonlySet<string> = namesIn(`public/${url}`, 'nodes');
+    for (const part of hiddenNodes) assert.ok(parts.has(part), `${id} has no part ${part}`);
+  }
+});
