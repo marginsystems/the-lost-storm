@@ -1,6 +1,7 @@
 import type { IUniform, MeshStandardMaterial } from 'three';
-import { Color, Vector3 } from 'three';
+import { Color, FrontSide, Vector3 } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
+import { isBareSkin } from './bare-skin.ts';
 import type { GhostStorm } from './ghost-storm.ts';
 import { calmStorm, STORM_BURN, STORM_DECLARE, STORM_SHADE } from './ghost-storm.ts';
 import { INNER_LIGHT } from './inner-light.ts';
@@ -145,6 +146,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
   material.transparent = true;
   material.forceSinglePass = true;
   material.depthWrite = true;
+  if (ghost.mix.value > 0 && isBareSkin(material.name)) material.side = FrontSide;
   const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms['uFlash'] = glow.flash;

@@ -24,6 +24,7 @@ import { moonEdge, MOON_EDGE, MOON_EDGE_HEAD } from './moon-edge.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
+import { bodyLayer, wornLayer } from './ghost-layers.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
@@ -50,7 +51,7 @@ import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } fr
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
-import { hairCoverOf, type HairCover } from './hair-cover.ts';
+import { createCoveredHair, type CoveredHair } from './hair-cover.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
 import { createMageFace, type MageFace } from './mage-face.ts';
 import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-dynamics.ts';
@@ -381,12 +382,13 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   let blinkTime: number = 0;
   const bodies: BodyMesh[] = skinnedMeshes(model).flatMap((mesh: SkinnedMesh): BodyMesh[] => (Array.isArray(mesh.material) ? [] : [{ mesh, skin: mesh.material }]));
   if (physique !== null) for (const body of bodies) physique.attach(body.mesh);
+  if (look.ghost !== null) for (const { mesh } of bodies) mesh.renderOrder = bodyLayer(mesh.name);
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
-  let hairCover: HairCover = 'none';
-  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => hairCover !== 'none');
+  const coveredHair: CoveredHair = createCoveredHair(def.id === MAGE_RIG ? model : null);
+  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => coveredHair.cover() !== 'none');
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
@@ -424,7 +426,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     for (const body of cast) body.mesh.castShadow = false;
     for (const mesh of wornCast) mesh.castShadow = false;
     if (casting === null) return;
-    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${hairCover}`;
+    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${coveredHair.cover()}`;
     const pieces: CasterPiece[] = [
       ...cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) })),
       ...wornCast.map((mesh: SkinnedMesh): CasterPiece => ({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null })),
@@ -439,12 +441,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       if (rests !== null) looks.keep(body.mesh);
     }
     castTogether();
-  };
-  const coverHair = (): void => {
-    const cover: HairCover = mage === null ? 'none' : hairCoverOf([...worn.values()].map((piece: WornPiece): WearableDef => piece.def));
-    if (cover === hairCover) return;
-    hairCover = cover;
-    mage?.setHairCover(cover);
   };
   let pendant: SkinnedMesh | null = null;
   const removePendant = (): void => {
@@ -478,6 +474,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       if (first === undefined) return;
       const mesh: SkinnedMesh = new SkinnedMesh(lean ? leanShape(geometry) : geometry, cloned.length === 1 ? first : cloned);
       mesh.castShadow = true;
+      if (look.ghost !== null) mesh.renderOrder = wornLayer(wearable.def.region);
       mesh.frustumCulled = false;
       mesh.position.copy(skinAnchor.position);
       mesh.quaternion.copy(skinAnchor.quaternion);
@@ -623,7 +620,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
           if (rests !== null) looks.keep(pendant);
         }
       }
-      coverHair();
+      coveredHair.wear([...worn.values()].map((piece: WornPiece): WearableDef => piece.def));
       hide([...hiddenParts]);
       if (rests !== null) looks.settle(false);
       refreshDynamics();
