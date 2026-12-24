@@ -5,6 +5,8 @@ import { clearOutOn } from './clear-out.ts';
 import { element } from './dom-element.ts';
 import type { GameAudio } from './game-audio.ts';
 import type { GameServices } from './game-services.ts';
+import { createPlayGraphics, type GraphicsChange } from './graphics-change.ts';
+import { fighting } from './hud/calm.ts';
 import type { PlayEvents } from './play-events.ts';
 import type { PlayExtras } from './play-extras.ts';
 import type { PlayHud } from './play-hud.ts';
@@ -14,6 +16,7 @@ import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
 import { browserPacer } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
+import type { ZoneView } from './render/zone-view.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { LoadProgress, Report, ZonePart } from './cover/load-progress.ts';
@@ -25,7 +28,7 @@ import type { BuiltZone, TransitionReport, Veil, ZoneTransition } from './transi
 import { createZoneTransition, describeTransition } from './transition.ts';
 import { createVeil } from './veil.ts';
 import type { ZoneWarm } from './zone-show.ts';
-import { createZoneShow, createZoneWarm } from './zone-show.ts';
+import { createZoneShow, createZoneStandIns, createZoneWarm } from './zone-show.ts';
 import type { ZoneStage } from './zone-stage.ts';
 
 export interface ZoneTravelParts {
@@ -66,7 +69,7 @@ export async function loadCompany({ world, loadWorn }: Company): Promise<void> {
   await Promise.all(world.heroes.map(load));
 }
 
-function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm, progress: LoadProgress<ZonePart>): () => Promise<BuiltZone> {
+function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm, progress: LoadProgress<ZonePart>, settleGraphics: () => void): () => Promise<BuiltZone> {
   const { boot, services, sound, scene, extras, world, stage, camera, zones } = parts;
   return createZoneShow({
     world,
@@ -82,7 +85,10 @@ function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm, progress: LoadProgress
     graphics: (): GraphicsPreset => services.gameSettings.preset(),
     waitMs: (): number => boot.mobile.quality.tier.zoneWaitMs,
     clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
-    cleared: (): void => extras.rivalPlay?.enter(),
+    cleared: (): void => {
+      settleGraphics();
+      extras.rivalPlay?.enter();
+    },
     arrived: (): void => {
       sound.startZoneAmbience();
       extras.glitches.refresh();
@@ -105,11 +111,30 @@ function showUnbuilt({ boot, session, play, world }: ZoneTravelParts, error: unk
 }
 
 export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
-  const { world, zones, stage, scene, loot, events, saves, sound, queue } = parts;
+  const { world, zones, stage, scene, loot, events, saves, sound, queue, play, services } = parts;
   const warmZone: ZoneWarm = createZoneWarm({ world, zones, stage, actors: scene.actors, loot, rain: scene.rain });
   const progress: LoadProgress<ZonePart> = createLoadProgress(ZONE_LOAD);
-  const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone, progress);
   const veil: Veil = createVeil(element('fade', HTMLDivElement));
+  const transition: ZoneTransition = createZoneTransition({
+    veil,
+    timers: createBrowserTimers(),
+    now: (): number => performance.now(),
+    onReport: (report: TransitionReport): void => {
+      if (import.meta.env.DEV) noteInConsole(describeTransition(report));
+    },
+    onError: (error: unknown): void => showUnbuilt(parts, error),
+  });
+  const graphics: GraphicsChange = createPlayGraphics({
+    stage,
+    view: (): ZoneView => zones.view,
+    settings: services.gameSettings,
+    covered: (): boolean => transition.blocking,
+    density: (amount: number): void => scene.particles.setDensity(amount),
+    busy: (): boolean => fighting(world),
+    menuOpen: (): boolean => play.pauseMenu.isOpen,
+    standIns: createZoneStandIns({ world, actors: scene.actors, loot, rain: scene.rain }),
+  });
+  const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone, progress, graphics.settle);
   let reported: Report | undefined;
   progress.follow((share: number): void => {
     veil.progress(share);
@@ -132,14 +157,6 @@ export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
       saves.persist();
       return built;
     },
-    transition: createZoneTransition({
-      veil,
-      timers: createBrowserTimers(),
-      now: (): number => performance.now(),
-      onReport: (report: TransitionReport): void => {
-        if (import.meta.env.DEV) noteInConsole(describeTransition(report));
-      },
-      onError: (error: unknown): void => showUnbuilt(parts, error),
-    }),
+    transition,
   };
 }

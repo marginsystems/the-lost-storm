@@ -9,6 +9,8 @@ import type { CostLimit, CoverPace, FrameBudget, FramePacer } from './paced-work
 import { browserPacer, framesOf, heldWhile, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { ShaderShare, ShadersLeft } from './shader-share.ts';
+import { shownLights } from './next-lights.ts';
+import { hiddenDecals, safeToRebuild } from './next-look-objects.ts';
 import { createShaderShare, lookingOn } from './shader-share.ts';
 import type { Linking } from '../three-kit/link-ready.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
@@ -33,6 +35,7 @@ export const WARM_UP = {
   mipmapShare: 4 / 3,
   unknownTextureBytes: 1024 * 1024,
   linksAtOnce: 6,
+  linksInView: 1,
   freshMaterialsPerDraw: 4,
   freshMaterialsInView: 1,
   firstPassShare: 0.9,
@@ -319,14 +322,14 @@ function compileOnce(compiler: ShaderCompiler, stage: SliceStage, camera: Camera
   return started;
 }
 
-export function compileInTurn(compiler: LinkReporter, drawables: readonly Object3D[], start: (object: Object3D) => void, pacer: FramePacer, active: Active): Promise<void> {
+export function compileInTurn(compiler: LinkReporter, drawables: readonly Object3D[], start: (object: Object3D) => void, pacer: FramePacer, active: Active, atOnce: number = WARM_UP.linksAtOnce): Promise<void> {
   const linking: Linking | null = compiler.linking ?? null;
   if (linking === null) return workPaced(drawables, start, pacer, PACED_WORK.frameBudgetMs, null, active);
   let draining: boolean = false;
   const full = (): boolean => {
     const left: number = linking();
     if (draining && left === 0) compiler.primeNext?.();
-    draining = left > 0 && (draining || left >= WARM_UP.linksAtOnce);
+    draining = left > 0 && (draining || left >= atOnce);
     return active() && draining;
   };
   const untilFull: CostLimit<Object3D> = { perFrame: 0, cost: (): number => (full() ? 1 : 0) };
@@ -335,13 +338,13 @@ export function compileInTurn(compiler: LinkReporter, drawables: readonly Object
 
 export type CompileWait = (compiling: Promise<unknown>) => Promise<unknown>;
 
-async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, active: Active, budget: FrameBudget): Promise<void> {
+async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, active: Active, budget: FrameBudget, atOnce: number = WARM_UP.linksAtOnce): Promise<void> {
   const compiling: Promise<Object3D>[] = [];
   const start = (object: Object3D): void => {
     const started: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
     if (started !== null) compiling.push(started);
   };
-  await compileInTurn(compiler, drawables, start, pacer, active);
+  await compileInTurn(compiler, drawables, start, pacer, active, atOnce);
   await Promise.allSettled(compiling);
   await primePaced(compiler, pacer, active, budget);
 }
@@ -394,11 +397,11 @@ function readySlice(ready: Object3D[], looks: WarmLooks, freshest: number = WARM
   return ready.splice(0, count);
 }
 
-async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
-  await uploadFound(compiler, found, pacer, (): boolean => true);
+async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active, looks: WarmLooks = createWarmLooks(undefined)): Promise<void> {
+  if (!active()) return;
+  await uploadFound(compiler, found, pacer, active);
   await pacer.next();
   const fresh: Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
-  const looks: WarmLooks = createWarmLooks(undefined);
   const steps: (() => void)[] = [];
   while (fresh.length > 0) {
     const slice: readonly Object3D[] = readySlice(fresh, looks, WARM_UP.freshMaterialsInView);
@@ -409,7 +412,7 @@ async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: C
     });
     if (slice.some((object: Object3D): boolean => opaqueSwitchables(object).length > 0)) steps.push((): void => drawFading(compiler, stage, camera, stillHere(stage, slice)));
   }
-  await workPaced(steps, (step: () => void): void => step(), pacer, ONE_A_FRAME);
+  await workPaced(steps, (step: () => void): void => step(), pacer, ONE_A_FRAME, null, active);
 }
 
 async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, wait: CompileWait, active: Active, budget: FrameBudget, tally: WarmTally): Promise<void> {
@@ -569,12 +572,33 @@ export async function compileAhead(compiler: ShaderCompiler, scene: Scene, light
   await build(0);
 }
 
+export interface NextLook {
+  readonly within: <T>(work: () => T) => T;
+  readonly live: Active;
+  readonly shownOnly: boolean;
+}
+
+export async function warmNextLook(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, { within: inLook, live, shownOnly }: NextLook): Promise<void> {
+  const ahead: ShaderCompiler = {
+    ...compiler,
+    compileAsync: (target: Object3D, viewer: Camera): Promise<Object3D> => inLook((): Promise<Object3D> => compiler.compileAsync(target, viewer)),
+    drawOnce: (target: Object3D, viewer: Camera): void => inLook((): void => compiler.drawOnce(target, viewer)),
+  };
+  const found: WarmSurvey = await survey(scene, standIns, camera, pacer);
+  const stage: SliceStage = inLook((): SliceStage => sliceStage(scene, standIns, shownLights(scene)));
+  const relit: readonly Object3D[] = safeToRebuild(scene, found.drawables, shownOnly);
+  await compilePaced(ahead, stage, camera, [...relit, ...safeToRebuild(scene, hiddenDecals(scene), shownOnly)], pacer, live, (): number => PACED_WORK.frameBudgetMs, WARM_UP.linksInView);
+  const looks: WarmLooks = createWarmLooks(compiler.drawnWith);
+  const newcomers: readonly Object3D[] = relit.filter((object: Object3D): boolean => looks.countNew(materialsOf(object)) > 0);
+  await drawInView(ahead, stage, camera, { ...found, drawables: newcomers }, pacer, live, looks);
+}
+
 export async function warmInView(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer): Promise<void> {
   try {
     const found: WarmSurvey = await survey(scene, standIns, camera, pacer);
     const stage: SliceStage = sliceStage(scene, standIns, found.lights);
     await compilePaced(compiler, stage, camera, found.drawables, pacer, (): boolean => true, ONE_A_FRAME);
-    await drawInView(compiler, stage, camera, found, pacer);
+    await drawInView(compiler, stage, camera, found, pacer, (): boolean => true);
   } catch (error: unknown) {
     warnInConsole(`Warming a body in view failed: ${String(error)}`);
   }

@@ -38,3 +38,15 @@ void test('MSAA waits for restart while live settings persist and reset without 
   next.setDisplay({ samples: '2' });
   assert.equal(next.restartRequired(), false);
 });
+
+void test('a look being prepared is told once when it starts and once when it ends, and is not stored', (): void => {
+  const written: string[] = [];
+  const store = createSettingsStore({ read: (): null => null, write: (_key: string, value: string): boolean => written.push(value) > 0, remove: (): void => undefined }, [], { flasks: 2, ladder: true });
+  const told: boolean[] = [];
+  store.subscribe((): void => void told.push(store.preparing()));
+  store.setPreparing(true);
+  store.setPreparing(true);
+  store.setPreparing(false);
+  assert.deepEqual(told, [true, false]);
+  assert.deepEqual(written, []);
+});

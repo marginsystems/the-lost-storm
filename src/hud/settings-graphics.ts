@@ -99,6 +99,7 @@ export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitch
   choices(t('Bloom'), BLOOM, { auto, off, on: t('On') }, (): Display['bloom'] => display().bloom, (bloom: Display['bloom']): void => settings.setDisplay({ bloom }));
   const foot = el('div', 'display-foot', page);
   const summary = label('set-detail', '', foot);
+  summary.setAttribute('role', 'status');
   const reset = el('button', 'set-text-btn display-reset', foot);
   reset.type = 'button';
   reset.textContent = t('Restore automatic settings');
@@ -114,7 +115,7 @@ export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitch
     const preset: GraphicsPreset = settings.preset();
     const resolution = display().resolution;
     setText(detail, resolution === 'auto' ? t('Auto adjusts resolution for frame rate. Native locks it to your display.') : t('Fixed resolution. The game will not lower it to improve frame rate.'), true);
-    setText(summary, describePreset(preset, false), true);
+    setText(summary, settings.preparing() ? t('Preparing the new look. It appears in a moment.') : describePreset(preset, false), true);
     restart.dataset['pending'] = String(settings.restartRequired());
     setText(restart, settings.restartRequired() ? t('Restart the game to apply MSAA. Other changes apply now.') : t('TAA reduces shimmer in motion. FXAA smooths edges at a lower cost.'), true);
     toggle.setAttribute('aria-checked', String(settings.get().graphics.showFps));

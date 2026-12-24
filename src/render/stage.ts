@@ -1,6 +1,6 @@
 import type { Display } from '../settings/display.ts';
 import { AUTO_DISPLAY, displayRatio, supportedSamples } from '../settings/display.ts';
-import { TemporalPass } from './temporal.ts';
+import type { TemporalPass } from './temporal.ts';
 import type { Camera, Object3D, Texture } from 'three';
 import { Color, CustomToneMapping, DirectionalLight, Fog, HalfFloatType, HemisphereLight, PCFShadowMap, PerspectiveCamera, PointLight, Scene, ShaderChunk, SRGBColorSpace, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
@@ -10,14 +10,12 @@ import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { SkyFlash } from './weather.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
 import { pixelRatioFor } from '../mobile/quality.ts';
-import { repeatableHooksOf } from './scene-hooks.ts';
-import type { ScenePass } from './scene-pass.ts';
-import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
+import type { DrawnLook, FramePassBuilder, FramePasses } from './frame-passes.ts';
+import { createFramePasses, disposePasses } from './frame-passes.ts';
 import { RIM_LIGHT } from './character-loader.ts';
 import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
@@ -25,7 +23,7 @@ import { aimFade } from './prop-fade.ts';
 import { leanBodyShadows } from './body-shadow.ts';
 import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
-import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
+import { applyGrade, createGradeUniforms } from './grade.ts';
 import type { Haze } from './haze.ts';
 import { createHaze } from './haze.ts';
 import { HERO_LIGHT_AT } from './hero-glint.ts';
@@ -52,7 +50,6 @@ import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
-import { compileWhatDraws } from '../three-kit/dry-draw.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
@@ -141,6 +138,9 @@ export interface Stage {
   graphicsInfo(): string;
   resize(): void;
   render(): void;
+  lookKey(next: GraphicsPreset, display?: Display): string;
+  inLook<T>(next: GraphicsPreset, display: Display, work: () => T): T;
+  compileLook(next: GraphicsPreset, display?: Display): Promise<void>;
   readonly gpu: GpuQueue;
   gpuQueued(): number;
   applyQuality(tier: QualityTier): void;
@@ -260,13 +260,25 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   const depthSamples: number[] = formats(WebGL2RenderingContext.DEPTH_COMPONENT24);
   const available: number[] = formats(WebGL2RenderingContext.RGBA16F).filter((count: number): boolean => depthSamples.includes(count));
   const chosenSamples: number = supportedSamples(startup.samples, STAGE.samples, available);
-  const msaaSamples = (): number => startup.samples === 'auto' ? Math.min(chosenSamples, tier.msaaSamples, supportedSamples('auto', preset.samples, available)) : chosenSamples;
+  const samplesFor = (wanted: GraphicsPreset): number => startup.samples === 'auto' ? Math.min(chosenSamples, tier.msaaSamples, supportedSamples('auto', wanted.samples, available)) : chosenSamples;
+  const msaaSamples = (): number => samplesFor(preset);
   let display: Display = startup;
   let temporal: TemporalPass | null = null;
-  const filter = (): Display['filter'] => display.filter === 'auto' ? (msaaSamples() === 0 ? 'fxaa' : 'off') : display.filter;
-  let builtFilter: Display['filter'] = filter();
+  const lookFor = (wanted: GraphicsPreset, options: Display): DrawnLook => {
+    const samples: number = samplesFor(wanted);
+    return {
+      shadows: (tier.shadows || options.shadows !== 'auto') && wanted.shadows,
+      bloom: (tier.bloom || options.bloom !== 'auto') && wanted.bloom,
+      samples,
+      filter: options.filter === 'auto' ? (samples === 0 ? 'fxaa' : 'off') : options.filter,
+    };
+  };
+  let builtFilter: Display['filter'] = lookFor(preset, display).filter;
   const primer: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: msaaSamples() });
   let composer: EffectComposer | null = null;
+  let spare: EffectComposer | null = null;
+  let spareUsed: boolean = false;
+  let aheadSamples: number | null = null;
   let sceneTarget: WebGLRenderTarget | null = null;
   let renderScale: number = 1;
   let finish: Pass | null = null;
@@ -280,30 +292,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   let zoneExposure: number = 1;
   const startedAt: number = performance.now();
 
-  const buildComposer = (): EffectComposer => {
-    const samples: number = msaaSamples();
-    setPatchSamples(samples);
-    const made: EffectComposer = new EffectComposer(renderer, postBufferTarget(false));
-    const drawn: ScenePass = scenePass(scene, camera, samples, builtBloom);
-    sceneTarget = drawn.target;
-    made.addPass(drawn.pass);
-    temporal = builtFilter === 'taa' ? new TemporalPass(drawn.target) : null;
-    if (temporal !== null) made.addPass(temporal);
-    if (builtBloom) {
-      const bloom: UnrealBloomPass = new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold);
-      const sizeBloom = bloom.setSize.bind(bloom);
-      bloom.setSize = (width: number, height: number): void => {
-        const scale: number = Math.min(STAGE.bloomScale, STAGE.bloomMaxWidth / Math.max(width, height));
-        sizeBloom(Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale)));
-      };
-      made.addPass(bloom);
-    }
-    if (builtFinish !== null) made.addPass(builtFinish);
-    const output = haze.patch(gradedOutputPass(grade));
-    made.addPass(samples > 0 ? openingEdge.output(output) : output);
-    if (builtFilter === 'fxaa') made.addPass(singleSampleAntialias());
-    if (builtTear !== null) made.addPass(builtTear);
-    return made;
+  const passes: FramePassBuilder = createFramePasses({ renderer, scene, camera, haze, grade, openingEdge, tuning: STAGE });
+
+  const dropSpare = (): void => {
+    if (spare !== null) disposePasses(spare, []);
+    spare = null;
+    spareUsed = false;
   };
 
   const resize = (): void => {
@@ -323,8 +317,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   let texel: number = (STAGE.shadowExtent * 2) / STAGE.shadowSize;
 
   const apply = (): void => {
-    const shadows: boolean = (tier.shadows || display.shadows !== 'auto') && preset.shadows;
-    const bloom: boolean = (tier.bloom || display.bloom !== 'auto') && preset.bloom;
+    const look: DrawnLook = lookFor(preset, display);
+    const { shadows, bloom }: DrawnLook = look;
     const shadowSize: number = display.shadows === 'auto' ? Math.min(tier.shadowSize, preset.shadowSize) : preset.shadowSize;
     pixelRatioCap = preset.pixelRatioCap;
     renderer.shadowMap.enabled = shadows;
@@ -336,16 +330,22 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       storm.shadow.mapSize.set(shadowSize, shadowSize);
     }
     texel = (STAGE.shadowExtent * 2) / shadowSize;
-    if (composer !== null && (builtFilter !== filter() || bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== msaaSamples())) {
-      for (const pass of composer.passes) if (pass !== builtFinish && pass !== builtTear) pass.dispose();
-      composer.dispose();
+    if (composer !== null && (builtFilter !== look.filter || bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== look.samples)) {
+      disposePasses(composer, [builtFinish, builtTear]);
       composer = null;
     }
-    builtFilter = filter();
+    builtFilter = look.filter;
     builtBloom = bloom;
     builtFinish = finish;
     builtTear = tear;
-    composer ??= buildComposer();
+    if (composer === null) {
+      setPatchSamples(look.samples);
+      const built: FramePasses = passes.build(look, finish, tear);
+      composer = built.composer;
+      sceneTarget = built.target;
+      temporal = built.temporal;
+    }
+    spareUsed = spare !== null;
     resize();
   };
   apply();
@@ -444,6 +444,30 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       preset = next;
       apply();
     },
+    lookKey(next: GraphicsPreset, options: Display = AUTO_DISPLAY): string {
+      const { shadows, bloom, samples, filter }: DrawnLook = lookFor(next, options);
+      return [shadows, bloom, samples, filter].join('|');
+    },
+    inLook<T>(next: GraphicsPreset, options: Display, work: () => T): T {
+      const mapped: boolean = renderer.shadowMap.enabled;
+      const cast: boolean = storm.castShadow;
+      const { shadows, samples }: DrawnLook = lookFor(next, options);
+      aheadSamples = samples;
+      renderer.shadowMap.enabled = shadows;
+      storm.castShadow = shadows;
+      try {
+        return work();
+      } finally {
+        aheadSamples = null;
+        renderer.shadowMap.enabled = mapped;
+        storm.castShadow = cast;
+      }
+    },
+    compileLook(next: GraphicsPreset, options: Display = AUTO_DISPLAY): Promise<void> {
+      dropSpare();
+      spare = passes.build(lookFor(next, options), null, null).composer;
+      return passes.compile(spare);
+    },
     resize,
     applyQuality(next: QualityTier): void {
       tier = next;
@@ -492,6 +516,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
           temporal.restore(camera);
         }
       }
+      if (spareUsed) dropSpare();
       gpu.mark();
       if (!tier.releaseOtherZones) holdPrograms(renderer);
     },
@@ -507,9 +532,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     drawOnce(target: Object3D, viewer: Camera): void {
       const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
-      if (primer.samples !== msaaSamples()) {
+      const samples: number = aheadSamples ?? msaaSamples();
+      if (primer.samples !== samples) {
         primer.dispose();
-        primer.samples = msaaSamples();
+        primer.samples = samples;
       }
       renderer.setRenderTarget(primer);
       steadyShadows.steady(target);
@@ -532,23 +558,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     maxTextureSize: renderer.capabilities.maxTextureSize,
     compileFrame(): Promise<void> {
-      const built: EffectComposer | null = composer;
-      if (built === null) return Promise.resolve();
-      const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
-      const read: WebGLRenderTarget = built.readBuffer;
-      const write: WebGLRenderTarget = built.writeBuffer;
-      try {
-        const inWorld = (drawn: Object3D): boolean => {
-          if (drawn !== scene) return false;
-          for (const hook of repeatableHooksOf(scene)) hook(renderer, camera);
-          return true;
-        };
-        return compileWhatDraws(renderer, inWorld, (): void => built.render(0));
-      } finally {
-        built.readBuffer = read;
-        built.writeBuffer = write;
-        renderer.setRenderTarget(previous);
-      }
+      return composer === null ? Promise.resolve() : passes.compile(composer);
     },
   };
 }

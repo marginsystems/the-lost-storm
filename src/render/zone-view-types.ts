@@ -24,6 +24,7 @@ export interface ZoneView {
   readonly lightsVersion: number;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
+  withLamps<T>(lamps: number, work: () => T): T;
   update(time: number, dt: number, world: World, focus: ViewFocus): void;
   takeLifeEvents(): LifeEvent[];
   dispose(): void;

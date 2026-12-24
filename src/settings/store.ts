@@ -11,6 +11,8 @@ export interface SettingsStore {
   get(): Settings;
   keys(): ResolvedKeys;
   preset(): GraphicsPreset;
+  preparing(): boolean;
+  setPreparing(on: boolean): void;
   adoptGraphicsDefault(graphics: GraphicsSettings): void;
   setLoot(filter: LootFilter): void;
   setQuality(quality: Quality): void;
@@ -41,6 +43,7 @@ export function createSettingsStore(storage: KeyValueStore, slots: readonly Slot
   let customGraphics: boolean = hasStoredGraphics(stored);
   let keys: ResolvedKeys = resolveKeys(table, settings.controls);
   let saved = true;
+  let preparing: boolean = false;
   const listeners: ((settings: Settings) => void)[] = [];
   const commit = (next: Settings): void => {
     settings = next;
@@ -74,6 +77,14 @@ export function createSettingsStore(storage: KeyValueStore, slots: readonly Slot
         shadows: shadows === 'auto' ? base.shadows : shadows !== 'off',
         shadowSize: shadows === 'auto' || shadows === 'off' ? base.shadowSize : Number(shadows),
       };
+    },
+    preparing(): boolean {
+      return preparing;
+    },
+    setPreparing(on: boolean): void {
+      if (on === preparing) return;
+      preparing = on;
+      for (const listener of listeners) listener(settings);
     },
     setDisplay(change: Partial<Display>): void {
       setGraphics({ ...settings.graphics, display: { ...(settings.graphics.display ?? AUTO_DISPLAY), ...change } });

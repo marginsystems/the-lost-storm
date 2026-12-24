@@ -20,6 +20,7 @@ function plainView(): ZoneView {
     lightsVersion: 0,
     ready: Promise.resolve(),
     setGraphics: (): void => undefined,
+    withLamps: <T>(_lamps: number, work: () => T): T => work(),
     update: (): void => undefined,
     takeLifeEvents: (): [] => [],
     dispose: (): void => undefined,

@@ -2,7 +2,7 @@ import type { LoadedModel } from './loaded-model.ts';
 import { buildCrusher } from './ore-crusher.ts';
 import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
-import { returnLightSlots, showLightSlots, takeLightSlots, zoneLamps } from './zone-light-slots.ts';
+import { returnLightSlots, showLightSlots, takeLightSlots, withLightSlots, zoneLamps } from './zone-light-slots.ts';
 import { buildMill } from './yard-mill.ts';
 import { buildGate } from './road-gates.ts';
 import { buildVaults } from './seal-vaults.ts';
@@ -531,6 +531,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       air?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
+    withLamps: <T>(lamps: number, work: () => T): T => withLightSlots(pool, lamps, work),
     get torches(): readonly Vector3[] {
       return sources.flatMap((source: Source): Vector3[] => (source.flame !== null && (source.conditional === null || source.conditional.on === true) ? [source.flame] : []));
     },

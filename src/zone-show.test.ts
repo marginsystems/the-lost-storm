@@ -18,7 +18,7 @@ import type { ZoneStage } from './zone-stage.ts';
 function stageDeps(log: string[]): ZoneShowDeps {
   const note = (what: string): (() => void) => (): void => void log.push(what);
   const world: World = worldIn(loadContent(), 'hall_of_time', 7);
-  const view: ZoneView = { zone: world.zone, group: new Group(), torches: [], flames: [], lightsVersion: 0, ready: Promise.resolve(), setGraphics: note('graphics'), update: note('update'), takeLifeEvents: (): [] => [], dispose: note('dispose') };
+  const view: ZoneView = { zone: world.zone, group: new Group(), torches: [], flames: [], lightsVersion: 0, ready: Promise.resolve(), setGraphics: note('graphics'), withLamps: <T>(_lamps: number, work: () => T): T => work(), update: note('update'), takeLifeEvents: (): [] => [], dispose: note('dispose') };
   const markers: PlaceMarkers = { ready: Promise.resolve(), update: (): number => 0, aim: note('aim'), use: note('use'), pick: (): null => null, dispose: note('dispose') };
   const zones: ZoneStage = {
     view,

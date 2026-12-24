@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import type { ZoneDef } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
 import type { Timers } from './backend/backend.ts';
@@ -29,6 +30,8 @@ export interface ZoneWarmDeps {
   readonly rain: Pick<Rainfall, 'standIns'>;
 }
 
+export type ZoneStandIns = () => Promise<readonly Object3D[]>;
+
 export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally, rhythm?: WarmPace) => Promise<void>;
 
 export interface ZoneShowDeps {
@@ -59,19 +62,27 @@ export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: 
   await waitWithin(compiling(), timers, WARM_UP.compileWaitMs);
 }
 
+export function createZoneStandIns({ world, actors, loot, rain }: Omit<ZoneWarmDeps, 'zones' | 'stage'>): ZoneStandIns {
+  return async (): Promise<readonly Object3D[]> => {
+    const echoes = await actors.prepareZone(world);
+    return [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns(), ...handStandIns(world.content, world.zone)];
+  };
+}
+
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
-  const { world, zones, stage, actors, loot, rain } = deps;
+  const { zones, stage } = deps;
+  const standIns: ZoneStandIns = createZoneStandIns(deps);
   return async (waitMs: number, inView?: () => boolean, tally?: WarmTally, { hurried, yielding }: WarmPace = STEADY_PACE): Promise<void> => {
     const covered: boolean = inView === undefined;
     const paused: () => boolean = inView ?? ((): boolean => false);
     const pacer: FramePacer = browserPacer();
     const pace: CoverPace = coverPace(pacer, stage.gpu, (): boolean => covered || hurried(), paused, yielding);
     const late: FramePacer = gpuPaced(heldWhile(pacer, (): boolean => paused() || yielding()), stage.gpu);
-    const echoes = await actors.prepareZone(world);
+    const extras: readonly Object3D[] = await standIns();
     const compile = (): Promise<void> => (covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve());
     const passes: Promise<void> = compile();
     const sceneShare: number = covered ? ZONE_WARM.sceneShare : 1;
-    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns(), ...handStandIns(world.content, world.zone)], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
+    await warmUpWithin(stage, stage.scene, stage.camera, extras, createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
     if (!covered) return;
     const finish = async (): Promise<void> => {
       await passes;

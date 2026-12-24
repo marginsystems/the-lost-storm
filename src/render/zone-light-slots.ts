@@ -36,6 +36,18 @@ export function zoneLamps(wanted: number = ZONE_LAMPS.most): number {
   return Math.min(ZONE_LAMPS.most, renderBudget().zoneLights, Math.max(0, wanted));
 }
 
+export function withLightSlots<T>(slots: readonly PointLight[], wanted: number, work: () => T): T {
+  const before: readonly boolean[] = slots.map((light: PointLight): boolean => light.visible);
+  showLightSlots(slots, wanted);
+  try {
+    return work();
+  } finally {
+    slots.forEach((light: PointLight, index: number): void => {
+      light.visible = before[index] === true;
+    });
+  }
+}
+
 export function showLightSlots(slots: readonly PointLight[], wanted: number): number {
   const shown: number = Math.min(slots.length, Math.max(0, wanted));
   slots.forEach((light: PointLight, index: number): void => {

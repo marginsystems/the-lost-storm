@@ -1,11 +1,10 @@
-import type { Camera, Group, Light, Material, Object3D, Scene } from 'three';
-import { MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, MeshToonMaterial, ShadowMaterial } from 'three';
+import type { Camera, Group, Light, Object3D, Scene } from 'three';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { SettingsStore } from '../settings/store.ts';
+import { allLit } from './lit-materials.ts';
 import type { LootView } from './loot-view.ts';
 import { lightsOfNextArea, shownLights } from './next-lights.ts';
 import type { FramePacer } from './paced-work.ts';
-import { isMesh } from './rest-looks.ts';
 import type { ShaderCompiler } from './warm-up.ts';
 import { compileAhead, drawablesOf, lightingOf } from './warm-up.ts';
 import { zoneLamps } from './zone-light-slots.ts';
@@ -26,23 +25,6 @@ export interface AheadDeps {
 export interface ShadersAhead {
   readonly carried: (pacer: FramePacer) => Promise<void>;
   readonly drops: (pacer: FramePacer) => Promise<void>;
-}
-
-function lit(material: Material): boolean {
-  return (
-    material instanceof MeshStandardMaterial ||
-    material instanceof MeshLambertMaterial ||
-    material instanceof MeshPhongMaterial ||
-    material instanceof MeshToonMaterial ||
-    material instanceof ShadowMaterial ||
-    Reflect.get(material, 'lights') === true
-  );
-}
-
-function allLit(object: Object3D): boolean {
-  if (!isMesh(object)) return false;
-  const held: Material | Material[] = object.material;
-  return (Array.isArray(held) ? held : [held]).every(lit);
 }
 
 export function carriedOver(scene: Object3D, area: Object3D): Object3D[] {

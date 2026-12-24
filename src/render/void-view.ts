@@ -533,6 +533,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     },
     ready: Promise.all([glimpse?.ready, wakeBake.prepare(), wakeGround.ready]).then((): void => undefined),
     setGraphics(): void {},
+    withLamps: <T>(_lamps: number, work: () => T): T => work(),
     update(now: number, dt: number, world: World, focus: ViewFocus): void {
       time.value = now;
       tintStorm(focus.storm ?? 0);

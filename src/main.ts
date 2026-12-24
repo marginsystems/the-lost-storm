@@ -37,7 +37,6 @@ import type { Elsewhere } from './hud/elsewhere-card.ts';
 import { playerHooks } from './hideout/hideout.ts';
 import type { Input } from './input.ts';
 import { createInput } from './input.ts';
-import type { GraphicsPreset } from './settings/settings.ts';
 import { defaultGraphicsForGpu } from './settings/settings.ts';
 import { readGpu } from './perf/device-facts.ts';
 import { createBrowserStore, storageReady } from './storage.ts';
@@ -240,14 +239,6 @@ async function start(): Promise<void> {
     closeMap: (): boolean => play.minimap.close(),
     pause: (): void => (session.playing && !transition.blocking ? pauseMenu.open(null) : undefined),
   });
-  const applyGraphics = (): void => {
-    const preset: GraphicsPreset = gameSettings.preset();
-    stage.applyGraphics(preset, gameSettings.get().graphics.display);
-    particles.setDensity(preset.effectsDensity);
-    zones.view.setGraphics(preset);
-  };
-  gameSettings.subscribe(applyGraphics);
-  applyGraphics();
   const touch: Mobile = startMobile(mobile, { canvas, hudRoot: element('hud', HTMLDivElement), world, input, hud, camera, stage, itemNames: overlays.itemNames, feedback: launch.feedback, openMenu: (): void => {
       if (session.playing && !transition.blocking) pauseMenu.open(null);
     } });
