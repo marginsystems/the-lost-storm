@@ -32,14 +32,16 @@ export function calmGlint(glint: number): number {
   return glint / Math.sqrt(Math.sqrt(1 + (glint / HERO_GLINT.most) ** 4));
 }
 
-const CALM: string = [
-  'glintNow = reflectedLight.directSpecular - glintBefore;',
-  `glintNow /= sqrt( sqrt( 1.0 + pow4( max( max( glintNow.r, glintNow.g ), glintNow.b ) / ${glsl(HERO_GLINT.most)} ) ) );`,
-  `if ( distance( pointLight.position, heroGlintAt ) < ${glsl(HERO_GLINT.near)} ) glintNow *= ${glsl(HERO_GLINT.share)};`,
-  'reflectedLight.directSpecular = glintBefore + glintNow;',
-].join('\n\t\t');
+function calm(share: string): string {
+  return [
+    'glintNow = reflectedLight.directSpecular - glintBefore;',
+    `glintNow /= sqrt( sqrt( 1.0 + pow4( max( max( glintNow.r, glintNow.g ), glintNow.b ) / ${glsl(HERO_GLINT.most)} ) ) );`,
+    `if ( distance( pointLight.position, heroGlintAt ) < ${glsl(HERO_GLINT.near)} ) glintNow *= ${share};`,
+    'reflectedLight.directSpecular = glintBefore + glintNow;',
+  ].join('\n\t\t');
+}
 
-export function calmGlints(chunk: string = ShaderChunk.lights_fragment_begin): string {
+export function calmGlints(chunk: string = ShaderChunk.lights_fragment_begin, share: string = glsl(HERO_GLINT.share)): string {
   const start: number = chunk.indexOf(HERO_GLINT.loop);
   const end: number = chunk.indexOf(HERO_GLINT.after, start);
   const loop: string = chunk.slice(start, end);
@@ -47,7 +49,7 @@ export function calmGlints(chunk: string = ShaderChunk.lights_fragment_begin): s
   return [
     chunk.slice(0, start),
     'vec3 glintBefore = vec3( 0.0 );\n\tvec3 glintNow = vec3( 0.0 );\n\tvec3 heroGlintAt = ( viewMatrix * vec4( uHeroLightAt, 1.0 ) ).xyz;\n\t',
-    loop.replaceAll(HERO_GLINT.read, `glintBefore = reflectedLight.directSpecular;\n\t\t${HERO_GLINT.read}`).replaceAll(HERO_GLINT.lit, `${HERO_GLINT.lit}\n\t\t${CALM}`),
+    loop.replaceAll(HERO_GLINT.read, `glintBefore = reflectedLight.directSpecular;\n\t\t${HERO_GLINT.read}`).replaceAll(HERO_GLINT.lit, `${HERO_GLINT.lit}\n\t\t${calm(share)}`),
     chunk.slice(end),
   ].join('');
 }

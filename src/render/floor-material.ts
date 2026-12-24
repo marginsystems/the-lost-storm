@@ -12,7 +12,7 @@ import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { glsl } from './glsl.ts';
 import { isLava, LAVA, LAVA_KIND, lavaHelpers, lavaKind, lavaSight, lavaUniforms } from './lava-liquid.ts';
 import type { StillLayers } from './still-water.ts';
-import { layOverLandscape, STILL_ANCHOR, STILL_UNIFORMS, stillBody, stillHead, stillKey, stillNormal, stillShine } from './still-water.ts';
+import { layOverLandscape, STILL_ANCHOR, STILL_UNIFORMS, stillBody, stillHead, stillHeroGlint, stillKey, stillNormal, stillShine } from './still-water.ts';
 import { renderBudget } from '../mobile/quality.ts';
 
 export const FLOOR_MATERIAL = {
@@ -285,7 +285,7 @@ export function patchFloorShader(shader: Pick<WebGLProgramParametersWithUniforms
     .replace('#include <map_fragment>', floorBody(layout))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = floorRough;')
     .replace('#include <normal_fragment_maps>', `normal = normalize( tbn * floorNormal );\n${parts.normalAfter}${still ? `\n${stillNormal()}` : ''}`)
-    .replace('#include <lights_fragment_begin>', calmGlints())
+    .replace('#include <lights_fragment_begin>', still ? calmGlints(ShaderChunk.lights_fragment_begin, stillHeroGlint()) : calmGlints())
     .replace('#include <aomap_fragment>', ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'floorAo'))
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += floorGlow;')
     .replace(STILL_ANCHOR, still ? stillShine() : STILL_ANCHOR);

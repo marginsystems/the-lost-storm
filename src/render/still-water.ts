@@ -3,6 +3,7 @@ import { Vector4 } from 'three';
 import { FLOOR_STACK } from './floor-stack.ts';
 import { glsl } from './glsl.ts';
 import { GROUND_FILM } from './ground-film.ts';
+import { HERO_GLINT } from './hero-glint.ts';
 import type { WaterMirror, WaterMotion } from './water-surface.ts';
 import { waterMirror, waterSlope } from './water-surface.ts';
 
@@ -181,6 +182,10 @@ export function stillNormal(): string {
     'float stillGloss = roughnessFactor;',
     'vec3 stillUp = normal;',
   ].join('\n');
+}
+
+export function stillHeroGlint(): string {
+  return `${glsl(HERO_GLINT.share)} * ( 1.0 - stillCover )`;
 }
 
 export const STILL_LANDSCAPE: readonly string[] = ['landCoat', 'landRim', 'landLight'];
