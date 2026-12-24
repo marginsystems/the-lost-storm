@@ -5,7 +5,7 @@ import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { FLOOR_STACK } from './floor-stack.ts';
 import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { GLOW_CLOCK, GLOW_HELPERS, glowFragment, glowKey } from './surface-glow.ts';
-import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
+import { clampedWet, GROUND_EDGE, groundEdgeReach, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
 import type { WetGroundParts } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
@@ -21,6 +21,7 @@ export const FLOOR_MATERIAL = {
   greyWeight: 0.333,
   greyLeast: 0.02,
   occlusion: 1.12,
+  blockReach: 1.5,
 } as const;
 
 export interface FloorLayerLook {
@@ -92,6 +93,8 @@ function hasStill(layout: FloorLayout): boolean {
   return stillLayers(layout).layers.length > 0;
 }
 
+const SLOT_LANES: readonly string[] = ['vFringeLow', 'vFringeHigh', 'vBlendLow', 'vBlendHigh'];
+
 interface SlotMix {
   readonly name: string;
   readonly count: number;
@@ -116,6 +119,19 @@ function lavaSlot(low: string, high: string): readonly string[] {
   ];
 }
 
+function reachOf(value: string): string {
+  return `fwidth( ${value} ) * ${glsl(FLOOR_MATERIAL.blockReach)}`;
+}
+
+function blockReach(layout: FloorLayout): readonly string[] {
+  if (layout.tiled) return [];
+  return [`float floorCutReach = ${groundEdgeReach()};`, ...SLOT_LANES.map((lane: string): string => `vec4 ${lane}Reach = ${reachOf(lane)} + floorCutReach;`)];
+}
+
+function slotReach(low: string, high: string): string {
+  return `( slot < ${FLOOR_STACK.lanes} ? ${low}Reach[ slot ] : ${high}Reach[ slot - ${FLOOR_STACK.lanes} ] )`;
+}
+
 function slotMix(mix: SlotMix): string {
   const { name, count, low, high, layers, order, tiled, lava } = mix;
   const cover: string = `float cover = part ? weight * smoothstep( cut - ${glsl(GROUND_EDGE.soft)}, cut + ${glsl(GROUND_EDGE.soft)}, share ) : 1.0;`;
@@ -129,8 +145,10 @@ function slotMix(mix: SlotMix): string {
     `  bool part = weight < ${glsl(FLOOR_MATERIAL.solidFrom)};`,
     '  float share = part ? weight : 1.0;',
     '  float cut = part ? floorCut : 0.0;',
-    ...(tiled ? [`  ${layer}`, `  share += floorRelief * ${glsl(GROUND_EDGE.grain)} * 4.0 * share * ( 1.0 - share );`, `  ${cover}`] : [`  ${cover}`, `  ${layer}`]),
+    ...(tiled ? [`  ${layer}`, `  share += floorRelief * ${glsl(GROUND_EDGE.grain)} * 4.0 * share * ( 1.0 - share );`] : []),
+    `  ${cover}`,
     ...(lava ? [`  lavaCrust = lava.x > 0.0 ? max( lavaCrust, weight ) : lavaCrust * ( 1.0 - cover );`] : []),
+    ...(tiled ? [] : [`  if ( part && weight + ${slotReach(low, high)} <= cut - ${glsl(GROUND_EDGE.soft)} ) continue;`, `  ${layer}`]),
     `  floorAlbedo = mix( floorAlbedo, ${name}.albedo, cover );`,
     `  floorRough = mix( floorRough, ${name}.rough, cover );`,
     `  floorAo = mix( floorAo, ${name}.ao, cover );`,
@@ -207,7 +225,7 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
 function lavaStart(): readonly string[] {
   return [
     lavaSight(),
-    ...['vFringeLow', 'vFringeHigh', 'vBlendLow', 'vBlendHigh'].map((lane: string): string => `vec4 ${lane}X = dFdx( ${lane} );\nvec4 ${lane}Y = dFdy( ${lane} );`),
+    ...SLOT_LANES.map((lane: string): string => `vec4 ${lane}X = dFdx( ${lane} );\nvec4 ${lane}Y = dFdy( ${lane} );`),
     'vec2 lavaGround = uLayerLava[ int( vFloorSolid + 0.5 ) ];',
     `bool lavaFlooded = lavaGround.x > ${glsl((LAVA_KIND.vein + LAVA_KIND.pool) / 2)};`,
     'float lavaCrust = lavaGround.x > 0.0 && ! lavaFlooded ? 1.0 : 0.0;',
@@ -233,6 +251,7 @@ export function floorBody(layout: FloorLayout): string {
     'vec3 floorNormal = floorBase.normal;',
     'vec3 floorGlow = floorBase.glow;',
     ...(lava ? lavaStart() : []),
+    ...blockReach(layout),
     slotMix({ name: 'floorFringe', count: layout.fringeOrder.length, low: 'vFringeLow', high: 'vFringeHigh', layers: 'uFringeLayer', order: 'uFringeOrder', tiled: layout.tiled, lava }),
     slotMix({ name: 'floorBlend', count: layout.blendOrder.length, low: 'vBlendLow', high: 'vBlendHigh', layers: 'uBlendLayer', order: 'uBlendOrder', tiled: layout.tiled, lava }),
     ...(lava ? ['lavaPass( vGroundXZ, lavaSightline, lavaStepX, lavaStepY, lavaCrust, vec2( lavaPool.x, lavaPool.y / max( lavaPool.z, 0.001 ) ), lavaRise, floorAlbedo, floorRough, floorNormal, floorGlow );'] : []),

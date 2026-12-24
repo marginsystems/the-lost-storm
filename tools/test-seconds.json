@@ -49,6 +49,7 @@
   "sim/world/zone-gaps.perched.test.ts": 5,
   "sim/world/encounters.test.ts": 5,
   "sim/world/fight-floor.test.ts": 5,
+  "src/render/floor-material.skip.test.ts": 5,
   "sim/world/movement.test.ts": 5,
   "sim/world/waypoints.test.ts": 5,
   "src/render/place-markers.lights.test.ts": 5,

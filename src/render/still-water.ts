@@ -6,6 +6,7 @@ import { GROUND_FILM } from './ground-film.ts';
 import { HERO_GLINT } from './hero-glint.ts';
 import type { WaterMirror, WaterMotion } from './water-surface.ts';
 import { waterMirror, waterSlope } from './water-surface.ts';
+import { groundEdgeReach } from './wet-ground.ts';
 
 type Rgb = readonly [number, number, number];
 
@@ -30,6 +31,7 @@ interface StillShore {
   readonly lip: number;
   readonly lipTilt: number;
   readonly slightest: number;
+  readonly blockReach: number;
 }
 
 export const STILL_SHORE: StillShore = {
@@ -53,6 +55,7 @@ export const STILL_SHORE: StillShore = {
   lip: 0.12,
   lipTilt: 0.1,
   slightest: 0.000001,
+  blockReach: 1.5,
 };
 
 export const STILL_MOTION: WaterMotion = {
@@ -157,7 +160,11 @@ export function stillBody(still: StillLayers): readonly string[] {
   return [
     `float stillShare = ( ${stands} ) ? 1.0 : 0.0;`,
     ...still.fringes.map((slot: number): string => `stillShare = max( stillShare, ${fringeWeight(slot)} );`),
-    `float stillShape = stillShare - floorCut - ${glsl(s.bank)} + ( groundFbm( vGroundXZ * ${glsl(s.wanderScale)} + ${glsl(s.wanderShift)} ) - 0.5 ) * ${glsl(s.wander)};`,
+    `float stillNear = stillShare - floorCut - ${glsl(s.bank)};`,
+    `float stillReach = ${groundEdgeReach()} + ${still.fringes.reduce((most: string, slot: number): string => `max( ${most}, fwidth( ${fringeWeight(slot)} ) )`, '0.0')} * ${glsl(s.blockReach)};`,
+    'float stillWander = 0.0;',
+    `if ( stillNear + stillReach > ${glsl(-s.wander / 2)} ) stillWander = groundFbm( vGroundXZ * ${glsl(s.wanderScale)} + ${glsl(s.wanderShift)} );`,
+    `float stillShape = stillNear + ( stillWander - 0.5 ) * ${glsl(s.wander)};`,
     `float stillCover = smoothstep( 0.0, fwidth( stillShape ) * ${glsl(s.edgePixels)} + ${glsl(s.edgeSoft)}, stillShape );`,
     'vec2 stillRise = vec2( dFdx( stillShape ), dFdy( stillShape ) );',
     'vec2 stillSlope = vec2( 0.0 );',

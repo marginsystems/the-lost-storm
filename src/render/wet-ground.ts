@@ -36,6 +36,17 @@ export const GROUND_EDGE = {
   solid: 0.999,
 } as const;
 
+const GROUND_OCTAVES = {
+  broad: 0.62,
+  fine: 0.38,
+  finer: 2.13,
+  steepest: 1.5,
+} as const;
+
+const EDGE_SPARE: number = 1.1;
+
+export const GROUND_EDGE_SLOPE: number = Math.ceil(GROUND_OCTAVES.steepest * (GROUND_OCTAVES.broad + GROUND_OCTAVES.fine * GROUND_OCTAVES.finer) * GROUND_EDGE.scale * (GROUND_EDGE.high - GROUND_EDGE.low) * EDGE_SPARE * 1000) / 1000;
+
 export const GROUND_FEATHER = {
   define: 'GROUND_FEATHER',
   scale: 0.55,
@@ -58,7 +69,7 @@ const NOISE: string = [
   '  vec2 i = floor( p ); vec2 f = fract( p ); vec2 u = f * f * ( 3.0 - 2.0 * f );',
   '  return mix( mix( groundHash( i ), groundHash( i + vec2( 1.0, 0.0 ) ), u.x ), mix( groundHash( i + vec2( 0.0, 1.0 ) ), groundHash( i + vec2( 1.0, 1.0 ) ), u.x ), u.y );',
   '}',
-  'float groundFbm( vec2 p ) { return groundNoise( p ) * 0.62 + groundNoise( p * 2.13 + 17.1 ) * 0.38; }',
+  `float groundFbm( vec2 p ) { return groundNoise( p ) * ${glsl(GROUND_OCTAVES.broad)} + groundNoise( p * ${glsl(GROUND_OCTAVES.finer)} + 17.1 ) * ${glsl(GROUND_OCTAVES.fine)}; }`,
 ].join('\n');
 
 export interface WetGroundParts {
@@ -67,6 +78,10 @@ export interface WetGroundParts {
   readonly roughness: string;
   readonly normal: string;
   readonly normalAfter: string;
+}
+
+export function groundEdgeReach(): string {
+  return `dot( fwidth( vGroundXZ ), vec2( ${glsl(GROUND_EDGE_SLOPE)} ) )`;
 }
 
 export function groundEdgeFragment(): string {
