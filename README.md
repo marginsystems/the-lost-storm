@@ -41,6 +41,10 @@ Open [the local game](http://localhost:5193/play/). The public client runs the s
 - **Change how the game works.** Combat, loot and progression live in [`sim/`](sim/). Three.js rendering lives in [`src/render/`](src/render/) and the interface in [`src/hud/`](src/hud/).
 - **Contribute upstream.** Share a reproducible bug or a focused PR. See [open issues](https://github.com/marginsystems/the-lost-storm/issues) and the [contributing guide](CONTRIBUTING.md).
 
+## Remix it
+
+Tell your coding agent "remix this game, but make the zombies cats" and point it at [REMIX.md](REMIX.md): how the game is built, where the speeds, enemies, weapons, colours and levels live, and a complete example. [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm/remix) hosts remixes as games of their own.
+
 ## Distribute a fork
 
 After installing the dependencies, run `npm run build:portal`. Upload `the-lost-storm-portal.zip` to a compatible HTML5 portal such as itch.io, or serve the contents of `dist-portal/` from a static web host. The entry page is `index.html` and the packaged assets use relative URLs. The ZIP runs the offline solo campaign and saves progress in the browser.
