@@ -1,4 +1,5 @@
 import type { PointedItems } from './pointed-items.ts';
+import type { ItemShown } from './item-finder.ts';
 import type { PlaceAdvice } from './tree-search.ts';
 import type { PatronRoll } from './patron-roll.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
@@ -61,6 +62,7 @@ export interface Hud {
   isPointerOverUi(): boolean;
   togglePanel(panel: HudPanel): void;
   showPlaces(advice: PlaceAdvice): void;
+  showItem(uid: number): ItemShown;
   closePanels(): boolean;
   requestMap(wanted: boolean): void;
   showKeyMoveLine(): void;

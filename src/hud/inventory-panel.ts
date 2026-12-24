@@ -29,6 +29,8 @@ import { noteGrown, noteItem } from './item-travel.ts';
 import { focusControls } from './gear-focus.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
+import { guideCells } from './pointed-cells.ts';
+import type { PointedCells } from './pointed-cells.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
@@ -406,7 +408,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     const next: boolean = element.classList.contains('open');
     if (next === open) return;
     open = next;
-    if (open) return;
+    if (open) {
+      guide.frame();
+      return;
+    }
+    guide.closed();
     sheet.hide();
     better.stop();
     fresh.settle();
@@ -415,10 +421,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
   };
   context.sale.watch(markOffered);
-  const markPointed = (): void => {
-    for (const view of inventoryCells) view.cell.classList.toggle('pointed', view.current !== null && context.api.pointed?.has(view.current.uid) === true);
-  };
-  context.api.pointed?.watch(markPointed);
+  const guide: PointedCells = guideCells(element, element, context.api.pointed, [...equipCells.values(), ...inventoryCells], (): void => element.classList.remove('show-company'));
   return {
     element,
     rereadCharacter: (): void => fresh.settle(),
@@ -447,7 +450,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       better.ask(player.inventory);
       markBetter();
       context.api.pointed?.worn(ITEM_SLOTS.flatMap((slot: ItemSlot): number[] => (player.equipped[slot] === null ? [] : [player.equipped[slot].uid])));
-      if (changed) markPointed();
+      if (changed) guide.mark();
+      guide.frame();
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
       if (changed) context.tooltip.hide();
       if (!tellRevealed() && changed) sheet.hide();

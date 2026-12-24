@@ -26,6 +26,7 @@ export interface ChatItemHooks {
   readonly named?: (line: ChatLine, whispered: boolean) => readonly LinePart[] | null;
   readonly labelOwned?: (item: ItemInstance) => string;
   readonly showOwned?: (item: ItemInstance, x: number, y: number) => void;
+  readonly findOwned?: (item: ItemInstance) => boolean;
   readonly placeColor?: (place: string) => string;
   readonly showPlaces?: (advice: PlaceAdvice) => void;
   readonly label: (item: TradeItem) => { readonly name: string; readonly color: string };
@@ -144,7 +145,7 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
     span.append(document.createTextNode(named.after));
   };
 
-  const itemLink = (shownItems: ChatItemHooks, text: string, color: string, show: (x: number, y: number) => void): HTMLButtonElement => {
+  const itemLink = (shownItems: ChatItemHooks, text: string, color: string, show: (x: number, y: number) => void, find: (() => boolean) | null = null): HTMLButtonElement => {
     const button: HTMLButtonElement = make('button', 'chat-item-link');
     button.type = 'button';
     button.textContent = text;
@@ -160,7 +161,7 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
     });
     button.addEventListener('click', (event: MouseEvent): void => {
       event.stopPropagation();
-      if (pinnedItem === button) {
+      if (find?.() === true || pinnedItem === button) {
         pinnedItem = null;
         shownItems.hide();
         return;
@@ -180,9 +181,13 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
           span.append(document.createTextNode(part.text));
           break;
         case 'item': {
-          const { item, text } = part;
-          const link: HTMLButtonElement = itemLink(shownItems, text, shownItems.labelOwned?.(item) ?? '', (x: number, y: number): void => shownItems.showOwned?.(item, x, y));
+          const { item, text, unsure } = part;
+          const link: HTMLButtonElement = itemLink(shownItems, text, shownItems.labelOwned?.(item) ?? '', (x: number, y: number): void => shownItems.showOwned?.(item, x, y), (): boolean => shownItems.findOwned?.(item) === true);
           link.classList.add('named');
+          if (unsure) {
+            link.append(' ');
+            make('span', 'chat-item-level', link).textContent = t('Lv. {level}', { level: item.level });
+          }
           span.append(link);
           break;
         }

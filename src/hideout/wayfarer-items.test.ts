@@ -30,7 +30,7 @@ function rig(): Rig {
   world.stash[3] = stashed;
   const pointed: PointedItems = createPointedItems();
   const muted: Set<string> = new Set<string>();
-  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed, muted: (name: string): boolean => muted.has(name), show: (): void => undefined, showPlaces: (): void => undefined });
+  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed, muted: (name: string): boolean => muted.has(name), show: (): void => undefined, find: (): boolean => false, showPlaces: (): void => undefined });
   return { items, pointed, stashed, world, muted };
 }
 

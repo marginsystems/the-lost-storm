@@ -3,7 +3,7 @@ import type { ItemSlot } from '../../sim/content/types.ts';
 import { slotOf } from '../../sim/items.ts';
 import { partShown } from '../../sim/world/hud.ts';
 import { panelPart } from './hud-gate.ts';
-import type { Command, ItemInstance, WorldEvent } from '../../sim/world/types.ts';
+import type { Command, ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
 import { HINT_PANELS, loadHints } from '../../sim/content/hints.ts';
 import { createBrowserStore } from '../storage.ts';
@@ -95,6 +95,8 @@ import type { CoverState } from './panel-cover.ts';
 import { chromeHidden } from './overlay-core.ts';
 import type { OverlayOutcome } from './overlay-core.ts';
 import type { PlaceAdvice } from './tree-search.ts';
+import { createItemFinder } from './item-finder.ts';
+import type { ItemShown } from './item-finder.ts';
 import { createCloseButton } from './close-button.ts';
 import type { OverlayId } from './overlay-table.ts';
 import type { OverlayManager } from './overlays.ts';
@@ -275,6 +277,12 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     if (!isLive(panel) && !partShown(api.world, panelPart(panel))) return;
     overlays.send({ type: 'toggle', id: PANEL_OVERLAY[panel] });
   };
+  const openPanel = (panel: HudPanel): boolean => {
+    if (!isLive(panel) && !partShown(api.world, panelPart(panel))) return false;
+    const outcome: OverlayOutcome = overlays.send({ type: 'open', id: PANEL_OVERLAY[panel] });
+    return outcome === 'shown' || outcome === 'waiting';
+  };
+  const findItem = createItemFinder({ world: (): World => api.world, pointed: api.pointed, send: (command: Command): void => api.send(command), openBag: (): boolean => openPanel('inventory') });
   const fromRow = (open: () => void): void => {
     const instead: Command | null = rowPress(api.world);
     if (instead === null) open();
@@ -477,10 +485,15 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     showPlaces(advice: PlaceAdvice): void {
       fromRow((): void => {
-        if (!isLive('tree') && !partShown(api.world, panelPart('tree'))) return;
-        const outcome: OverlayOutcome = overlays.send({ type: 'open', id: PANEL_OVERLAY.tree });
-        if (outcome === 'shown' || outcome === 'waiting') chartPanel.point(advice);
+        if (openPanel('tree')) chartPanel.point(advice);
       });
+    },
+    showItem(uid: number): ItemShown {
+      let shown: ItemShown = 'missed';
+      fromRow((): void => {
+        shown = findItem(uid);
+      });
+      return shown;
     },
     requestMap(wanted: boolean): void {
       mapWanted = wanted;

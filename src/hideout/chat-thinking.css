@@ -2,6 +2,11 @@
   padding: 0;
 }
 
+.chat-item-level {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
 .chat-thinking {
   flex: none;
   display: grid;

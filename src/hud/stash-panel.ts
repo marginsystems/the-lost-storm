@@ -11,6 +11,8 @@ import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import type { PorterHire } from './porter-hire.ts';
 import { createPorterHire } from './porter-hire.ts';
+import { guideCells } from './pointed-cells.ts';
+import type { PointedCells } from './pointed-cells.ts';
 import { promptText, use } from './prompts.ts';
 import { readSlot } from './trade-actions.ts';
 import type { ScrollFade } from './scroll-fade.ts';
@@ -118,6 +120,10 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
   const filterButtons: Map<StashRarityFilter, HTMLButtonElement> = new Map<StashRarityFilter, HTMLButtonElement>();
   let clearButton: HTMLButtonElement | null = null;
   let searchInput: HTMLInputElement | null = null;
+  const chooseRarity = (next: StashRarityFilter): void => {
+    rarityFilter = next;
+    for (const [id, entry] of filterButtons) entry.classList.toggle('active', id === rarityFilter);
+  };
 
   if (!porter) {
     const tools: HTMLDivElement = el('div', 'stash-tools', element);
@@ -141,8 +147,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       button.classList.toggle('active', option.id === rarityFilter);
       button.addEventListener('click', (): void => {
         if (rarityFilter === option.id) return;
-        rarityFilter = option.id;
-        for (const [id, entry] of filterButtons) entry.classList.toggle('active', id === rarityFilter);
+        chooseRarity(option.id);
         applyFilter();
       });
       filterButtons.set(option.id, button);
@@ -209,20 +214,13 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     return view;
   });
 
-  const markPointed = (): void => {
-    for (const view of cells) view.cell.classList.toggle('pointed', view.current !== null && context.api.pointed?.has(view.current.uid) === true);
-  };
-  context.api.pointed?.watch(markPointed);
-  let seen: boolean = false;
-  const bringPointed = (): void => {
-    const open: boolean = element.classList.contains('open');
-    const first: HTMLElement | undefined = open && !seen ? cells.find((view: ItemCell): boolean => view.cell.classList.contains('pointed'))?.cell : undefined;
-    if (first !== undefined) {
-      const below: number = first.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-      if (below < 0 || below + first.offsetHeight > scroll.clientHeight) scroll.scrollTop += below - scroll.clientHeight / 2;
-    }
-    seen = open;
-  };
+  let showAll: (() => void) | null = null;
+  const guide: PointedCells = guideCells(element, scroll, context.api.pointed, cells, (cell: HTMLElement): void => {
+    if (cell.classList.contains('dimmed')) showAll?.();
+  });
+  new MutationObserver((): void => {
+    if (!element.classList.contains('open')) guide.closed();
+  }).observe(element, { attributes: true, attributeFilter: ['class'] });
 
   const applyFilter = (): void => {
     const world: World = context.api.world;
@@ -256,6 +254,16 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       clear.classList.toggle('shown', query !== '');
       clear.tabIndex = query === '' ? -1 : 0;
     };
+    const wipe = (): void => {
+      input.value = '';
+      query = '';
+      showClear();
+      applyFilter();
+    };
+    showAll = (): void => {
+      chooseRarity('all');
+      wipe();
+    };
     input.addEventListener('input', (): void => {
       query = input.value;
       showClear();
@@ -265,17 +273,11 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       if (event.key === 'Escape' && input.value !== '') {
         event.preventDefault();
         event.stopPropagation();
-        input.value = '';
-        query = '';
-        showClear();
-        applyFilter();
+        wipe();
       }
     });
     clear.addEventListener('click', (): void => {
-      input.value = '';
-      query = '';
-      showClear();
-      applyFilter();
+      wipe();
       input.focus();
     });
   }
@@ -291,9 +293,9 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
         if (showItem(context, view, storage[index] ?? null)) changed = true;
       }
       card.check();
-      if (changed) markPointed();
-      bringPointed();
+      if (changed) guide.mark();
       applyFilter();
+      guide.frame();
       if (changed) {
         context.tooltip.hide();
         fade.update();

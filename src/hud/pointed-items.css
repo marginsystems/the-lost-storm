@@ -1,11 +1,13 @@
-.inv-grid > .cell {
+.inv-grid > .cell,
+.equip > .cell {
   transition:
     background-color var(--spring-smooth-ms) var(--spring-smooth),
     box-shadow var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.inv-grid > .cell > .cell-item {
+.inv-grid > .cell > .cell-item,
+.equip > .cell > .cell-item {
   transition:
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
@@ -13,6 +15,7 @@
 }
 
 .inv-grid > .cell.pointed,
+.equip > .cell.pointed,
 .stash-grid.filtering > .cell.matched.pointed {
   z-index: 1;
   background-color: rgba(255, 206, 122, 0.3);
@@ -21,6 +24,29 @@
     0 0 16px 5px rgba(255, 178, 84, 0.34);
 }
 
-.inv-grid > .cell.pointed > .cell-item {
+.inv-grid > .cell.pointed > .cell-item,
+.equip > .cell.pointed > .cell-item {
   filter: brightness(1.2) saturate(1.1);
+}
+
+.cell.found {
+  z-index: 2;
+  animation: cell-found calc(2 * var(--spring-smooth-ms)) var(--spring-smooth);
+}
+
+@keyframes cell-found {
+  0%,
+  100% {
+    scale: 1;
+  }
+
+  45% {
+    scale: 1.22;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.found {
+    animation: none;
+  }
 }

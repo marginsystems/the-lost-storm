@@ -28,7 +28,7 @@ function rig(): Rig {
   world.player.allocated.push('storm_storm_bolt', 'stormcallers_focus');
   world.player.skillPoints = 6;
   const shown: PlaceAdvice[] = [];
-  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed: createPointedItems(), muted: (): boolean => false, show: (): void => undefined, showPlaces: (advice: PlaceAdvice): void => void shown.push(advice) });
+  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed: createPointedItems(), muted: (): boolean => false, show: (): void => undefined, find: (): boolean => false, showPlaces: (advice: PlaceAdvice): void => void shown.push(advice) });
   return { items, world, shown };
 }
 

@@ -69,6 +69,8 @@ import type { TeleportGoFrame } from '../party/teleport-protocol.ts';
 import type { HideoutDrops } from './drops.ts';
 import { createHideoutDrops } from './drops.ts';
 import type { SocialToasts } from './social-toasts.ts';
+import { createFoundNotes } from './found-note.ts';
+import type { ItemShown } from '../hud/item-finder.ts';
 import { createSocialToasts } from './social-toasts.ts';
 import type { EmoteBar } from './emote-bar.ts';
 import { createWayfarerItems } from './wayfarer-items.ts';
@@ -128,7 +130,7 @@ export interface HideoutParts {
   readonly dresser: Dresser;
   readonly gate: TurnGate;
   readonly sight: Sight;
-  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem' | 'showPlaces'>;
+  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem' | 'showPlaces' | 'showItem'>;
   readonly send: (command: Command) => void;
   readonly sync: () => Promise<void>;
   readonly copySave: () => Promise<boolean>;
@@ -240,14 +242,21 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     remote: (): boolean => copy.remote(),
   });
   const heroStore = createBrowserStore();
+  const pointed: PointedItems = parts.pointed ?? createPointedItems();
+  const noteFound: (name: string, shown: ItemShown) => void = createFoundNotes(toasts, pointed);
   const named: WayfarerItems = createWayfarerItems({
     content: parts.content,
     world: (): World | null => current,
     me: (): string | null => readHeroName(heroStore),
-    pointed: parts.pointed ?? createPointedItems(),
+    pointed,
     muted: (name: string): boolean => mutes.has(name),
     show: (item: ItemInstance, x: number, y: number): void => parts.screen.showLinkedItem(item, x, y),
     showPlaces: (advice: PlaceAdvice): void => parts.screen.showPlaces(advice),
+    find(item: ItemInstance): boolean {
+      const shown: ItemShown = parts.screen.showItem(item.uid);
+      noteFound(itemName(parts.content, item), shown);
+      return shown === 'shown';
+    },
   });
   const chat: HideoutChat = startHideoutChat(
     server,

@@ -6,7 +6,7 @@ import type { LinePart } from './line-parts.ts';
 import type { NamedPart } from './named-items.ts';
 
 const HOOD: ItemInstance = { uid: 1, base: 'hood', rarity: 'rare', level: 60, affixes: [], ledger: null };
-const ITEMS: readonly NamedPart[] = [{ text: 'Wear the ', item: null, points: [] }, { text: 'Vital Hood', item: HOOD, points: [1] }, { text: ', then take Far Crossing.', item: null, points: [] }];
+const ITEMS: readonly NamedPart[] = [{ text: 'Wear the ', item: null, unsure: false }, { text: 'Vital Hood', item: HOOD, unsure: false }, { text: ', then take Far Crossing.', item: null, unsure: false }];
 
 void test('items and places split one line, and the text stays whole', (): void => {
   const text: string = ITEMS.map((part: NamedPart): string => part.text).join('');
@@ -18,5 +18,5 @@ void test('items and places split one line, and the text stays whole', (): void 
 });
 
 void test('a line with nothing named is one piece of text', (): void => {
-  assert.deepEqual(lineParts([{ text: 'Rest well.', item: null, points: [] }], []), [{ kind: 'text', text: 'Rest well.' }]);
+  assert.deepEqual(lineParts([{ text: 'Rest well.', item: null, unsure: false }], []), [{ kind: 'text', text: 'Rest well.' }]);
 });

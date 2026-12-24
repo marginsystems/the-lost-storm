@@ -4,7 +4,7 @@ import type { PlaceSpan, Span } from './named-places.ts';
 
 export type LinePart =
   | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'item'; readonly text: string; readonly item: ItemInstance }
+  | { readonly kind: 'item'; readonly text: string; readonly item: ItemInstance; readonly unsure: boolean }
   | { readonly kind: 'place'; readonly text: string; readonly place: string };
 
 interface PlacedPart extends Span {
@@ -26,7 +26,7 @@ export function itemSpans(parts: readonly NamedPart[]): readonly Span[] {
 
 export function lineParts(items: readonly NamedPart[], places: readonly PlaceSpan[]): readonly LinePart[] {
   return placed(items).flatMap(({ part, start, end }: PlacedPart): LinePart[] => {
-    if (part.item !== null) return [{ kind: 'item', text: part.text, item: part.item }];
+    if (part.item !== null) return [{ kind: 'item', text: part.text, item: part.item, unsure: part.unsure }];
     const parts: LinePart[] = [];
     let from: number = start;
     const upTo = (to: number): void => {
