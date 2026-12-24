@@ -1,7 +1,7 @@
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nonNegative, nullableText, positive, share, text, textList } from './read.ts';
 import type { MonsterModDef } from './combat-types.ts';
-import type { ModPair, PackRankDef, PackRanks, RankChance, RankLook, RankModChoice, RankScale } from './rank-types.ts';
+import type { HeavyRule, ModPair, PackRankDef, PackRanks, RankChance, RankLook, RankModChoice, RankScale } from './rank-types.ts';
 import type { Content, MonsterDef, PackMember, RarityDef, ZoneDef, ZonePack } from './types.ts';
 
 function chance(value: unknown, where: string): RankChance | null {
@@ -59,9 +59,14 @@ function rank(value: unknown, where: string): PackRankDef {
   };
 }
 
+function heavyRule(value: unknown, where: string): HeavyRule {
+  const source: Fields = fields(value, where);
+  return { life: positive(source, 'life', where), from: Math.max(1, whole(source, 'from', where)) };
+}
+
 function choice(value: unknown, where: string): RankModChoice {
   const source: Fields = fields(value, where);
-  return { mod: text(source, 'mod', where), weight: positive(source, 'weight', where), leader: source['leader'] === undefined ? false : flag(source, 'leader', where), from: source['from'] === undefined ? 1 : Math.max(1, whole(source, 'from', where)) };
+  return { mod: text(source, 'mod', where), weight: positive(source, 'weight', where), leader: source['leader'] === undefined ? false : flag(source, 'leader', where), from: source['from'] === undefined ? 1 : Math.max(1, whole(source, 'from', where)), heavy: source['heavy'] === undefined ? null : heavyRule(source['heavy'], `${where}.heavy`) };
 }
 
 function pair(value: unknown, where: string): ModPair {

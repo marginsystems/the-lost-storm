@@ -3,7 +3,7 @@ import type { MonsterElement, MonsterModDef } from './content/combat-types.ts';
 import type { PackRankDef, RankModChoice, RankScale } from './content/rank-types.ts';
 import type { ActDef, Content, DamageType, MonsterDef, SkillDef, ZoneDef, ZonePack } from './content/types.ts';
 import { DAMAGE_TYPES } from './content/types.ts';
-import { modAvailable, rankChance } from './world/ranks.ts';
+import { modAvailable, rankChance, toughestLife } from './world/ranks.ts';
 import { withMods } from './world/elites.ts';
 import { zoneCache, type ZoneCache } from './zone-cache.ts';
 
@@ -130,8 +130,8 @@ function scaledDef(def: MonsterDef, scale: RankScale): MonsterDef {
   return { ...def, damageMin: def.damageMin * scale.damage, damageMax: def.damageMax * scale.damage };
 }
 
-function modOdds(content: Content, picks: number, leader: boolean, level: number): readonly ModOdds[] {
-  const pool: readonly RankModChoice[] = content.packRanks.pool.filter((choice: RankModChoice): boolean => modAvailable(choice, leader, level));
+function modOdds(content: Content, picks: number, leader: boolean, level: number, toughest: number): readonly ModOdds[] {
+  const pool: readonly RankModChoice[] = content.packRanks.pool.filter((choice: RankModChoice): boolean => modAvailable(choice, leader, level, toughest));
   const total: number = pool.reduce((sum: number, choice: RankModChoice): number => sum + Math.max(0, choice.weight), 0);
   if (total <= 0 || picks <= 0) return [];
   return pool.flatMap((choice: RankModChoice): ModOdds[] => {
@@ -141,12 +141,12 @@ function modOdds(content: Content, picks: number, leader: boolean, level: number
   });
 }
 
-function rankedDealt(content: Content, def: MonsterDef, scale: RankScale, shared: number, level: number): Dealt {
+function rankedDealt(content: Content, def: MonsterDef, scale: RankScale, shared: number, level: number, toughest: number): Dealt {
   const base: MonsterDef = scaledDef(def, scale);
   const plain: Dealt = dealtBy(content, base, 0);
   const dealt: Dealt = { ...plain };
   const own: number = Math.max(0, scale.mods - shared);
-  for (const { mod, odds } of [...modOdds(content, Math.min(shared, scale.mods), false, level), ...modOdds(content, own, true, level)]) {
+  for (const { mod, odds } of [...modOdds(content, Math.min(shared, scale.mods), false, level, toughest), ...modOdds(content, own, true, level, toughest)]) {
     const modded: Dealt = dealtBy(content, withMods(base, [mod]), 0);
     for (const type of DAMAGE_TYPES) dealt[type] += odds * (modded[type] - plain[type]);
   }
@@ -190,13 +190,14 @@ function packDealt(content: Content, zone: ZoneDef, pack: ZonePack, ranked: Map<
     return Array.from({ length: Math.max(0, member.count) }, (): MonsterDef => def);
   });
   const dealt: Dealt = none();
+  const toughest: number = toughestLife(defs);
   const rankable: boolean = defs.length > 0 && defs.every((def: MonsterDef): boolean => def.boss === null && def.rank === null && def.mods.length === 0);
   for (const { rank, odds } of rankOdds(content, zone, pack)) {
     const leader: RankScale | null = rank === null || rank.chance === null || !rankable ? null : rank.leader;
     const lead: number = leader === null ? -1 : defs.reduce((best: number, def: MonsterDef, index: number): number => (def.life > (defs[best]?.life ?? 0) ? index : best), 0);
     defs.forEach((def: MonsterDef, index: number): void => {
       const scale: RankScale | null = rank === null || rank.chance === null || !rankable ? null : index === lead && leader !== null ? leader : rank.members;
-      addInto(dealt, scale === null || rank === null ? dealtBy(content, def, 0) : rankedOnce(ranked, `${def.id} ${rank.id} ${scale === leader} ${level}`, (): Dealt => rankedDealt(content, def, scale, rank.members.mods, level)), odds);
+      addInto(dealt, scale === null || rank === null ? dealtBy(content, def, 0) : rankedOnce(ranked, `${def.id} ${rank.id} ${scale === leader} ${level} ${toughest}`, (): Dealt => rankedDealt(content, def, scale, rank.members.mods, level, toughest)), odds);
     });
   }
   return dealt;

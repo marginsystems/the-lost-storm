@@ -38,11 +38,17 @@ export interface PackRankDef {
   readonly leader: RankScale | null;
 }
 
+export interface HeavyRule {
+  readonly life: number;
+  readonly from: number;
+}
+
 export interface RankModChoice {
   readonly mod: string;
   readonly weight: number;
   readonly leader: boolean;
   readonly from: number;
+  readonly heavy?: HeavyRule | null;
 }
 
 export type ModPair = readonly [string, string];

@@ -1,5 +1,5 @@
 import type { MonsterModDef } from '../content/combat-types.ts';
-import type { ModPair, MonsterRank, PackRankDef, PackRanks, RankChance, RankModChoice, RankScale } from '../content/rank-types.ts';
+import type { HeavyRule, ModPair, MonsterRank, PackRankDef, PackRanks, RankChance, RankModChoice, RankScale } from '../content/rank-types.ts';
 import type { Content, MonsterDef } from '../content/types.ts';
 import type { Rng } from '../rng.ts';
 import { pickWeighted } from '../rng.ts';
@@ -28,13 +28,22 @@ export function keptApart(apart: readonly ModPair[], one: string, other: string)
   return apart.some(([first, second]: ModPair): boolean => (first === one && second === other) || (first === other && second === one));
 }
 
-export function modAvailable(entry: RankModChoice, leader: boolean, level: number): boolean {
-  return (leader || !entry.leader) && entry.from <= level;
+function tooHeavy(entry: RankModChoice, level: number, toughest: number): boolean {
+  const rule: HeavyRule | null = entry.heavy ?? null;
+  return rule !== null && toughest >= rule.life && level < rule.from;
 }
 
-export function rollMods(content: Content, rng: Rng, count: number, leader: boolean, held: readonly MonsterModDef[], level: number): MonsterModDef[] {
+export function modAvailable(entry: RankModChoice, leader: boolean, level: number, toughest: number = 0): boolean {
+  return (leader || !entry.leader) && entry.from <= level && !tooHeavy(entry, level, toughest);
+}
+
+export function toughestLife(bases: readonly MonsterDef[]): number {
+  return bases.reduce((most: number, base: MonsterDef): number => Math.max(most, base.life), 0);
+}
+
+export function rollMods(content: Content, rng: Rng, count: number, leader: boolean, held: readonly MonsterModDef[], level: number, toughest: number = 0): MonsterModDef[] {
   const apart: readonly ModPair[] = content.packRanks.apart;
-  const fits = (entry: RankModChoice, chosen: readonly MonsterModDef[]): boolean => modAvailable(entry, leader, level) && chosen.every((mod: MonsterModDef): boolean => mod.id !== entry.mod && !keptApart(apart, mod.id, entry.mod));
+  const fits = (entry: RankModChoice, chosen: readonly MonsterModDef[]): boolean => modAvailable(entry, leader, level, toughest) && chosen.every((mod: MonsterModDef): boolean => mod.id !== entry.mod && !keptApart(apart, mod.id, entry.mod));
   const chosen: MonsterModDef[] = [...held];
   const wanted: number = held.length + count;
   while (chosen.length < wanted) {
@@ -83,8 +92,9 @@ function scaled(def: MonsterDef, rank: PackRankDef, scale: RankScale, leader: bo
 export function rankPack(content: Content, rng: Rng, rank: PackRankDef | null, bases: readonly MonsterDef[], level: number, pinned: readonly MonsterModDef[] = []): MonsterDef[] {
   if (rank === null || rank.chance === null || bases.length === 0) return [...bases];
   const lead: RankScale | null = rank.leader;
-  const shared: MonsterModDef[] = rollMods(content, rng, rank.members.mods, false, pinned, level);
-  const mods: MonsterModDef[] = lead === null ? shared : [...shared, ...rollMods(content, rng, Math.max(0, lead.mods - rank.members.mods), true, [...pinned, ...shared], level)];
+  const toughest: number = toughestLife(bases);
+  const shared: MonsterModDef[] = rollMods(content, rng, rank.members.mods, false, pinned, level, toughest);
+  const mods: MonsterModDef[] = lead === null ? shared : [...shared, ...rollMods(content, rng, Math.max(0, lead.mods - rank.members.mods), true, [...pinned, ...shared], level, toughest)];
   const leader: number = lead === null ? -1 : leaderIndex(bases);
   const title: string | null = lead === null ? null : `${pickName(rng, content.packRanks.names.first)} ${pickName(rng, content.packRanks.names.second)}`;
   return bases.map((base: MonsterDef, index: number): MonsterDef => {

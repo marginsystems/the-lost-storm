@@ -33,7 +33,7 @@
   ],
   "pool": [
     { "mod": "swift", "weight": 3 },
-    { "mod": "hulking", "weight": 3 },
+    { "mod": "hulking", "weight": 3, "heavy": { "life": 200, "from": 14 } },
     { "mod": "brutal", "weight": 3, "from": 14 },
     { "mod": "smouldering", "weight": 2, "from": 14 },
     { "mod": "stormlit", "weight": 2, "from": 14 },
