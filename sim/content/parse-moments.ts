@@ -2,7 +2,7 @@ import { conditions } from './parse-conditions.ts';
 import { storyFlags } from './parse-story.ts';
 import type { Fields } from './read.ts';
 import { byId, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
-import type { ChestRules, EchoLook, EchoPose, MomentChest, MomentDef, MomentEcho, MomentField, MomentLibrary, MomentProp, MomentReward, StrikeArea, StrikeClearance, StrikeBearing, StrikeInterval, StrikeNear, WeightedMoment } from './moment-types.ts';
+import type { ChestRules, EchoLook, EchoPose, MomentChest, MomentDef, MomentEcho, MomentField, MomentJoining, MomentLibrary, MomentProp, MomentReward, StrikeArea, StrikeClearance, StrikeBearing, StrikeInterval, StrikeNear, WeightedMoment } from './moment-types.ts';
 
 function chance(source: Fields, key: string, where: string): number {
   const value: number = numeric(source, key, where);
@@ -98,6 +98,13 @@ function moment(value: unknown, where: string): MomentDef {
   };
 }
 
+function joining(value: unknown, where: string): MomentJoining {
+  const source: Fields = fields(value, where);
+  const read: MomentJoining = { from: positive(source, 'from', where), to: positive(source, 'to', where), perLevel: chance(source, 'perLevel', where), max: chance(source, 'max', where) };
+  if (read.to < read.from) throw new ContentError(`${where}.to`, 'joining cannot end before it starts');
+  return read;
+}
+
 export function momentLibrary(value: unknown, where: string): MomentLibrary {
   const source: Fields = fields(value, where);
   return {
@@ -111,6 +118,7 @@ export function momentLibrary(value: unknown, where: string): MomentLibrary {
     comeback: source['comeback'] === undefined ? 0 : nonNegative(source, 'comeback', where),
     echoKnockback: source['echoKnockback'] === undefined ? 1 : chance(source, 'echoKnockback', where),
     stagger: source['stagger'] === undefined ? 0 : nonNegative(source, 'stagger', where),
+    ...(source['joining'] === undefined ? {} : { joining: joining(source['joining'], `${where}.joining`) }),
     chest: chestRules(source['chest'], `${where}.chest`),
     defs: byId(each(source['moments'], `${where}.moments`, moment), `${where}.moments`),
   };

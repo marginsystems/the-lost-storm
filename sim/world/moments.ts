@@ -11,6 +11,7 @@ import { allHold } from './conditions.ts';
 import { bountyReduction, grantXp, killReduction, killXp } from './character.ts';
 import { dropOnGround } from './ground.ts';
 import { goldScale } from './moment-chest.ts';
+import { joinChance } from './moment-joining.ts';
 import type { TransitObstacle, TransitRules, TransitState } from './moment-transit.ts';
 import { createTransit, momentObstacles, stepTransit, TRANSIT_RULES, transitSeed } from './moment-transit.ts';
 import { clearOfTallProps, inSight, lowerProps, raiseProps, standClear, standJoined } from './moment-ground.ts';
@@ -195,7 +196,9 @@ function turning(world: World, moment: MomentState, sure: boolean): MomentFigure
   const able: MomentFigure[] = moment.figures.filter((figure: MomentFigure): boolean => moment.def.echoes[figure.echo]?.turns === true);
   const rolled: MomentFigure[] = able.filter((): boolean => world.rng.chance(moment.def.turnChance));
   const first: MomentFigure | undefined = able[0];
-  return rolled.length === 0 && first !== undefined && sure ? [first] : rolled;
+  if (rolled.length === 0) return first !== undefined && sure ? [first] : rolled;
+  const joins: number = sure ? 0 : joinChance(world.content.moments.joining, moment.level);
+  return joins === 0 ? rolled : able.filter((figure: MomentFigure): boolean => rolled.includes(figure) || world.rng.chance(joins));
 }
 
 function turn(world: World, moment: MomentState, sure: boolean): number[] {

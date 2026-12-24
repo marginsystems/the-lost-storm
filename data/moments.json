@@ -8,6 +8,7 @@
   "comeback": 4,
   "echoKnockback": 0,
   "stagger": 0.9,
+  "joining": { "from": 5, "to": 20, "perLevel": 0.25, "max": 0.8 },
   "chest": {
     "prop": "chest",
     "reach": 1.3,

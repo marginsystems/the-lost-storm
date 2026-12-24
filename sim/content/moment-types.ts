@@ -72,6 +72,13 @@ export interface MomentDef {
   readonly chest: MomentChest | null;
 }
 
+export interface MomentJoining {
+  readonly from: number;
+  readonly to: number;
+  readonly perLevel: number;
+  readonly max: number;
+}
+
 export interface MomentLibrary {
   readonly faction: string;
   readonly hostileTint: string;
@@ -83,6 +90,7 @@ export interface MomentLibrary {
   readonly comeback: number;
   readonly echoKnockback: number;
   readonly stagger: number;
+  readonly joining?: MomentJoining;
   readonly chest: ChestRules;
   readonly defs: ReadonlyMap<string, MomentDef>;
 }
