@@ -36,6 +36,7 @@ import { settleTurn, steadied } from './momentum.ts';
 import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
 import { exposedScale } from './aura.ts';
+import { kindledBurn } from './kindled-burn.ts';
 import { leechActor } from './mend.ts';
 import { hasStaggerBar, leechScale, stunMonster, stunned } from './stun.ts';
 import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
@@ -378,6 +379,8 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     if (target.kind === 'monster') flingCorpse(target, direction, amount - dealt);
   } else {
     ignite(world, offence, target, skill, amount);
+    const fire: SkillDef | null = kindledBurn(world, striker, target, skill);
+    if (fire !== null) ignite(world, offence, target, fire, amount);
     drench(world, target, skill);
   }
   if (striker?.kind === 'player' && target.kind === 'monster') powersOnHit(world, striker, target, skill, killed);

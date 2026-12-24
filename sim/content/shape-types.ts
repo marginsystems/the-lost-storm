@@ -45,6 +45,12 @@ export interface AuraWielded {
   readonly statMods: readonly StatMod[];
 }
 
+export interface AreaIgnite {
+  readonly weapon: string;
+  readonly target: SkillTarget;
+  readonly share: number;
+}
+
 export interface AreaAura {
   readonly statMods: readonly StatMod[];
   readonly skillMods: readonly SkillMod[];
@@ -77,6 +83,7 @@ export interface AreaDelivery {
   readonly aura: AreaAura | null;
   readonly wade?: AreaWade;
   readonly kindle?: AreaKindle;
+  readonly ignites?: readonly AreaIgnite[];
   readonly hold?: AreaHold;
 }
 

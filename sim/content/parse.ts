@@ -12,6 +12,7 @@ import { itemProblems } from './item-rules.ts';
 import { fitProblems } from './fit-rules.ts';
 import { powerRuleProblems } from './power-rules.ts';
 import { auraProblems } from './aura-rules.ts';
+import { igniteProblems } from './ignite-rules.ts';
 import { leanProblems } from './lean-rules.ts';
 import { books } from './parse-story.ts';
 import { storyFlagNames, storyProblems } from './story.ts';
@@ -522,7 +523,7 @@ export function contentProblems(content: Content): string[] {
   }
   for (const base of content.player.startingItems) need(content.itemBases.has(base), `starting item ${base} is unknown`);
   need(content.rarities.length > 0, 'items need at least one rarity');
-  problems.push(...itemProblems(content), ...powerRuleProblems(content), ...auraProblems(content), ...minionProblems(content));
+  problems.push(...itemProblems(content), ...powerRuleProblems(content), ...auraProblems(content), ...igniteProblems(content), ...minionProblems(content));
   problems.push(...leanProblems(content));
   problems.push(...chartProblems(content));
   const setFlags: ReadonlySet<string> = storyFlagNames(content);

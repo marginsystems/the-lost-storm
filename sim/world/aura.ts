@@ -70,7 +70,7 @@ export function replacedAuras(world: World, ownerId: number, skill: SkillDef): r
   return world.areas.filter((area: AreaState): boolean => area.ownerId === ownerId && changesHolder(auraOf(area.skill)) && area.skill.form === skill.form);
 }
 
-function surrounds(world: World, area: AreaState, actor: Actor): boolean {
+export function surrounds(world: World, area: AreaState, actor: Actor): boolean {
   const delivery = area.skill.delivery;
   if (delivery.type !== 'area') return false;
   return Math.hypot(actor.pos.x - area.pos.x, actor.pos.z - area.pos.z) <= delivery.radius + actor.radius && sameFloor(world, area.pos, actor.pos);

@@ -12,6 +12,7 @@ import { sparedPull, steadiness } from './poise.ts';
 import { sameFloor } from './floors.ts';
 import { beamEnd } from './shapes.ts';
 import { dropAura, raiseAura, replacedAuras } from './aura.ts';
+import { stokeHeat } from './stoke.ts';
 import { leftBehind } from '../powers.ts';
 import { widenedSkill } from '../widen.ts';
 import type { Actor, AreaState, ForkedLane, GroundLane, Offence, Team, World } from './types.ts';
@@ -22,6 +23,8 @@ export const AREAS = {
   facing: { x: 0, z: 1 },
   releaseDelay: 0,
 } as const;
+
+export { stokeHeat } from './stoke.ts';
 
 interface ForkContact {
   readonly target: Actor;
@@ -145,11 +148,6 @@ function pull(world: World, area: AreaState, delivery: AreaDelivery, dt: number)
     moveWithCollision(gridFor(world, target), target.pos, (offset.x / gap) * step, (offset.z / gap) * step);
     target.motion = 'pulled';
   }
-}
-
-export function stokeHeat(delivery: AreaDelivery, pulses: number): number {
-  if (delivery.stoke === null) return 0;
-  return Math.min(delivery.stoke.max, delivery.stoke.perPulse * pulses);
 }
 
 export function stokeShare(delivery: AreaDelivery, pulses: number): number {
