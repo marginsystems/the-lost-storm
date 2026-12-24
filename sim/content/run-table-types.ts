@@ -151,6 +151,17 @@ export interface BannerPay extends BannerWage {
   readonly power: string;
 }
 
+export interface CompanionKind {
+  readonly monster: string;
+  readonly together: number;
+  readonly weight: number;
+}
+
+export interface RunCompanions {
+  readonly ground: string;
+  readonly monsters: readonly CompanionKind[];
+}
+
 export interface RunTableDef {
   readonly forge: ForgeDef;
   readonly minLevel: number;
@@ -164,6 +175,7 @@ export interface RunTableDef {
   readonly vows?: readonly VowTier[];
   readonly banners?: readonly BannerPay[];
   readonly wardens?: readonly WardenKind[];
+  readonly companions?: readonly RunCompanions[];
   readonly families: readonly RunFamily[];
   readonly familyLeast: number;
 }

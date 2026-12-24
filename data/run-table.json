@@ -149,6 +149,10 @@
     { "power": "swift", "gold": 1, "leaderItems": 0 },
     { "power": "smouldering", "gold": 0.8, "leaderItems": 0 }
   ],
+  "companions": [
+    { "ground": "first_margin", "monsters": [{ "monster": "uncounted_drifter", "together": 3, "weight": 16 }, { "monster": "tally_runner", "together": 4, "weight": 20 }] },
+    { "ground": "dam_of_hours", "monsters": [{ "monster": "uncounted_drifter", "together": 3, "weight": 16 }, { "monster": "tally_runner", "together": 4, "weight": 20 }] }
+  ],
   "wardens": [
     {
       "id": "tolling", "name": "The Tolling Warden", "text": "Slows the ground you stand on, then strikes a ring around itself.",

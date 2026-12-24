@@ -1,5 +1,6 @@
 import type { MonsterModDef } from './combat-types.ts';
 import { bossAffinity } from './parse-boss.ts';
+import { companionProblems, companions } from './parse-companions.ts';
 import { statMod } from './parse-mods.ts';
 import { vowProblems, vowTiers } from './parse-vows.ts';
 import type { Fields } from './read.ts';
@@ -211,6 +212,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     laws: source['laws'] === undefined ? [] : each(source['laws'], `${where}.laws`, depthLaw),
     vows: vowTiers(source['vows'], `${where}.vows`),
     banners: source['banners'] === undefined ? [] : each(source['banners'], `${where}.banners`, bannerPay),
+    companions: companions(source['companions'], `${where}.companions`),
     wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
     familyLeast: positive(source, 'familyLeast', where),
@@ -306,6 +308,7 @@ export function runTableProblems(content: Content): string[] {
   lawProblems(content, need);
   problems.push(...vowProblems(content));
   bannerProblems(content, need);
+  companionProblems(content, need);
   wardenProblems(content, need);
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {

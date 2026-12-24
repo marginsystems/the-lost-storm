@@ -6,7 +6,7 @@ import type { MonsterDef, PackMember, ZoneDef, ZonePack } from '../content/types
 import { createRng } from '../rng.ts';
 import type { PackKind } from './descent-pack.ts';
 import { DESCENT_PACK, groundKinds, heftOf, mixedMembers, mixPacks } from './descent-pack.ts';
-import { buildDescent } from './descent-path.ts';
+import { buildDescent, descentCrowd } from './descent-path.ts';
 import { levelMonsters } from './run-picks.ts';
 
 const content = loadContent();
@@ -28,6 +28,11 @@ function pack(members: readonly PackMember[]): ZonePack {
 
 function member(monster: string, count: number): PackMember {
   return { monster, count, mods: [] };
+}
+
+function kindsOn(host: ZoneDef): readonly PackKind[] {
+  const { monsters, companions } = descentCrowd(content, host, levelMonsters(content, host));
+  return groundKinds(host, monsters, content.skills, companions);
 }
 
 function size(members: readonly PackMember[]): number {
@@ -67,7 +72,7 @@ void test('a pack keeps its lead and its budget, so a heavy lead stands with few
 
 void test('a pack of one kind too heavy for the budget still finds a companion', (): void => {
   const giants: readonly PackKind[] = [{ id: 'giant', together: 1, weight: 1, heft: DESCENT_PACK.heft * 9 }, { id: 'runner', together: 4, weight: 1, heft: 1 }];
-  assert.equal(size(mixedMembers(createRng(1), giants, 'giant', 3)), DESCENT_PACK.least);
+  assert.equal(size(mixedMembers(createRng(1), giants, 'giant', 3)), 1 + DESCENT_PACK.escort);
 });
 
 function burden(members: readonly PackMember[], of: readonly PackKind[]): number {
@@ -87,7 +92,7 @@ void test('a lone giant finds a companion even among kinds its ground never plac
 void test('the packs of the 24 grounds weigh far more alike than packs of one kind would, so the ground drawn does not decide a run', (): void => {
   const grounds = content.runTable.levels.map((id: string): { readonly mixed: number; readonly alike: number } => {
     const host: ZoneDef = must(content.zones.get(id), id);
-    const known: readonly PackKind[] = groundKinds(host, levelMonsters(content, host), content.skills);
+    const known: readonly PackKind[] = kindsOn(host);
     const packs: readonly ZonePack[] = [1, 2, 3, 4, 5, 6].flatMap((seed: number): readonly ZonePack[] => buildDescent(content, host, { zone: id, depth: 60, pins: [], route: { layout: 2, seed, choices: [] } }).packs);
     const mean = (members: (pack: ZonePack) => readonly PackMember[]): number => packs.reduce((sum: number, stood: ZonePack): number => sum + burden(members(stood), known), 0) / packs.length;
     return { mixed: mean((stood: ZonePack): readonly PackMember[] => stood.members), alike: mean((stood: ZonePack): readonly PackMember[] => [member(must(stood.members[0], 'a lead').monster, ALIKE)]) };
@@ -108,7 +113,7 @@ void test('the same seed mixes the same packs, and the places of the packs never
 void test('no Descent floor stands more of one kind in a pack than its ground does', (): void => {
   for (const id of content.runTable.levels) {
     const host: ZoneDef = must(content.zones.get(id), id);
-    const limits = new Map(groundKinds(host, levelMonsters(content, host), content.skills).map((kind: PackKind): readonly [string, number] => [kind.id, kind.together]));
+    const limits = new Map(kindsOn(host).map((kind: PackKind): readonly [string, number] => [kind.id, kind.together]));
     for (const seed of [3, 41]) {
       const floor = buildDescent(content, host, { zone: id, depth: 60, pins: [], route: { layout: 2, seed, choices: [] } });
       for (const stood of floor.packs) {

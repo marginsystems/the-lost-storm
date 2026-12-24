@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import type { Vector3 } from 'three';
 import { BoxGeometry, DirectionalLight, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, Vector3 as Point } from 'three';
@@ -35,6 +36,7 @@ const PINNED: readonly Pinned[] = [
 ];
 
 const content: Content = loadContent();
+const NO_PROPS: ReadonlyMap<string, PropDef> = new Map<string, PropDef>();
 const BOX: BoxGeometry = new BoxGeometry();
 const PLAIN: MeshBasicMaterial = new MeshBasicMaterial();
 
@@ -96,8 +98,10 @@ function asked(zone: ZoneDef): Omit<Pinned, 'id'> {
 }
 
 for (const pinned of PINNED) {
-  void test(`${pinned.id} asks only the batches near the view`, (): void => {
-    const found: Omit<Pinned, 'id'> = asked(zoneOf(content, pinned.id));
+  void test(`${pinned.id} asks only the batches near the view`, (context: TestContext): void => {
+    const zone: ZoneDef = zoneOf(content, pinned.id);
+    context.after((): void => useTerrain({ ...zone, terrain: null }, NO_PROPS));
+    const found: Omit<Pinned, 'id'> = asked(zone);
     assert.equal(found.batches, pinned.batches);
     assert.ok(Math.abs(found.asked - pinned.asked) < VIEW.within, `${found.asked} asked`);
   });

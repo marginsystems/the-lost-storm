@@ -1,4 +1,5 @@
 import type { Content, MonsterDef, ZoneDef, ZonePack } from '../content/types.ts';
+import type { CompanionKind, RunCompanions } from '../content/run-table-types.ts';
 import { FORK_POWERS } from '../content/run-table-types.ts';
 import type { ZoneProp } from '../content/zone-types.ts';
 import { composeFloor } from './descent-compose.ts';
@@ -60,6 +61,20 @@ function position(index: number): number {
   return (index + 0.5) * PATH.cell;
 }
 
+export interface Crowd {
+  readonly monsters: readonly MonsterDef[];
+  readonly companions: readonly CompanionKind[];
+}
+
+export function descentCrowd(content: Content, host: ZoneDef, enemies: readonly MonsterDef[]): Crowd {
+  const companions: readonly CompanionKind[] = content.runTable.companions?.find((entry: RunCompanions): boolean => entry.ground === host.id)?.monsters ?? [];
+  const joining: MonsterDef[] = companions.flatMap((kind: CompanionKind): MonsterDef[] => {
+    const monster: MonsterDef | undefined = enemies.some((enemy: MonsterDef): boolean => enemy.id === kind.monster) ? undefined : content.monsters.get(kind.monster);
+    return monster === undefined ? [] : [monster];
+  });
+  return { monsters: [...enemies, ...joining], companions };
+}
+
 export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | null): ZoneDef {
   if (setup?.route === undefined || setup.zone !== host.id || setup.pins.length > 0) return host;
   const enemies: MonsterDef[] = levelMonsters(content, host).filter((monster): boolean => monster.behaviour.type !== 'fixed' && regardOf(content, PLAYER_SIDE, monster.faction) === 'hostile');
@@ -67,10 +82,11 @@ export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | 
   const rng = createRng(setup.route.seed);
   const ambience = { ...host.ambience, background: host.ambience.abyss, haze: { ...host.ambience.haze, color: host.ambience.background } };
   if (setup.route.layout === 2) {
-    const { floor, tiles, floors, outside, props, playerStart, packs } = composeFloor(host.id, enemies, rng, forkCount(setup.depth), PATH);
+    const { monsters, companions } = descentCrowd(content, host, enemies);
+    const { floor, tiles, floors, outside, props, playerStart, packs } = composeFloor(host.id, monsters, rng, forkCount(setup.depth), PATH);
     const composed: Ground = {
       ...host, ambience, [descent]: floor, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
-      tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs: mixPacks(host, enemies, packs, content.skills, setup.route.seed), packReturn: null, surge: null,
+      tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs: mixPacks(host, monsters, packs, content.skills, setup.route.seed, companions), packReturn: null, surge: null,
       exits: [], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
       npcs: [], voices: [], scenes: [], flash: null, drifts: [], triggers: [], moments: null, tunnels: [], falls: [],
     };

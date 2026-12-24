@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import type { Frustum } from 'three';
 import { DirectionalLight, PerspectiveCamera, Sphere, Vector3 } from 'three';
@@ -36,6 +37,7 @@ const PINNED: readonly Pinned[] = [
 ];
 
 const content: Content = loadContent();
+const NO_PROPS: ReadonlyMap<string, PropDef> = new Map<string, PropDef>();
 
 function casters(zone: ZoneDef): readonly Sphere[] {
   useTerrain(zone, content.props);
@@ -88,8 +90,10 @@ function counted(zone: ZoneDef): Omit<Pinned, 'id'> {
 }
 
 for (const pinned of PINNED) {
-  void test(`${pinned.id} draws about half of the casters around the hero into the shadow map`, (): void => {
-    const { inMap, seen }: Omit<Pinned, 'id'> = counted(zoneOf(content, pinned.id));
+  void test(`${pinned.id} draws about half of the casters around the hero into the shadow map`, (context: TestContext): void => {
+    const zone: ZoneDef = zoneOf(content, pinned.id);
+    context.after((): void => useTerrain({ ...zone, terrain: null }, NO_PROPS));
+    const { inMap, seen }: Omit<Pinned, 'id'> = counted(zone);
     assert.ok(Math.abs(inMap - pinned.inMap) < NEAR, `${inMap} in the map`);
     assert.ok(Math.abs(seen - pinned.seen) < NEAR, `${seen} seen`);
   });

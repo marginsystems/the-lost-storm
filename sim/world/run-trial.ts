@@ -6,6 +6,7 @@ import type { MonsterDef, ZonePack } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { lineOfSight, nearestWalkable, routedGrid } from '../nav/grid.ts';
 import { allHold } from './conditions.ts';
+import { shieldOf } from './descent-pack.ts';
 import { floorOf, PATH, pathPowers } from './descent-path.ts';
 import { modsNamed, withMods } from './elites.ts';
 import { regardOf } from './factions.ts';
@@ -125,7 +126,7 @@ function spawnDepthWarden(world: World, active: RunSetup, near: Vec2): MonsterSt
   const ranked: MonsterDef = rankPack(world.content, world.rng, wardenRank(world), [base], level, excludedFromRandomRolls)[0] ?? base;
   const empowered = withMods(ranked, modsNamed(world.content.monsterMods, pathPowers(world.zone, active)));
   const shaped: MonsterDef = shapeDefs(world.content, shaping, [empowered])[0] ?? empowered;
-  const wardenDef: MonsterDef = forgeWarden(world, active, { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife });
+  const wardenDef: MonsterDef = forgeWarden(world, active, { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife / shieldOf(shaped.guard) });
   const packId: number = world.nextPackId;
   world.nextPackId += 1;
   const spot: Vec2 = wardenSpot(world, near);
