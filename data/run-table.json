@@ -259,7 +259,7 @@
     {
       "id": "swift",
       "name": "Swift packs",
-      "text": "Every monster is Swift: it moves 30% faster.",
+      "text": "Every monster is Swift: it moves 70% faster.",
       "price": 1,
       "danger": 0.25,
       "shape": { "mods": ["swift"] },
@@ -268,7 +268,7 @@
     {
       "id": "hulking",
       "name": "Hulking packs",
-      "text": "Every monster is Hulking: 50% more life, 10% more damage, a little slower.",
+      "text": "Every monster is Hulking: 70% more life, 10% more damage, a little slower.",
       "price": 1,
       "danger": 0.25,
       "shape": { "mods": ["hulking"] },
@@ -286,7 +286,7 @@
     {
       "id": "unyielding",
       "name": "Unyielding packs",
-      "text": "Every monster is Unyielding: your blows stagger it half as long.",
+      "text": "Every monster is Unyielding: your blows stagger it for 70% less time.",
       "price": 1,
       "danger": 0.15,
       "shape": { "mods": ["unyielding"] },
