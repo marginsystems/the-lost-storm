@@ -23,6 +23,9 @@ export interface WaterMirror {
   readonly mirrorLeast: number;
   readonly mirror: number;
   readonly mirrorMost: number;
+  readonly mirrorCool: number;
+  readonly coolFrom: number;
+  readonly warmTo: number;
   readonly skyLeast: number;
   readonly sky: number;
   readonly skyMost: number;
@@ -85,6 +88,7 @@ export function waterMirror(names: MirrorNames, mirror: WaterMirror): readonly s
     `float ${water}Sheen = smoothstep( ${glsl(m.mirrorFrom)}, ${glsl(m.mirrorTo)}, ${noise}( vec2( ( ${water}Lie.x - ${water}Lie.y ) * ${glsl(m.mirrorAcross)}, ( ${water}Lie.x + ${water}Lie.y ) * ${glsl(m.mirrorAlong)} ) ) );`,
     `vec3 ${water}Mirror = ${water}Light * ( ${glsl(m.mirrorLeast)} + ${glsl(m.mirror)} * ${water}Sheen ) * smoothstep( 0.0, ${glsl(m.mirrorDepth)}, ${inside} );`,
     `${water}Mirror *= min( 1.0, mix( ${glsl(m.mirrorMost)}, ${glsl(m.litMost)}, ${water}Lit * ${water}Sheen ) / max( max( ${water}Mirror.r, max( ${water}Mirror.g, ${water}Mirror.b ) ), ${glsl(m.least)} ) );`,
+    `${water}Mirror *= mix( ${glsl(m.mirrorCool)}, 1.0, smoothstep( ${glsl(m.coolFrom)}, ${glsl(m.warmTo)}, ${water}Light.r / max( ${water}Light.b, ${glsl(m.least)} ) ) );`,
     '#if NUM_HEMI_LIGHTS > 0',
     `vec3 ${water}Sky = hemisphereLights[ 0 ].skyColor;`,
     `${water}Sky = mix( ${water}Sky, vec3( dot( ${water}Sky, vec3( 0.333 ) ) ), ${glsl(m.skyGrey)} ) * ( ${glsl(m.skyLeast)} + ${glsl(m.sky)} * ${water}Sheen ) * smoothstep( 0.0, ${glsl(m.mirrorDepth)}, ${inside} ) * mix( 1.0, ${glsl(m.litSky)}, ${water}Lit );`,

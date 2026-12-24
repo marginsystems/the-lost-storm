@@ -75,7 +75,7 @@ export const STILL_MOTION: WaterMotion = {
   dripFade: 0.1,
 };
 
-export const STILL_MIRROR: WaterMirror = { ...GROUND_FILM, skyLeast: 0.005, sky: 0.026, mirrorFrom: 0.26, mirrorTo: 0.82, mirrorAcross: 0.95, mirrorAlong: 0.3, mirrorBend: 7 };
+export const STILL_MIRROR: WaterMirror = { ...GROUND_FILM, skyLeast: 0.003, sky: 0.014, mirrorFrom: 0.26, mirrorTo: 0.82, mirrorAcross: 0.95, mirrorAlong: 0.3, mirrorBend: 7 };
 
 interface GrazeTuning {
   readonly from: number;
