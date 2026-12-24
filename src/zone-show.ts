@@ -13,6 +13,7 @@ import type { Rainfall } from './render/rainfall.ts';
 import { lastShaders } from './render/shader-share.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
+import { handStandIns } from './render/thrown-hands.ts';
 import type { WarmTally } from './render/warm-up.ts';
 import { primeUnderCover, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
@@ -70,7 +71,7 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const compile = (): Promise<void> => (covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve());
     const passes: Promise<void> = compile();
     const sceneShare: number = covered ? ZONE_WARM.sceneShare : 1;
-    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
+    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns(), ...handStandIns(world.content, world.zone)], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
     if (!covered) return;
     const finish = async (): Promise<void> => {
       await passes;
