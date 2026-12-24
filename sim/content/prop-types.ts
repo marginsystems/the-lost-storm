@@ -117,6 +117,8 @@ export interface PropDef {
   readonly light: PropLight | null;
   readonly surfaces: Readonly<Record<string, string>>;
   readonly tint: string | null;
+  readonly gain?: number;
+  readonly sink?: number;
   readonly service: ServiceKind | null;
   readonly label: string | null;
   readonly cache: PropCache | null;

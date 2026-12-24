@@ -263,22 +263,8 @@ def root_mass_b(kit: Kit) -> None:
     root_mass(kit, 8, 2.8)
 
 
-def stalagmite_cluster(kit: Kit, spires: int, tallest: float) -> None:
-    kit.blob("stone", 0.0, 0.0, 0.0, 1.1, 0.95, 0.35, 0.12, detail=1)
-    for index in range(spires):
-        angle: float = index * math.tau / spires + kit.spread(0.5)
-        reach: float = 0.0 if index == 0 else 0.45 + kit.rng.random() * 0.6
-        height: float = tallest * (1.0 if index == 0 else 0.35 + kit.rng.random() * 0.5)
-        radius: float = 0.18 + height * 0.1
-        kit.cylinder("stone", math.cos(angle) * reach, math.sin(angle) * reach, 0.0, radius, height, segments=7, top=0.03, tilt_x=kit.spread(0.1), tilt_y=kit.spread(0.1))
-
-
-def stalagmite_cluster_a(kit: Kit) -> None:
-    stalagmite_cluster(kit, 6, 3.4)
-
-
-def stalagmite_cluster_b(kit: Kit) -> None:
-    stalagmite_cluster(kit, 8, 2.6)
+def built_elsewhere(kit: Kit) -> None:
+    raise SystemExit("this model is built by tools/build-dripstone.ts")
 
 
 def mine_support(kit: Kit) -> None:
@@ -310,8 +296,8 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "bone_pile": bone_pile,
     "root_mass_a": root_mass_a,
     "root_mass_b": root_mass_b,
-    "stalagmite_cluster_a": stalagmite_cluster_a,
-    "stalagmite_cluster_b": stalagmite_cluster_b,
+    "stalagmite_cluster_a": built_elsewhere,
+    "stalagmite_cluster_b": built_elsewhere,
     "mine_support": mine_support,
     "mineral_pink": quartz_cluster,
 }
@@ -328,7 +314,7 @@ def main() -> None:
             only.update(argument[5:].split(","))
     os.makedirs(target, exist_ok=True)
     for index, (name, build) in enumerate(MODELS.items()):
-        if only and name not in only:
+        if build is built_elsewhere or (only and name not in only):
             continue
         kit: Kit = Kit(7000 + index)
         build(kit)

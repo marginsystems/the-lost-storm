@@ -1,6 +1,6 @@
 import type { Material, Texture } from 'three';
 import { Color, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
-import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
+import type { Content, PropDef, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import { renderBudget, texturePath } from '../mobile/quality.ts';
 import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
@@ -164,14 +164,24 @@ export interface PropDressing {
   readonly lift?: boolean;
   readonly patch?: boolean;
   readonly gain?: number;
+  readonly sink?: number;
 }
 
 function gainOf(dressing: PropDressing): number {
   return dressing.gain ?? 1;
 }
 
-function gainKey(dressing: PropDressing): string {
-  return gainOf(dressing) === 1 ? '' : `:gain${gainOf(dressing)}`;
+function paintKey(dressing: PropDressing): string {
+  return `${gainOf(dressing) === 1 ? '' : `:gain${gainOf(dressing)}`}${dressing.sink === undefined ? '' : `:sink${dressing.sink}`}`;
+}
+
+function sinkOf(dressing: PropDressing): Pick<PropLook, 'sink'> {
+  return dressing.sink === undefined ? {} : { sink: dressing.sink };
+}
+
+export function dressingFor(dressing: PropDressing, def: Pick<PropDef, 'gain' | 'sink'> | undefined): PropDressing {
+  if (def === undefined || (def.gain === undefined && def.sink === undefined)) return dressing;
+  return { ...dressing, gain: gainOf(dressing) * (def.gain ?? 1), ...(def.sink === undefined ? {} : { sink: def.sink }) };
 }
 
 export function propDressing(zone: ZoneDef): PropDressing {
@@ -184,13 +194,13 @@ export function looseDressing(zone: ZoneDef): PropDressing {
 
 export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): MeshStandardMaterial {
   const lift: boolean = dressing.lift === true;
-  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${dressing.patch === true ? ':patch' : ''}${gainKey(dressing)}`;
+  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${dressing.patch === true ? ':patch' : ''}${paintKey(dressing)}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
   made.color.multiplyScalar(gainOf(dressing));
-  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift });
+  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) });
   patchZoneBounceMaterial(made);
   if (dressing.patch === true) groundPatchMaterial(made, def);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
@@ -212,12 +222,12 @@ export function dressedProp(content: Content, dress: Readonly<Record<string, str
   const plain: Material = matte(material);
   if (!(plain instanceof MeshStandardMaterial)) return plain;
   const lift: boolean = dressing.lift === true;
-  const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${gainKey(dressing)}`;
+  const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${paintKey(dressing)}`;
   const known: Map<string, MeshStandardMaterial> = ownLooks.get(plain) ?? new Map<string, MeshStandardMaterial>();
   ownLooks.set(plain, known);
   const cached: MeshStandardMaterial | undefined = known.get(key);
   if (cached !== undefined) return cached;
-  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift }));
+  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) }));
   own.color.multiplyScalar(gainOf(dressing));
   known.set(key, own);
   return own;

@@ -48,6 +48,8 @@ export function prop(value: unknown, where: string): PropDef {
     light: propLight(source['light'], `${where}.light`),
     surfaces: dressing(source['surfaces'], `${where}.surfaces`),
     tint: source['tint'] === undefined ? null : colour(source, 'tint', where),
+    ...(source['gain'] === undefined ? {} : { gain: positive(source, 'gain', where) }),
+    ...(source['sink'] === undefined ? {} : { sink: positive(source, 'sink', where) }),
     service: service(source, where),
     label: nullableText(source, 'label', where),
     cache: propCache(source['cache'], `${where}.cache`),

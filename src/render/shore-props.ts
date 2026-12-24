@@ -10,7 +10,7 @@ import type { World } from '../../sim/world/types.ts';
 import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
-import { carryLook, dressedProp } from './surfaces.ts';
+import { carryLook, dressedProp, dressingFor } from './surfaces.ts';
 import { setRockFine, weatheredRock } from './rock-weather.ts';
 import type { SeaRuins } from './ruin-tide.ts';
 import type { ShoreGround } from './shore-ground.ts';
@@ -156,7 +156,7 @@ export interface ShoreProps {
 }
 
 function dress(content: Content, def: PropDef, material: Material, owned: Material[]): Material {
-  const made: Material = dressedProp(content, def.surfaces, material, SHORE_PROPS.dressing);
+  const made: Material = dressedProp(content, def.surfaces, material, dressingFor(SHORE_PROPS.dressing, def));
   if (def.tint === null || !(made instanceof MeshStandardMaterial)) return made;
   const own: MeshStandardMaterial = carryLook(made, made.clone());
   own.color.multiply(new Color(def.tint));

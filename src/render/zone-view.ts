@@ -46,7 +46,7 @@ import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
-import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
+import { carryLook, dressedProp, dressingFor, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import { GROUND_FILM } from './ground-film.ts';
 import { withPatchShares } from './ground-patch.ts';
 import { sunkBy } from './ground-terrain.ts';
@@ -394,7 +394,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       if (look === undefined) {
         const patch: boolean = def?.groundPatch === true;
         const base: PropDressing = patch || scattered.has(propId) ? loose : dressing;
-        const surface: Material = dressedProp(content, dress, material, patch ? { ...base, patch } : base);
+        const surface: Material = dressedProp(content, dress, material, dressingFor(patch ? { ...base, patch } : base, def));
         if (batch.horizon?.foreground === true && surface instanceof MeshStandardMaterial) {
           const own: MeshStandardMaterial = carryLook(surface, surface.clone());
           tintedMaterials.push(own);
@@ -456,7 +456,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         child.castShadow = true;
         child.receiveShadow = true;
         const shared: unknown = child.material;
-        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? patchZoneBounceMaterial(tintProp(material.clone(), conditional.def.tint)));
+        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressingFor(dressing, conditional.def))).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? patchZoneBounceMaterial(tintProp(material.clone(), conditional.def.tint)));
         const first: MeshStandardMaterial | undefined = own[0];
         if (Array.isArray(shared)) {
           if (own.length !== shared.length) return;
@@ -479,11 +479,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     }),
   );
 
-  const lids: LiddedProps = createLiddedProps(loader, lidded, (def: PropDef, material: MeshStandardMaterial): Material => cutFor(def, finish(def, dressedProp(content, def.surfaces, material, dressing))));
+  const lids: LiddedProps = createLiddedProps(loader, lidded, (def: PropDef, material: MeshStandardMaterial): Material => cutFor(def, finish(def, dressedProp(content, def.surfaces, material, dressingFor(dressing, def)))));
   await lids.ready;
   group.add(lids.group);
 
-  const roofs: TunnelRoofs = createTunnelRoofs(loader, content, zone, (def: PropDef, material: MeshStandardMaterial): MeshStandardMaterial[] => standardMaterials(dressedProp(content, def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => carryLook(worn, worn.clone())));
+  const roofs: TunnelRoofs = createTunnelRoofs(loader, content, zone, (def: PropDef, material: MeshStandardMaterial): MeshStandardMaterial[] => standardMaterials(dressedProp(content, def.surfaces, material, dressingFor(dressing, def))).map((worn: MeshStandardMaterial): MeshStandardMaterial => carryLook(worn, worn.clone())));
   await roofs.ready;
   group.add(roofs.group);
 

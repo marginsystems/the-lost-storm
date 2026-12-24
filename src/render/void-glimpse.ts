@@ -7,7 +7,7 @@ import type { Content, PropDef } from '../../sim/content/types.ts';
 import { loadModel } from './character-loader.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
 import type { PropLook, ShaderSource } from './prop-surface.ts';
-import { dressedProp } from './surfaces.ts';
+import { dressedProp, dressingFor } from './surfaces.ts';
 import type { PropDressing } from './surfaces.ts';
 import { filledShader, glsl } from './glsl.ts';
 
@@ -168,7 +168,7 @@ function isGeometry(value: unknown): value is BufferGeometry {
 }
 
 function ownMaterial(content: Content, def: PropDef, source: MeshStandardMaterial, dressing: PropDressing, uniforms: GlimpseUniforms): MeshStandardMaterial | null {
-  const made: Material = dressedProp(content, def.surfaces, source, dressing);
+  const made: Material = dressedProp(content, def.surfaces, source, dressingFor(dressing, def));
   if (!(made instanceof MeshStandardMaterial)) return null;
   const look: PropLook | undefined = lookOf(made);
   const own: MeshStandardMaterial = look === undefined ? made.clone() : withPropLook(made.clone(), look);

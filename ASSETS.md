@@ -1184,8 +1184,8 @@ The two shared puddle meshes also dress ash and pebble beds. The game uses singl
 | `public/models/cave/bone_pile.glb` | Mound of loose bones, skulls and two rib arcs | Built by `blender/build_cave_dressing.py` | MIT |
 | `public/models/cave/root_mass_a.glb` | Thick roots arching out of a knot | Built by `blender/build_cave_dressing.py` | MIT |
 | `public/models/cave/root_mass_b.glb` | Larger knot of arching roots | Built by `blender/build_cave_dressing.py` | MIT |
-| `public/models/cave/stalagmite_cluster_a.glb` | Six stone spires on one base, the tallest 3.4 m | Built by `blender/build_cave_dressing.py` | MIT |
-| `public/models/cave/stalagmite_cluster_b.glb` | Eight lower stone spires on one base | Built by `blender/build_cave_dressing.py` | MIT |
+| `public/models/cave/stalagmite_cluster_a.glb` | Six spires of dripstone grown together at the foot, the tallest 3.4 m, with a foot that runs 1.5 m into the ground | Made for this game: original geometry built by `tools/build-dripstone.ts` (the shape in `tools/dripstone.ts`); no textures, `surfaces` dresses it | MIT |
+| `public/models/cave/stalagmite_cluster_b.glb` | Eight lower spires of dripstone grown together at the foot, with a foot that runs 1.5 m into the ground | Made for this game: original geometry built by `tools/build-dripstone.ts` (the shape in `tools/dripstone.ts`); no textures, `surfaces` dresses it | MIT |
 | `public/models/cave/mine_support.glb` | Collapsed timber props and a fallen cross beam | Built by `blender/build_cave_dressing.py` | MIT |
 
 ```

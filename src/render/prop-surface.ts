@@ -41,6 +41,8 @@ export const PROP_SURFACE = {
   skirtRoughness: 0.92,
   skirtRoughMix: 0.48,
   skirtUpKeep: 0.6,
+  sinkFrom: 0.1,
+  sinkShade: 0.4,
 } as const;
 
 export interface PropLook {
@@ -48,6 +50,7 @@ export interface PropLook {
   readonly wet: number;
   readonly ground: number;
   readonly lift?: boolean;
+  readonly sink?: number;
 }
 
 export interface PropUniforms {
@@ -55,7 +58,8 @@ export interface PropUniforms {
   readonly uPropWet: IUniform<number>;
   readonly uPropGround: IUniform<number>;
   readonly uPropLift: IUniform<number>;
-  readonly [name: string]: IUniform<number>;
+  readonly uPropSink?: IUniform<number>;
+  readonly [name: string]: IUniform<number> | undefined;
 }
 
 function clamp01(value: number): number {
@@ -63,7 +67,7 @@ function clamp01(value: number): number {
 }
 
 export function propLookKey(look: PropLook): string {
-  return look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar';
+  return `${look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar'}${look.sink === undefined ? '' : '-sink'}`;
 }
 
 export function propUniforms(look: PropLook): PropUniforms {
@@ -72,6 +76,7 @@ export function propUniforms(look: PropLook): PropUniforms {
     uPropWet: { value: clamp01(look.wet) },
     uPropGround: { value: look.ground },
     uPropLift: { value: look.lift === true ? 1 : 0 },
+    ...(look.sink === undefined ? {} : { uPropSink: { value: look.sink } }),
   };
 }
 
@@ -175,6 +180,25 @@ const FLATTEN: string = `normal = normalize( mix( normal, nonPerturbedNormal, pr
 
 const TRIPLANAR_AO: string = ['#ifdef USE_AOMAP', '  reflectedLight.indirectDiffuse *= ( propOrm.r - 1.0 ) * aoMapIntensity + 1.0;', '#endif'].join('\n');
 
+const SINK_VERTEX: string = [
+  'vec4 propFoot = vec4( 0.0, 0.0, 0.0, 1.0 );',
+  '#ifdef USE_INSTANCING',
+  '  propFoot = instanceMatrix * propFoot;',
+  '#endif',
+  'vPropBeneath = ( modelMatrix * propFoot ).y - vPropWorld.y;',
+].join('\n');
+
+const SINK_FRAGMENT: string = [
+  `float propSunk = smoothstep( ${glsl(PROP_SURFACE.sinkFrom)}, 1.0, vPropBeneath / uPropSink );`,
+  'if ( propSunk > fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;',
+  `diffuseColor.rgb *= mix( 1.0, ${glsl(PROP_SURFACE.sinkShade)}, propSunk );`,
+].join('\n');
+
+function patchSink(shader: Pick<ShaderSource, 'vertexShader' | 'fragmentShader'>): void {
+  shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying float vPropBeneath;\nvoid main() {').replace(VERTEX_BODY, `${VERTEX_BODY}\n${SINK_VERTEX}`);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vPropBeneath;\nuniform float uPropSink;\nvoid main() {').replace(WET_TERMS, `${SINK_FRAGMENT}\n${WET_TERMS}`);
+}
+
 export interface ShaderSource {
   vertexShader: string;
   fragmentShader: string;
@@ -184,7 +208,7 @@ export interface ShaderSource {
 export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: PropUniforms = propUniforms(look)): void {
   const triplanar: boolean = look.tileMetres !== null;
   Object.assign(shader.uniforms, LIFT_UNIFORMS, HERO_GLINT_UNIFORMS);
-  for (const [name, uniform] of Object.entries(uniforms)) shader.uniforms[name] = uniform;
+  for (const [name, uniform] of Object.entries(uniforms)) if (uniform !== undefined) shader.uniforms[name] = uniform;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_BODY}`);
   let fragment: string = shader.fragmentShader
     .replace('void main() {', `${HERO_GLINT_HEAD}\n${FRAGMENT_HEAD}\nvoid main() {`)
@@ -193,6 +217,7 @@ export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: 
     .replace('#include <lights_fragment_begin>', softNearFires(calmGlints(faceLitLights())));
   fragment = triplanar ? fragment.replace('#include <normal_fragment_maps>', `${TRIPLANAR_NORMAL}\n${FLATTEN}`).replace('#include <aomap_fragment>', TRIPLANAR_AO) : fragment.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FLATTEN}`);
   shader.fragmentShader = fragment;
+  if (look.sink !== undefined) patchSink(shader);
   patchLandscape(shader, true);
 }
 

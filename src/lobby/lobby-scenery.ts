@@ -6,7 +6,7 @@ import type { Content, PropDef } from '../../sim/content/types.ts';
 import { loadModel } from '../render/character-loader.ts';
 import { lookOf, withPropLook } from '../render/prop-surface.ts';
 import type { PropLook } from '../render/prop-surface.ts';
-import { dressedProp } from '../render/surfaces.ts';
+import { dressedProp, dressingFor } from '../render/surfaces.ts';
 import type { PropDressing } from '../render/surfaces.ts';
 import { withSoftBackLight } from './lobby-back-light.ts';
 import type { GroundContact } from './lobby-contact.ts';
@@ -169,7 +169,7 @@ function dressOf(set: LobbySet, def: PropDef, material: MeshStandardMaterial, gr
 function ownMaterial(content: Content, set: LobbySet, def: PropDef, material: MeshStandardMaterial, ground: number, groundDressed: boolean): MeshStandardMaterial | null {
   const dress: Readonly<Record<string, string>> = dressOf(set, def, material, groundDressed);
   const dressing: PropDressing = { wet: LOBBY_SCENERY.wet, ground: set.skirt === null ? ground : ground - LOBBY_SCENERY.noContact };
-  const made: Material = dressedProp(content, dress, material, dressing);
+  const made: Material = dressedProp(content, dress, material, dressingFor(dressing, def));
   if (!(made instanceof MeshStandardMaterial)) return null;
   const look: PropLook | undefined = lookOf(made);
   const own: MeshStandardMaterial = look === undefined ? made.clone() : withPropLook(made.clone(), look);
