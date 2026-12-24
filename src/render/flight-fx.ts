@@ -106,7 +106,7 @@ export function createFlightFx(deps: FlightFxDeps, random: () => number = Math.r
   const burstTakeoff = (pos: ReadonlyVec2, color: Color, light: number): void => {
     deps.ring(pos.x, pos.z, FLIGHT_FX.takeoffRing, color, FLIGHT_FX.takeoffRingTime);
     deps.spray(pos.x, FLIGHT_FX.takeoffHeight, pos.z, color, FLIGHT_FX.takeoffSparks, { speed: { min: 2.2, max: 6.8 }, lift: { min: 1.6, max: 5.5 }, life: { min: 0.25, max: 0.55 }, size: { min: 0.22, max: 0.52 }, gravity: -0.8, drag: 2.2, jitter: 0.4 });
-    deps.spray(pos.x, FLIGHT_FX.takeoffHeight, pos.z, HOT, FLIGHT_FX.takeoffFlames, { speed: { min: 0.8, max: 3.2 }, lift: { min: 2.2, max: 5.2 }, life: { min: 0.22, max: 0.48 }, size: { min: 0.35, max: 0.72 }, gravity: -1.6, drag: 1.8, jitter: 0.35 });
+    deps.spray(pos.x, FLIGHT_FX.takeoffHeight, pos.z, HOT, FLIGHT_FX.takeoffFlames, { speed: { min: 0.8, max: 3.2 }, lift: { min: 2.2, max: 5.2 }, life: { min: 0.22, max: 0.48 }, size: { min: 0.35, max: 0.6 }, gravity: -1.6, drag: 1.8, jitter: 0.35 });
     deps.flashLight(pos.x, FLIGHT_FX.takeoffHeight, pos.z, color, FLIGHT_FX.takeoffLight * Math.max(0.5, light));
   };
 

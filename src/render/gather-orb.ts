@@ -63,6 +63,7 @@ export function gatherOrbKeepers(color: Color): Mesh[] {
 export interface GatherKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly sparks: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly gather: (x: number, y: number, z: number, color: Color, intensity: number, rise: number) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
 }
@@ -118,7 +119,7 @@ export function createGatherOrbs(kit: GatherKit): GatherOrbs {
     },
     release(at: Vec2, height: number, direction: Vec2, look: VfxGather, color: Color): void {
       const y: number = height + look.lift;
-      kit.spray(at.x, y, at.z, color, GATHER_ORB.breakMotes, { dirX: direction.x, dirZ: direction.z, spread: 2.4, speed: { min: GATHER_ORB.breakSpeedMin, max: GATHER_ORB.breakSpeedMax }, lift: { min: -1.2, max: 1.6 }, life: { min: GATHER_ORB.breakLifeMin, max: GATHER_ORB.breakLifeMax }, size: { min: GATHER_ORB.dustSizeMin, max: GATHER_ORB.dustSizeMax * 1.6 }, gravity: 0, drag: 3.2, jitter: 0.2 });
+      kit.sparks(at.x, y, at.z, color, GATHER_ORB.breakMotes, { dirX: direction.x, dirZ: direction.z, spread: 2.4, speed: { min: GATHER_ORB.breakSpeedMin, max: GATHER_ORB.breakSpeedMax }, lift: { min: -1.2, max: 1.6 }, life: { min: GATHER_ORB.breakLifeMin, max: GATHER_ORB.breakLifeMax }, size: { min: GATHER_ORB.dustSizeMin, max: GATHER_ORB.dustSizeMax * 1.6 }, gravity: 0, drag: 3.2, jitter: 0.2 });
       kit.flashLight(at.x, y, at.z, color, look.light * GATHER_ORB.breakLight);
     },
   };

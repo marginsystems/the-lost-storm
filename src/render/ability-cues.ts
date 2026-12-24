@@ -87,6 +87,7 @@ export function shadeOpacity(t: number): number {
 export interface CueKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly sparks: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly gather: (x: number, y: number, z: number, color: Color, intensity: number, rise: number) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
@@ -176,7 +177,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       for (let index: number = 0; index < CUES.whirlSparks; index += 1) {
         const angle: number = (index / CUES.whirlSparks) * Math.PI * 2;
         const reach: number = radius * (0.55 + Math.random() * 0.4);
-        kit.spray(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.2, speed: { min: radius * 2.5, max: radius * 4 }, lift: { min: -0.3, max: 0.6 }, life: { min: 0.14, max: CUES.whirlTime + 0.06 }, size: { min: CUES.whirlSparkMin, max: CUES.whirlSparkMax }, gravity: 0, drag: 3, jitter: 0 });
+        kit.sparks(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.2, speed: { min: radius * 2.5, max: radius * 4 }, lift: { min: -0.3, max: 0.6 }, life: { min: 0.14, max: CUES.whirlTime + 0.06 }, size: { min: CUES.whirlSparkMin, max: CUES.whirlSparkMax }, gravity: 0, drag: 3, jitter: 0 });
       }
     },
     gale(x: number, z: number, radius: number, color: Color): void {
@@ -184,11 +185,11 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       for (let index: number = 0; index < CUES.galeSparks; index += 1) {
         const angle: number = turn + (index / CUES.galeSparks) * Math.PI * 2;
         const reach: number = radius * (0.7 + Math.random() * 0.3);
-        kit.spray(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.25, speed: { min: radius * 2, max: radius * 3.2 }, lift: { min: -0.2, max: 0.5 }, life: { min: 0.12, max: CUES.whirlTime }, size: { min: CUES.whirlSparkMin, max: CUES.whirlSparkMax }, gravity: 0, drag: 3, jitter: 0 });
+        kit.sparks(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.25, speed: { min: radius * 2, max: radius * 3.2 }, lift: { min: -0.2, max: 0.5 }, life: { min: 0.12, max: CUES.whirlTime }, size: { min: CUES.whirlSparkMin, max: CUES.whirlSparkMax }, gravity: 0, drag: 3, jitter: 0 });
       }
       for (let index: number = 0; index < CUES.galeMotes; index += 1) {
         const angle: number = turn + (index / CUES.galeMotes) * Math.PI * 2;
-        kit.spray(x + Math.sin(angle) * radius * 0.5, 0.35, z + Math.cos(angle) * radius * 0.5, MIST, 1, { dirX: Math.sin(angle), dirZ: Math.cos(angle), spread: 0.5, speed: { min: radius, max: radius * 1.8 }, lift: { min: 0.3, max: 1.4 }, life: { min: 0.25, max: 0.45 }, size: { min: 0.25, max: 0.5 }, gravity: -0.4, drag: 2.6 });
+        kit.sparks(x + Math.sin(angle) * radius * 0.5, 0.35, z + Math.cos(angle) * radius * 0.5, MIST, 1, { dirX: Math.sin(angle), dirZ: Math.cos(angle), spread: 0.5, speed: { min: radius, max: radius * 1.8 }, lift: { min: 0.3, max: 1.4 }, life: { min: 0.25, max: 0.45 }, size: { min: 0.25, max: 0.5 }, gravity: -0.4, drag: 2.6 });
       }
     },
     blaze(x: number, z: number, radius: number, color: Color): void {
@@ -197,12 +198,12 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       for (let index: number = 0; index < CUES.blazeSparks; index += 1) {
         const angle: number = turn + (index / CUES.blazeSparks) * Math.PI * 2;
         const reach: number = radius * (0.6 + Math.random() * 0.4);
-        kit.spray(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.3, speed: { min: radius * 2.2, max: radius * 3.6 }, lift: { min: 0, max: 1.2 }, life: { min: 0.16, max: CUES.whirlTime + 0.12 }, size: { min: CUES.blazeSparkMin, max: CUES.blazeSparkMax }, gravity: -0.6, drag: 3, jitter: 0 });
+        kit.sparks(x + Math.sin(angle) * reach, CUES.whirlHeight, z + Math.cos(angle) * reach, color, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.3, speed: { min: radius * 2.2, max: radius * 3.6 }, lift: { min: 0, max: 1.2 }, life: { min: 0.16, max: CUES.whirlTime + 0.12 }, size: { min: CUES.blazeSparkMin, max: CUES.blazeSparkMax }, gravity: -0.6, drag: 3, jitter: 0 });
       }
       for (let index: number = 0; index < CUES.blazeEmbers; index += 1) {
         const angle: number = turn + (index / CUES.blazeEmbers) * Math.PI * 2;
         const reach: number = radius * (0.35 + Math.random() * 0.5);
-        kit.spray(x + Math.sin(angle) * reach, 0.3, z + Math.cos(angle) * reach, EMBER, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.6, speed: { min: 0.4, max: 1.4 }, lift: { min: 1.4, max: 3.2 }, life: { min: 0.45, max: 0.85 }, size: { min: 0.08, max: 0.16 }, gravity: -0.8, drag: 1.6, jitter: 0.6 });
+        kit.sparks(x + Math.sin(angle) * reach, 0.3, z + Math.cos(angle) * reach, EMBER, 1, { dirX: Math.cos(angle), dirZ: -Math.sin(angle), spread: 0.6, speed: { min: 0.4, max: 1.4 }, lift: { min: 1.4, max: 3.2 }, life: { min: 0.45, max: 0.85 }, size: { min: 0.08, max: 0.16 }, gravity: -0.8, drag: 1.6, jitter: 0.6 });
       }
       kit.flashLight(x, CUES.blazeLightHeight, z, color, CUES.blazeLight);
     },

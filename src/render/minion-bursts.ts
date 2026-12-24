@@ -6,7 +6,7 @@ import type { BurstOptions } from './particles.ts';
 export const MINION_BURSTS = { riseCount: 26, riseHeight: 0.1, fadeCount: 18, fadeHeight: 0.9 } as const;
 
 const RISE: Partial<BurstOptions> = { speed: { min: 0.4, max: 1.8 }, lift: { min: 2.5, max: 6 }, life: { min: 0.45, max: 0.9 }, size: { min: 0.18, max: 0.42 }, gravity: 1.2, drag: 1.1, jitter: 0.7 };
-const FADE: Partial<BurstOptions> = { speed: { min: 0.2, max: 0.9 }, lift: { min: 0.8, max: 2.4 }, life: { min: 0.6, max: 1.2 }, size: { min: 0.2, max: 0.5 }, gravity: -0.6, drag: 1.6, jitter: 0.5 };
+const FADE: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min: 2.2, max: 4.4 }, life: { min: 0.5, max: 0.95 }, size: { min: 0.2, max: 0.5 }, gravity: -0.8, drag: 1.4, jitter: 1.1 };
 
 export type Spray = (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
 

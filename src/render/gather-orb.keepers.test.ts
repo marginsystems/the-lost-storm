@@ -42,6 +42,7 @@ void test('the gather orb keepers warm the same programs a gathering cast draws'
       drawn.push(object);
     },
     spray: (): void => undefined,
+    sparks: (): void => undefined,
     gather: (): void => undefined,
     flashLight: (): void => undefined,
   };

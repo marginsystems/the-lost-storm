@@ -167,16 +167,16 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const { slash, front, gather, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
-  const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
-  const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
+  const cues: AbilityCues = createAbilityCues({ add, spray, sparks: sparkle, flashLight, gather: riseLight, ring });
+  const orbs: GatherOrbs = createGatherOrbs({ add, spray, sparks: sparkle, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
   const curtains: FireCurtains = createFireCurtains(scene);
-  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf, parent: scene });
+  const flightFx: FlightFx = createFlightFx({ spray: sparkle, ring, flashLight, colorOf, parent: scene });
   const monsterFx: MonsterFx = createMonsterFx({ spray: sparkle, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
   const tethers: ReviveTethers = createReviveTethers(scene, colorOf);
-  const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
+  const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray: sparkle, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray: sparkle, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
   const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST });
 
@@ -358,7 +358,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             break;
           case 'minion_rise':
           case 'minion_fade':
-            minionBurst(world, event, spray, colorOf);
+            minionBurst(world, event, sparkle, colorOf);
             break;
           case 'surge':
             onFlash(1);

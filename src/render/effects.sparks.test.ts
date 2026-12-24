@@ -7,6 +7,7 @@ import type { Content } from '../../sim/content/types.ts';
 import { generateItem } from '../../sim/items.ts';
 import { createRng } from '../../sim/rng.ts';
 import type { ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
+import { cast, offset, run, shapeArena, SHAPE_DT } from '../../test/shape-support.ts';
 import { must, worldIn } from '../../test/support.ts';
 import type { Effects } from './effects.ts';
 import { createEffects } from './effects.ts';
@@ -62,6 +63,57 @@ void test('a burst of the ground throws its rays as streaks and keeps its dust s
   assert.equal(streaming(), true);
   assert.deepEqual(dots.filter(isSpark), []);
   assert.ok(dots.length > 0);
+});
+
+void test('a blade swept all around throws its sparks as streaks and no small fast dots', (): void => {
+  for (const skill of ['cleave_whirl', 'cleave_millwheel', 'cleave_firewheel']) {
+    const { effects, dots, world, streaming } = stage();
+    effects.handle([impactOf(skill, world)], world);
+    assert.equal(streaming(), true, skill);
+    assert.deepEqual(dots.filter(isSpark), [], skill);
+  }
+});
+
+void test('a gathered charge breaks open in streaks as the spell leaves', (): void => {
+  for (const skill of ['wisp_volley', 'spell_strike', 'fire_burst']) {
+    const { effects, dots, world, streaming } = stage();
+    effects.handle([impactOf(skill, world)], world);
+    assert.equal(streaming(), true, skill);
+    assert.deepEqual(dots.filter(isSpark), [], skill);
+  }
+});
+
+void test('a take-off and the landing after it scatter streaks and leave no round flames', (): void => {
+  const { effects, dots, world, streaming } = stage();
+  effects.handle([{ type: 'skill_start', actorId: world.player.id, skill: must(content.skills.get('ember_swift'), 'ember_swift'), direction: { x: 0, z: 1 }, windup: 0, recovery: 0 }], world);
+  effects.update(0.01, world);
+  assert.equal(streaming(), true);
+  assert.deepEqual(dots, []);
+});
+
+void test('a broken guard sheds its shards as streaks', (): void => {
+  const { effects, dots, world, streaming } = stage();
+  effects.handle([{ type: 'guarded', monsterId: must(world.monsters[0], 'a monster').id, broken: true, pos: { ...world.player.pos }, direction: { x: 0, z: 1 } }], world);
+  assert.equal(streaming(), true);
+  assert.deepEqual(dots, []);
+});
+
+void test('a summoned shade rises and fades in streaks', (): void => {
+  const world: World = shapeArena(['echo_company']);
+  world.player.mana = world.player.stats.maxMana;
+  cast(world, 0, offset(4, 0));
+  for (let waited: number = 0; waited < 2 && world.minions.length === 0; waited += SHAPE_DT) run(world, SHAPE_DT);
+  const shade = must(world.minions[0], 'a shade');
+  const events: readonly WorldEvent[] = [
+    { type: 'minion_rise', minionId: shade.id, pos: { ...shade.pos } },
+    { type: 'minion_fade', minionId: shade.id, calledBy: 'echo_company', pos: { ...shade.pos } },
+  ];
+  for (const event of events) {
+    const { effects, dots, streaming } = stage();
+    effects.handle([event], world);
+    assert.equal(streaming(), true, event.type);
+    assert.deepEqual(dots, [], event.type);
+  }
 });
 
 void test('a level, a flask, a return to life and a kill streak rise in streaks and throw no small fast dots', (): void => {
