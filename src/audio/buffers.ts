@@ -19,7 +19,7 @@ export interface BufferLoaderOptions<T> {
   readonly timeoutMs: number;
   readonly ready: () => boolean;
   readonly fetchBytes: (url: string, signal: AbortSignal) => Promise<ArrayBuffer>;
-  readonly decode: (bytes: ArrayBuffer) => Promise<T>;
+  readonly decode: (bytes: ArrayBuffer, how: LoadOptions) => Promise<T>;
   readonly onOutcome?: (ok: boolean) => void;
 }
 
@@ -52,7 +52,7 @@ export function createBufferLoader<T>(options: BufferLoaderOptions<T>): BufferLo
       try {
         const decoded: T | null = await within(options.timeoutMs, async (signal: AbortSignal): Promise<T | null> => {
           const bytes: ArrayBuffer = await options.fetchBytes(url, signal);
-          return options.ready() && !signal.aborted ? options.decode(bytes) : null;
+          return options.ready() && !signal.aborted ? options.decode(bytes, how) : null;
         });
         if (decoded === null) return null;
         if (how.keep) options.cache.set(path, decoded);

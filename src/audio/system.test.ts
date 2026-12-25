@@ -7,6 +7,7 @@ import type { Placement } from './mix.ts';
 import { CENTRE } from './mix.ts';
 import type { AudioControls } from './settings.ts';
 import { createSettingsStore } from './settings.ts';
+import { SOUND_BUDGETS } from './sound-budget.ts';
 import type { AudioSystem, StingerLocator, Trigger } from './system.ts';
 import { createAudioSystem } from './system.ts';
 
@@ -23,7 +24,7 @@ function controls(): AudioControls {
 }
 
 function build(base: string | null, clock: () => number = (): number => 0): AudioSystem {
-  return createAudioSystem({ base, controls: controls(), random: (): number => 0.5, clock });
+  return createAudioSystem({ base, budget: SOUND_BUDGETS.desktop, controls: controls(), random: (): number => 0.5, clock });
 }
 
 async function withFetchSpy(run: (requests: string[]) => Promise<void>): Promise<void> {

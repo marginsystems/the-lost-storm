@@ -173,7 +173,7 @@ async function start(): Promise<void> {
   const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
   lightZone(stage, world.zone);
   placeLine.show(world.zone.name);
-  const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
+  const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), quality: mobile.quality.tier.name, logSounds: import.meta.env.DEV });
   const { lifePlayback, playEvent, releaseHeld, playUi, quietBeds } = sound;
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {

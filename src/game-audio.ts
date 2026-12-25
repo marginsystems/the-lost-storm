@@ -20,9 +20,11 @@ import type { SpeechHeard, Spot } from './audio/speech-mix.ts';
 import { speechPlacement } from './audio/speech-mix.ts';
 import type { AudioControls } from './audio/settings.ts';
 import { browserSettingsStorage, createSettingsStore } from './audio/settings.ts';
+import { SOUND_BUDGETS } from './audio/sound-budget.ts';
 import type { AudioSystem, StingerLocator, Trigger } from './audio/system.ts';
 import { createAudioSystem } from './audio/system.ts';
 import { unlockOnInput } from './audio/unlock.ts';
+import type { QualityName } from './mobile/quality.ts';
 import { bookVoiceIds } from './opening/page-voice.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { VoicePlayer } from './voice.ts';
@@ -38,6 +40,7 @@ export interface GameAudioDeps {
   readonly camera: IsoCamera;
   readonly canvas: HTMLCanvasElement;
   readonly assetBase: unknown;
+  readonly quality: QualityName;
   readonly logSounds: boolean;
 }
 
@@ -66,6 +69,7 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   const controls: AudioControls = createSettingsStore(browserSettingsStorage());
   const audio: AudioSystem = createAudioSystem({
     base: readAssetBase(deps.assetBase),
+    budget: SOUND_BUDGETS[deps.quality],
     controls,
     random: Math.random,
     clock: (): number => performance.now() / GAME_AUDIO.millisecondsPerSecond,

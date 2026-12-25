@@ -22,10 +22,10 @@ import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
 import { measureVoice, voiceGain, type VoiceMeasure } from './loudness.ts';
 import { createAssetWarmer, type AssetWarmer } from './warm-queue.ts';
 import { createIdleQueue, type IdleQueue } from './idle-queue.ts';
+import { createSoundDecoder, foldOffline, offlineAt, type SoundBudget, type SoundDecoder } from './sound-budget.ts';
 import { createDuckHold, VOICE_BUS, type DuckHold } from './voice-bus.ts';
 
 const SYSTEM = {
-  cacheBytes: 64 * 1024 * 1024,
   bytesPerSample: 4,
   latePlaySeconds: 0.75,
   failedRetrySeconds: 5,
@@ -82,6 +82,7 @@ export interface AudioSystem {
 
 export interface AudioOptions {
   readonly base: string | null;
+  readonly budget: SoundBudget;
   readonly controls: AudioControls;
   readonly random: () => number;
   readonly clock: () => number;
@@ -125,9 +126,9 @@ function connectSource(source: AudioBufferSourceNode, volume: number, pan: numbe
 }
 
 export function createAudioSystem(options: AudioOptions): AudioSystem {
-  const { base, controls, random, clock } = options;
+  const { base, budget, controls, random, clock } = options;
   const limiter: VoiceLimiter = createVoiceLimiter(clock);
-  const cache: BufferCache<AudioBuffer> = createBufferCache<AudioBuffer>(SYSTEM.cacheBytes, (buffer: AudioBuffer): number => buffer.length * buffer.numberOfChannels * SYSTEM.bytesPerSample);
+  const cache: BufferCache<AudioBuffer> = createBufferCache<AudioBuffer>(budget.cacheBytes, (buffer: AudioBuffer): number => buffer.length * buffer.numberOfChannels * SYSTEM.bytesPerSample);
   const variants: VariantBag = createVariantBag(random);
   const repeats: RepeatSoftener = createRepeatSoftener();
   const listeners: ((trigger: Trigger) => void)[] = [];
@@ -146,6 +147,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     },
   });
   let graph: Graph | null = null;
+  let decoder: SoundDecoder | null = null;
   let muffled: boolean = false;
   let pageHeld: boolean = false;
   const syncRunning = (context: AudioContext): void => {
@@ -185,10 +187,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       if (!response.ok) throw new Error(`${response.status}`);
       return response.arrayBuffer();
     },
-    decode: (bytes: ArrayBuffer): Promise<AudioBuffer> => {
-      if (graph === null) return Promise.reject(new Error('no audio graph'));
-      return graph.context.decodeAudioData(bytes);
-    },
+    decode: (bytes: ArrayBuffer, how: LoadOptions): Promise<AudioBuffer> => (decoder === null ? Promise.reject(new Error('no audio graph')) : decoder(bytes, how.keep ? 'effect' : 'loop')),
     onOutcome: (ok: boolean): void => health.note(ok),
   });
   const load = (path: string, how: LoadOptions = PLAY_LOAD): Promise<AudioBuffer | null> => buffers.load(path, how);
@@ -306,7 +305,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   const warmer: AssetWarmer = createAssetWarmer<AudioBuffer>({
     lanes: SYSTEM.warmLanes,
     ready: running,
-    full: (): boolean => cache.bytes >= SYSTEM.cacheBytes * SYSTEM.warmFill,
+    full: (): boolean => cache.bytes >= budget.cacheBytes * SYSTEM.warmFill,
     manifest: (): AssetManifest | null => (graph === null ? null : loader.current()),
     load: (path: string): Promise<AudioBuffer | null> => load(path, WARM_LOAD),
     voiceLoaded: (buffer: AudioBuffer): void => measureLater.add(buffer),
@@ -355,6 +354,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
         const context: AudioContext = new AudioContext();
         const cutoff: number = muffled ? SYSTEM.muffleClosedHz : SYSTEM.muffleOpenHz;
         graph = { context, ...createMixer(context, cutoff, controls.get()) };
+        decoder = createSoundDecoder({ budget, playing: context, atRate: offlineAt, fold: foldOffline });
         applySettings(controls.get());
         context.addEventListener('statechange', (): void => {
           if (!running()) return;
