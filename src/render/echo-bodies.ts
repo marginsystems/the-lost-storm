@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import type { MomentDef, MomentEcho } from '../../sim/content/moment-types.ts';
-import type { MonsterDef } from '../../sim/content/types.ts';
+import type { MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import { momentOfEcho } from '../../sim/world/moments.ts';
 import type { MomentFigure, MomentState, MonsterState, World } from '../../sim/world/types.ts';
@@ -14,7 +14,7 @@ interface PreparedEcho {
 }
 
 export interface EchoBodies {
-  prepare(world: World, pacer: FramePacer): Promise<Object3D[]>;
+  prepare(world: World, pacer: FramePacer, next?: ZoneDef | null): Promise<Object3D[]>;
   take(world: World, monster: MonsterState): PreparedEcho | null;
   clear(): void;
 }
@@ -29,10 +29,10 @@ export function createEchoBodies(make: MonsterBodyMaker): EchoBodies {
   };
   return {
     clear,
-    async prepare(world: World, pacer: FramePacer): Promise<Object3D[]> {
+    async prepare(world: World, pacer: FramePacer, next: ZoneDef | null = null): Promise<Object3D[]> {
       clear();
-      const field = world.zone.moments;
-      if (field === null || !field.combat || field.sure.length === 0 || !allHold(world, field.sure)) return [];
+      const field = (next ?? world.zone).moments;
+      if (field === null || !field.combat || field.sure.length === 0 || (next === null && !allHold(world, field.sure))) return [];
       const round: number = generation;
       const jobs: (() => void)[] = [];
       for (const choice of field.first) {

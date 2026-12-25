@@ -6,7 +6,7 @@ import type { Content, ZoneDef } from '../sim/content/types.ts';
 import { zoneOf } from '../test/support.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import type { ZoneView } from './render/zone-view.ts';
-import type { ZoneParts, ZoneStage } from './zone-stage.ts';
+import type { MarkersAhead, ZoneParts, ZoneStage } from './zone-stage.ts';
 import { createZoneStage } from './zone-stage.ts';
 
 interface LitView extends ZoneView {
@@ -62,6 +62,9 @@ function bench(): Bench {
       log.push('build');
       return Promise.resolve(next);
     },
+    stand: (): ZoneView => next,
+    next: { begin: (): Promise<null> => Promise.resolve(null), take: (): Promise<null> => Promise.resolve(null) },
+    placeAhead: (): MarkersAhead => ({ root: next.group, markers: fakeMarkers('markers ahead', log) }),
     place: (): PlaceMarkers => {
       placed += 1;
       log.push(`place ${placed}`);

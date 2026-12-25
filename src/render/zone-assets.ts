@@ -152,6 +152,11 @@ export function nearZonesOf(world: World): ZoneDef[] {
   return neighbourZones(world.content, world.zone, waitingFlash(world));
 }
 
+export function nextAreaOf(world: World): ZoneDef | null {
+  if (world.zone.kind !== 'void') return null;
+  return nearZonesOf(world).find((zone: ZoneDef): boolean => zone.kind !== 'void') ?? null;
+}
+
 export function keptZonesOf(world: World, releaseOthers: boolean): Set<ZoneDef> {
   return cachedZones(world.content, world.zone, releaseOthers, waitingFlash(world));
 }

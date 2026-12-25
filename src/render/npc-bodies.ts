@@ -20,6 +20,7 @@ export interface NpcFrame {
 export interface NpcBodies {
   prepare(npc: NpcState): ActorView | null;
   expect(people: readonly NpcDef[]): Object3D[];
+  expectOne(def: NpcDef): Object3D | null;
   view(id: number): ActorView | null;
   sync(dt: number, npcs: readonly NpcState[], frame: NpcFrame): void;
 }
@@ -45,6 +46,13 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
     return view;
   };
 
+  const hold = (def: NpcDef): Object3D | null => {
+    const view: ActorView | null = awaited.get(def.id) ?? bodyOf(def, 0);
+    if (view === null) return null;
+    awaited.set(def.id, view);
+    return view.rig.root;
+  };
+
   const npcEntry = (npc: NpcState, fadesIn: boolean): NpcEntry | null => {
     const existing: NpcEntry | undefined = entries.get(npc.id);
     if (existing !== undefined) return existing;
@@ -64,13 +72,9 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
         view.dispose();
         awaited.delete(id);
       }
-      return people.flatMap((def: NpcDef): Object3D[] => {
-        const view: ActorView | null = awaited.get(def.id) ?? bodyOf(def, 0);
-        if (view === null) return [];
-        awaited.set(def.id, view);
-        return [view.rig.root];
-      });
+      return people.map(hold).filter((body: Object3D | null): body is Object3D => body !== null);
     },
+    expectOne: hold,
     view(id: number): ActorView | null {
       return entries.get(id)?.view ?? null;
     },

@@ -1,16 +1,17 @@
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content } from '../sim/content/types.ts';
+import type { Content, ZoneDef } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { fighting } from './hud/calm.ts';
+import { fighting, standingStill } from './hud/calm.ts';
 import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
 import { loadDroppedWear, loadRemainingCharacters } from './render/character-loader.ts';
+import type { MomentEffects } from './render/moment-effects.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
 import type { KeepLoadingDeps } from './render/keep-loading.ts';
 import type { LootView } from './render/loot-view.ts';
@@ -18,7 +19,7 @@ import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-w
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
-import type { ShadersAhead } from './render/shaders-ahead.ts';
+import type { AheadPace, ShadersAhead } from './render/shaders-ahead.ts';
 import { createShadersAhead } from './render/shaders-ahead.ts';
 import type { Stage } from './render/stage.ts';
 import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
@@ -36,9 +37,10 @@ export interface TitleWorkDeps {
   readonly gate: TurnGate;
   readonly rig: () => string;
   readonly stage: Stage;
-  readonly actors: Pick<Actors, 'refreshWear'>;
+  readonly actors: Pick<Actors, 'raiseAhead' | 'refreshWear'>;
+  readonly effects: Pick<MomentEffects, 'momentsAhead'>;
   readonly loot: Pick<LootView, 'standIns' | 'dropStandIns' | 'aheadStandIns'>;
-  readonly zones: Pick<ZoneStage, 'view'>;
+  readonly zones: Pick<ZoneStage, 'markersAhead' | 'raiseNext' | 'view'>;
   readonly settings: Pick<SettingsStore, 'preset'>;
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
@@ -68,9 +70,18 @@ export interface TitleWarm {
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot, zones, settings } = deps;
-  const ahead: ShadersAhead = createShadersAhead({ stage, zones, loot, settings });
+  const standIns = async (zone: ZoneDef, pacer: FramePacer): Promise<readonly Object3D[]> => {
+    const found: readonly (readonly Object3D[])[] = await Promise.all([zones.markersAhead(zone), deps.effects.momentsAhead(zone), deps.actors.raiseAhead(world, zone, pacer)]);
+    return found.flat();
+  };
+  const ahead: ShadersAhead = createShadersAhead({ stage, zones, standIns, loot, settings });
   const retries: KeepLoadingDeps = { timers: createBrowserTimers(), warn: warnInConsole };
   const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+  const paceOf = (onTitle: OnTitle): AheadPace => ({
+    build: heldWhile(calm(), (): boolean => fighting(world)),
+    draw: heldWhile(calm(), (): boolean => !onTitle() && !standingStill(world)),
+  });
+  const held = (): boolean => deps.steered() || fighting(world);
   const heroDrops: HeroDrops = createHeroDrops({
     rig: deps.rig,
     load: async (rig: string): Promise<void> => {
@@ -82,9 +93,9 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       const drops: readonly Object3D[] = await loot.dropStandIns(world, rig, pacer);
       const titled: boolean = onTitle();
       if (titled) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
-      const quiet: FramePacer = heldWhile(pacer, (): boolean => fighting(world));
-      await ahead.carried(quiet);
-      if (drops.length === 0 || !titled || !onTitle()) await ahead.drops(quiet);
+      const pace: AheadPace = paceOf(onTitle);
+      await ahead.carried(pace);
+      if (drops.length === 0 || !titled || !onTitle()) await ahead.drops(pace);
       await deps.pictures.learnDrops(pacer);
     },
   });
@@ -101,10 +112,14 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
     loadRest: async (onTitle: OnTitle): Promise<void> => {
       const pacer: FramePacer = calm();
       await pacer.next();
+      const pace: AheadPace = paceOf(onTitle);
+      const area: Promise<ZoneDef | null> = ahead.nextArea(pace, held);
       await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, retries, deps.gate);
       await pacer.next();
       deps.actors.refreshWear(world);
-      await heroDrops.begin(onTitle);
+      const standInsOf = (zone: ZoneDef | null): Promise<void> => (zone === null ? Promise.resolve() : ahead.standIns(zone, pace));
+      await Promise.all([area.then(standInsOf), heroDrops.begin(onTitle)]);
+      await ahead.drawn();
     },
     followHero: (onTitle: OnTitle): Promise<void> => heroDrops.follow(onTitle),
     warmHud: (): void => deps.hud.warm(),

@@ -25,6 +25,11 @@ void test('a new hero in the Hall of Time still has the Warden to meet', (): voi
   assert.deepEqual(awaited(standingIn('hall_of_time')), ['warden_guide']);
 });
 
+void test('the people of an area can be asked for before the hero is in it', (): void => {
+  const world: World = standingIn('between');
+  assert.deepEqual(awaitedPeople(world, must(content.zones.get('hall_of_time'), 'hall_of_time')).map((def: NpcDef): string => def.id), ['warden_guide']);
+});
+
 void test('a Warden already met is not waited for', (): void => {
   const world: World = standingIn('hall_of_time', (made: World): void => {
     made.player.flags['warden_met'] = 'met';

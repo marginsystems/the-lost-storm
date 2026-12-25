@@ -21,7 +21,7 @@ import { createWarmLooks, looksBetween, NO_LOOKS } from './warm-looks.ts';
 import type { WarmShare } from './warm-share.ts';
 import { createWarmShare } from './warm-share.ts';
 import type { WarmSurvey } from './warm-survey.ts';
-import { geometryOf, hasImage, materialsOf, survey } from './warm-survey.ts';
+import { geometryOf, hasImage, materialsOf, survey, surveyOf } from './warm-survey.ts';
 
 export { texturesOf } from './warm-survey.ts';
 
@@ -36,6 +36,7 @@ export const WARM_UP = {
   unknownTextureBytes: 1024 * 1024,
   linksAtOnce: 6,
   linksInView: 1,
+  linksAhead: 3,
   freshMaterialsPerDraw: 4,
   freshMaterialsInView: 1,
   firstPassShare: 0.9,
@@ -558,18 +559,24 @@ function unbuilt(drawables: readonly Object3D[], lit: string): Object3D[] {
   });
 }
 
-export async function compileAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
+export async function compileAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active, atOnce: number = WARM_UP.linksInView): Promise<void> {
   const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
   const left: readonly Object3D[] = unbuilt(drawables, stage.lit);
-  const build = async (at: number): Promise<void> => {
-    const object: Object3D | undefined = left[at];
+  const waiting: Object3D[] = left.toReversed();
+  const build = async (): Promise<void> => {
+    const object: Object3D | undefined = waiting.pop();
     if (object === undefined) return;
     await pacer.next();
     if (!live()) return;
     await Promise.allSettled([compileOnce(compiler, stage, camera, object)]);
-    await build(at + 1);
+    await build();
   };
-  await build(0);
+  await Promise.all(Array.from({ length: atOnce }, build));
+}
+
+export async function drawAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
+  const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
+  await drawInView(compiler, stage, camera, surveyOf(drawables), pacer, live, createWarmLooks(compiler.drawnWith));
 }
 
 export interface NextLook {

@@ -16,6 +16,10 @@ export function fighting(world: World): boolean {
   return false;
 }
 
+export function standingStill(world: World): boolean {
+  return world.wake === null && world.player.gait === 0 && !fighting(world);
+}
+
 export function pressed(world: World): boolean {
   return world.dialogue !== null || fighting(world);
 }

@@ -6,7 +6,7 @@ import type { ZoneDef } from '../sim/content/types.ts';
 import { zoneOf } from '../test/support.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import type { ZoneView } from './render/zone-view.ts';
-import type { ZoneStage } from './zone-stage.ts';
+import type { MarkersAhead, ZoneStage } from './zone-stage.ts';
 import { createZoneStage } from './zone-stage.ts';
 
 const ZONE: ZoneDef = zoneOf(loadContent(), 'hideout');
@@ -35,6 +35,9 @@ function bench(): { readonly zones: ZoneStage; readonly here: (() => boolean)[] 
   const here: (() => boolean)[] = [];
   const zones: ZoneStage = createZoneStage({
     build: (): Promise<ZoneView> => Promise.resolve(plainView()),
+    stand: plainView,
+    next: { begin: (): Promise<null> => Promise.resolve(null), take: (): Promise<null> => Promise.resolve(null) },
+    placeAhead: (): MarkersAhead => ({ root: new Group(), markers: plainMarkers() }),
     place: plainMarkers,
     keep: (): void => undefined,
     release: (): void => undefined,

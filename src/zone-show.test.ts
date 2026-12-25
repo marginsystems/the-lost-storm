@@ -32,6 +32,8 @@ function stageDeps(log: string[]): ZoneShowDeps {
     relit: (): null => null,
     preloadNear: note('preload'),
     preloadHere: note('preload here'),
+    raiseNext: (): Promise<null> => Promise.resolve(null),
+    markersAhead: (): Promise<[]> => Promise.resolve([]),
     prepareNear: note('prepare near'),
   };
   return {

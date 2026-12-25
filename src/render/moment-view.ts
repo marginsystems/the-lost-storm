@@ -161,6 +161,7 @@ export interface MomentView {
   update(dt: number, world: World): void;
   prepare(renderer: MomentCompiler, camera: Camera): Promise<void>;
   warm(renderer: MomentCompiler, camera: Camera): Promise<void>;
+  standIns(): readonly Object3D[];
   showWarm(x: number, z: number): () => void;
   clear(): void;
 }
@@ -557,6 +558,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         });
       return warming;
     },
+    standIns: (): readonly Object3D[] => kept.map(({ entry }: KeptMoment): Object3D => entry.group),
     showWarm(x: number, z: number): () => void {
       const shown: Object3D[] = kept.map(({ entry }: KeptMoment): Object3D => entry.group);
       const before: { readonly object: Object3D; readonly x: number; readonly z: number }[] = shown.map((object: Object3D): { readonly object: Object3D; readonly x: number; readonly z: number } => ({ object, x: object.position.x, z: object.position.z }));

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
-import { momentSurfaces, neighbourZones, zoneModels, zoneProps, zoneSurfaces } from './zone-assets.ts';
+import { worldIn } from '../../test/support.ts';
+import { momentSurfaces, neighbourZones, nextAreaOf, zoneModels, zoneProps, zoneSurfaces } from './zone-assets.ts';
 
 const content: Content = loadContent();
 
@@ -40,6 +41,11 @@ void test('the zones next to a zone are the ones its exits and its flash lead to
     const targets: Set<string> = new Set<string>([...zone.exits.map((exit: ZoneExit): string => exit.to), ...(zone.flash === null ? [] : [zone.flash.into])].filter((id: string): boolean => id !== zone.id));
     assert.deepEqual(new Set<string>(near.map((found: ZoneDef): string => found.id)), targets);
   }
+});
+
+void test('from the mist the Hall of Time comes next, and from any other area nothing is known to', (): void => {
+  assert.equal(nextAreaOf(worldIn(content, 'between', 1))?.id, 'hall_of_time');
+  assert.equal(nextAreaOf(worldIn(content, 'hall_of_time', 1)), null);
 });
 
 void test('every moment ground and every surface its props are dressed in is kept through a zone release', (): void => {

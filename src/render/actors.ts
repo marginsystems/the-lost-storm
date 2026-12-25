@@ -54,6 +54,7 @@ import { showBody } from './monster-body.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
+import { raiseBodiesAhead } from './bodies-ahead.ts';
 import { createNpcBodies, type NpcBodies } from './npc-bodies.ts';
 import type { BodyWarmer } from './company-bodies.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
@@ -82,6 +83,7 @@ export interface Actors {
   prepareHero(current: World): Promise<void>;
   prepareZone(current: World): Promise<Object3D[]>;
   standIns(zone: ZoneDef): Object3D[];
+  raiseAhead(current: World, zone: ZoneDef, pacer: FramePacer): Promise<readonly Object3D[]>;
   raise(world: World): Promise<void>;
 }
 
@@ -208,6 +210,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     standIns(zone: ZoneDef): Object3D[] {
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];
     },
+    raiseAhead: (current: World, zone: ZoneDef, ahead: FramePacer): Promise<readonly Object3D[]> => raiseBodiesAhead(current, zone, { npcs, roster }, ahead),
     raise(current: World): Promise<void> {
       const round: number = raiseRound;
       shownZone = null;

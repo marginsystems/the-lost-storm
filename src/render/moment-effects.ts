@@ -1,4 +1,5 @@
-import type { Camera, Color, Ray } from 'three';
+import type { Camera, Color, Object3D, Ray } from 'three';
+import type { ZoneDef } from '../../sim/content/types.ts';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
@@ -21,6 +22,7 @@ export const MOMENT_EFFECTS = {
 
 export interface MomentEffects extends Effects {
   warmMoments(): Promise<void>;
+  momentsAhead(zone: ZoneDef): Promise<readonly Object3D[]>;
   showWarm(x: number, z: number): () => void;
   portalHit(ray: Ray): boolean;
   dressPortal(look: PortalLook): void;
@@ -73,6 +75,11 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     },
     dressPortal: (look: PortalLook): void => portals.dress(look),
     warmMoments: (): Promise<void> => moments.warm(compiler, camera),
+    async momentsAhead(zone: ZoneDef): Promise<readonly Object3D[]> {
+      if (zone.moments === null) return [];
+      await moments.warm(compiler, camera);
+      return moments.standIns();
+    },
     showWarm(x: number, z: number): () => void {
       const hideMoments: () => void = moments.showWarm(x, z);
       const hideKeepers: () => void = effects.showKeepers();

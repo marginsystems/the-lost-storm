@@ -1,10 +1,11 @@
-import type { Group, Vector2, Vector3 } from 'three';
+import type { Group, Scene, Vector2, Vector3 } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import type { FigureSize } from './figure-gauge.ts';
 import type { LifeEvent } from './life-view.ts';
+import type { FrameBudget, FramePacer } from './paced-work.ts';
 import type { FlameSite } from './torch-flames.ts';
 
 export interface ViewFocus {
@@ -28,4 +29,19 @@ export interface ZoneView {
   update(time: number, dt: number, world: World, focus: ViewFocus): void;
   takeLifeEvents(): LifeEvent[];
   dispose(): void;
+}
+
+export type CommitLandscape = () => () => void;
+
+export interface RaisePace {
+  readonly pacer: FramePacer;
+  readonly budget: FrameBudget;
+}
+
+export interface RaisedView {
+  readonly zone: ZoneDef;
+  readonly group: Group;
+  readonly ready: Promise<void>;
+  stand(scene: Scene, commitLandscape: CommitLandscape): ZoneView;
+  drop(): void;
 }

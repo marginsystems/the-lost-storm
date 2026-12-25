@@ -49,6 +49,8 @@ export interface MonsterRoster {
   retireAll(): void;
   standIns(zone: ZoneDef): Object3D[];
   prepareEchoes(world: World): Promise<Object3D[]>;
+  echoesAhead(world: World, zone: ZoneDef, pacer: FramePacer): Promise<Object3D[]>;
+  stock(def: MonsterDef): Object3D | null;
   buildSpares(): void;
   forgetSpares(): void;
 }
@@ -62,6 +64,7 @@ export function createMonsterRoster(scene: Scene, library: CharacterLibrary, con
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const makeBody: MonsterBodyMaker = createMonsterBodyMaker(library, content, feather);
   const echoes: EchoBodies = createEchoBodies(makeBody);
+  const echoesNext: EchoBodies = createEchoBodies(makeBody);
   const pool: MonsterPool<ActorView> = createMonsterPool<ActorView>({
     make: (def: MonsterDef): ActorView | null => makeBody({ def, facing: 0 }),
     rest(view: ActorView): void {
@@ -149,11 +152,14 @@ export function createMonsterRoster(scene: Scene, library: CharacterLibrary, con
       return pool.prepare(zoneBodies(content, zone)).map((view: ActorView): Object3D => view.rig.root);
     },
     prepareEchoes: (world: World): Promise<Object3D[]> => echoes.prepare(world, pacer),
+    echoesAhead: (world: World, zone: ZoneDef, ahead: FramePacer): Promise<Object3D[]> => echoesNext.prepare(world, ahead, zone),
+    stock: (def: MonsterDef): Object3D | null => pool.stock(def)?.rig.root ?? null,
     buildSpares(): void {
       pool.buildSpares();
     },
     forgetSpares(): void {
       echoes.clear();
+      echoesNext.clear();
       pool.forgetSpares();
     },
   };

@@ -60,6 +60,12 @@ export function texturesOf(root: Object3D): Texture[] {
   return [...textures].filter(hasImage);
 }
 
+export function surveyOf(drawables: readonly Object3D[]): WarmSurvey {
+  const textures: Set<Texture> = new Set<Texture>();
+  for (const material of new Set<Material>(drawables.flatMap(materialsOf))) materialTextures(material, textures);
+  return { textures: [...textures].filter(hasImage), drawables, lights: [] };
+}
+
 interface Walked {
   readonly object: Object3D;
   readonly shown: boolean;

@@ -22,6 +22,7 @@ export interface MonsterPool<Body extends PooledBody> {
   take(def: MonsterDef): Body | null;
   keep(def: MonsterDef, body: Body): void;
   prepare(wanted: ReadonlyMap<string, ZoneBody>): Body[];
+  stock(def: MonsterDef): Body | null;
   buildSpares(): void;
   forgetSpares(): void;
 }
@@ -72,6 +73,13 @@ export function createMonsterPool<Body extends PooledBody>({ make, rest, pacer, 
       }
       for (const body of unwanted) body.dispose();
       return made;
+    },
+    stock(def: MonsterDef): Body | null {
+      const waiting: Body | undefined = pool.get(monsterKey(def))?.[0];
+      if (waiting !== undefined) return waiting;
+      const body: Body | null = make(def);
+      if (body !== null) keep(def, body);
+      return body;
     },
     buildSpares(): void {
       if (due === null) return;

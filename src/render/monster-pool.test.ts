@@ -114,6 +114,15 @@ void test('a zone gets one body of each kind, and kinds it does not want are dis
   assert.equal(made.length, 1);
 });
 
+void test('a kind stocked ahead is made once and is the body the zone then uses', (): void => {
+  const { pool, made }: Bench = bench();
+  const [first]: readonly [MonsterDef, MonsterDef] = kinds();
+  const stocked: Body | null = pool.stock(first);
+  assert.equal(pool.stock(first), stocked);
+  assert.deepEqual(pool.prepare(new Map([[monsterKey(first), { def: first, spares: 1 }]])), [stocked]);
+  assert.equal(made.length, 1);
+});
+
 void test('the spares of a zone are built one a frame, up to the number it asks for', async (): Promise<void> => {
   const state: Bench = bench();
   const [def] = kinds();

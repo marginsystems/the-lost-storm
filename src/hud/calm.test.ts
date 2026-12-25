@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
+import { createWorld } from '../../sim/world/create.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { must, worldIn } from '../../test/support.ts';
-import { CALM, createCalmWatch, pressed } from './calm.ts';
+import { CALM, createCalmWatch, pressed, standingStill } from './calm.ts';
 import type { CalmWatch } from './calm.ts';
 
 const content: Content = loadContent();
@@ -29,6 +30,18 @@ void test('a foe that hunts the hero from close by is a fight, one that sleeps, 
   world.player.pos.x = foe.pos.x;
   foe.alive = false;
   assert.equal(pressed(world), false);
+});
+
+void test('a hero stands still when nothing hunts them, their feet rest and they are awake', (): void => {
+  const { world, foe } = besideFoe();
+  assert.equal(standingStill(world), true);
+  world.player.gait = 1;
+  assert.equal(standingStill(world), false);
+  world.player.gait = 0;
+  foe.aggro = true;
+  assert.equal(standingStill(world), false);
+  const waking: World = createWorld(content, { seed: 1, save: null });
+  assert.equal(waking.wake === null, standingStill(waking));
 });
 
 void test('calm comes back only after the fight has been over for a moment', (): void => {
