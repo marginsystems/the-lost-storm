@@ -406,6 +406,20 @@ void test('no player-facing text calls the top rarity anything but Legendary', (
   assert.equal(names.at(-1), 'Legendary');
 });
 
+const TOO_NEW: RegExp = /URL\.(canParse|parse)\(|AbortSignal\.any\(|\.checkVisibility\(|new Intl\.Segmenter\(/;
+const ASKED_FIRST: string = "'Segmenter' in scope ? new Intl.Segmenter(";
+const LANGUAGE_OF_OLDEST: string = '"lib": ["ES2023", "DOM", "DOM.Iterable"]';
+
+void test('shipped code calls nothing newer than the oldest browsers the start check lets in', (): void => {
+  assert.ok(readFileSync('tsconfig.json', 'utf8').includes(LANGUAGE_OF_OLDEST), 'the type check must refuse language features newer than the start check asks for');
+  for (const text of ['if (!URL.canParse(href)) return;', 'new Intl.Segmenter().segment(name)', 'AbortSignal.any([one, two])']) assert.ok(TOO_NEW.test(text), text);
+  for (const text of ['new URL(href)', 'parsedUrl(href)', 'AbortSignal.timeout(waitMs)']) assert.ok(!TOO_NEW.test(text), text);
+  for (const { path, lines } of typescript) {
+    if (!(path.startsWith('src') || path.startsWith('sim')) || path.endsWith('.test.ts')) continue;
+    lines.forEach((line: string, index: number): void => assert.ok(!TOO_NEW.test(line.replace(ASKED_FIRST, '')), `${path}:${index + 1} needs a newer browser than the start check asks for`));
+  }
+});
+
 const NATIVE_TAGS: string = 'select|option|optgroup|datalist|dialog';
 const NATIVE_INPUTS: string = 'date|datetime-local|month|week|time|color|file|number';
 const NATIVE_UI: readonly { readonly what: string; readonly pattern: RegExp }[] = [

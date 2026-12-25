@@ -153,7 +153,6 @@ function beginPlay(parts: TitleParts): void {
   parts.saves.changed();
   boot.title.classList.add('gone');
   boot.launch.note('pressed_enter');
-  parts.tracker.entered();
   parts.session.begin();
   markPlaying(document.body, true);
   parts.camera.arrive();
@@ -162,6 +161,7 @@ function beginPlay(parts: TitleParts): void {
   sound.playUi('title_gone');
   sound.startZoneAmbience();
   parts.zones.preloadNear();
+  parts.tracker.entered();
 }
 
 function wireSwitch(parts: TitleParts, keep: KeepPrompt | null): CharacterSwitch {

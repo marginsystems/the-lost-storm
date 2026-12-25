@@ -1,3 +1,5 @@
+import { parsedUrl } from '../parsed-url.ts';
+
 export const CAMPAIGN_SOURCES = ['stream', 'clip', 'discord', 'friend', 'portal', 'creator', 'producthunt'] as const;
 
 export const AI_SOURCES = ['chatgpt', 'perplexity', 'gemini', 'copilot', 'claude'] as const;
@@ -37,8 +39,8 @@ function tagSource(tag: string): AcquisitionSource | null {
 }
 
 function referrerSource(referrer: string): AiSource | null {
-  if (!URL.canParse(referrer)) return null;
-  const url: URL = new URL(referrer);
+  const url: URL | null = parsedUrl(referrer);
+  if (url === null) return null;
   return url.protocol === 'https:' || url.protocol === 'http:' ? hostSource(url.hostname) : null;
 }
 

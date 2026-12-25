@@ -2,6 +2,7 @@ import type { NpcDef } from '../../sim/content/types.ts';
 import { itemName, rarityOf } from '../../sim/items.ts';
 import type { ItemPlace } from '../../sim/world/service-types.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
+import { lettersOf } from '../letters.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setAttr, setClass, setText, tick } from './dom.ts';
 import { iconSvg } from './icons.ts';
@@ -31,7 +32,7 @@ interface Row {
 
 function writeIn(node: HTMLElement, text: string): number {
   node.textContent = '';
-  const letters: string[] = Array.from(new Intl.Segmenter().segment(text), (part: Intl.SegmentData): string => part.segment);
+  const letters: readonly string[] = lettersOf(text);
   letters.forEach((letter: string, at: number): void => {
     const span: HTMLSpanElement = el('span', 'appraise-letter', node);
     span.textContent = letter;

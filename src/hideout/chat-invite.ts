@@ -1,4 +1,5 @@
 import type { OutboundLink } from '../launch/links.ts';
+import { parsedUrl } from '../parsed-url.ts';
 import { key } from '../../sim/text/translate.ts';
 
 export const CHAT_INVITE = {
@@ -21,7 +22,6 @@ export function inviteFor(text: string, links: readonly OutboundLink[]): Outboun
 }
 
 export function shownHref(href: string): string {
-  if (!URL.canParse(href)) return href;
-  const url: URL = new URL(href);
-  return `${url.host}${url.pathname}${url.search}`.replace(/\/$/, '');
+  const url: URL | null = parsedUrl(href);
+  return url === null ? href : `${url.host}${url.pathname}${url.search}`.replace(/\/$/, '');
 }

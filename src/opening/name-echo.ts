@@ -1,5 +1,6 @@
 import type { GroundItem, World } from '../../sim/world/types.ts';
 import type { SpokenName } from '../backend/name-voice.ts';
+import { lettersOf } from '../letters.ts';
 import echoCss from './name-echo.css?inline';
 
 export const NAME_ECHO = {
@@ -37,7 +38,7 @@ function showLetters(root: HTMLElement, name: string): void {
     line.style.setProperty('--layer', `${layer}`);
     line.style.animationDelay = `${layer * NAME_ECHO.layerDelayMs}ms`;
     if (layer > 0) line.setAttribute('aria-hidden', 'true');
-    Array.from(new Intl.Segmenter().segment(name), (part: Intl.SegmentData): string => part.segment).forEach((letter: string, index: number): void => {
+    lettersOf(name).forEach((letter: string, index: number): void => {
       const span: HTMLSpanElement = document.createElement('span');
       span.textContent = letter;
       span.style.setProperty('--side', `${index - (name.length - 1) / 2}`);

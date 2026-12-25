@@ -1,5 +1,6 @@
 import type { Timers } from '../backend/backend.ts';
 import { LIVE_LIMITS } from '../backend/live-protocol.ts';
+import { lettersOf } from '../letters.ts';
 
 export const PUSH_TO_TALK = {
   key: 'KeyV',
@@ -50,15 +51,14 @@ export interface PushToTalk {
 }
 
 const SPACES: RegExp = /\s+/g;
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
 function fitSay(text: string): string {
   let kept: string = '';
   let points: number = 0;
-  for (const part of GRAPHEMES.segment(text)) {
-    points += Array.from(part.segment).length;
+  for (const letter of lettersOf(text)) {
+    points += Array.from(letter).length;
     if (points > LIVE_LIMITS.sayChars) break;
-    kept += part.segment;
+    kept += letter;
   }
   return kept.trim();
 }
