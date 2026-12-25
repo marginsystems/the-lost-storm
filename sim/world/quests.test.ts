@@ -567,7 +567,7 @@ void test('a boss beaten before the quest that asks for its defeat began counts 
   assert.equal(world.player.flags['alpha_slice_complete'], 'reached');
 });
 
-void test('at the fire the first lines the Warden still owes come once before his lesson, and only the lesson answers the step that names it', (): void => {
+void test('at the fire the lesson comes before the first lines the Warden still owes, only the lesson answers the step that names it, and the owed lines come once after it', (): void => {
   const real: Content = loadContent();
   const world: World = worldIn(real, 'hideout', 5);
   for (const id of ['out_of_the_mist', 'the_first_taker', 'to_the_waystation']) world.player.quests[id] = must(real.quests.get(id), id).objectives.length;
@@ -581,12 +581,11 @@ void test('at the fire the first lines the Warden still owes come once before hi
     for (let step: number = 0; step < LIMIT && world.dialogue !== null; step += 1) stepWorld(world, [{ type: 'advance' }], DT);
     return talk;
   };
-  assert.equal(hear(), 'warden_guide_first');
-  assert.equal(questState(world, 'wardens_lesson'), 'active');
   assert.equal(world.player.flags['fire_lesson'], undefined);
   assert.equal(hear(), 'warden_guide_lesson');
   assert.equal(questState(world, 'wardens_lesson'), 'done');
   assert.equal(world.player.flags['fire_lesson'], 'given');
+  assert.equal(hear(), 'warden_guide_first');
   assert.equal(hear(), 'warden_guide_between');
   assert.equal(nextTalk(world, guide.def)?.id, 'warden_guide_gate');
 });

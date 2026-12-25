@@ -536,7 +536,7 @@ void test('the whole road from the meeting to the lesson: the first lines heard 
   assert.equal(world.player.flags['fire_lesson'], 'given');
 });
 
-void test('the whole road from the meeting to the lesson: walked away from in the Hall, the first lines come once at the fire before the lesson, and the lesson still ends the step', (): void => {
+void test('the whole road from the meeting to the lesson: walked away from in the Hall, the lesson comes first at the fire and the first lines are still told once after it', (): void => {
   const world: World = onTheRoad();
   untilPhase(world, 'ward', towardExit(world));
   const ward: WardState = wardOf(world);
@@ -544,8 +544,10 @@ void test('the whole road from the meeting to the lesson: walked away from in th
   run(world, DT * 2);
   assert.equal(world.scene?.phase, 'lead');
   toTheFire(world);
-  assert.deepEqual(talksUntilTaught(world), [meeting().talk, 'warden_guide_lesson']);
+  assert.deepEqual(talksUntilTaught(world), ['warden_guide_lesson']);
   assert.equal(world.player.flags['fire_lesson'], 'given');
   const guide: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.id === meeting().npc), 'the Guide at the fire');
+  assert.equal(nextTalk(world, guide.def)?.id, meeting().talk);
+  talkTo(world, guide);
   assert.notEqual(nextTalk(world, guide.def)?.id, meeting().talk, 'nothing is left owed');
 });

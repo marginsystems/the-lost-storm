@@ -422,7 +422,7 @@ void test('the hero walks out of the In-Between, has the first moment marked cle
     heardAtFire.push(world.dialogue?.talk.id ?? '');
     for (let guard: number = 0; guard < 40 && world.dialogue !== null; guard += 1) stepWorld(world, [{ type: 'advance' }], 1 / 30);
   }
-  assert.deepEqual(heardAtFire, ['warden_guide_first', 'warden_guide_lesson']);
+  assert.deepEqual(heardAtFire, ['warden_guide_lesson']);
   assert.equal(world.player.flags['fire_lesson'], 'given');
   assert.equal(world.player.flags['alpha_slice_complete'], undefined);
 });

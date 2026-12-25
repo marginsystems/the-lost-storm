@@ -63,7 +63,7 @@
         "zone": "hideout",
         "x": 24,
         "z": 20,
-        "radius": 8,
+        "radius": 14,
         "text": "Reach the fire",
         "leads": true,
         "sets": {
