@@ -1,7 +1,20 @@
 import type { SkillDef } from '../content/types.ts';
+import { lawAt } from './depth-law.ts';
+import { hoardHolds } from './run-hoard.ts';
+import { LADDER, runElapsed, shapedHere } from './run-state.ts';
+import type { Hoard, RunSetup } from './run-types.ts';
 import type { FlaskState, MonsterState, PlayerState, World, WorldEvent } from './types.ts';
 
 export type BlowKind = 'crush' | 'ring' | 'swing' | 'leap' | 'shot' | 'ground' | 'burn';
+
+export interface RunLesson {
+  readonly powers: readonly string[];
+  readonly law: string | null;
+  readonly share: number;
+  readonly cost: number;
+  readonly late: boolean;
+  readonly hoardLost: boolean;
+}
 
 export interface DeathLesson {
   readonly blow: BlowKind | null;
@@ -9,6 +22,7 @@ export interface DeathLesson {
   readonly drinkLeft: boolean;
   readonly heroLevel: number;
   readonly foeLevel: number | null;
+  readonly run?: RunLesson | null;
 }
 
 type Blow = Extract<WorldEvent, { readonly type: 'damage' }>;
@@ -43,6 +57,25 @@ function drinkLeft(player: PlayerState): boolean {
   return player.flasks.some((flask: FlaskState): boolean => flask.def.resource === 'life' && flask.charges >= flask.def.chargesPerUse && flask.doses.length === 0);
 }
 
+function hoardAtRisk(world: World): boolean {
+  const hoard: Hoard | undefined = world.run.hoard;
+  return hoard !== undefined && hoardHolds(hoard);
+}
+
+function runLesson(world: World, player: PlayerState, blow: Blow, source: MonsterState | undefined): RunLesson | null {
+  const setup: RunSetup | null = shapedHere(world);
+  if (setup === null) return null;
+  const own: boolean = player === world.player;
+  return {
+    powers: source?.def.mods ?? [],
+    law: lawAt(world.content, setup.depth)?.id ?? null,
+    share: blow.amount / Math.max(1, player.maxLife),
+    cost: own ? LADDER.death : 0,
+    late: runElapsed(world.run) >= LADDER.limit,
+    hoardLost: own && hoardAtRisk(world),
+  };
+}
+
 export function deathLesson(world: World, player: PlayerState, blow: Blow, source: MonsterState | undefined): DeathLesson | null {
   if (world.zone.duel !== null) return null;
   return {
@@ -51,5 +84,6 @@ export function deathLesson(world: World, player: PlayerState, blow: Blow, sourc
     drinkLeft: drinkLeft(player),
     heroLevel: player.level,
     foeLevel: source?.level ?? null,
+    run: runLesson(world, player, blow, source),
   };
 }

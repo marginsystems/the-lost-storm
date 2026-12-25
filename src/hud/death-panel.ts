@@ -6,11 +6,12 @@ import { BACKDROPS } from '../dither/backdrops.ts';
 import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
 import { keyLabel } from '../settings/bindings.ts';
-import { adviceLines, DEATH_ADVICE } from './death-advice.ts';
+import type { AdviceLine } from './death-advice.ts';
+import { DEATH_ADVICE, fallLines } from './death-advice.ts';
 import { choiceOffered } from './death-choices.ts';
 import type { DeathLeaving } from './death-leaving.ts';
 import { createDeathLeaving } from './death-leaving.ts';
-import { el, label, setClass, setText } from './dom.ts';
+import { el, label, setClass, setData, setText } from './dom.ts';
 import { drawHintGlyph } from './hint-glyph.ts';
 import type { HudApi } from './hud-api.ts';
 import type { WorldStatus } from './status.ts';
@@ -52,7 +53,7 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
   label('death-title', t('You have fallen'), panel);
   const cause: HTMLDivElement = el('div', 'death-cause', panel);
   const advice: HTMLDivElement = el('div', 'death-advice', panel);
-  const lessons: readonly HTMLDivElement[] = Array.from({ length: DEATH_ADVICE.lines }, (): HTMLDivElement => el('div', 'death-lesson', advice));
+  const lessons: readonly HTMLDivElement[] = Array.from({ length: DEATH_ADVICE.runLines }, (): HTMLDivElement => el('div', 'death-lesson', advice));
   const cost: HTMLDivElement = el('div', 'death-cost', panel);
   label('death-kept', t('Your gear and gold stay with you'), panel);
   const actions: HTMLDivElement = el('div', 'death-actions', panel);
@@ -114,11 +115,13 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
       const fallen: boolean = !world.player.alive && world.player.death !== null;
       if (fallen) {
         setText(cause, causeText(world), false);
-        const told: readonly string[] = adviceLines(world.player.death?.lesson ?? null);
+        const told: readonly AdviceLine[] = fallLines(world.content, world.player.death?.lesson ?? null);
         for (const [index, line] of lessons.entries()) {
-          setText(line, told[index] ?? '', false);
+          setText(line, told[index]?.text ?? '', false);
+          setData(line, 'kind', told[index]?.kind ?? 'lesson');
           setClass(line, 'absent', told[index] === undefined);
         }
+        setClass(screen, 'in-run', world.player.death?.lesson?.run !== undefined && world.player.death.lesson.run !== null);
         const lost: string = costText(world);
         setText(cost, lost, false);
         cost.classList.toggle('shown', lost !== '');
