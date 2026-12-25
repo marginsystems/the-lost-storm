@@ -170,6 +170,7 @@ export type TradeAction =
   | { readonly type: 'stash_at'; readonly inventoryIndex: number; readonly index: number }
   | { readonly type: 'unstash_at'; readonly index: number; readonly inventoryIndex: number }
   | { readonly type: 'arrange_stash'; readonly from: number; readonly to: number }
+  | { readonly type: 'stash_gear' }
   | { readonly type: 'sort_stash' }
   | { readonly type: 'identify'; readonly place: ItemPlace; readonly index: number }
   | { readonly type: 'identify_bag' }

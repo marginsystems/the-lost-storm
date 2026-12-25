@@ -1702,6 +1702,8 @@
   "Search stash...": "Chercher dans le coffre...",
   "Search stash": "Chercher dans le coffre",
   "Clear search": "Effacer la recherche",
+  "Store all gear": "Ranger tout l'équipement",
+  "Store all gear · {count}": "Ranger tout l'équipement · {count}",
   "Take": "Prendre",
   "Magic+": "Magique+",
   "Rare+": "Rare+",

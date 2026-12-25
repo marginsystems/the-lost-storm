@@ -3,7 +3,7 @@ import type { Content, LineDef, NpcDef, PropDef, TalkDef, ZoneProp } from '../co
 import type { RemarkKind } from '../content/trade-types.ts';
 import type { HeldUnidentified } from '../identify.ts';
 import { goodFind, heldUnidentified, identifyCost, isUnidentified, revealed, totalCost } from '../identify.ts';
-import { baseOf, generateItem, isStoryItem, sortItemSlots } from '../items.ts';
+import { baseOf, generateItem, isStoryItem, slotOf, sortItemSlots } from '../items.ts';
 import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
@@ -245,6 +245,20 @@ function stash(world: World, inventoryIndex: number): void {
   changed(world);
 }
 
+export function gearInBag(world: World): readonly number[] {
+  return world.player.inventory.flatMap((item: ItemInstance | null, index: number): number[] =>
+    item !== null && slotOf(world.content, item) !== null && !isStoryItem(world.content, item) ? [index] : [],
+  );
+}
+
+function stashGear(world: World): void {
+  const pieces: readonly number[] = gearInBag(world);
+  let stored: number = 0;
+  for (const index of pieces) if (moveStack(world.content, world.player.inventory, index, world.stash)) stored += 1;
+  if (stored < pieces.length) notice(world, 'stash_full');
+  if (stored > 0) changed(world);
+}
+
 function unstash(world: World, index: number): void {
   if ((world.stash[index] ?? null) === null) return;
   if (!moveStack(world.content, world.stash, index, world.player.inventory)) {
@@ -373,6 +387,9 @@ export function handleTrade(world: World, action: TradeAction): void {
       return;
     case 'stash':
       if (service.kind === 'stash') stash(world, action.inventoryIndex);
+      return;
+    case 'stash_gear':
+      if (service.kind === 'stash') stashGear(world);
       return;
     case 'unstash':
       if (service.kind === 'stash') unstash(world, action.index);

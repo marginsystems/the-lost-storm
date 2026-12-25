@@ -14,6 +14,7 @@ void test('asking to buy or sell is silent until the gold changes hands', (): vo
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'identify_all' } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'hire_porter' } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash', inventoryIndex: 0 } }), 'equip');
+  assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash_gear' } }), 'equip');
 });
 
 function heard(gained: boolean): readonly string[] {

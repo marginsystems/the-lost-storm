@@ -1,0 +1,10 @@
+.stash-store {
+  margin-left: auto;
+}
+
+body.touch .stash-store {
+  flex: 1 1 100%;
+  min-height: 44px;
+  margin-left: 0;
+  font-size: 14px;
+}

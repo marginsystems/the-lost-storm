@@ -1702,6 +1702,8 @@
   "Search stash...": "倉庫を検索...",
   "Search stash": "倉庫を検索",
   "Clear search": "検索をクリア",
+  "Store all gear": "装備をすべて預ける",
+  "Store all gear · {count}": "装備をすべて預ける · {count}",
   "Take": "取り出す",
   "Magic+": "マジック以上",
   "Rare+": "レア以上",

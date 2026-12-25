@@ -1,6 +1,7 @@
 import type { Content, ItemBaseDef, ItemSlot } from '../../sim/content/types.ts';
 import { isUnidentified } from '../../sim/identify.ts';
 import { baseOf, itemLines, itemName, rarityOf, rarityRank, slotName, slotOf } from '../../sim/items.ts';
+import { gearInBag } from '../../sim/world/trade.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { askForBag } from './ask-for-bag.ts';
 import { attachBagDrag } from './bag-drag.ts';
@@ -28,6 +29,7 @@ const STASH = {
   searchLabel: key('Search stash'),
   clearSearch: key('Clear search'),
   packWord: key('Take'),
+  storeIdle: key('Store all gear'),
 } as const;
 
 interface PackSpot {
@@ -87,6 +89,10 @@ export function emptyWords(used: number, filtering: boolean, shown: number, touc
   return filtering && shown === 0 ? t('Nothing in the stash matches') : null;
 }
 
+export function storeWords(pieces: number): string {
+  return pieces === 0 ? t(STASH.storeIdle) : t('Store all gear · {count}', { count: pieces });
+}
+
 export function satchelWords(used: number): string | null {
   return used === 0 ? t('What your porter picks up waits here') : null;
 }
@@ -118,6 +124,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
   let query: string = '';
   let rarityFilter: StashRarityFilter = 'all';
   const filterButtons: Map<StashRarityFilter, HTMLButtonElement> = new Map<StashRarityFilter, HTMLButtonElement>();
+  let storeButton: HTMLButtonElement | null = null;
   let clearButton: HTMLButtonElement | null = null;
   let searchInput: HTMLInputElement | null = null;
   const chooseRarity = (next: StashRarityFilter): void => {
@@ -152,7 +159,26 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       });
       filterButtons.set(option.id, button);
     }
+    const store: HTMLButtonElement = el('button', 'trade-quick stash-store', filtersRow);
+    store.type = 'button';
+    store.addEventListener('click', (): void => {
+      if (gearInBag(context.api.world).length === 0) {
+        retrigger(store, 'deny');
+        return;
+      }
+      context.tooltip.hide();
+      context.api.send({ type: 'trade', action: { type: 'stash_gear' } });
+    });
+    storeButton = store;
   }
+
+  const showStore = (world: World): void => {
+    if (storeButton === null) return;
+    const pieces: number = gearInBag(world).length;
+    setText(storeButton, storeWords(pieces), true);
+    setClass(storeButton, 'empty', pieces === 0);
+    setClass(storeButton, 'active', pieces > 0);
+  };
 
   const scroll: HTMLDivElement = el('div', 'stash-scroll', element);
   const fade: ScrollFade = watchScrollFade(scroll);
@@ -288,6 +314,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       const world: World = context.api.world;
       const storage = porter ? world.satchel : world.stash;
       hire?.show(world);
+      showStore(world);
       let changed: boolean = false;
       for (const [index, view] of cells.entries()) {
         if (showItem(context, view, storage[index] ?? null)) changed = true;

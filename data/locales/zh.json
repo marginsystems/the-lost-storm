@@ -1702,6 +1702,8 @@
   "Search stash...": "搜索储物箱...",
   "Search stash": "搜索储物箱",
   "Clear search": "清除搜索",
+  "Store all gear": "存入全部装备",
+  "Store all gear · {count}": "存入全部装备 · {count}",
   "Take": "取出",
   "Magic+": "魔法以上",
   "Rare+": "稀有以上",

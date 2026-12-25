@@ -476,6 +476,7 @@ function soundOfTrade(action: TradeAction): UiAction | null {
       return null;
     case 'stash':
     case 'stash_at':
+    case 'stash_gear':
     case 'unstash':
     case 'unstash_at':
     case 'arrange_stash':

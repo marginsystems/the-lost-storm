@@ -1702,6 +1702,8 @@
   "Search stash...": "Buscar en el alijo...",
   "Search stash": "Buscar en el alijo",
   "Clear search": "Borrar búsqueda",
+  "Store all gear": "Guardar todo el equipo",
+  "Store all gear · {count}": "Guardar todo el equipo · {count}",
   "Take": "Tomar",
   "Magic+": "Mágico+",
   "Rare+": "Raro+",

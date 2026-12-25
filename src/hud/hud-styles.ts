@@ -42,6 +42,7 @@ import tradeCss from './trade.css?inline';
 import spareSaleCss from './spare-sale.css?inline';
 import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
+import stashStoreCss from './stash-store.css?inline';
 import tradeMotionCss from './trade-motion.css?inline';
 import tradePhoneCss from './trade-phone.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
@@ -124,6 +125,7 @@ const SHEETS: readonly string[] = [
   stashToolsCss,
   tradeMotionCss,
   tradePhoneCss,
+  stashStoreCss,
   pointedItemsCss,
   gearFocusCss,
   bagCss,
