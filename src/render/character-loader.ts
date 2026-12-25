@@ -49,7 +49,7 @@ import type { CasterFit } from './caster-fit.ts';
 import { createCasterFit } from './caster-fit.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
-import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
+import { createHeroSecondaryMotion, type HeroSecondaryMotion, type SkirtCut } from './hero-secondary-motion.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createCoveredHair, type CoveredHair } from './hair-cover.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
@@ -178,13 +178,14 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
   if (look.ghost === null) cutCloth(material);
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   const maps: KeptMaps = keptMaps(entry);
+  if (entry.userData['heroSurface'] === true) {
+    for (const texture of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) {
+      if (texture !== null) texture.anisotropy = CHARACTER.heroAnisotropy;
+    }
+  }
   if (maps !== 'all') {
     material.roughness = Math.max(material.roughness, CHARACTER.matteRoughness);
-    if (maps === 'roughness') {
-      for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
-        if (texture !== null) texture.anisotropy = CHARACTER.heroAnisotropy;
-      }
-    } else material.roughnessMap = null;
+    if (maps === 'none') material.roughnessMap = null;
     material.metalness = 0;
     material.metalnessMap = null;
   }
@@ -422,7 +423,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const castTogether = (): void => {
     if (shadows === 'pieces' || anchor === undefined) return;
     const cast: BodyMesh[] = bodies.filter((body: BodyMesh): boolean => body.mesh !== cloth?.mesh && castsTogether(body.mesh.geometry) && shownWithin(body.mesh, model));
-    const wornCast: SkinnedMesh[] = [...worn.values()].flatMap((piece: WornPiece): SkinnedMesh[] => piece.meshes.filter((mesh: SkinnedMesh): boolean => castsTogether(mesh.geometry)));
+    const wornCast: SkinnedMesh[] = [...worn.values()].flatMap((piece: WornPiece): SkinnedMesh[] => piece.meshes.filter((mesh: SkinnedMesh): boolean => secondary?.liftsHem(mesh) !== true && castsTogether(mesh.geometry)));
     for (const body of cast) body.mesh.castShadow = false;
     for (const mesh of wornCast) mesh.castShadow = false;
     if (casting === null) return;
@@ -466,6 +467,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   const build = (wearable: LoadedWearable, fitted: readonly BufferGeometry[], skinAnchor: SkinnedMesh): WornPiece => {
     const piece: WornPiece = { region: wearable.def.region, meshes: [], materials: [], def: wearable.def };
+    const cut: SkirtCut = wearable.model === 'models/wear/mage/uniforms.glb' ? 'uniform'
+      : wearable.def.pieces.some((name: string): boolean => name === 'Mage_Mini_Cloth' || name === 'Mage_Plate_Royal_Skirt') ? 'mini' : 'none';
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;
@@ -482,7 +485,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       mesh.bind(skinAnchor.skeleton, skinAnchor.bindMatrix);
       mesh.boundingSphere = skinAnchor.boundingSphere.clone();
       physique?.attach(mesh);
-      secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh));
+      secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh), cut);
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);
       piece.meshes.push(mesh);

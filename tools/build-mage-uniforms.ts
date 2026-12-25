@@ -5,13 +5,13 @@ import { prune, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { statSync } from 'node:fs';
 import { Vector3 } from 'three';
+import { skirtShares } from './mage-lap.ts';
 import type { Soup } from './mage-cloth-shape.ts';
 import { smooth, within } from './mage-cloth-shape.ts';
-import { fabricsOf, skinOf, type Fabric } from './mage-fabrics.ts';
+import { skinOf } from './mage-fabrics.ts';
 import { footInHeels, insideHeels, PAIRS } from './mage-heel-styles.ts';
 import { UNDER_SHOE, type Fitted, type Pair } from './mage-heels.ts';
 import { hoseLeg } from './mage-hose.ts';
-import { lapOver, type Lap } from './mage-lap.ts';
 import { bareLeg } from './mage-leg-run.ts';
 import { maid } from './mage-maid.ts';
 import type { LegSide } from './mage-net-shape.ts';
@@ -19,6 +19,7 @@ import { nurse } from './mage-nurse.ts';
 import { officer } from './mage-officer.ts';
 import { steward } from './mage-steward.ts';
 import { girthOf } from './mage-tailor.ts';
+import { dressMaterials, type Textile } from './mage-textiles.ts';
 import { thinned } from './mage-thinned.ts';
 import type { Figure, Hold, Stitched, Uniform } from './mage-uniforms.ts';
 import { fittedOn, SIDES, wornLegs, type WornLegs } from './mage-worn-legs.ts';
@@ -38,21 +39,24 @@ const CONFIG = {
   shoulders: { low: new Vector3(-0.006, 1.08, -0.2), high: new Vector3(0.114, 1.279, 0.2) },
   throat: { low: new Vector3(-0.05, 1.25, -0.075), high: new Vector3(0.05, 1.3, 0.02) },
   arm: { low: new Vector3(0.06, 1.05, -0.12), high: new Vector3(0.3, 1.3, 0.06) },
-  yoke: { low: 0.9, high: 0.99 },
+  yoke: { low: 0.965, high: 0.99 },
   middle: 0.03,
   drape: { half: 0.03, low: 1.052, high: 1.115, top: [1.185, 1.21], front: [0.03, 0.06], free: [0.007, 0.018] },
 } as const;
 
 const UNIFORMS: Readonly<Record<string, (figure: Figure) => Uniform>> = { maid, nurse, steward, officer };
 
-const FABRICS: Readonly<Record<string, Fabric>> = {
-  cloth: { roughness: 0.84, metallic: 0, woven: 0.6 },
-  satin: { roughness: 0.42, metallic: 0, woven: 0.15 },
-  patent: { roughness: 0.2, metallic: 0.05, woven: 0 },
-  brass: { roughness: 0.46, metallic: 0.62, woven: 0 },
-  braid: { roughness: 0.74, metallic: 0.12, woven: 0.5 },
-  hose: { roughness: 0.58, metallic: 0, woven: 0 },
+const FABRICS: Readonly<Record<string, Textile>> = {
+  cloth: 'twill',
+  satin: 'satin',
+  patent: 'patent',
+  brass: 'brass',
+  braid: 'braid',
+  hose: 'hose',
+  skin: 'skin',
 };
+
+const METAL: Readonly<Record<string, number>> = { brass: 0.72, braid: 0.12 };
 
 function facesIn(document: Document, names: readonly string[], material: string): readonly WornFace[] {
   return facesOf(garments(document, names, material));
@@ -73,12 +77,9 @@ async function main(): Promise<void> {
     arms: within(soupOf([...skinFaces, ...armFaces]), CONFIG.arm.low, CONFIG.arm.high),
     hair: soupOf([...facesIn(body, ['hair'], 'hair'), ...facesIn(body, ['hair_crown'], 'hair')]),
   };
-  const legFaces: readonly WornFace[] = facesIn(wardrobe, ['Mage_Leather_Legs', 'Mage_Woven_Boots'], 'skin');
   const bare: (at: Vector3) => WornSpot = wornNear(skinFaces);
   const onBody: (at: Vector3) => Shares = draped(evened(wornShares([...torsoFaces, ...armFaces]), CONFIG.middle), (at: Vector3): number => bare(at).far, CONFIG.drape);
-  const onMini: (at: Vector3) => Shares = wornShares(facesIn(wardrobe, ['Mage_Plate_Royal_Skirt'], 'cloth'));
-  const lap: Lap = lapOver(legFaces);
-  const onSkirt = (at: Vector3): Shares => blended(lap(onMini(at), at), onBody(at), smooth(CONFIG.yoke.low, CONFIG.yoke.high, at.y));
+  const onSkirt = (at: Vector3): Shares => blended(skirtShares(at), onBody(at), smooth(CONFIG.yoke.low, CONFIG.yoke.high, at.y));
   const skin = bareSkeleton(body);
   const names: readonly string[] = skin.listJoints().map((joint: Node): string => joint.getName());
   const jointOf = (name: string): number => {
@@ -104,8 +105,11 @@ async function main(): Promise<void> {
   const root = body.getRoot();
   const buffer: GltfBuffer = required(root.listBuffers()[0], 'buffer');
   const scene = required(root.listScenes()[0], 'scene');
-  const looks: Map<string, Material> = fabricsOf(body, wardrobe, FABRICS);
-  looks.set(CONFIG.skin, skinOf(body, wardrobe, CONFIG.skin));
+  const looks: Map<string, Material> = new Map();
+  for (const name of Object.keys(FABRICS)) {
+    const look: Material = name === CONFIG.skin ? skinOf(body, wardrobe, CONFIG.skin) : body.createMaterial(name).setMetallicFactor(METAL[name] ?? 0).setDoubleSided(true);
+    looks.set(name, look);
+  }
   const add = (piece: string, made: Skinned): string => {
     scene.addChild(body.createNode(piece).setMesh(body.createMesh(piece).addPrimitive(primitiveOf(body, buffer, made, required(looks.get(made.material), made.material)))).setSkin(skin));
     return `${piece}: ${made.indices.length / 3} triangles`;
@@ -119,6 +123,7 @@ async function main(): Promise<void> {
     add(CONFIG.legs, joined(CONFIG.skin, SIDES.map((side: LegSide): Skinned => thinned(held(bareLeg(leg, side, { last: footInHeels(0), end: insideHeels }, CONFIG.skin, normalAt), onFeet, jointOf))))),
     add(CONFIG.stockings, joined('hose', SIDES.map((side: LegSide): Skinned => thinned(held(hoseLeg(leg, side, { last: footInHeels(UNDER_SHOE), end: insideHeels }, 'hose'), onFeet, jointOf))))),
   ];
+  await dressMaterials(body, looks, FABRICS);
   await body.transform(prune(), reorder({ encoder: MeshoptEncoder, target: 'size' }));
   compress(body);
   await io.write(CONFIG.out, body);

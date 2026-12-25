@@ -1,8 +1,10 @@
 import type { Bone, BufferGeometry, Material, SkinnedMesh } from 'three';
-import { BufferAttribute, Quaternion } from 'three';
+import { BufferAttribute, Quaternion, Vector3 } from 'three';
 import type { WearRegion } from '../../sim/content/types.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
+import { mageSkirtLift } from './mage-skirt-lift.ts';
+import { createMageSkirtPose, type MageSkirtPose } from './mage-skirt-pose.ts';
 import { isBareSkin } from './bare-skin.ts';
 import { shareWearGeometry } from './wearables.ts';
 
@@ -17,15 +19,18 @@ const SECONDARY = {
     hem: [0.96, 1.145], shortHem: [1.065, 1.19], shortSpan: 0.1, shortTop: 1.245,
   },
   pendant: { stud: 0.0025, swing: 0.38, lift: 0.14 },
+  miniWaist: [0.87, 0.916],
   skirt: { hem: [0.75, 0.88], side: 0.012, depth: 0.009, ripple: 0.004, lift: 0.006, folds: 6 },
   rootHeight: { mage: 1.38, man: 1.66, woman: 1.61 },
 } as const;
 
 type Frame = keyof typeof SECONDARY.rootHeight;
+export type SkirtCut = 'uniform' | 'mini' | 'none';
 type Fabric = 'hair' | 'chest' | 'pendant';
 
 export interface HeroSecondaryMotion {
-  attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest?: BufferGeometry): void;
+  attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest?: BufferGeometry, cut?: SkirtCut): void;
+  liftsHem(mesh: SkinnedMesh): boolean;
   detach(mesh: SkinnedMesh): void;
   step(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean): void;
   dispose(): void;
@@ -50,7 +55,7 @@ function fixedSkin(material: Material | Material[], geometry: BufferGeometry, co
   return fixed;
 }
 
-function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material | Material[], frame: Frame, region: Fabric): BufferGeometry | null {
+function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material | Material[], frame: Frame, region: Fabric, cut: SkirtCut): BufferGeometry | null {
   const position = rest.attributes['position'];
   if (position === undefined || Object.keys(source.morphAttributes).length > 0) return null;
   const hair: boolean = region === 'hair';
@@ -77,6 +82,11 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
       to = Math.min(lowest + cloth.shortSpan, cloth.shortTop);
     }
   }
+  const lift: boolean = cut !== 'none';
+  const left: Float32Array | null = lift ? new Float32Array(position.count * 3) : null;
+  const right: Float32Array | null = lift ? new Float32Array(position.count * 3) : null;
+  const target = new Vector3();
+  let lifted: boolean = false;
   const side: Float32Array = new Float32Array(position.count * 3);
   const depth: Float32Array = new Float32Array(position.count * 3);
   let rootY: number = 0;
@@ -86,6 +96,16 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
   let flexes: boolean = false;
   for (let vertex = 0; vertex < position.count; vertex += 1) {
     if (fixed?.[vertex] === 1) continue;
+    if (left !== null && right !== null) {
+      const x: number = position.getX(vertex);
+      const y: number = position.getY(vertex);
+      const z: number = position.getZ(vertex);
+      const scale: number = cut === 'mini' ? 1 - smooth(...SECONDARY.miniWaist, y) : 1;
+      mageSkirtLift(x, y, z, 1, target).multiplyScalar(scale).toArray(left, 3 * vertex);
+      lifted ||= target.lengthSq() > 0;
+      mageSkirtLift(x, y, z, -1, target).multiplyScalar(scale).toArray(right, 3 * vertex);
+      lifted ||= target.lengthSq() > 0;
+    }
     if (region === 'pendant') {
       const length: number = Math.max(0, rootY - position.getY(vertex));
       side[vertex * 3] = SECONDARY.pendant.swing * length;
@@ -112,11 +132,12 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
       depth[vertex * 3 + 1] = SECONDARY.skirt.lift * weight * Math.cos(angle) + ripple * Math.cos(phase);
     }
   }
-  if (!flexes) return null;
+  if (!flexes && !lifted) return null;
   const bent: BufferGeometry = shareWearGeometry(source);
   for (const group of source.groups) bent.addGroup(group.start, group.count, group.materialIndex);
   bent.setDrawRange(source.drawRange.start, source.drawRange.count);
   bent.morphAttributes.position = [new BufferAttribute(side, 3), new BufferAttribute(depth, 3)];
+  if (lifted && left !== null && right !== null) bent.morphAttributes.position.push(new BufferAttribute(left, 3), new BufferAttribute(right, 3));
   bent.morphTargetsRelative = true;
   return bent;
 }
@@ -132,6 +153,18 @@ function clear(spring: Spring): void {
 export function createHeroSecondaryMotion(frame: string, head: Bone | undefined): HeroSecondaryMotion | null {
   if (frame !== 'man' && frame !== 'woman' && frame !== 'mage') return null;
   const originals: Map<SkinnedMesh, BufferGeometry> = new Map();
+  const skirts = new Set<SkinnedMesh>();
+  let pose: MageSkirtPose | null = null;
+  const correctHems = (): void => {
+    if (pose === null || skirts.size === 0) return;
+    pose.sample();
+    for (const mesh of skirts) {
+      const weights: number[] | undefined = mesh.morphTargetInfluences;
+      if (weights === undefined) continue;
+      weights[2] = pose.left;
+      weights[3] = pose.right;
+    }
+  };
   const side: Spring = { value: 0, velocity: 0, target: 0 };
   const depth: Spring = { value: 0, velocity: 0, target: 0 };
   const last: Quaternion = new Quaternion();
@@ -147,6 +180,8 @@ export function createHeroSecondaryMotion(frame: string, head: Bone | undefined)
     const source: BufferGeometry | undefined = originals.get(mesh);
     if (source === undefined) return;
     originals.delete(mesh);
+    skirts.delete(mesh);
+    if (skirts.size === 0) pose = null;
     const bent: BufferGeometry = mesh.geometry;
     mesh.geometry = source;
     mesh.morphTargetInfluences = undefined;
@@ -161,19 +196,29 @@ export function createHeroSecondaryMotion(frame: string, head: Bone | undefined)
     }
   };
   return {
-    attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest: BufferGeometry = mesh.geometry): void {
+    attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest: BufferGeometry = mesh.geometry, cut: SkirtCut = 'none'): void {
       if (region === 'pendant' && frame !== 'mage') return;
       if (frame === 'mage' && region === 'hair') return;
       if (region !== 'hair' && region !== 'chest' && region !== 'pendant') return;
-      const bent: BufferGeometry | null = bendOf(mesh.geometry, rest, mesh.material, frame, region);
+      const skirt: SkirtCut = frame === 'mage' && region === 'chest' ? cut : 'none';
+      const bent: BufferGeometry | null = bendOf(mesh.geometry, rest, mesh.material, frame, region, skirt);
       if (bent === null) return;
       originals.set(mesh, mesh.geometry);
       mesh.geometry = bent;
       mesh.updateMorphTargets();
+      if (skirt !== 'none' && mesh.morphTargetInfluences?.length === 4) {
+        pose ??= createMageSkirtPose(mesh.skeleton);
+        skirts.add(mesh);
+        correctHems();
+      }
       apply(mesh);
+    },
+    liftsHem(mesh: SkinnedMesh): boolean {
+      return skirts.has(mesh);
     },
     detach,
     step(dt: number, gait: number, turn: number | null, reduced: boolean = false): void {
+      correctHems();
       if (originals.size === 0 || (dt <= 0 && !reduced)) return;
       let headTurn: number = 0;
       let headPitch: number = 0;

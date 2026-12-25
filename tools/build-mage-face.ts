@@ -6,9 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FACE_PAINT, irisColor, scleraColor, skinColor, type Rgb } from './mage-face-paint.ts';
+import { FACE_PAINT, browColor, irisColor, scleraColor, skinColor, type Rgb } from './mage-face-paint.ts';
 import { faceIndices, facePart, facePieces, pointAt, sculptMageFace, type FacePiece, type Point } from './mage-face-shape.ts';
-import { softenMageFace, unsoftened } from './mage-face-soft.ts';
+import { eyePoint, paintPosition, sculptPortrait } from './mage-face-profile.ts';
+import { cornea, eyeRoughness, hairRoughness, portraitSurface, skinNormal } from './mage-face-surface.ts';
+import { softenMageFace } from './mage-face-soft.ts';
 import { encodePng } from './zone-overlay.ts';
 
 const CONFIG = {
@@ -17,11 +19,8 @@ const CONFIG = {
   eyeSize: 1024,
   lidShape: 'close_eyes',
   bleed: 10,
-  headQuality: '90',
-  eyeQuality: '90',
-  eyeCentres: [0.261, 0.739],
-  eyeCentreV: 0.545,
-  eyeRadii: [0.219, 0.34],
+  surfaceSize: 1024,
+  hairSize: 2048,
 } as const;
 
 type Painter = (point: Point, u: number, v: number, was: Rgb, piece: FacePiece, travel: number) => Rgb;
@@ -29,6 +28,14 @@ type Painter = (point: Point, u: number, v: number, was: Rgb, piece: FacePiece, 
 interface Picture {
   readonly size: number;
   readonly rgb: Uint8Array;
+}
+
+interface Corner {
+  readonly at: Point;
+  readonly u: number;
+  readonly v: number;
+  readonly travel: number;
+  readonly piece: FacePiece;
 }
 
 function decode(image: Uint8Array, folder: string, stem: string, size: number): Uint8Array {
@@ -56,8 +63,10 @@ function spread(picture: Picture, painted: Uint8Array): void {
     for (let at: number = 0; at < size * size; at += 1) {
       if (edge[at] === 1) continue;
       const column: number = at % size;
-      const from: number | undefined = [column > 0 ? at - 1 : -1, column < size - 1 ? at + 1 : -1, at - size, at + size].find((near: number): boolean => near >= 0 && near < size * size && edge[near] === 1);
-      if (from === undefined) continue;
+      const from: number = column > 0 && edge[at - 1] === 1 ? at - 1
+        : column < size - 1 && edge[at + 1] === 1 ? at + 1
+          : edge[at - size] === 1 ? at - size : at + size;
+      if (edge[from] !== 1) continue;
       for (let channel: number = 0; channel < 3; channel += 1) rgb[at * 3 + channel] = rgb[from * 3 + channel] ?? 0;
       next[at] = 1;
     }
@@ -72,7 +81,7 @@ function lidTravel(part: Primitive, name: string, names: readonly unknown[]): (i
   if (positions === null) throw new Error('Face part has no surface');
   return (index: number): number => {
     const [at, by]: readonly [Point, Point] = [pointAt(positions, index), pointAt(deltas, index)];
-    const [from, to]: readonly [Point, Point] = [unsoftened(at), unsoftened([at[0] + by[0], at[1] + by[1], at[2] + by[2]])];
+    const [from, to]: readonly [Point, Point] = [paintPosition(at), paintPosition([at[0] + by[0], at[1] + by[1], at[2] + by[2]])];
     return Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
   };
 }
@@ -85,13 +94,12 @@ function paint(part: Primitive, picture: Picture, painter: Painter, travelOf: (i
   const indices: readonly number[] = faceIndices(part);
   const painted: Uint8Array = new Uint8Array(size * size);
   const pieces: readonly FacePiece[] = facePieces(part);
+  const points: readonly Corner[] = Array.from({ length: positions.getCount() }, (_: unknown, index: number): Corner => {
+    const [u = 0, v = 0]: number[] = uv.getElement(index, []);
+    return { at: paintPosition(pointAt(positions, index)), u: u * size - 0.5, v: v * size - 0.5, travel: travelOf(index), piece: pieces[index] ?? 'other' };
+  });
   for (let start: number = 0; start + 2 < indices.length; start += 3) {
-    const corners: readonly { readonly at: Point; readonly u: number; readonly v: number; readonly travel: number; readonly piece: FacePiece }[] = [0, 1, 2].map((step: number) => {
-      const index: number = indices[start + step] ?? 0;
-      const [u = 0, v = 0]: number[] = uv.getElement(index, []);
-      return { at: unsoftened(pointAt(positions, index)), u: u * size - 0.5, v: v * size - 0.5, travel: travelOf(index), piece: pieces[index] ?? 'other' };
-    });
-    const [a, b, c] = corners;
+    const [a, b, c] = [points[indices[start] ?? 0], points[indices[start + 1] ?? 0], points[indices[start + 2] ?? 0]];
     if (a === undefined || b === undefined || c === undefined) continue;
     const area: number = (b.u - a.u) * (c.v - a.v) - (c.u - a.u) * (b.v - a.v);
     if (Math.abs(area) < 1e-9) continue;
@@ -120,7 +128,7 @@ function paint(part: Primitive, picture: Picture, painter: Painter, travelOf: (i
 
 const HEAD_PAINT: Readonly<Record<FacePiece, (point: Point, was: Rgb, travel: number) => Rgb>> = {
   skin: (point: Point, _was: Rgb, travel: number): Rgb => skinColor(point, travel),
-  brow: (): Rgb => FACE_PAINT.brow,
+  brow: browColor,
   lash: (): Rgb => FACE_PAINT.lash,
   tuft: (): Rgb => FACE_PAINT.lash,
   sclera: (point: Point): Rgb => scleraColor(point),
@@ -133,11 +141,10 @@ function headPainter(point: Point, _u: number, _v: number, was: Rgb, piece: Face
 }
 
 function eyePainter(_point: Point, u: number, v: number): Rgb {
-  const centre: number = u < 0.5 ? CONFIG.eyeCentres[0] : CONFIG.eyeCentres[1];
-  return irisColor((u - centre) / CONFIG.eyeRadii[0], (v - CONFIG.eyeCentreV) / CONFIG.eyeRadii[1]);
+  return irisColor(...eyePoint(u, v));
 }
 
-function repaint(document: Document, name: string, size: number, quality: string, folder: string, painter: Painter): void {
+function repaint(document: Document, name: string, size: number, folder: string, painter: Painter): void {
   const part: Primitive = facePart(document, name);
   const material: Material | null = part.getMaterial();
   const texture: Texture | null = material?.getBaseColorTexture() ?? null;
@@ -148,11 +155,56 @@ function repaint(document: Document, name: string, size: number, quality: string
   const mesh: Mesh | undefined = document.getRoot().listMeshes().find((entry: Mesh): boolean => entry.listPrimitives().includes(part));
   const names: unknown = mesh?.getExtras()['targetNames'];
   paint(part, picture, painter, lidTravel(part, CONFIG.lidShape, Array.isArray(names) ? names : []));
+  encode(texture, name, picture, folder);
+}
+
+function encode(texture: Texture | null, name: string, picture: Picture, folder: string): void {
+  if (texture === null) throw new Error(`Missing portrait texture ${name}`);
   const png: string = join(folder, `${name}.png`);
   const webp: string = join(folder, `${name}.webp`);
-  writeFileSync(png, encodePng(size, size, picture.rgb));
-  execFileSync('cwebp', ['-quiet', '-q', quality, '-m', '6', '-sharp_yuv', png, '-o', webp]);
+  writeFileSync(png, encodePng(picture.size, picture.size, picture.rgb));
+  execFileSync('cwebp', ['-quiet', '-lossless', '-q', '55', '-m', '4', png, '-o', webp]);
   texture.setMimeType('image/webp').setURI(`${name}.webp`).setImage(new Uint8Array(readFileSync(webp)));
+}
+
+function finish(document: Document, folder: string): void {
+  const head: Primitive = facePart(document, 'head_color');
+  const skin: Material | null = head.getMaterial();
+  const eyes: Material | null = facePart(document, 'eyes_color').getMaterial();
+  const hair: Material | undefined = document.getRoot().listMaterials().find((material: Material): boolean => material.getName() === 'hair');
+  const locks: Texture | null = hair?.getBaseColorTexture() ?? null;
+  const color: Uint8Array | null = locks?.getImage() ?? null;
+  if (skin === null || eyes === null || hair === undefined || color === null || locks?.getSize()?.[0] !== CONFIG.hairSize || locks.getSize()?.[1] !== CONFIG.hairSize) throw new Error('Missing portrait material');
+  const strands: Uint8Array = decode(color, folder, 'hair', CONFIG.hairSize);
+  const size: number = CONFIG.surfaceSize;
+  const blank = (): Picture => ({ size, rgb: new Uint8Array(size * size * 3) });
+  const sheen: Picture = blank();
+  const skinSlope: Picture = blank();
+  const eyeSlope: Picture = blank();
+  const iris: Picture = blank();
+  const hairGloss: Picture = blank();
+  paint(head, sheen, (point: Point, _u: number, _v: number, _was: Rgb, piece: FacePiece): Rgb => portraitSurface(point, piece), (): number => 0);
+  const field: Uint8Array = sheen.rgb;
+  const row: number = 3 * size;
+  for (let i: number = 0; i < size * size; i += 1) {
+    const at: number = i * 3;
+    const u: number = (i % size + 0.5) / size;
+    const v: number = (Math.floor(i / size) + 0.5) / size;
+    const h: number = (Math.floor(i / size) * 2 * CONFIG.hairSize + (i % size) * 2) * 3 + 1;
+    const across: number = CONFIG.hairSize * 3;
+    const light: number = ((strands[h] ?? 0) + (strands[h + 3] ?? 0) + (strands[h + across] ?? 0) + (strands[h + across + 3] ?? 0)) / 4;
+    hairGloss.rgb[at + 1] = Math.round(255 * hairRoughness(light));
+    iris.rgb[at + 1] = Math.round(255 * eyeRoughness(u, v));
+    eyeSlope.rgb.set(cornea(u, v), at);
+    const slope = (stride: number): number => (field[at - stride] ?? 0) - (field[at + stride] ?? 0);
+    skinSlope.rgb.set(skinNormal(slope(3), -slope(row)), at);
+  }
+  for (let at: number = 0; at < field.length; at += 3) field[at] = 0;
+  encode(skin.getMetallicRoughnessTexture(), 'head_roughness', sheen, folder);
+  encode(skin.getNormalTexture(), 'head_normal', skinSlope, folder);
+  encode(eyes.getMetallicRoughnessTexture(), 'eyes_roughness', iris, folder);
+  encode(eyes.getNormalTexture(), 'eyes_normal', eyeSlope, folder);
+  encode(hair.getMetallicRoughnessTexture(), 'hair_roughness', hairGloss, folder);
 }
 
 async function main(): Promise<void> {
@@ -165,8 +217,10 @@ async function main(): Promise<void> {
     const before: number = statSync(source).size;
     sculptMageFace(document);
     softenMageFace(document);
-    repaint(document, 'head_color', CONFIG.headSize, CONFIG.headQuality, folder, headPainter);
-    repaint(document, 'eyes_color', CONFIG.eyeSize, CONFIG.eyeQuality, folder, eyePainter);
+    sculptPortrait(document);
+    repaint(document, 'head_color', CONFIG.headSize, folder, headPainter);
+    repaint(document, 'eyes_color', CONFIG.eyeSize, folder, eyePainter);
+    finish(document, folder);
     document.createExtension(EXTTextureWebP).setRequired(true);
     document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
     await io.write(target, document);

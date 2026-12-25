@@ -213,6 +213,9 @@ const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
     '    float tone = smoothstep(0.035, 0.40, source.g);',
     '    diffuseColor.rgb = mix(uMageHairShade, uMageHairLight, tone);',
   ].join('\n')],
+  ['dawn_inlay', '    diffuseColor.rgb = source * mix(uMageClothShade, uMageClothLight, 0.68);'],
+  ['dawn_wire', '    diffuseColor.rgb = source * uMageTrim;'],
+  ['storm_filigree', '    diffuseColor.rgb = source * uMageTrim;'],
   ['outfit', [
     '    float tone = clamp(sqrt(lightness) * 3.7, 0.0, 1.0);',
     '    float dyedCloth = smoothstep(0.008, 0.044, source.r - source.b);',
@@ -289,7 +292,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     const recipe: string | undefined = isFace ? FACE_DETAIL : DYE_BODY.get(entry.name);
     if (recipe === undefined || (entry.map === null && !isFace)) return;
     dyed.add(entry);
-    if (entry.map === null) {
+    if (entry.map === null || (isFace && entry.userData['wardrobeSkin'] === true)) {
       holdSkinLight(entry);
       return;
     }

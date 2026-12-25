@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import { mageSkirtLeft, mageSkirtPull } from '../src/render/mage-skirt-lift.ts';
 import { smooth } from './mage-cloth-shape.ts';
 import { blended, wornShares, type Shares, type WornFace, type WornPoint } from './mage-worn-parts.ts';
 
@@ -20,4 +21,10 @@ export function lapOver(legs: readonly WornFace[]): Lap {
     const lowered: Vector3 = at.clone().setY(Math.min(at.y, LAP.low));
     return blended(own, at.x > 0 ? onLeft(lowered) : onRight(lowered), share);
   };
+}
+
+export function skirtShares(at: Vector3): Shares {
+  const pull: number = mageSkirtPull(at.y);
+  const left: number = mageSkirtLeft(at.x);
+  return new Map<string, number>([['DEF-thigh.L', pull * left], ['DEF-thigh.R', pull * (1 - left)], ['DEF-spine', 1 - pull]]);
 }

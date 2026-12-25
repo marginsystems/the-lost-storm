@@ -23,7 +23,7 @@ export function tintWearPieces(pieces: readonly SkinnedMesh[], baseTints: Readon
   const materials: Map<MeshStandardMaterial, MeshStandardMaterial> = new Map();
   return pieces.map((piece: SkinnedMesh): SkinnedMesh => {
     const source: unknown = piece.material;
-    if (!(source instanceof MeshStandardMaterial) || isBareSkin(source.name)) return piece;
+    if (!(source instanceof MeshStandardMaterial) || isBareSkin(source.name) || source.userData['fixedTrim'] === true) return piece;
     const material: MeshStandardMaterial = materials.get(source) ?? source.clone();
     material.vertexColors = true;
     materials.set(source, material);

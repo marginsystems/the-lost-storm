@@ -7,7 +7,7 @@ import { statSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
 import { smooth } from './mage-cloth-shape.ts';
 import { cropOf, tucked, type Crop, type Reach } from './mage-crop-shape.ts';
-import { lapOver, type Lap } from './mage-lap.ts';
+import { lapOver, skirtShares, type Lap } from './mage-lap.ts';
 import { openEdges, placesOf } from './mage-piping-shape.ts';
 import { mended, sealed } from './mage-seal-shape.ts';
 import { blank, blended, byteWeights, compress, evened, facesOf, garments, seated, strongest, wornShares, type Shares } from './mage-worn-parts.ts';
@@ -22,6 +22,7 @@ const CONFIG = {
   trimRoughness: 0.56,
   lined: 'cloth',
   middle: 0.03,
+  sides: { back: -0.06, front: 0.015 },
 } as const;
 
 const TOP: Reach = { low: 1, high: 2 };
@@ -190,7 +191,7 @@ function cut(document: Document, { piece, parts }: CropPiece, under: (at: Vector
     if (follows !== undefined || laps) {
       followed(document, buffer, part, new Matrix4().fromArray(node.getWorldMatrix()), required(model.getSkin(), 'skin').listJoints().map((joint: Node): string => joint.getName()), (own: Shares, at: Vector3): Shares => {
         const share: number = follows === undefined ? 0 : smooth(follows.low, follows.high, at.y);
-        const swung: Shares = laps ? lap(own, at) : own;
+        const swung: Shares = laps ? blended(lap(own, at), skirtShares(at), smooth(CONFIG.sides.back, CONFIG.sides.front, at.z)) : own;
         return share === 0 ? swung : blended(swung, under(at), share);
       });
     }

@@ -1,8 +1,9 @@
 import { Shape, Vector3 } from 'three';
 import { smooth } from './mage-cloth-shape.ts';
-import { peakedCap } from './mage-caps.ts';
+import { anchor, peakedCap } from './mage-caps.ts';
 import { emblem, frill, piping, stud } from './mage-notions.ts';
-import { belt, hemmed, mix, onField, raised, sheet, skirtOf, slab, spotOn, steps, type Bodice, type Cloth, type Place, type Spot } from './mage-tailor.ts';
+import { belt, hemmed, mix, onField, raised, sheet, slab, spotOn, steps, type Bodice, type Cloth, type Place, type Spot } from './mage-tailor.ts';
+import { tailoredSkirt, waistLining, welt } from './mage-uniform-trim.ts';
 import { acrossBy, cloth, collarOf, cutBodice, cutSleeve, frontRow, napeRow, onBody, onBoth, onSkirt, spotNear, strip, UNIFORM, type Collar, type Figure, type Stitched, type Uniform } from './mage-uniforms.ts';
 
 const OFFICER = {
@@ -12,8 +13,10 @@ const OFFICER = {
   shirt: { lift: 0.0026, columns: 5, room: 0.009, side: [0.45, 1.1], low: [1.095, 1.125], high: [1.185, 1.215] },
   tie: { low: 1.07, wide: 0.0165, thin: 0.0078, band: 0.0062, lift: 0.0034, knot: { size: 0.0125, deep: 0.006 } },
   sleeve: { length: 0.098, rows: 8, room: 0.0028, flare: 0.004, rings: [0.72, 0.86], ring: 0.055 },
-  skirt: { rows: 10, pleats: 22, perPleat: 6, top: 0.002, flare: 0.05, bend: 1.05, depth: 0.012 },
-  band: [0.86, 0.95],
+  skirt: { rows: 10, pleats: 22, perPleat: 6, top: 0.002, flare: 0.046, bend: 1.05, depth: 0.014 },
+  band: [0.865, 0.945],
+  braid: { radius: 0.0016, drop: 0.028, lift: 0.0054, reach: 0.83, start: 0.61, end: 0.21, above: 0.11 },
+  seal: { size: 0.019, deep: 0.0016, lift: 0.0054 },
   lapel: { end: 0.42, wide: 0.05 },
   collar: { start: 0.34, wide: 0.032 },
   buttons: { heights: [1.118, 1.09, 1.064], out: 0.034, radius: 0.0062, tall: 0.0042 },
@@ -82,14 +85,14 @@ export function officer(figure: Figure): Uniform {
   const shirt: Cloth = shirtOf(figure);
   const arm: Cloth = cutSleeve(figure, jacket, { length: sleeve.length, rows: sleeve.rows, full: (along: number): number => sleeve.room + sleeve.flare * along });
   const columns: number = skirt.pleats * skirt.perPleat;
-  const swing: Cloth = skirtOf(torso, {
+  const swing: Cloth = tailoredSkirt(torso, {
     top: UNIFORM.skirt,
     hem: UNIFORM.hem,
     rows: skirt.rows,
     columns,
     start: -180,
     room: (angle: number, low: number): number => mix(skirt.top, skirt.flare, low ** skirt.bend) + skirt.depth * smooth(0, 0.35, low) * (pleat(angle) - 0.5),
-  });
+  }, { sides: 0.019, front: 0.008 });
   const [apexRow, nape] = [frontRow(jacket, apex), napeRow(jacket)];
   const front: Collar = collarOf(jacket, { from: apexRow - 0.8, to: mix(apexRow, nape, lapel.end), along: 11, lift: 0.0036, width: (v: number): number => 0.005 + (lapel.wide - 0.005) * smooth(0, 1.05, v) });
   const round: Collar = collarOf(jacket, { from: mix(apexRow, nape, collar.start), to: nape, along: 16, lift: 0.005, width: (v: number): number => mix(collar.wide * 0.62, collar.wide, smooth(0, 0.2, v)) });
@@ -119,10 +122,17 @@ export function officer(figure: Figure): Uniform {
   });
   const clasp: Spot = { at: onField(torso, 0, (UNIFORM.waist.high + UNIFORM.waist.low) / 2, 0.0068), normal: new Vector3(0, 0, 1) };
   const bar: Spot = spotNear(jacket, ribbon.at);
+  const { braid, seal } = OFFICER;
+  const cord = (t: number): Place => ({
+    row: down + over * mix(braid.above, braid.end, t) - braid.drop * down * Math.sin(Math.PI * t) / (jacket.plan.pit - jacket.plan.waist),
+    column: jacket.plan.columns * mix(braid.start, braid.reach, t),
+  });
   const cap = peakedCap();
   return {
     Mage_Uniform_Officer_Jacket: [
       onBoth(cloth(jacket)),
+      onSkirt(cloth(waistLining(torso))),
+      ...anchor().map((shape: Shape): Stitched => onBody(emblem('cloth', shape, clasp, seal))),
       onBoth(cloth(hemmed(arm, 0.003))),
       onBoth(cloth(front.cloth)),
       onBoth(cloth(round.cloth)),
@@ -147,6 +157,9 @@ export function officer(figure: Figure): Uniform {
       onBoth(sheet('braid', frill(rim, -1, { width: shoulder.fringe, waves: 22, swing: 0.0011, lift: 0, stand: 0.003, rows: 2 }), UNIFORM.weave)),
       ...sleeve.rings.map((share: number): Stitched => onBoth(sheet('braid', strip(arm, [share * sleeve.rows, (share + sleeve.ring) * sleeve.rows], [0, over], over, 0.0018), UNIFORM.weave))),
       onBoth(piping('braid', front.edge.slice(2), 0.0012)),
+      onBoth(piping('braid', round.edge, 0.0012)),
+      onSkirt(welt('braid', swing, columns, (t: number): Place => ({ row: band[0] * skirt.rows, column: t * columns }), 0.002, braid.radius)),
+      onBody(welt('braid', jacket, 18, cord, braid.lift, braid.radius)),
     ],
     Mage_Uniform_Officer_Ribbons: [onBody(emblem('satin', plate(1, 0.34), bar, { size: ribbon.size, deep: 0.0026 }))],
     Mage_Uniform_Officer_Cap: cap.white,

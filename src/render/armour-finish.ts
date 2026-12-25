@@ -83,7 +83,7 @@ const EDGING: Record<ArmourMaterial, string> = { cloth: '#bda27f', leather: '#bf
 const BANDS: Readonly<Record<string, number>> = { head: 0.58, chest: 0.69, legs: 0.32, feet: 0.78, hands: 0.43, neck: 0.29 };
 const WIDTH = { man: 0.095, mage: 0.055, smallest: 0.01 };
 const BINDINGS: ReadonlySet<string> = new Set(['lining', 'trim', 'strap', 'slit', 'oath_Peasant_Arms']);
-const BARE: ReadonlySet<string> = new Set([BARE_SKIN, NETTED_SKIN, PAINTED_NAIL, 'hair', 'eyes', 'glass', 'lens', 'storm_heel', 'storm_filigree']);
+const BARE: ReadonlySet<string> = new Set([BARE_SKIN, NETTED_SKIN, PAINTED_NAIL, 'hair', 'eyes', 'glass', 'lens', 'storm_heel', 'storm_filigree', 'dawn_wire', 'dawn_crystal', 'dawn_inlay']);
 
 export interface ArmourFinish {
   readonly material: ArmourMaterial;
