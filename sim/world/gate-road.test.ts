@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { withRoadGifts } from '../../test/quest-support.ts';
 import { must, withoutGlitches, worldIn } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
 import type { Content, QuestDef } from '../content/types.ts';
@@ -15,7 +16,7 @@ import { objectiveTarget } from './objective.ts';
 import { activeQuests, stepQuests } from './quests.ts';
 import type { GroundItem, MomentState, World } from './types.ts';
 
-const CONTENT: Content = loadContent();
+const CONTENT: Content = withRoadGifts(loadContent());
 const BEFORE: readonly string[] = ['out_of_the_mist', 'the_first_taker', 'to_the_waystation', 'wardens_lesson'];
 const ROAD: readonly string[] = ['road_storm', 'road_long', 'road_half', 'road_sight'];
 

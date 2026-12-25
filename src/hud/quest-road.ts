@@ -7,6 +7,7 @@ import { el, setClass, setText } from './dom.ts';
 
 const ROAD_BAR = {
   digits: 3,
+  dot: ' · ',
 } as const;
 
 export interface RoadBar {
@@ -18,12 +19,24 @@ export function stepGoal(world: World, quest: QuestDef): string {
   const left: number = quest.toward === undefined ? 0 : momentsLeft(quest, world.player);
   const gift: ObjectiveGift | null = quest.objectives[quest.objectives.length - 1]?.gift ?? null;
   const rarity: RarityDef | undefined = world.content.rarities.find((entry: RarityDef): boolean => entry.id === gift?.rarity);
-  if (left === 0 || rarity === undefined) return '';
+  if (left === 0) return '';
+  if (rarity === undefined) return tn('{count} more moment', '{count} more moments', left);
   return tn('{count} more moment · Reward: {rarity} item', '{count} more moments · Reward: {rarity} item', left, { rarity: rarity.name });
 }
 
 export function roadLine(road: GateRoad): string {
   return t('{place} · {percent}% of the way', { place: road.gate.name, percent: Math.floor(road.share * 100) });
+}
+
+export function setHalves(line: HTMLElement, value: string): void {
+  if (!setText(line, value, true)) return;
+  const halves: readonly string[] = value.split(ROAD_BAR.dot);
+  if (halves.length < 2) return;
+  line.textContent = '';
+  for (const [index, half] of halves.entries()) {
+    if (index > 0) el('span', 'quest-dot', line).textContent = ROAD_BAR.dot;
+    el('span', 'quest-half', line).textContent = half;
+  }
 }
 
 export function createRoadBar(root: HTMLElement): RoadBar {
@@ -37,7 +50,7 @@ export function createRoadBar(root: HTMLElement): RoadBar {
       const road: GateRoad | null = gateRoad(world, quest);
       setClass(element, 'visible', road !== null);
       if (road === null) return;
-      setText(name, roadLine(road), true);
+      setHalves(name, roadLine(road));
       const share: string = road.share.toFixed(ROAD_BAR.digits);
       if (share === shown) return;
       shown = share;

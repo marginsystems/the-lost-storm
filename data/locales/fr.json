@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "Ramassez : {weapon}",
   "Fight nearby packs · {xp} XP to level 2": "Combattez les meutes proches · {xp} EXP avant le niveau 2",
   "Fight where the lightning strikes · {xp} XP to level {level}": "Combattez là où la foudre frappe · {xp} EXP avant le niveau {level}",
+  "{count} more moments": {"one":"Encore {count} instant","many":"Encore {count} instants","other":"Encore {count} instants"},
   "{count} more moments · Reward: {rarity} item": {"one":"Encore {count} instant · Récompense : objet ({rarity})","many":"Encore {count} instants · Récompense : objet ({rarity})","other":"Encore {count} instants · Récompense : objet ({rarity})"},
   "{place} · {percent}% of the way": "{place} · {percent} % du chemin",
   "Rare {slot} · {stat} guaranteed": "{slot} (rare) · Garantie : {stat}",

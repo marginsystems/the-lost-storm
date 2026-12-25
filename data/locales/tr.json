@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "{weapon} eşyasını al",
   "Fight nearby packs · {xp} XP to level 2": "Yakındaki sürülerle savaş · 2. seviyeye {xp} XP",
   "Fight where the lightning strikes · {xp} XP to level {level}": "Yıldırımın düştüğü yerde savaş · {level}. seviyeye {xp} XP",
+  "{count} more moments": {"one":"{count} an kaldı","other":"{count} an kaldı"},
   "{count} more moments · Reward: {rarity} item": {"one":"{count} an kaldı · Ödül: {rarity} eşya","other":"{count} an kaldı · Ödül: {rarity} eşya"},
   "{place} · {percent}% of the way": "{place} · yolun %{percent} kadarı",
   "Rare {slot} · {stat} guaranteed": "Nadir {slot} · {stat} garantili",

@@ -131,11 +131,7 @@
         "id": "fight",
         "type": "moment",
         "times": 3,
-        "text": "Fight where the lightning strikes",
-        "gift": {
-          "rarity": "magic",
-          "items": 1
-        }
+        "text": "Fight where the lightning strikes"
       }
     ]
   },
@@ -160,11 +156,7 @@
         "id": "fight",
         "type": "moment",
         "times": 8,
-        "text": "Fight where the lightning strikes",
-        "gift": {
-          "rarity": "magic",
-          "items": 1
-        }
+        "text": "Fight where the lightning strikes"
       }
     ]
   },
@@ -189,11 +181,7 @@
         "id": "fight",
         "type": "moment",
         "times": 10,
-        "text": "Fight where the lightning strikes",
-        "gift": {
-          "rarity": "magic",
-          "items": 1
-        }
+        "text": "Fight where the lightning strikes"
       }
     ]
   },
@@ -218,11 +206,7 @@
         "id": "fight",
         "type": "moment",
         "times": 8,
-        "text": "Fight where the lightning strikes",
-        "gift": {
-          "rarity": "rare",
-          "items": 1
-        }
+        "text": "Fight where the lightning strikes"
       }
     ]
   },

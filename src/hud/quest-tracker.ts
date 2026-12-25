@@ -5,10 +5,10 @@ import type { TargetSource } from '../../sim/world/objective.ts';
 import { LIVE_TARGETS, nextAction, writtenLine } from '../../sim/world/objective.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
-import { el, label, retrigger, setText } from './dom.ts';
+import { el, label, retrigger } from './dom.ts';
 import { easeFrom, foldAway, QUEST_FOLD, wasSeen } from './quest-fold.ts';
 import type { RoadBar } from './quest-road.ts';
-import { createRoadBar, stepGoal } from './quest-road.ts';
+import { createRoadBar, setHalves, stepGoal } from './quest-road.ts';
 import { repeatedSteps } from './shared-steps.ts';
 
 const TRACKER = {
@@ -110,7 +110,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
         if (objective !== null && (objective.id !== block.shown || texts[index] !== block.text)) swap(world, quest, block);
         const line: string = [levelGoal(world, objective), stepGoal(world, quest), climbGoal(world, objective)].find((text: string): boolean => text !== '') ?? '';
         const progress: string = line === texts[index] ? '' : line;
-        setText(block.progress, progress, true);
+        setHalves(block.progress, progress);
         block.progress.classList.toggle('visible', progress !== '');
         block.goal.classList.toggle('shared', repeated[index] === true);
         block.road.update(world, quest);

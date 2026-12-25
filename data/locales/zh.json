@@ -1574,6 +1574,7 @@
   "Pick up the {weapon}": "拾取{weapon}",
   "Fight nearby packs · {xp} XP to level 2": "击败附近的怪群 · 还差 {xp} 经验升到 2 级",
   "Fight where the lightning strikes · {xp} XP to level {level}": "在闪电落下之处战斗 · 还差 {xp} 经验升到 {level} 级",
+  "{count} more moments": {"other":"还差 {count} 个瞬间"},
   "{count} more moments · Reward: {rarity} item": {"other":"还差 {count} 个瞬间 · 奖励：{rarity}物品"},
   "{place} · {percent}% of the way": "{place} · 已走过 {percent}%",
   "Rare {slot} · {stat} guaranteed": "稀有{slot} · 必定带有{stat}",

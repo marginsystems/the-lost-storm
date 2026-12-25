@@ -32,6 +32,8 @@ const STASH = {
   storeIdle: key('Store all gear'),
 } as const;
 
+const STORE_ROOM = { pieces: 88 } as const;
+
 interface PackSpot {
   readonly target: HTMLElement;
   readonly slot: number | null;
@@ -161,6 +163,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     }
     const store: HTMLButtonElement = el('button', 'trade-quick stash-store', filtersRow);
     store.type = 'button';
+    store.dataset['widest'] = storeWords(STORE_ROOM.pieces);
     store.addEventListener('click', (): void => {
       if (gearInBag(context.api.world).length === 0) {
         retrigger(store, 'deny');

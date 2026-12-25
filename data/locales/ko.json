@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "{weapon}을(를) 주우세요",
   "Fight nearby packs · {xp} XP to level 2": "근처 무리와 전투 · 2레벨까지 경험치 {xp}",
   "Fight where the lightning strikes · {xp} XP to level {level}": "번개가 내리치는 곳에서 전투 · {level}레벨까지 경험치 {xp}",
+  "{count} more moments": {"other":"순간 {count}개 남음"},
   "{count} more moments · Reward: {rarity} item": {"other":"순간 {count}개 남음 · 보상: {rarity} 아이템"},
   "{place} · {percent}% of the way": "{place} · {percent}% 진행",
   "Rare {slot} · {stat} guaranteed": "희귀 {slot} · {stat} 보장",

@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "Подними {weapon}",
   "Fight nearby packs · {xp} XP to level 2": "Сражайся с врагами рядом · до 2 уровня {xp} опыта",
   "Fight where the lightning strikes · {xp} XP to level {level}": "Сражайся там, куда бьёт молния · до {level} уровня {xp} опыта",
+  "{count} more moments": {"one":"Ещё {count} мгновение","few":"Ещё {count} мгновения","many":"Ещё {count} мгновений","other":"Ещё {count} мгновения"},
   "{count} more moments · Reward: {rarity} item": {"one":"Ещё {count} мгновение · Награда: предмет ({rarity})","few":"Ещё {count} мгновения · Награда: предмет ({rarity})","many":"Ещё {count} мгновений · Награда: предмет ({rarity})","other":"Ещё {count} мгновения · Награда: предмет ({rarity})"},
   "{place} · {percent}% of the way": "{place} · {percent}% пути",
   "Rare {slot} · {stat} guaranteed": "Редкий предмет ({slot}) · гарантировано: {stat}",

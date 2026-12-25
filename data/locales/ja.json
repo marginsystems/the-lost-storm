@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "{weapon}を拾おう",
   "Fight nearby packs · {xp} XP to level 2": "近くの群れと戦おう · レベル2まで{xp} XP",
   "Fight where the lightning strikes · {xp} XP to level {level}": "雷が落ちる場所で戦おう · レベル{level}まで{xp} XP",
+  "{count} more moments": {"other":"瞬間 残り{count}"},
   "{count} more moments · Reward: {rarity} item": {"other":"瞬間 残り{count} · 報酬: {rarity}アイテム"},
   "{place} · {percent}% of the way": "{place} · 道のりの{percent}%",
   "Rare {slot} · {stat} guaranteed": "レアの{slot} · {stat}確定",

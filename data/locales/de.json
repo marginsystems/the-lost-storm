@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "Hebe {weapon} auf",
   "Fight nearby packs · {xp} XP to level 2": "Bekämpfe Rudel in der Nähe · {xp} EP bis Stufe 2",
   "Fight where the lightning strikes · {xp} XP to level {level}": "Kämpfe, wo der Blitz einschlägt · {xp} EP bis Stufe {level}",
+  "{count} more moments": {"one":"Noch {count} Augenblick","other":"Noch {count} Augenblicke"},
   "{count} more moments · Reward: {rarity} item": {"one":"Noch {count} Augenblick · Belohnung: Gegenstand ({rarity})","other":"Noch {count} Augenblicke · Belohnung: Gegenstand ({rarity})"},
   "{place} · {percent}% of the way": "{place} · {percent} % des Weges",
   "Rare {slot} · {stat} guaranteed": "Seltene Ausrüstung: {slot} · {stat} garantiert",

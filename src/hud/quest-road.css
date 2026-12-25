@@ -14,6 +14,7 @@
 .quest-road-name {
   font-size: 12px;
   line-height: 1.3;
+  text-wrap: balance;
   color: var(--text-dim);
   text-shadow: var(--legible-shadow);
 }
@@ -36,6 +37,16 @@
   transform: scaleX(var(--near));
   transform-origin: left;
   transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@media (orientation: portrait) {
+  body.touch .quest-half {
+    display: block;
+  }
+
+  body.touch .quest-dot {
+    display: none;
+  }
 }
 
 body.touch .quest-road.visible {

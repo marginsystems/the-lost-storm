@@ -1,5 +1,16 @@
-import type { Content, QuestDef } from '../sim/content/types.ts';
+import type { Content, ObjectiveDef, QuestDef } from '../sim/content/types.ts';
 import { must } from './support.ts';
+
+export function withGift(quest: QuestDef, rarity: string): QuestDef {
+  const last: number = quest.objectives.length - 1;
+  return { ...quest, objectives: quest.objectives.map((objective: ObjectiveDef, index: number): ObjectiveDef => (index === last ? { ...objective, gift: { rarity, items: 1 } } : objective)) };
+}
+
+export function withRoadGifts(content: Content): Content {
+  const quests: Map<string, QuestDef> = new Map<string, QuestDef>(content.quests);
+  for (const [id, quest] of content.quests) if (quest.toward !== undefined && quest.toward.quest !== id) quests.set(id, withGift(quest, 'rare'));
+  return { ...content, quests };
+}
 
 export function progressAt(content: Content, quest: QuestDef, index: number): Record<string, number> {
   const before: Set<string> = new Set<string>();

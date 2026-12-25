@@ -95,6 +95,7 @@ body.touch .under-fire > .hud-quests > .quest.in:not(.complete) {
   max-height: 0;
   opacity: 0;
   overflow: hidden;
+  text-wrap: balance;
   color: var(--ember);
   font-size: 13px;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), max-height var(--spring-smooth-ms) var(--spring-smooth), margin-top var(--spring-smooth-ms) var(--spring-smooth);

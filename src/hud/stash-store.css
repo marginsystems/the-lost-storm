@@ -1,5 +1,14 @@
 .stash-store {
   margin-left: auto;
+  text-align: center;
+}
+
+.stash-store::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 
 body.touch .stash-store {

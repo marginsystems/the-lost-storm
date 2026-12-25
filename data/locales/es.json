@@ -1573,6 +1573,7 @@
   "Pick up the {weapon}": "Recoge {weapon}",
   "Fight nearby packs · {xp} XP to level 2": "Lucha contra las manadas cercanas · {xp} EXP para el nivel 2",
   "Fight where the lightning strikes · {xp} XP to level {level}": "Lucha donde cae el rayo · {xp} EXP para el nivel {level}",
+  "{count} more moments": {"one":"{count} momento más","many":"{count} momentos más","other":"{count} momentos más"},
   "{count} more moments · Reward: {rarity} item": {"one":"{count} momento más · Recompensa: objeto ({rarity})","many":"{count} momentos más · Recompensa: objeto ({rarity})","other":"{count} momentos más · Recompensa: objeto ({rarity})"},
   "{place} · {percent}% of the way": "{place} · {percent} % del camino",
   "Rare {slot} · {stat} guaranteed": "Raro: {slot} · Garantiza {stat}",
