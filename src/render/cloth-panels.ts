@@ -1,4 +1,4 @@
-import { Bone, type BufferAttribute, type BufferGeometry, Float32BufferAttribute, type InterleavedBufferAttribute, Matrix4, type Object3D, Skeleton, type SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three';
+import { Bone, type BufferAttribute, type BufferGeometry, Float32BufferAttribute, type InterleavedBufferAttribute, Matrix4, type Object3D, Skeleton, type SkinnedMesh, Vector3 } from 'three';
 import type { RigCloth, RigClothColumn, RigClothPanel } from '../../sim/content/rig-types.ts';
 import { pieceAt } from './mesh-piece.ts';
 import { shareWearGeometry, skinnedMeshes } from './wearables.ts';
@@ -141,7 +141,7 @@ function hungGeometry(mesh: SkinnedMesh, panels: readonly HungPanel[]): BufferGe
   const position: Attribute = full.getAttribute('position');
   const joints: Attribute = full.getAttribute('skinIndex');
   const weights: Attribute = full.getAttribute('skinWeight');
-  const skinIndex: Uint16BufferAttribute = new Uint16BufferAttribute(position.count * CLOTH_PANEL.slots, CLOTH_PANEL.slots);
+  const skinIndex: Float32BufferAttribute = new Float32BufferAttribute(position.count * CLOTH_PANEL.slots, CLOTH_PANEL.slots);
   const skinWeight: Float32BufferAttribute = new Float32BufferAttribute(position.count * CLOTH_PANEL.slots, CLOTH_PANEL.slots);
   const point: Vector3 = new Vector3();
   const parts: readonly PanelPart[] = panels.map((panel: HungPanel): PanelPart => ({ panel, takes: takenBy(panel, mesh, joints, weights) }));

@@ -40,7 +40,7 @@ export function fitToSkeleton(piece: SkinnedMesh, body: Skeleton, label: string)
   const remap: number[] = piece.skeleton.bones.map((bone: Bone): number => indexOfBone.get(bone.name) ?? -1);
   const joints: Attribute = piece.geometry.getAttribute('skinIndex');
   const weights: Attribute = piece.geometry.getAttribute('skinWeight');
-  const fitted: Uint16Array = new Uint16Array(joints.count * WEARABLES.influences);
+  const fitted: Float32Array = new Float32Array(joints.count * WEARABLES.influences);
   for (let vertex: number = 0; vertex < joints.count; vertex += 1) {
     for (let slot: number = 0; slot < WEARABLES.influences; slot += 1) {
       const from: number = component(joints, vertex, slot);

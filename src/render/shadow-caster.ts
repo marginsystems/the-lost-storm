@@ -203,7 +203,7 @@ export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4)
   yield;
   const merged: Geometry = new Geometry();
   merged.setAttribute('position', new BufferAttribute(welded.positions, 3));
-  merged.setAttribute('skinIndex', new BufferAttribute(welded.joints, SHADOW_CASTER.jointsPerVertex));
+  merged.setAttribute('skinIndex', new BufferAttribute(Float32Array.from(welded.joints), SHADOW_CASTER.jointsPerVertex));
   merged.setAttribute('skinWeight', new BufferAttribute(welded.weights, SHADOW_CASTER.jointsPerVertex));
   merged.setIndex(new BufferAttribute(simplifiedIndex(welded.indices, welded.positions), 1));
   yield;

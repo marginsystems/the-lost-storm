@@ -56,7 +56,7 @@ function dropGeometry(source: BufferGeometry, index: number): BufferGeometry {
   const count: number = geometry.getAttribute('position').count;
   for (const key of ['skinIndex', 'skinWeight']) {
     const input = source.getAttribute(key);
-    const attribute = new BufferAttribute(key === 'skinIndex' ? new Uint16Array(count * 4) : new Float32Array(count * 4), 4);
+    const attribute = new BufferAttribute(new Float32Array(count * 4), 4);
     for (let i: number = 0; i < count; i += 1) attribute.setXYZW(i, input.getX(index), input.getY(index), input.getZ(index), input.getW(index));
     geometry.setAttribute(key, attribute);
   }
