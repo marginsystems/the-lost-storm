@@ -25,9 +25,12 @@ void test('both eyes have a smooth curved highlight above a dark iris rim, with 
   }
 });
 
-void test('the brows have fine strands and the small mark sits under just one eye', (): void => {
+void test('fine brow strands frame naturally shaded cheeks and the mouth crease stays matte', (): void => {
   assert.notDeepEqual(browColor([0.03, 1.405, 0.05]), browColor([0.031, 1.405, 0.05]));
-  const mark: Rgb = skinColor([-0.043, 1.3585, 0.05], 0);
-  const skin: Rgb = skinColor([0.043, 1.3585, 0.05], 0);
-  assert.ok(mark[0] + 100 < skin[0]);
+  const left: Rgb = skinColor([-0.043, 1.3585, 0.05], 0);
+  const right: Rgb = skinColor([0.043, 1.3585, 0.05], 0);
+  assert.ok(left.every((value: number, i: number): boolean => Math.abs(value - (right[i] ?? 0)) < 10));
+  const crease: Rgb = portraitSurface([0, 1.3246, 0.05], 'lipLine');
+  assert.equal(crease[0], 128);
+  assert.ok(crease[1] > portraitSurface([0.002, 1.322, 0.05], 'skin')[1] + 50);
 });

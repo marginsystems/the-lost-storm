@@ -10,12 +10,14 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-void test('the eye corners rise outwards, the lips widen, and the paint still follows the skin through both sculpts', (): void => {
+void test('the eye corners and lips stay within half a millimetre of the softer profile and the paint follows both sculpts', (): void => {
   for (const side of [-1, 1]) {
     const inner: Point = portrait([0.021 * side, 1.38, 0.05]);
     const outer: Point = portrait([0.05 * side, 1.38, 0.05]);
-    assert.ok(outer[1] - inner[1] > 0.002);
-    assert.ok(Math.abs(portrait([0.009 * side, 1.325, 0.05])[0]) > 0.01);
+    const lift: number = outer[1] - inner[1];
+    assert.ok(lift > 0.00035 && lift < 0.00046);
+    const lip: number = Math.abs(portrait([0.009 * side, 1.325, 0.05])[0]);
+    assert.ok(lip > 0.00924 && lip < 0.00933);
     for (let x: number = 0.001; x < 0.066; x += 0.004) {
       for (let y: number = 1.296; y < 1.426; y += 0.004) {
         const before: Point = [x * side, y, 0.05];
@@ -28,7 +30,7 @@ void test('the eye corners rise outwards, the lips widen, and the paint still fo
 
 void test('the fringe clears the lashes and keeps its attachment at the crown and sides', (): void => {
   const tipped: Point = sweepFringe([-0.044, 1.381, 0.059]);
-  assert.ok(tipped[1] > 1.392 && tipped[2] > 0.059);
+  assert.ok(tipped[1] > 1.384 && tipped[1] < 1.385 && tipped[2] > 0.059);
   const fixed: readonly Point[] = [[0, 1.44, 0.04], [0.075, 1.38, 0.04], [0, 1.38, -0.07], [0.05, 1.32, 0.06]];
   for (const point of fixed) assert.deepEqual(sweepFringe(point), point);
 });

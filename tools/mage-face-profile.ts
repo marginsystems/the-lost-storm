@@ -6,9 +6,10 @@ import { unsoftened } from './mage-face-soft.ts';
 const PROFILE = {
   marked: 'portrait',
   undo: 14,
+  strength: 0.15,
   eye: { middle: 0.0366, height: 1.3775, tilt: 0.093, narrow: 0.045, lower: 0.177 },
   mouth: { widen: 0.21, lift: 0.00095, full: 0.00077 },
-  fringe: { rise: 0.012, sweep: 0.0035, clear: 0.0032 },
+  fringe: { rise: 0.0036, sweep: 0.001, clear: 0.0012 },
   eyeUv: { left: 0.261, right: 0.739, y: 0.545, width: 0.219, height: 0.34 },
 } as const;
 
@@ -19,7 +20,7 @@ export function eyePoint(u: number, v: number): readonly [number, number] {
 
 function offset([x, y, z]: Point): Point {
   const { eye, mouth } = PROFILE;
-  const front: number = smoothstep(0.009, 0.036, z);
+  const front: number = PROFILE.strength * smoothstep(0.009, 0.036, z);
   const across: number = Math.abs(x);
   const side: number = Math.sign(x);
   const near = (cx: number, cy: number, rx: number, ry: number): number => Math.exp(-(((across - cx) / rx) ** 2) - ((y - cy) / ry) ** 2);
