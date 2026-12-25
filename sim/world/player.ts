@@ -57,7 +57,7 @@ const PLAYER = {
   spawnAhead: 7,
 } as const;
 
-const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn', 'sort_inventory']);
+const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn', 'sort_inventory', 'arrange', 'equip', 'unequip', 'drop', 'company_gear', 'slot', 'allocate', 'refund', 'respec', 'choose_change']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
 
@@ -252,37 +252,37 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
   if (!mayCommand(world, player, command)) return;
   switch (command.type) {
     case 'company_gear':
-      changeCompanyGear(world, command);
+      changeCompanyGear(world, command, player);
       return;
     case 'equip':
-      equipFromInventory(world, command.inventoryIndex);
+      equipFromInventory(world, command.inventoryIndex, player);
       return;
     case 'hero':
       chooseHero(world, command.hero, command.appearance);
       return;
     case 'unequip':
-      unequip(world, command.slot);
+      unequip(world, command.slot, player);
       return;
     case 'drop':
-      dropFromInventory(world, command.inventoryIndex);
+      dropFromInventory(world, command.inventoryIndex, player);
       return;
     case 'arrange':
-      arrangeInventory(world, command.from, command.to);
+      arrangeInventory(world, command.from, command.to, player);
       return;
     case 'sort_inventory':
       sortInventory(world, player);
       return;
     case 'allocate':
-      allocateNode(world, command.node);
+      allocateNode(world, command.node, player);
       return;
     case 'refund':
-      refundNode(world, command.node);
+      refundNode(world, command.node, player);
       return;
     case 'respec':
-      respecChart(world);
+      respecChart(world, player);
       return;
     case 'choose_change':
-      chooseChange(world, command.skill, command.becomes);
+      chooseChange(world, command.skill, command.becomes, player);
       return;
     case 'advance':
       advanceDialogue(world);
@@ -348,7 +348,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       spawnPackNear(world, command.monster, command.count, { x: player.pos.x + Math.sin(player.facing) * PLAYER.spawnAhead, z: player.pos.z + Math.cos(player.facing) * PLAYER.spawnAhead });
       return;
     case 'slot':
-      slotSkill(world, command.slot, command.skill);
+      slotSkill(world, command.slot, command.skill, player);
       return;
     case 'hold':
       if (!command.down && player.action?.slot === command.slot && player.action.skill.press?.type === 'travel') endTravel(world, player, player.action);

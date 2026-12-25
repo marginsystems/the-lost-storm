@@ -9,8 +9,7 @@ export function learn(world: World, skill: string, player: PlayerState = world.p
   world.events.push({ type: 'skill_unlocked', hero: player.id, skill, slot: slot < 0 ? null : slot });
 }
 
-export function forget(world: World, skill: string): void {
-  const player: PlayerState = world.player;
+export function forget(world: World, skill: string, player: PlayerState = world.player): void {
   player.learned = player.learned.filter((known: string): boolean => known !== skill);
   const before = player.bar;
   player.bar = readBar(world.content, before, player.learned);

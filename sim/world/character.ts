@@ -16,6 +16,7 @@ import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
 import { monsterXpScale } from './monster-xp.ts';
+import { lootOwner } from './party.ts';
 import { swornVows, vowMods } from './vow-rules.ts';
 import { shapedHere } from './run-state.ts';
 import { temperMods } from './run-temper.ts';
@@ -86,47 +87,44 @@ export function addToInventory(world: World, item: ItemInstance, hero: PlayerSta
   return true;
 }
 
-export function equipFromInventory(world: World, inventoryIndex: number): void {
-  const player: PlayerState = world.player;
+export function equipFromInventory(world: World, inventoryIndex: number, player: PlayerState = world.player): void {
   const item: ItemInstance | null = player.inventory[inventoryIndex] ?? null;
   if (item === null) return;
   const slot: ItemSlot | null = slotOf(world.content, item);
   if (slot === null) return;
   if (world.setAside !== null) {
-    world.events.push({ type: 'notice', reason: 'duel_gear' });
+    world.events.push({ type: 'notice', reason: 'duel_gear', hero: player.id });
     return;
   }
   if (isUnidentified(item)) {
-    world.events.push({ type: 'notice', reason: 'unidentified' });
+    world.events.push({ type: 'notice', reason: 'unidentified', hero: player.id });
     return;
   }
   if (wouldPassLimit(world.content, player.equipped, item)) {
-    world.events.push({ type: 'notice', reason: 'legendary_limit' });
+    world.events.push({ type: 'notice', reason: 'legendary_limit', hero: player.id });
     return;
   }
   player.inventory[inventoryIndex] = player.equipped[slot];
   player.equipped[slot] = item;
-  refreshPlayer(world);
+  refreshHero(world, player);
 }
 
-export function unequip(world: World, slot: ItemSlot): void {
-  const player: PlayerState = world.player;
+export function unequip(world: World, slot: ItemSlot, player: PlayerState = world.player): void {
   const item: ItemInstance | null = player.equipped[slot];
   if (item === null) return;
   if (world.setAside !== null) {
-    world.events.push({ type: 'notice', reason: 'duel_gear' });
+    world.events.push({ type: 'notice', reason: 'duel_gear', hero: player.id });
     return;
   }
-  if (!addToInventory(world, item)) {
-    world.events.push({ type: 'notice', reason: 'inventory_full' });
+  if (!addToInventory(world, item, player)) {
+    world.events.push({ type: 'notice', reason: 'inventory_full', hero: player.id });
     return;
   }
   player.equipped[slot] = null;
-  refreshPlayer(world);
+  refreshHero(world, player);
 }
 
-export function dropFromInventory(world: World, inventoryIndex: number): void {
-  const player: PlayerState = world.player;
+export function dropFromInventory(world: World, inventoryIndex: number, player: PlayerState = world.player): void {
   const item: ItemInstance | null = player.inventory[inventoryIndex] ?? null;
   if (item === null || isStoryItem(world.content, item)) return;
   player.inventory[inventoryIndex] = null;
@@ -134,8 +132,8 @@ export function dropFromInventory(world: World, inventoryIndex: number): void {
   world.events.push({ type: 'character_changed' });
 }
 
-export function arrangeInventory(world: World, from: number, to: number): void {
-  if (placeAt(world.content, world.player.inventory, from, world.player.inventory, to)) world.events.push({ type: 'character_changed' });
+export function arrangeInventory(world: World, from: number, to: number, player: PlayerState = world.player): void {
+  if (placeAt(world.content, player.inventory, from, player.inventory, to)) world.events.push({ type: 'character_changed' });
 }
 
 export function sortInventory(world: World, player: PlayerState = world.player): void {
@@ -152,83 +150,76 @@ export function sortInventory(world: World, player: PlayerState = world.player):
   world.events.push({ type: 'character_changed' });
 }
 
-export function slotSkill(world: World, slot: number, skill: string | null): void {
-  const player: PlayerState = world.player;
+export function slotSkill(world: World, slot: number, skill: string | null, player: PlayerState = world.player): void {
   if (skill !== null && !player.learned.includes(skill)) return;
   if (player.action !== null && player.action.slot !== null) return;
   player.bar = assignSlot(player.bar, slot, skill);
-  refreshPlayer(world);
+  refreshHero(world, player);
 }
 
-function layStarter(world: World, item: ItemInstance): ArmedWhere {
-  const player: PlayerState = world.player;
+function layStarter(world: World, item: ItemInstance, player: PlayerState): ArmedWhere {
   if (player.equipped.weapon === null && world.setAside === null) {
     player.equipped.weapon = item;
     return 'hand';
   }
-  if (addToInventory(world, item)) return 'bag';
-  dropOnGround(world, player.pos, { kind: 'item', item });
+  if (addToInventory(world, item, player)) return 'bag';
+  dropOnGround(world, player.pos, { kind: 'item', item }, lootOwner(world, player));
   return 'ground';
 }
 
-function armForChart(world: World): void {
-  const player: PlayerState = world.player;
+function armForChart(world: World, player: PlayerState): void {
   const wanted: ReadonlySet<string> = wantedGroups(world.content, player.allocated);
-  const owned: ReadonlySet<string> = ownedGroups(world.content, [...Object.values(player.equipped), ...player.company.flatMap((member): (ItemInstance | null)[] => Object.values(member.gear)), ...player.inventory, ...world.stash, ...world.satchel, ...(world.setAside === null ? [] : Object.values(world.setAside))]);
+  const owned: ReadonlySet<string> = ownedGroups(world.content, [...Object.values(player.equipped), ...player.company.flatMap((member): (ItemInstance | null)[] => Object.values(member.gear)), ...player.inventory, ...(player === world.player ? [...world.stash, ...world.satchel] : []), ...(world.setAside === null ? [] : Object.values(world.setAside))]);
   for (const group of world.content.chart.weaponGroups) {
     const flag: string = armedFlag(group.id);
     if (!wanted.has(group.id) || owned.has(group.id) || player.flags[flag] !== undefined) continue;
     const item: ItemInstance | null = starterFor(world.content, group, world.nextItemUid, player.level);
     if (item === null) continue;
     world.nextItemUid += 1;
-    writeFlags(world, { [flag]: layStarter(world, item) });
+    writeFlags(world, { [flag]: layStarter(world, item, player) }, player);
   }
 }
 
-export function allocateNode(world: World, nodeId: string): void {
-  const player: PlayerState = world.player;
+export function allocateNode(world: World, nodeId: string, player: PlayerState = world.player): void {
   if (!canAllocate(world.content, player.allocated, player.skillPoints, nodeId)) return;
   player.allocated.push(nodeId);
   player.skillPoints -= 1;
   const unlock: string | null = findNode(world.content, nodeId)?.unlock ?? null;
-  if (unlock !== null) learn(world, unlock);
-  armForChart(world);
-  refreshPlayer(world);
+  if (unlock !== null) learn(world, unlock, player);
+  armForChart(world, player);
+  refreshHero(world, player);
 }
 
-function pay(world: World, change: ChartChange, price: number): boolean {
-  if (change === 'no_gold') world.events.push({ type: 'notice', reason: 'no_gold' });
+function pay(world: World, player: PlayerState, change: ChartChange, price: number): boolean {
+  if (change === 'no_gold') world.events.push({ type: 'notice', reason: 'no_gold', hero: player.id });
   if (change !== 'ready') return false;
-  world.player.gold -= price;
+  player.gold -= price;
   return true;
 }
 
-export function refundNode(world: World, nodeId: string): void {
-  const player: PlayerState = world.player;
-  if (!pay(world, refundState(world.content, player, nodeId), refundCost(world.content, player.level, 1))) return;
+export function refundNode(world: World, nodeId: string, player: PlayerState = world.player): void {
+  if (!pay(world, player, refundState(world.content, player, nodeId), refundCost(world.content, player.level, 1))) return;
   player.allocated = player.allocated.filter((id: string): boolean => id !== nodeId);
   player.skillPoints += 1;
   player.changes = heldChanges(world.content, player.allocated, player.changes);
   const unlock: string | null = findNode(world.content, nodeId)?.unlock ?? null;
-  if (unlock !== null && !chartSkills(world.content, player.allocated).includes(unlock)) forget(world, unlock);
-  refreshPlayer(world);
+  if (unlock !== null && !chartSkills(world.content, player.allocated).includes(unlock)) forget(world, unlock, player);
+  refreshHero(world, player);
 }
 
-export function respecChart(world: World): void {
-  const player: PlayerState = world.player;
+export function respecChart(world: World, player: PlayerState = world.player): void {
   const points: number = player.allocated.length;
-  if (!pay(world, respecState(world.content, player), respecCost(world.content, player))) return;
+  if (!pay(world, player, respecState(world.content, player), respecCost(world.content, player))) return;
   player.freeReset = false;
-  for (const skill of chartSkills(world.content, player.allocated)) forget(world, skill);
+  for (const skill of chartSkills(world.content, player.allocated)) forget(world, skill, player);
   player.allocated = [];
   player.changes = {};
   player.skillPoints += points;
-  refreshPlayer(world);
+  refreshHero(world, player);
 }
 
-export function chooseChange(world: World, skill: string, becomes: string): void {
-  const player: PlayerState = world.player;
+export function chooseChange(world: World, skill: string, becomes: string, player: PlayerState = world.player): void {
   if (!offersChange(world.content, player.allocated, skill, becomes) || player.changes[skill] === becomes) return;
   player.changes = { ...player.changes, [skill]: becomes };
-  refreshPlayer(world);
+  refreshHero(world, player);
 }

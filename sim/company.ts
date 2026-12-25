@@ -98,12 +98,11 @@ export interface CompanyCommand {
   readonly action: 'wear' | 'return';
 }
 
-export function changeCompanyGear(world: World, command: CompanyCommand): void {
-  const player: PlayerState = world.player;
+export function changeCompanyGear(world: World, command: CompanyCommand, player: PlayerState = world.player): void {
   const member: Companion | undefined = player.company[command.member];
   if (member === undefined || !player.alive) return;
   if (world.setAside !== null) {
-    world.events.push({ type: 'notice', reason: 'duel_gear' });
+    world.events.push({ type: 'notice', reason: 'duel_gear', hero: player.id });
     return;
   }
   if (command.action === 'wear') {
@@ -119,7 +118,7 @@ export function changeCompanyGear(world: World, command: CompanyCommand): void {
     if (slot === undefined) return;
     const free: number = player.inventory.indexOf(null);
     if (free < 0) {
-      world.events.push({ type: 'notice', reason: 'inventory_full' });
+      world.events.push({ type: 'notice', reason: 'inventory_full', hero: player.id });
       return;
     }
     player.inventory[free] = member.gear[slot];
