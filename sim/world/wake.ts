@@ -1,7 +1,8 @@
-import { EMPTY_BUFFER } from './press-buffer.ts';
+import { bufferPress, EMPTY_BUFFER } from './press-buffer.ts';
 import type { VoidShore, ZoneEncounter, ZoneVoid, ZoneWake } from '../content/story-types.ts';
 import type { ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
+import { distance } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { moveExit } from './exits.ts';
 import type { Command, WakeBeat, WakeState, World } from './types.ts';
@@ -9,6 +10,8 @@ import type { Command, WakeBeat, WakeState, World } from './types.ts';
 export type VoidArrival = 'first' | 'return';
 
 export const WAKE_FACING: number = Math.PI;
+
+export const FIRST_STEP = { least: 4, most: 8 } as const;
 
 const RETURN = {
   exitGap: 2,
@@ -108,14 +111,27 @@ export function stepWake(world: World, dt: number): void {
   const before: number = wake.elapsed;
   wake.elapsed += dt * wake.rate;
   for (const beat of beatsBetween(wake.plan, before, wake.elapsed)) world.events.push({ type: 'wake', beat });
-  if (wake.elapsed >= wakeLength(wake.plan)) world.wake = null;
+  if (wake.elapsed < wakeLength(wake.plan)) return;
+  world.wake = null;
+  if (wake.firstStep !== undefined) world.player.buffered = bufferPress(world.player.buffered, { command: { type: 'move', held: false, dest: wake.firstStep }, rank: 'move', at: world.time });
+}
+
+function rememberStep(world: World, wake: WakeState, command: Command): void {
+  if (command.type !== 'move' && command.type !== 'walk') return;
+  const from: Vec2 = world.player.pos;
+  const away: number = distance(from, command.dest);
+  const toward: Vec2 = away > 0 ? { x: (command.dest.x - from.x) / away, z: (command.dest.z - from.z) / away } : world.heading;
+  const reach: number = Math.min(FIRST_STEP.most, Math.max(FIRST_STEP.least, away));
+  wake.firstStep = { x: from.x + toward.x * reach, z: from.z + toward.z * reach };
 }
 
 const NUDGES: ReadonlySet<Command['type']> = new Set<Command['type']>(['move', 'steer', 'strike', 'slot', 'skill', 'pickup', 'flask', 'use', 'talk']);
 
 export function hurryWake(world: World, command: Command): void {
   const wake: WakeState | null = world.wake;
-  if (wake === null || wake.rate > 1 || wake.elapsed < wake.plan.still || !NUDGES.has(command.type)) return;
+  if (wake === null) return;
+  rememberStep(world, wake, command);
+  if (wake.rate > 1 || wake.elapsed < wake.plan.still || !NUDGES.has(command.type)) return;
   wake.rate = Math.max(1, (wakeLength(wake.plan) - wake.elapsed) / wake.plan.hurry);
 }
 

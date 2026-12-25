@@ -172,6 +172,7 @@ export interface WakeState {
   elapsed: number;
   rate: number;
   readonly plan: ZoneWake;
+  firstStep?: Vec2;
 }
 
 export interface World {
