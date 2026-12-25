@@ -81,6 +81,7 @@ export interface StormKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
   readonly spray: Spray;
   readonly flame: Spray;
+  readonly embers: Spray;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly burst: (x: number, z: number, radius: number, skill: SkillDef) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;

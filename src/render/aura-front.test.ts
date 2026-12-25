@@ -56,6 +56,7 @@ void test('casting a field around the hero sends one front out from the hero to 
     add: (object: Mesh | Group, duration: number): void => void sent.push({ object, duration }),
     addObject: (): void => undefined,
     spray: (): void => undefined,
+    embers: (): void => undefined,
     flashLight: (): void => undefined,
   });
   assert.equal(auras.start(area, STORM), true);

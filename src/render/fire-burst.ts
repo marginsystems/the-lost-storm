@@ -7,8 +7,10 @@ import type { VfxBurn, VfxFlare, VfxImpact } from '../../sim/content/vfx-types.t
 import { areaOf } from '../../sim/world/areas.ts';
 import type { AreaState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { EffectKit } from './effect-kit.ts';
+import { EMBER_FLIGHT } from './fire-embers.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
+import type { BurstOptions } from './particles.ts';
 import { dustHeadings } from './punch.ts';
 import type { Spray } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -42,7 +44,8 @@ export const FIRE = {
   flareFlames: 14,
   flameCap: 10,
   actorHeight: 1.1,
-  tickEmbers: 5,
+  tickEmbers: 2,
+  tickVenom: 5,
   hotShare: 0.6,
   flameFloor: 0.15,
   flameDrift: 0.6,
@@ -53,10 +56,6 @@ export const FIRE = {
   flameRise: -1.5,
   flameDrag: 1.5,
   flameJitter: 0.35,
-  emberLifeMin: 0.5,
-  emberLifeMax: 1.1,
-  emberSizeMin: 0.08,
-  emberSizeMax: 0.18,
   blastSpread: 0.6,
   blastLift: 5,
   burnLift: 2.5,
@@ -140,6 +139,7 @@ export interface FireKit {
   readonly spray: Spray;
   readonly sparks: Spray;
   readonly flame: Spray;
+  readonly embers: Spray;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly colorOf: (hex: string) => Color;
   readonly trauma: (amount: number) => void;
@@ -171,6 +171,7 @@ const FLASH: Color = new Color(FIRE.flash);
 const FLAME: Color = new Color(FIRE.flame);
 const EMBER: Color = new Color(FIRE.ember);
 const SOOT: Color = new Color(FIRE.soot);
+const VENOM_SPRAY: Partial<BurstOptions> = { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: 0.5, max: 1.1 }, size: { min: 0.08, max: 0.18 }, gravity: -0.6, drag: 0.8, jitter: 0.6 };
 
 export function createFireBursts(kit: FireKit): FireBursts {
   const patches: Patch[] = [];
@@ -202,14 +203,10 @@ export function createFireBursts(kit: FireKit): FireBursts {
     }
   };
 
-  const embers = (x: number, y: number, z: number, count: number, color: Color = EMBER): void => {
-    kit.sparks(x, y, z, color, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
-  };
-
-  const sparks = (bed: FireBed, color: Color, count: number): void => {
+  const sparks = (bed: FireBed, count: number): void => {
     for (let index: number = 0; index < count; index += 1) {
       const at: ReadonlyVec2 = bedPoint(bed, FIRE.wallSparkSpread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
-      embers(at.x, FIRE.wallSparkHeight, at.z, 1, Math.random() < FIRE.hotShare ? FLAME : color);
+      kit.embers(at.x, FIRE.wallSparkHeight, at.z, EMBER, 1, EMBER_FLIGHT);
     }
   };
 
@@ -254,7 +251,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
       if (impact !== null) {
         const contact: ReadonlyVec2 = delivery.pushForward ? area.pos : middle;
         kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
-        if (bed.reach > 0 && walled(area.skill)) sparks(bed, color, FIRE.wallBlastSparks);
+        if (bed.reach > 0 && walled(area.skill)) sparks(bed, FIRE.wallBlastSparks);
         else flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
       }
       if (!delivery.pushForward && area.ownerId >= 0) kit.trauma(area.skill.shake);
@@ -272,7 +269,8 @@ export function createFireBursts(kit: FireKit): FireBursts {
       }
     },
     tick(x: number, z: number, skill: SkillDef): void {
-      embers(x, FIRE.actorHeight, z, FIRE.tickEmbers, skill.burn?.kind === 'venom' ? kit.colorOf(skill.vfx.color) : EMBER);
+      if (skill.burn?.kind === 'venom') kit.sparks(x, FIRE.actorHeight, z, kit.colorOf(skill.vfx.color), FIRE.tickVenom, VENOM_SPRAY);
+      else kit.embers(x, FIRE.actorHeight, z, EMBER, FIRE.tickEmbers, EMBER_FLIGHT);
     },
     take(event: WorldEvent): void {
       if (event.type === 'damage' && event.burn) bursts.tick(event.pos.x, event.pos.z, event.skill);
@@ -304,18 +302,18 @@ export function createFireBursts(kit: FireKit): FireBursts {
         patch.owed += (patch.wall ? FIRE.wallSparkRate : FIRE.flameRate * (FIRE.idleFlames + flare)) * fade * dt;
         const due: number = Math.min(FIRE.flameCap, Math.floor(patch.owed));
         patch.owed -= due;
-        if (due > 0 && patch.wall) sparks(patch.bed, patch.color, due);
+        if (due > 0 && patch.wall) sparks(patch.bed, due);
         else if (due > 0) flames(patch.bed, 1, patch.color, due, FIRE.burnLift);
         for (const crossed of flaresCrossed(patch.look.flares, before, patch.age)) {
           if (patch.wall) {
-            sparks(patch.bed, patch.color, Math.round(FIRE.wallFlareSparks * crossed.strength));
+            sparks(patch.bed, Math.round(FIRE.wallFlareSparks * crossed.strength));
             continue;
           }
           const front: ReadonlyVec2 = bedPoint(patch.bed, 0, laneFront(crossed.at), 0.5, 0);
           const flaring: FireBed = patch.forward ? spot(front.x, front.z, patch.bed.radius) : patch.bed;
           flames(flaring, FIRE.flareSpread, patch.color, Math.round(FIRE.flareFlames * crossed.strength), FIRE.flareLift);
           const ember: ReadonlyVec2 = bedPoint(flaring, FIRE.flareSpread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
-          embers(ember.x, FIRE.flareEmberHeight, ember.z, Math.round(patch.look.embers * crossed.strength * FIRE.flareEmbers));
+          kit.embers(ember.x, FIRE.flareEmberHeight, ember.z, EMBER, Math.round(patch.look.embers * crossed.strength * FIRE.flareEmbers), EMBER_FLIGHT);
         }
         if (patch.age >= patch.duration) {
           dropPatch(patch);

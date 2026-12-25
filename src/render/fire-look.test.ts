@@ -18,7 +18,7 @@ interface Recorded {
 function recordingKit(): { readonly kit: FireKit; readonly seen: Recorded } {
   const seen: Recorded = { sprays: [], rings: [], lights: [] };
   const kit: FireKit = {
-    spray: (): void => undefined,
+    embers: (): void => undefined,
     flame: (x: number, y: number, z: number, color: Color, count: number): void => {
       seen.sprays.push({ x, y, z, color: color.clone(), count });
     },

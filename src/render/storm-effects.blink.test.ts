@@ -36,6 +36,7 @@ function runBlink(skill: SkillDef): BlinkTrace {
     add: (): void => void (added += 1),
     spray: (_x: number, _y: number, _z: number, color: Color, _count: number, options: Partial<BurstOptions>): void => void sprays.push({ color: color.clone(), options }),
     flame: (): void => {},
+    embers: (): void => {},
     ring: (): void => void (rings += 1),
     burst: (): void => {},
     flashLight: (): void => void (flashes += 1),

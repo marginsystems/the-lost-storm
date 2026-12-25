@@ -3,6 +3,7 @@ import type { AreaDelivery } from '../../sim/content/shape-types.ts';
 import type { SkillVfx } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { stokeHeat } from '../../sim/world/areas.ts';
+import { EMBER_FLIGHT } from './fire-embers.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Spray } from './spark-spray.ts';
 
@@ -34,11 +35,10 @@ export const FIRE_LOOK = {
 const HOT: Color = new Color(FIRE_LOOK.hot);
 
 const TONGUE: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min: 1.6, max: 3.2 }, life: { min: 0.3, max: 0.55 }, size: { min: 0.5, max: 1 }, gravity: -1.5, drag: 1.6, jitter: 0.35 };
-const EMBER: Partial<BurstOptions> = { speed: { min: 0.2, max: 0.9 }, lift: { min: 2.2, max: 4.2 }, life: { min: 0.8, max: 1.4 }, size: { min: 0.06, max: 0.12 }, gravity: -0.6, drag: 0.7, jitter: 0.6 };
 const FLARE: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 2.4, max: 4.6 }, life: { min: 0.35, max: 0.6 }, size: { min: 0.7, max: 1.3 }, gravity: -2, drag: 1.4, jitter: 0.4 };
 
 export interface FireKit {
-  readonly spray: Spray;
+  readonly embers: Spray;
   readonly flame: Spray;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
@@ -77,7 +77,7 @@ export function lick(kit: FireKit, center: Vec2, radius: number, pull: number, c
   }
   if (random() < FIRE_LOOK.emberChance * (1 + heat)) {
     const spot: Vec2 = rimSpot(center, radius, random() * Math.PI * 2, random());
-    kit.spray(spot.x, FIRE_LOOK.lickHeight, spot.z, hotter(color, 1), 1, EMBER);
+    kit.embers(spot.x, FIRE_LOOK.lickHeight, spot.z, flame, 1, EMBER_FLIGHT);
   }
 }
 

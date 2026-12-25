@@ -2,12 +2,14 @@ import type { IUniform, Object3D } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, PointLight, Points, ShaderMaterial, Vector3 } from 'three';
 import { areaOf } from '../../sim/world/areas.ts';
 import type { VfxLightning } from '../../sim/content/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
 import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront } from './aura-front.ts';
 import type { EffectKit } from './effect-kit.ts';
 import type { AddTransient } from './effects-transients.ts';
-import type { BurstOptions } from './particles.ts';
+import { EMBER_FLIGHT } from './fire-embers.ts';
+import type { Spray } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
 
@@ -58,6 +60,9 @@ export const AURA_RIBBONS = {
   lightFlickerRate: 7.0,
   lightFlickerDepth: 0.12,
   onsetSparks: 26,
+  emberRate: 14,
+  emberHeight: 0.3,
+  emberSpread: 0.95,
   onsetLight: 30,
   refreshSurge: 0.85,
   crawlForks: 6,
@@ -265,8 +270,8 @@ function createRibbons(color: Color, random: () => number): { readonly mesh: Mes
   return { mesh, uniforms };
 }
 
-function createGlints(color: Color, random: () => number): { readonly points: Points<BufferGeometry, ShaderMaterial>; readonly uniforms: GlintUniforms } {
-  const count: number = AURA_RIBBONS.embers + AURA_RIBBONS.sparks;
+function createGlints(color: Color, random: () => number, climbing: number = AURA_RIBBONS.sparks): { readonly points: Points<BufferGeometry, ShaderMaterial>; readonly uniforms: GlintUniforms } {
+  const count: number = AURA_RIBBONS.embers + climbing;
   const seeds: Float32Array = new Float32Array(count * 4);
   const kinds: Float32Array = new Float32Array(count);
   for (let index: number = 0; index < seeds.length; index += 1) seeds[index] = random();
@@ -297,9 +302,9 @@ function createGlints(color: Color, random: () => number): { readonly points: Po
   return { points, uniforms };
 }
 
-export function createAuraRibbons(color: Color, random: () => number = Math.random): AuraRibbons {
+export function createAuraRibbons(color: Color, random: () => number = Math.random, fiery: boolean = false): AuraRibbons {
   const ribbons = createRibbons(color, random);
-  const glints = createGlints(color, random);
+  const glints = createGlints(color, random, fiery ? 0 : AURA_RIBBONS.sparks);
   const group: Group = new Group();
   group.add(ribbons.mesh, glints.points);
   let target: number = 1;
@@ -359,7 +364,8 @@ export interface AuraRibbonKit {
   readonly kit?: Pick<EffectKit, 'crawl'>;
   readonly add: AddTransient;
   readonly addObject: (object: Object3D) => void;
-  readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly spray: Spray;
+  readonly embers: Spray;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
 }
 
@@ -373,7 +379,9 @@ export interface AuraRibbonSet {
 interface ActiveAura {
   readonly aura: AuraRibbons;
   readonly color: Color;
+  readonly fiery: boolean;
   timeLeft: number;
+  owed: number;
 }
 
 export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
@@ -390,8 +398,18 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
     if (storm) kit.kit?.crawl(x, z, color, CRAWL, radius * AURA_RIBBONS.crawlReach, AURA_RIBBONS.crawlForks, 0);
     front.place(x, floorUp(x, AURA_FRONT.height, z), z);
     for (const mesh of front.meshes) kit.add(mesh, AURA_FRONT.time, front.pose, null);
-    kit.spray(x, 0.4, z, color, AURA_RIBBONS.onsetSparks, { speed: { min: 0.8, max: 2.6 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.12, max: 0.3 }, gravity: -1.2, drag: 1.6, jitter: 0.35 });
+    if (area.skill.vfx.style === 'fire') kit.embers(x, 0.4, z, color, AURA_RIBBONS.onsetSparks, EMBER_FLIGHT);
+    else kit.spray(x, 0.4, z, color, AURA_RIBBONS.onsetSparks, { speed: { min: 0.8, max: 2.6 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.12, max: 0.3 }, gravity: -1.2, drag: 1.6, jitter: 0.35 });
     kit.flashLight(x, AURA_RIBBONS.lightHeight, z, color, AURA_RIBBONS.onsetLight);
+  };
+
+  const shed = (entry: ActiveAura, at: Vec2, dt: number): void => {
+    entry.owed += AURA_RIBBONS.emberRate * entry.aura.strength * dt;
+    if (entry.owed < 1) return;
+    entry.owed -= 1;
+    const angle: number = Math.random() * Math.PI * 2;
+    const reach: number = Math.sqrt(Math.random()) * AURA_RIBBONS.emberSpread;
+    kit.embers(at.x + Math.sin(angle) * reach, AURA_RIBBONS.emberHeight, at.z + Math.cos(angle) * reach, entry.color, 1, EMBER_FLIGHT);
   };
 
   const release = (id: number): boolean => {
@@ -406,11 +424,12 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
   return {
     start(area: AreaState, color: Color): boolean {
       if (!isCasterAura(area)) return false;
-      const aura: AuraRibbons = createAuraRibbons(color);
+      const fiery: boolean = area.skill.vfx.style === 'fire';
+      const aura: AuraRibbons = createAuraRibbons(color, Math.random, fiery);
       aura.moveTo(area.pos.x, area.pos.z);
       kit.addObject(aura.group);
       flourish(area, color);
-      active.set(area.id, { aura, color, timeLeft: area.timeLeft });
+      active.set(area.id, { aura, color, fiery, timeLeft: area.timeLeft, owed: 0 });
       return true;
     },
     drop(id: number): boolean {
@@ -429,6 +448,7 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
         entry.aura.setTarget(area.timeLeft > AURA_RIBBONS.fadeOut ? 1 : 0);
         entry.aura.moveTo(area.pos.x, area.pos.z);
         entry.aura.update(dt, world.time);
+        if (entry.fiery) shed(entry, area.pos, dt);
         if (lead === null || entry.aura.strength > lead.strength) lead = { x: area.pos.x, z: area.pos.z, color: entry.color, strength: entry.aura.strength };
       }
       for (const id of active.keys()) if (!world.areas.some((area: AreaState): boolean => area.id === id)) release(id);

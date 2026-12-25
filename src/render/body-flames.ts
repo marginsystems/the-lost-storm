@@ -4,8 +4,8 @@ import type { Content } from '../../sim/content/types.ts';
 import { HERO, heroRig } from '../../sim/hero.ts';
 import type { Actor, BurnState, World } from '../../sim/world/types.ts';
 import { renderBudget } from '../mobile/quality.ts';
+import { EMBER_FLIGHT } from './fire-embers.ts';
 import type { FlameTongues, Tongue } from './flame-tongues.ts';
-import type { BurstOptions } from './particles.ts';
 import type { Spray } from './spark-spray.ts';
 import { liftHere } from './terrain-lift.ts';
 
@@ -55,12 +55,10 @@ export const BODY_FLAMES = {
   jumpPast: 1.5,
   turn: 2.399963,
   seedStep: 0.137,
-  emberRate: 7,
+  emberRate: 5,
   emberFoot: 0.35,
   emberTall: 0.5,
 } as const;
-
-const EMBERS: Partial<BurstOptions> = { speed: { min: 0.2, max: 1 }, lift: { min: 1.8, max: 3.6 }, life: { min: 0.5, max: 1.1 }, size: { min: 0.08, max: 0.16 }, gravity: -0.8, drag: 0.9, jitter: 0.5 };
 
 export interface BodyFlames {
   readonly count: number;
@@ -122,7 +120,7 @@ function toward(value: number, target: number, time: number, dt: number): number
   return target + (value - target) * Math.exp(-dt / time);
 }
 
-export function createBodyFlames(tongues: Pick<FlameTongues, 'hold'>, sparks: Spray, random: () => number = Math.random): BodyFlames {
+export function createBodyFlames(tongues: Pick<FlameTongues, 'hold'>, embers: Spray, random: () => number = Math.random): BodyFlames {
   const lit: Map<number, BodyFlame> = new Map<number, BodyFlame>();
   const licks: readonly BodyLick[] = BODY_FLAMES.licks[renderBudget().name];
   const most: number = BODY_FLAMES.most[renderBudget().name];
@@ -188,7 +186,7 @@ export function createBodyFlames(tongues: Pick<FlameTongues, 'hold'>, sparks: Sp
     flame.owed += BODY_FLAMES.emberRate * flame.level * dt;
     if (flame.owed < 1) return;
     flame.owed -= 1;
-    sparks(flame.x, flame.size.lift + flame.size.height * (BODY_FLAMES.emberFoot + BODY_FLAMES.emberTall * random()), flame.z, flame.color, 1, EMBERS);
+    embers(flame.x, flame.size.lift + flame.size.height * (BODY_FLAMES.emberFoot + BODY_FLAMES.emberTall * random()), flame.z, flame.color, 1, EMBER_FLIGHT);
   };
 
   return {

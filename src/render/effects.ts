@@ -50,6 +50,7 @@ import { strikeMemory } from './memory-strike.ts';
 import type { FireSet } from './fire-set.ts';
 import { createFireSet } from './fire-set.ts';
 import { fireCurtainKeeper } from './fire-curtain.ts';
+import { fireEmberKeeper } from './fire-embers.ts';
 import { flameTongueKeeper } from './flame-tongues.ts';
 import { auraRibbonKeeper } from './aura-ribbons.ts';
 import { firebirdMesh } from './firebird.ts';
@@ -133,7 +134,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), flameTongueKeeper(), levelLight.keeper];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), flameTongueKeeper(), fireEmberKeeper(), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -291,8 +292,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const falls: DeathBursts = createDeathBursts({ spray: sparkle, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });
 
-  const torches: TorchFlames = createTorchFlames(scene, EMBER, spray);
-  const storm: StormEffects = createStormEffects({ add, spray: sparkle, flame: fires.flame, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
+  const torches: TorchFlames = createTorchFlames(scene, EMBER, fires.embers);
+  const storm: StormEffects = createStormEffects({ add, spray: sparkle, flame: fires.flame, embers: fires.embers, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
   const shots: ProjectileViews = createProjectileViews({ scene, kit, waves, spray, ring, flashLight, colorOf, tintOf: (projectileId: number): ShotTint | null => storm.tintOf(projectileId), landed: hits.landed, still: (): boolean => motion.reduced });
 
   return {

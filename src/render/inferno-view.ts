@@ -4,6 +4,7 @@ import type { AreaDelivery } from '../../sim/content/shape-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { areaOf, areaReach, stokeShare } from '../../sim/world/areas.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
+import { EMBER_FLIGHT } from './fire-embers.ts';
 import { flare, hotter } from './fire-look.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
@@ -65,10 +66,9 @@ export const INFERNO_VIEW = {
 } as const;
 
 const TONGUE: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color'> = { speed: { min: 0.1, max: 0.5 }, lift: { min: 1.8, max: 3.6 }, life: { min: 0.3, max: 0.6 }, size: { min: 0.55, max: 1.15 }, gravity: -1.5, drag: 1.6, dirX: 0, dirZ: 0, spread: Math.PI, jitter: 0.35 };
-const EMBER: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color'> = { speed: { min: 0.2, max: 1 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.8, max: 1.5 }, size: { min: 0.06, max: 0.13 }, gravity: -0.6, drag: 0.7, dirX: 0, dirZ: 0, spread: Math.PI, jitter: 0.6 };
 
 export interface InfernoKit {
-  readonly spray: Spray;
+  readonly embers: Spray;
   readonly flame: Spray;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
@@ -170,7 +170,7 @@ export function createInfernoSet(kit: InfernoKit, random: () => number = Math.ra
     const embers: number = (random() < INFERNO_VIEW.emberChance ? 1 : 0) + Math.round(INFERNO_VIEW.hotEmbers * view.heat * random());
     for (let index: number = 0; index < embers; index += 1) {
       const at: Vec2 = spot(view.center, view.reach, false, random);
-      kit.spray(at.x, INFERNO_VIEW.emberHeight, at.z, view.hot, 1, EMBER);
+      kit.embers(at.x, INFERNO_VIEW.emberHeight, at.z, view.hot, 1, EMBER_FLIGHT);
     }
   };
 

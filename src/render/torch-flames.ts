@@ -78,7 +78,7 @@ interface TongueSpec {
   readonly lean: number;
 }
 
-const EMBER_SPRAY: Partial<BurstOptions> = { speed: { min: 0.25, max: 0.95 }, lift: { min: 1.2, max: 3.0 }, life: { min: 0.6, max: 1.55 }, size: { min: 0.14, max: 0.32 }, gravity: -0.45, drag: 0.7, spread: 1.5, jitter: 0.24 };
+const EMBER_SPRAY: Partial<BurstOptions> = { speed: { min: 0.25, max: 0.95 }, lift: { min: 1.2, max: 3.0 }, life: { min: 0.8, max: 1.8 }, size: { min: 0.1, max: 0.24 }, gravity: -0.45, drag: 0.7, spread: 1.5, jitter: 0.24 };
 
 const QUAD_INDEX: readonly number[] = [0, 1, 2, 2, 1, 3];
 const FLAME_QUAD: Float32Array = new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]);
