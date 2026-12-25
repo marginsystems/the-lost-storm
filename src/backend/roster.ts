@@ -127,7 +127,7 @@ function fit(text: string | null): string | null {
   return text === null ? null : text.slice(0, ROSTER.nameChars);
 }
 
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
   return name.toLowerCase().replaceAll(/\s+/g, ' ').trim();
 }
 

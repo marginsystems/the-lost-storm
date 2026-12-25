@@ -11,6 +11,8 @@ import type { Epochs } from './epoch.ts';
 import { createFoldHub } from './fold-hub.ts';
 import type { FoldHub } from './fold-hub.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
+import { createPlaceSeeker } from './place-seeker.ts';
+import type { PlaceSeeker } from './place-seeker.ts';
 import type { Play, PlayStamp } from './play.ts';
 import { PUSH, pushWhen } from './push-timing.ts';
 import type { SaveFold } from './purse-read.ts';
@@ -35,6 +37,7 @@ export interface RemoteOptions {
   readonly log: Logger;
   readonly epochs: Epochs;
   readonly prepare?: (signal: AbortSignal) => Promise<void>;
+  readonly seat?: (signal: AbortSignal) => Promise<string | null>;
   readonly play?: Play;
   readonly shared?: DeviceStash;
 }
@@ -323,6 +326,15 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     if (save !== null) local.save(save);
   };
 
+  const seated = (token: string): void => {
+    if (record === null || frozen) return;
+    keep({ ...record, token, revision: 0, updatedAt: null, pending: true });
+    blocked = false;
+    log.info('this character has its place on the server now, so the save that was waiting goes up.');
+    schedule(0);
+  };
+  const places: PlaceSeeker | null = options.seat === undefined ? null : createPlaceSeeker({ seat: options.seat, clock, held: (): string | null => record?.token ?? null, found: seated });
+
   const handle = (sending: SaveData, held: SyncRecord, result: WriteResult): void => {
     switch (result.kind) {
       case 'ok':
@@ -366,6 +378,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
         blocked = true;
         setState('offline');
         log.warn(`the cloud save refused this save (status ${result.status}); it will try again after the next save`);
+        places?.refused(result.status);
         return;
       case 'retry':
         lostSendings = [...lostSendings, sending].slice(-TIMING.lostKept);

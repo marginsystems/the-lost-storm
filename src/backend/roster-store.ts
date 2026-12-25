@@ -1,7 +1,7 @@
 import type { KeyValueStore } from './backend.ts';
 import type { CharactersApi, CreateResult, DeleteResult, ListResult } from './characters-api.ts';
 import { SAVE_KEY } from './local.ts';
-import { activeSlot, credentialOf, firstSlot, forAccount, hasRoom, initialRoster, needsList, newKey, readRoster, reconcile, replaceSlot, ROSTER_KEY, serializeRoster, sessionOf, slotByKey } from './roster.ts';
+import { activeSlot, credentialOf, firstSlot, forAccount, hasRoom, initialRoster, nameKey, needsList, newKey, readRoster, reconcile, replaceSlot, ROSTER_KEY, serializeRoster, sessionOf, slotByKey } from './roster.ts';
 import type { Reconciled, Roster, ServerCharacter, ServerRoster, Slot } from './roster.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
@@ -172,21 +172,45 @@ function variant(name: string, attempt: number): string {
   return `${name.slice(0, ROSTER_STORE.nameMax - tail.length)}${tail}`;
 }
 
-async function bind(api: CharactersApi, token: string, name: string, signal: AbortSignal, attempt: number): Promise<ServerCharacter | null> {
+function madeMeanwhile(server: ServerRoster, name: string, roster: Roster): ServerCharacter | null {
+  return server.characters.find((character: ServerCharacter): boolean => nameKey(character.name) === nameKey(name) && !roster.slots.some((slot: Slot): boolean => slot.id === character.id)) ?? null;
+}
+
+async function bind(api: CharactersApi, token: string, name: string, roster: Roster, signal: AbortSignal, attempt: number): Promise<ServerCharacter | null> {
   if (attempt >= ROSTER_STORE.nameAttempts) return null;
   const result: CreateResult = await api.create(token, variant(name, attempt), signal);
   if (result.kind === 'ok') return result.character;
   if (result.kind !== 'invalid' || result.reason !== 'name_taken') return null;
-  return bind(api, token, name, signal, attempt + 1);
+  if (attempt === 0) {
+    const listed: ListResult = await api.list(token, signal);
+    if (listed.kind !== 'ok') return null;
+    const own: ServerCharacter | null = madeMeanwhile(listed.roster, name, roster);
+    if (own !== null) return own;
+  }
+  return bind(api, token, name, roster, signal, attempt + 1);
 }
 
 async function bindUnbound(api: CharactersApi, token: string, roster: Roster, room: number, from: number, signal: AbortSignal): Promise<Roster> {
   const slot: Slot | undefined = roster.slots[from];
   if (slot === undefined || room <= 0) return roster;
   if (slot.id !== null || slot.legacy || slot.name === null) return bindUnbound(api, token, roster, room, from + 1, signal);
-  const made: ServerCharacter | null = await bind(api, token, slot.name, signal, 0);
+  const made: ServerCharacter | null = await bind(api, token, slot.name, roster, signal, 0);
   const next: Roster = made === null ? roster : replaceSlot(roster, { ...slot, id: made.id, name: made.name });
   return bindUnbound(api, token, next, made === null ? room : room - 1, from + 1, signal);
+}
+
+function stillHolds(place: RosterPlace, record: SyncRecord): boolean {
+  return syncRecord(place)?.accountId === record.accountId;
+}
+
+function withPlaces(current: Roster, placed: Roster): Roster {
+  return {
+    ...current,
+    slots: current.slots.map((slot: Slot): Slot => {
+      const found: Slot | null = slotByKey(placed, slot.key);
+      return slot.id !== null || slot.legacy || found === null || found.id === null ? slot : { ...slot, id: found.id, name: found.name };
+    }),
+  };
 }
 
 export function firstOnServer(server: ServerRoster): boolean {
@@ -199,6 +223,7 @@ export async function reconcileWithServer(place: RosterPlace, api: CharactersApi
   if (record === null || (mode === 'boot' && !needsList(before))) return { roster: before, server: null };
   const listed: ListResult = await api.list(sessionOf(record.token), signal);
   if (listed.kind !== 'ok') return { roster: before, server: null };
+  if (!stillHolds(place, record)) return { roster: loadRoster(place.store), server: null };
   const fixed: string | null = mode === 'live' ? before.active : null;
   const settled: Reconciled = reconcile(loadRoster(place.store), listed.roster, (key: string): boolean => pendingOf(place, before, key), fixed);
   if (settled.dropped.includes(before.active)) {
@@ -210,8 +235,11 @@ export async function reconcileWithServer(place: RosterPlace, api: CharactersApi
     }
   }
   for (const key of settled.dropped) forget(place, key);
+  if (!keep(place.store, settled.roster)) return { roster: settled.roster, server: listed.roster };
   const room: number = firstOnServer(listed.roster) ? listed.roster.max - settled.roster.slots.filter((slot: Slot): boolean => slot.id !== null || slot.legacy).length : 0;
-  const roster: Roster = await bindUnbound(api, sessionOf(record.token), settled.roster, room, 0, signal);
+  const placed: Roster = await bindUnbound(api, sessionOf(record.token), settled.roster, room, 0, signal);
+  if (!stillHolds(place, record)) return { roster: loadRoster(place.store), server: null };
+  const roster: Roster = withPlaces(loadRoster(place.store), placed);
   if (!keep(place.store, roster)) return { roster: settled.roster, server: listed.roster };
   if (mode === 'boot') suffixed(place, roster);
   return { roster, server: listed.roster };
@@ -219,6 +247,12 @@ export async function reconcileWithServer(place: RosterPlace, api: CharactersApi
 
 export async function reconcileRoster(place: RosterPlace, api: CharactersApi, signal: AbortSignal, mode: ReconcileMode): Promise<Roster> {
   return (await reconcileWithServer(place, api, signal, mode)).roster;
+}
+
+export async function seatActive(place: RosterPlace, api: CharactersApi, signal: AbortSignal): Promise<string | null> {
+  const { roster } = await reconcileWithServer(place, api, signal, 'live');
+  const record: SyncRecord | null = syncRecord(place);
+  return record === null ? null : credentialOf(sessionOf(record.token), activeSlot(roster));
 }
 
 export function noteActive(place: RosterPlace, summary: Summary): Roster {

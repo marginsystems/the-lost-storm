@@ -11,7 +11,7 @@ import { createLocalBackend } from './local.ts';
 import { createRemoteBackend } from './remote.ts';
 import { createDeviceStash } from './shared-stash.ts';
 import type { DeviceStash } from './shared-stash.ts';
-import { prepareRoster, reconcileRoster } from './roster-store.ts';
+import { prepareRoster, reconcileRoster, seatActive } from './roster-store.ts';
 import type { RosterPlace } from './roster-store.ts';
 import { readServerUrl } from './server-url.ts';
 import type { ServerUrl } from './server-url.ts';
@@ -59,5 +59,6 @@ export function createBackend(content: Content, rawUrl: string | undefined, envi
     prepare: async (signal: AbortSignal): Promise<void> => {
       await reconcileRoster(place, characters, signal, 'boot');
     },
+    seat: (signal: AbortSignal): Promise<string | null> => seatActive(place, characters, signal),
   });
 }
