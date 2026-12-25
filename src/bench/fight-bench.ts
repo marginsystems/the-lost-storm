@@ -3,6 +3,7 @@ import type { Condition } from '../../sim/content/condition-types.ts';
 import type { SkillDef, ZoneExit } from '../../sim/content/types.ts';
 import type { BenchHero } from '../../sim/world/dev-commands.ts';
 import { refillHero } from '../../sim/world/bench-hero.ts';
+import { exitNeeds } from '../../sim/world/exits.ts';
 import { blockedReason } from '../../sim/world/skills.ts';
 import type { Command, MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { measureMemory } from '../mobile/memory.ts';
@@ -123,7 +124,7 @@ async function travelTo(deps: FightDeps, zone: string): Promise<string | null> {
   if (!(await awake(deps))) return `the hero never woke in ${world.zone.id}`;
   const exit: ZoneExit | undefined = world.zone.exits.find((candidate: ZoneExit): boolean => candidate.to === zone);
   if (exit === undefined) return `no exit from ${world.zone.id} leads to ${zone}`;
-  const shut: Condition[] = exit.requires.filter((condition: Condition): boolean => !open(world, condition));
+  const shut: Condition[] = exitNeeds(world.content, exit).filter((condition: Condition): boolean => !open(world, condition));
   if (shut.length > 0) return `exit ${exit.id} in ${world.zone.id} stays shut`;
   world.player.pos.x = exit.x;
   world.player.pos.z = exit.z;

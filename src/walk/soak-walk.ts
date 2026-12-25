@@ -1,5 +1,6 @@
 import type { Condition } from '../../sim/content/condition-types.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
+import { exitNeeds } from '../../sim/world/exits.ts';
 import { open } from './body-walk.ts';
 import type { WalkDeps, WalkStep } from './body-walk.ts';
 
@@ -92,7 +93,7 @@ async function arrive(deps: WalkDeps, step: WalkStep, waited: number = 0): Promi
 async function take(deps: WalkDeps, step: WalkStep): Promise<string | null> {
   const { world } = deps;
   if (world.zone.id !== step.from) return `the soak expected to be in ${step.from} but is in ${world.zone.id}`;
-  const shut: Condition[] = step.exit.requires.filter((condition: Condition): boolean => !open(world, condition));
+  const shut: Condition[] = exitNeeds(world.content, step.exit).filter((condition: Condition): boolean => !open(world, condition));
   if (shut.length > 0) return `exit ${step.exit.id} in ${step.from} stays shut: ${shut.map((condition: Condition): string => condition.type).join(', ')}`;
   world.player.life = world.player.maxLife;
   if (!(await arrive(deps, step))) return `travel through ${step.exit.id} never reached ${step.exit.to}`;

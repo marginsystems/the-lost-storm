@@ -1,4 +1,4 @@
-import type { ZoneDef, ZoneExit } from '../content/types.ts';
+import type { Condition, Content, ZoneDef, ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { partyMembers } from './party.ts';
@@ -15,14 +15,28 @@ export function moveExit(world: World, exitId: string, pos: Vec2): void {
   world.zone = { ...zone, exits };
 }
 
+function wayBack(content: Content, exit: ZoneExit): readonly Condition[] {
+  return content.zones.get(exit.to)?.void?.wayBack ?? [];
+}
+
+export function exitNeeds(content: Content, exit: ZoneExit): readonly Condition[] {
+  const back: readonly Condition[] = wayBack(content, exit);
+  return back.length === 0 ? exit.requires : [...exit.requires, ...back];
+}
+
+export function exitHidesShut(content: Content, exit: ZoneExit): boolean {
+  return exit.hiddenWhenLocked || wayBack(content, exit).length > 0;
+}
+
 export function exitShown(world: World, exit: ZoneExit): boolean {
-  return !exit.hiddenWhenLocked || exitAllowed(world, exit);
+  return !exitHidesShut(world.content, exit) || exitAllowed(world, exit);
 }
 
 export function exitAllowed(world: World, exit: ZoneExit): boolean {
   if (isStair(exit)) return world.run.way !== undefined;
   const crossing: readonly PlayerState[] = exit.sets === undefined ? [world.player] : partyMembers(world);
-  return crossing.every((hero: PlayerState): boolean => allHold(world, exit.requires, hero));
+  const needs: readonly Condition[] = exitNeeds(world.content, exit);
+  return crossing.every((hero: PlayerState): boolean => allHold(world, needs, hero));
 }
 
 export function exitUnder(world: World, point: Vec2): ZoneExit | null {

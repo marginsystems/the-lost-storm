@@ -120,6 +120,7 @@ export interface ZoneVoid {
   readonly heading: number;
   readonly wander: VoidWander;
   readonly sets: StoryFlags;
+  readonly wayBack: readonly Condition[];
   readonly encounters: readonly ZoneEncounter[];
   readonly emptyHanded: boolean;
   readonly shore: VoidShore | null;

@@ -609,6 +609,7 @@ export function contentProblems(content: Content): string[] {
     else if (zoneDef.flash !== null) need(places === 0, `${at} is a flash: it has no place on the world map`);
     else need(places === 1, `${at} needs one place on the world map`);
     for (const met of zoneDef.void?.encounters ?? []) known(`${at} encounter ${met.id}`, met.when);
+    known(`${at} way back`, zoneDef.void?.wayBack ?? []);
     known(`${at} flash`, zoneDef.flash?.when ?? []);
     for (const problem of flashProblems(at, zoneDef, content.zones)) need(false, problem);
     problems.push(...zoneNpcProblems(content, flagNames, zoneDef));

@@ -357,6 +357,7 @@ function zoneVoid(value: unknown, where: string): ZoneVoid {
     heading: positive(source, 'heading', where),
     wander: { degrees: positive(wander, 'degrees', `${where}.wander`), seconds: positive(wander, 'seconds', `${where}.wander`), farther: positive(wander, 'farther', `${where}.wander`) },
     sets: storyFlags(source['sets'], `${where}.sets`),
+    wayBack: conditions(source, 'wayBack', where),
     encounters: [...byId(each(source['encounters'] ?? [], `${where}.encounters`, encounter), `${where}.encounters`).values()],
     shore: voidShore(source['shore'], `${where}.shore`),
     glimpses: each(source['glimpses'] ?? [], `${where}.glimpses`, voidGlimpse),

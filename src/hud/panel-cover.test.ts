@@ -54,6 +54,7 @@ void test('the minimap and the quest tracker give way under every cover', (): vo
 
 void test('the objective arrow gives way under the full map', (): void => {
   assert.ok(hides(css('../objective/objective.css'), COVER_CLASS.full, '.objective-arrow.visible'));
+  assert.ok(hides(css('../objective/arrow-name.css'), COVER_CLASS.full, '.objective-arrow-name.visible'));
 });
 
 void test('covered corner pieces stop taking clicks at once, the minimap frame included', (): void => {

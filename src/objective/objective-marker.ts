@@ -11,11 +11,14 @@ import type { LightPool } from '../render/light-pool.ts';
 import { createLightPool } from '../render/light-pool.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
 import { placeTag } from '../render/label-edge.ts';
-import type { TagPlace } from '../render/label-edge.ts';
+import type { TagPlace, ViewSize } from '../render/label-edge.ts';
 import { SPOKEN_LINES } from '../render/label-room.ts';
 import { arrowToward, bearingOf, easeBearing, insideInset } from './arrow-geometry.ts';
 import { glowsAt } from './objective-glow.ts';
 import type { ArrowPlacement, ArrowView, Point, Rect } from './arrow-geometry.ts';
+import { ARROW_NAME, arrowName, placeNamesItself } from './arrow-name.ts';
+import type { ArrowNameView } from './arrow-name-view.ts';
+import { createArrowNameView } from './arrow-name-view.ts';
 import css from './objective.css?inline';
 import type { LabelGlide } from '../render/label-glide.ts';
 import { createGlide, glideToward } from '../render/label-glide.ts';
@@ -66,6 +69,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   scene.add(glow.group);
   const arrow: HTMLDivElement = el('div', 'objective-arrow', hud);
   el('div', 'objective-arrow-head', arrow);
+  const place: ArrowNameView = createArrowNameView(hud);
   const moment: HTMLDivElement = el('div', 'objective-moment', hud);
   moment.setAttribute('aria-hidden', 'true');
   const screen: Vector2 = new Vector2();
@@ -91,6 +95,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
     blockers = hudRects(document, OBJECTIVE.hudBlockers);
     hints = hudRects(hud, OBJECTIVE.hintBoxes);
     if (cued) measureCue();
+    place.measure();
     sinceRead = 0;
     read = true;
   };
@@ -152,6 +157,10 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
         glideToward(glide, placement.x, placement.y, dt);
         arrow.style.transform = `translate(${glide.x.toFixed(2)}px, ${glide.y.toFixed(2)}px) rotate(${placement.angle.toFixed(3)}rad)`;
       }
+      const name: string | null = arrowName(target);
+      const size: ViewSize = { width: window.innerWidth, height: window.innerHeight };
+      if (target === null || placement === null || name === null || placeNamesItself(project(target.pos.x, targetFloor + ARROW_NAME.ownLift, target.pos.z), size)) place.hide();
+      else place.show(dt, name, { x: glide.x, y: glide.y, angle: placement.angle }, size, [...blockers, ...hints]);
     },
   };
 }

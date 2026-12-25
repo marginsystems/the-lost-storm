@@ -1,7 +1,7 @@
 import type { ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
 import { key, t } from '../../sim/text/translate.ts';
-import { exitAllowed } from '../../sim/world/exits.ts';
+import { exitAllowed, exitHidesShut } from '../../sim/world/exits.ts';
 import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { isStair } from '../../sim/world/stair-exit.ts';
@@ -74,7 +74,7 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
         if (event.button === 0) hooks.onTravel(exit.id);
       });
       layer.append(element);
-      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false };
+      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exitHidesShut(world.content, exit), lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false };
     });
     world.zone.props.forEach((placed, index: number): void => {
       const name: string | null = world.content.props.get(placed.prop)?.label ?? null;

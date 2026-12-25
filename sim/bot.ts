@@ -8,6 +8,7 @@ import type { ReadonlyVec2, Vec2 } from './math.ts';
 import { DEGREES_TO_RADIANS, distance, dot, normalize, rotate } from './math.ts';
 import { isWalkable, lineWalkable } from './nav/grid.ts';
 import { allHold, questState } from './world/conditions.ts';
+import { exitNeeds } from './world/exits.ts';
 import { objectivePaths } from './content/road.ts';
 import { gateRoad } from './world/gate-road.ts';
 import { currentObjective } from './world/quests.ts';
@@ -500,7 +501,7 @@ export function botWalkTo(bot: Bot, zone: string, point: Vec2, radius: number): 
 }
 
 function passable(world: World, exit: ZoneExit): boolean {
-  return allHold(world, exit.requires);
+  return allHold(world, exitNeeds(world.content, exit));
 }
 
 export function botRoute(world: World, target: string): ZoneExit[] | null {

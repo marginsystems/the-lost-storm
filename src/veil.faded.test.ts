@@ -13,6 +13,7 @@ const PIECES: readonly FadedPiece[] = [
   { file: './minimap/minimap.css', rest: '.minimap-overlay', shown: '.minimap.overlay .minimap-overlay' },
   { file: './hud/weapon-hud.css', rest: '.slot-changes', shown: '.slot.changes .slot-changes' },
   { file: './objective/objective.css', rest: '.objective-arrow', shown: '.objective-arrow.visible' },
+  { file: './objective/arrow-name.css', rest: '.objective-arrow-name', shown: '.objective-arrow-name.visible' },
   { file: './hud/boss.css', rest: '.hud-boss', shown: '.hud-boss.visible' },
   { file: './hud/boss.css', rest: '.hud-bark', shown: '.hud-bark.visible' },
   { file: './hud/hud.css', rest: '.hud-notice', shown: '.hud-notice.visible' },

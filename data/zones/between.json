@@ -86,6 +86,7 @@
     "heading": 1.5,
     "wander": {"degrees": 70, "seconds": 4, "farther": 1.6},
     "sets": {"opening": "begun"},
+    "wayBack": [{"type": "visited", "zone": "hideout"}],
     "emptyHanded": true,
     "glimpses": [
       {"pieces": [{"prop": "shore_arch_broken", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 0.83}, {"prop": "shore_column_broken", "x": -3.6, "z": -0.9, "rotationDegrees": 18, "scale": 0.85},

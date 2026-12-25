@@ -3,6 +3,7 @@ import type { Condition } from '../../sim/content/condition-types.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { BOSS_DEFEATED } from '../../sim/world/boss.ts';
 import { holds } from '../../sim/world/conditions.ts';
+import { exitNeeds } from '../../sim/world/exits.ts';
 import type { Command, MonsterState, World } from '../../sim/world/types.ts';
 import { drawable } from '../render/actor-guard.ts';
 
@@ -83,11 +84,13 @@ export function open(world: World, condition: Condition): boolean {
       if (!condition.not && flag !== undefined) world.player.flags[flag] = BOSS_DEFEATED;
       break;
     }
+    case 'visited':
+      if (!condition.not && world.content.zones.has(condition.zone) && !world.player.visited.includes(condition.zone)) world.player.visited.push(condition.zone);
+      break;
     case 'quest':
     case 'objective':
     case 'shore':
     case 'hero':
-    case 'visited':
     case 'zone':
     case 'heard':
     case 'restraint':
@@ -152,7 +155,7 @@ async function walkFrom(deps: BodyWalkDeps, steps: readonly WalkStep[], looks: B
   if (step === undefined) return null;
   const { world } = deps;
   if (world.zone.id !== step.from) return `the walk expected to be in ${step.from} but is in ${world.zone.id}`;
-  const shut: Condition[] = step.exit.requires.filter((condition: Condition): boolean => !open(world, condition));
+  const shut: Condition[] = exitNeeds(world.content, step.exit).filter((condition: Condition): boolean => !open(world, condition));
   if (shut.length > 0) return `exit ${step.exit.id} in ${step.from} stays shut: ${shut.map((condition: Condition): string => condition.type).join(', ')}`;
   world.player.life = world.player.maxLife;
   world.player.pos.x = step.exit.x;

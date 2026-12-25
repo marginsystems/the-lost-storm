@@ -101,6 +101,8 @@ void test('the bot routes through a chain of exits and back', (): void => {
 
 void test('the bot will not route through an exit that is still locked', (): void => {
   const world: World = createWorld(content, { seed: 13, save: null });
+  assert.equal(botRoute(world, 'between'), null);
+  world.player.visited.push('hideout');
   assert.equal(botTravelTo(createBot(world), 'between'), true);
   assert.equal(world.zone.id, 'between');
   assert.equal(botRoute(world, 'hall_of_time'), null);

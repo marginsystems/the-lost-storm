@@ -114,6 +114,7 @@ void test('every zone exit travels by a press that starts on it, held or tapped'
   for (const { zone, exit } of exits) {
     for (const press of ['held', 'click'] as const) {
       const world: World = arrivedBy(zone, exit);
+      world.player.visited.push('hideout');
       const setup: Rig = rig(world);
       const target: ZoneExit = must(world.zone.exits.find((entry: ZoneExit): boolean => entry.id === exit), exit);
       const point: Vec2 = screenOf(world, target);
