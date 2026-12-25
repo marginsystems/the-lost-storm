@@ -3,6 +3,8 @@
  "name": "Deutsch",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Enter the same world as {name}.": "Betritt dieselbe Welt wie {name}.",
+  "Fight together?": "Zusammen kämpfen?",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

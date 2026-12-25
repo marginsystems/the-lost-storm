@@ -3,6 +3,8 @@
  "name": "Português (Brasil)",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Enter the same world as {name}.": "Entre no mesmo mundo que {name}.",
+  "Fight together?": "Lutar juntos?",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-26",
+  "version": "1.9",
+  "stage": "beta",
+  "title": "Fight together",
+  "summary": "When someone joins your party, you can step into a shared world straight from the invitation.",
+  "highlights": [
+    {
+      "title": "A shorter path into co-op",
+      "text": "Choose Join to save your progress and enter the party world, or Not now to keep playing on your own.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Party play",
+      "lines": [
+        "Companions move more smoothly when updates arrive unevenly.",
+        "If a party member returns before the player who opened the world, the server gives the opener time to reconnect."
+      ]
+    }
+  ],
+  "tech": [
+    "When a numbered update goes missing, the game requests a fresh view of the world before applying more changes."
+  ]
+}

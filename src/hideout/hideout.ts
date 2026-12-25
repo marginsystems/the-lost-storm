@@ -80,6 +80,7 @@ import type { PointedItems } from '../hud/pointed-items.ts';
 import { createEmoteBar, EMOTE_BAR } from './emote-bar.ts';
 import { LINK_SET } from '../launch/link-set.ts';
 import { startFinderView } from '../party/finder-view.ts';
+import { startFightTogether } from '../party/fight-together.ts';
 import { startGroupOffers } from '../party/group-offer.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
 import { createSessionStore } from '../party/invite-link.ts';
@@ -235,6 +236,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     void copy.enter();
   });
   startGroupOffers({ live: server.live, party, toasts });
+  startFightTogether(server.live, party, copy, toasts);
   const drops: HideoutDrops = createHideoutDrops({
     live: server.live,
     content: parts.content,

@@ -3,6 +3,8 @@
  "name": "한국어",
  "credit": "Community translation from the stimpackukto/STIMPACK-LostStorm fork",
  "ui": {
+  "Enter the same world as {name}.": "{name} 님과 같은 세계에 입장합니다.",
+  "Fight together?": "함께 싸울까요?",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

@@ -3,6 +3,8 @@
  "name": "Türkçe",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Enter the same world as {name}.": "{name} ile aynı dünyaya gir.",
+  "Fight together?": "Birlikte savaşalım mı?",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

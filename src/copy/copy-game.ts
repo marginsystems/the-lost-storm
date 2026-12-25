@@ -49,7 +49,7 @@ export interface CopyGame {
 }
 
 export interface CopyGameOptions {
-  readonly flow: Pick<CopyFlow, 'phase' | 'remote' | 'drives' | 'command' | 'take' | 'resync' | 'leave' | 'subscribe'>;
+  readonly flow: Pick<CopyFlow, 'phase' | 'remote' | 'drives' | 'command' | 'take' | 'correction' | 'resync' | 'leave' | 'subscribe'>;
   readonly reload: () => void;
   readonly timers: Timers;
   readonly clock: () => number;
@@ -152,6 +152,10 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
         copy.predictor().forgo();
       }
       if (step.broken) flow.resync();
+      else if (frames.length > 0) {
+        const offset = copy.predictor().offset();
+        flow.correction?.(Math.hypot(offset.x, offset.z));
+      }
       return notices.concat(step.events);
     },
     played(playing: boolean): void {

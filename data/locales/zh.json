@@ -3,6 +3,8 @@
  "name": "简体中文",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Enter the same world as {name}.": "与{name}进入同一个世界。",
+  "Fight together?": "一起战斗吗？",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

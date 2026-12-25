@@ -53,7 +53,7 @@ export type LiveEvent =
   | { readonly type: 'auction_sold'; readonly item: TradeItem; readonly price: number; readonly proceeds: number }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
-  | { readonly type: 'copy'; readonly frame: CopyServerFrame }
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame; readonly bytes?: number }
   | { readonly type: 'voice'; readonly frame: VoiceFrame }
   | { readonly type: 'teleport'; readonly frame: TeleportFrame }
   | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
@@ -230,7 +230,8 @@ export function createLive(options: LiveOptions): Live {
     failures += 1;
   };
 
-  const receive = (frame: ServerFrame): void => {
+  const encoder: TextEncoder = new TextEncoder();
+  const receive = (frame: ServerFrame, wire: unknown): void => {
     switch (frame.type) {
       case 'radio':
       case 'caption':
@@ -293,7 +294,8 @@ export function createLive(options: LiveOptions): Live {
         emit({ type: 'party', frame: frame.frame });
         return;
       case 'copy':
-        emit({ type: 'copy', frame: frame.frame });
+        if (frame.frame.type === 'copy_frame' && frame.frame.frameSeq !== undefined && typeof wire === 'string') emit({ type: 'copy', frame: frame.frame, bytes: encoder.encode(wire).byteLength });
+        else emit({ type: 'copy', frame: frame.frame });
         return;
       case 'voice':
         emit({ type: 'voice', frame: frame.frame });
@@ -359,7 +361,7 @@ export function createLive(options: LiveOptions): Live {
       message(data: unknown): void {
         if (socket !== opened) return;
         const frame: ServerFrame | null = readServerFrame(data);
-        if (frame !== null) receive(frame);
+        if (frame !== null) receive(frame, data);
       },
       closed(): void {
         if (socket !== opened) return;

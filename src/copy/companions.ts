@@ -2,13 +2,15 @@ import { distance } from '../../sim/math.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
 
-const FOLLOW = { minMs: 32, maxMs: 100, snap: 2 } as const;
+const FOLLOW = { minMs: 32, maxMs: 100, snap: 2, blend: 0.25, jitterWeight: 0.5 } as const;
 
 interface Track {
   readonly from: Vec2;
   readonly to: Vec2;
   readonly at: number;
   readonly duration: number;
+  readonly cadence: number | null;
+  readonly jitter: number;
 }
 
 export interface Companions {
@@ -38,8 +40,12 @@ export function companions(world: World): Companions {
         if (hero === world.player || !hero.alive) continue;
         const last: Track | undefined = tracks.get(hero.id);
         const from: Vec2 = last === undefined ? hero.pos : position(last, at);
-        const duration: number = Math.min(FOLLOW.maxMs, Math.max(FOLLOW.minMs, at - (last?.at ?? at)));
-        tracks.set(hero.id, { from: distance(from, hero.pos) > FOLLOW.snap ? hero.pos : from, to: hero.pos, at, duration });
+        const interval: number = Math.min(FOLLOW.maxMs, Math.max(FOLLOW.minMs, at - (last?.at ?? at)));
+        const prior: number = last?.cadence ?? interval;
+        const cadence: number | null = last === undefined ? null : prior + (interval - prior) * FOLLOW.blend;
+        const jitter: number = (last?.jitter ?? 0) * (1 - FOLLOW.blend) + Math.abs(interval - prior) * FOLLOW.blend;
+        const duration: number = Math.min(FOLLOW.maxMs, (cadence ?? interval) + jitter * FOLLOW.jitterWeight);
+        tracks.set(hero.id, { from: distance(from, hero.pos) > FOLLOW.snap ? hero.pos : from, to: hero.pos, at, duration, cadence, jitter });
       }
     },
     show(at: number): void {

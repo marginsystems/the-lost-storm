@@ -3,6 +3,8 @@
  "name": "日本語",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Enter the same world as {name}.": "{name}と同じ世界に入ります。",
+  "Fight together?": "一緒に戦いますか？",
   "{left} ↔ {right}": "{left} ↔ {right}",
   "{before} → {now}": "{before} → {now}",
   "{tactic} · {count}": "{tactic} · {count}",

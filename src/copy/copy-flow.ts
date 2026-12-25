@@ -1,3 +1,5 @@
+import { combatSamples } from './combat-samples.ts';
+import type { CombatSamples } from './combat-samples.ts';
 import type { CopyLeft, CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { copyCommandFrame, copyEnterFrame, copyLeaveFrame } from '../../sim/copy/protocol.ts';
 import type { Command } from '../../sim/world/command-types.ts';
@@ -37,6 +39,7 @@ export interface CopyFlow {
   command(command: Command): number | null;
   take(): CopyServerFrame[];
   resync(): void;
+  correction?(metres: number): void;
   subscribe(listener: () => void): () => void;
   onNote(listener: (text: string) => void): () => void;
 }
@@ -69,6 +72,7 @@ function refusalNote(reason: CopyLeft): string | null {
 
 export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
   const { live } = options;
+  const samples: CombatSamples = combatSamples((text: string): void => { live.copy(text); });
   const listeners: Set<() => void> = new Set<() => void>();
   const noteListeners: Set<(text: string) => void> = new Set<(text: string) => void>();
   let phase: CopyPhase = OFF;
@@ -76,6 +80,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
   let waitingForEntry: boolean = false;
   let cancelled: boolean = false;
   let sequence: number = 0;
+  let nextFrame: number = 1;
 
   const current = (): CopyPhase => phase;
 
@@ -115,24 +120,33 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
     if (!live.copy(copyLeaveFrame())) goHome();
   };
 
-  const receive = (frame: CopyServerFrame): void => {
+  const receive = (frame: CopyServerFrame, bytes: number): void => {
     switch (frame.type) {
       case 'copy_enter':
         if (phase.kind !== 'asking' && phase.kind !== 'in') return;
         waitingForEntry = false;
+        nextFrame = 1;
+        samples.frame(frame, performance.now(), bytes);
         held = [frame];
         set({ kind: 'in', zone: frame.zone, hero: frame.hero });
         if (cancelled) leaveInside();
         return;
       case 'copy_frame':
         if (phase.kind !== 'in' || waitingForEntry) return;
+        if (frame.frameSeq !== undefined && frame.frameSeq !== nextFrame) {
+          askAgain();
+          return;
+        }
+        nextFrame += 1;
         if (held.length >= COPY_FLOW.heldFrames) {
           askAgain();
           return;
         }
+        samples.frame(frame, performance.now(), bytes);
         held.push(frame);
         return;
       case 'copy_left':
+        samples.frame(frame, performance.now(), bytes);
         if (phase.kind === 'asking') {
           waitingForEntry = false;
           set(OFF);
@@ -155,9 +169,10 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
         if (phase.kind === 'asking' || phase.kind === 'in') askAgain();
         return;
       case 'copy':
-        receive(event.frame);
+        receive(event.frame, event.bytes ?? 0);
         return;
       case 'gone':
+        if (phase.kind === 'in') samples.reconnect(performance.now());
         if (phase.kind === 'asking' && cancelled) {
           cancelled = false;
           waitingForEntry = false;
@@ -244,6 +259,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       if (phase.kind !== 'in' || waitingForEntry) return null;
       const seq: number = sequence + 1;
       if (!live.copy(copyCommandFrame(command, seq))) return null;
+      samples.sent(seq, performance.now());
       sequence = seq;
       return seq;
     },
@@ -252,6 +268,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       held = [];
       return taken;
     },
+    correction: (metres: number): void => samples.correction(metres),
     resync(): void {
       if (phase.kind === 'in') askAgain();
     },
