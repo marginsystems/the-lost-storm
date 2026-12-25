@@ -8,6 +8,8 @@ export interface RigGather {
   readonly back: number;
   readonly dip: number;
   readonly lean: number;
+  readonly arch: number;
+  readonly coil: number;
 }
 
 function upTo(source: Fields, key: string, most: number, where: string): number {
@@ -25,5 +27,7 @@ export function rigGather(value: unknown, where: string): RigGather {
     back: upTo(source, 'back', GATHER_LIMITS.back, where),
     dip: turn('dipDegrees'),
     lean: turn('leanDegrees'),
+    arch: turn('archDegrees'),
+    coil: turn('coilDegrees'),
   };
 }

@@ -4903,6 +4903,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 5, "bankDegrees": 6},
     "gaits": [
       {
         "clip": "Walk_Loop",
@@ -4913,6 +4914,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.03, "leanDegrees": 4, "archDegrees": 19, "coilDegrees": 18},
     "clips": {
       "idle": "Sword_Idle",
       "run": "Walk_Loop",
@@ -4977,6 +4979,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 7, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "hiddenNodes": [],
     "bodyParts": {
       "head": [
@@ -5443,6 +5446,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 7, "bankDegrees": 9},
     "gaits": [
       {
         "clip": "Walk_Loop",
@@ -5453,6 +5457,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.05, "leanDegrees": 4, "archDegrees": 18, "coilDegrees": 24},
     "clips": {
       "idle": "Sword_Idle",
       "run": "Walk_Loop",
@@ -5517,6 +5522,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 6, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "hiddenNodes": [],
     "bodyParts": {
       "head": [
@@ -5637,6 +5643,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 4, "bankDegrees": 4},
     "gaits": [
       {
         "clip": "Walk_Loop",
@@ -5647,6 +5654,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.03, "leanDegrees": 3, "archDegrees": 14, "coilDegrees": 15},
     "clips": {
       "idle": "Sword_Idle",
       "run": "Walk_Loop",
@@ -5711,6 +5719,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 4, "sag": 0.02, "long": 0.16, "wide": 0.2},
     "hiddenNodes": [],
     "bodyParts": {
       "head": [
@@ -6422,6 +6431,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 8, "bankDegrees": 9},
     "gaits": [
       {
         "clip": "Zombie_Walk_Loop",
@@ -6432,7 +6442,7 @@
         "groundSpeed": 7.08
       }
     ],
-    "gather": {"crouch": 0.03, "leanDegrees": 4},
+    "gather": {"crouch": 0.04, "leanDegrees": 5, "archDegrees": 23, "coilDegrees": 26},
     "clips": {
       "idle": "Idle_Loop",
       "run": "Jog_Fwd_Loop",
@@ -6503,6 +6513,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 10, "sag": 0.05, "long": 0.14, "wide": 0.18},
     "hiddenNodes": [],
     "loose": [
       {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},
@@ -6595,6 +6606,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 6, "bankDegrees": 8},
     "gaits": [
       {
         "clip": "Walk_Loop",
@@ -6605,7 +6617,7 @@
         "groundSpeed": 7.08
       }
     ],
-    "gather": {"crouch": 0.03, "leanDegrees": 4},
+    "gather": {"crouch": 0.04, "leanDegrees": 5, "archDegrees": 23, "coilDegrees": 20},
     "clips": {
       "idle": "Idle_Torch_Loop",
       "run": "Walk_Loop",
@@ -6660,6 +6672,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 10, "sag": 0.05, "long": 0.14, "wide": 0.18},
     "hiddenNodes": [],
     "loose": [
       {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},

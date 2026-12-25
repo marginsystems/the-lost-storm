@@ -1,5 +1,4 @@
-import type { Euler, Object3D } from 'three';
-import { Quaternion, Vector3 } from 'three';
+import type { Euler } from 'three';
 import type { RigGather } from '../../sim/content/rig-gather.ts';
 import { GATHER_LIMITS } from '../../sim/content/rig-gather.ts';
 import { directionOf, type Vec2 } from '../../sim/math.ts';
@@ -7,9 +6,8 @@ import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { bodyStep, type ActorPose, type ActorView, type SyncOptions } from './actor-pose.ts';
 import { bodyJoints, struckJoints } from './body-joints.ts';
+import { createChestDraw, type ChestDraw, type ChestPull } from './chest-draw.ts';
 import { leaveTread } from './heavy-tread.ts';
-import type { TurnSpare } from './root-turn.ts';
-import { turnInWorld } from './root-turn.ts';
 import { pivotOf, turnAbout } from './turn-about.ts';
 
 export const BODY_GATHER = {
@@ -28,12 +26,11 @@ export const BODY_GATHER = {
   gritBehind: 0.35,
 } as const;
 
-export interface GatherPose {
+export interface GatherPose extends ChestPull {
   readonly tall: number;
   readonly wide: number;
   readonly long: number;
   readonly back: number;
-  readonly dip: number;
   readonly tip: number;
 }
 
@@ -66,6 +63,8 @@ export function gatherAt(look: RigGather, amount: number, scale: number): Gather
     back: Math.min(GATHER_LIMITS.back, look.back * scale) * amount,
     dip: look.dip * amount,
     tip: -look.lean * amount,
+    arch: look.arch * amount,
+    coil: look.coil * Math.abs(amount),
   };
 }
 
@@ -78,14 +77,10 @@ export function gathering(view: ActorView, scale: number): ActorView {
   const { rig } = view;
   const { gather: look } = rig.def;
   if (look === undefined) return view;
-  const { head }: { readonly head: Object3D | undefined } = struckJoints(rig.root, rig.def.flex, bodyJoints(rig.root, rig.def.bodyParts));
+  const chest: ChestDraw = createChestDraw(struckJoints(rig.root, rig.def.flex, bodyJoints(rig.root, rig.def.bodyParts)));
   const turn: Euler = rig.root.rotation;
   const middle: number = pivotOf(rig.def, scale);
   const amount: Spring = { value: 0, velocity: 0, target: 0 };
-  const spare: TurnSpare = { q: new Quaternion(), turn: new Quaternion(), v: new Vector3() };
-  const across: Vector3 = new Vector3();
-  const clipped: Quaternion = new Quaternion();
-  let bent: boolean = false;
   let winding: Windup | null = null;
   let elapsed: number = 0;
   let springing: number = 0;
@@ -129,10 +124,7 @@ export function gathering(view: ActorView, scale: number): ActorView {
     rig.root.scale.x *= at.wide;
     rig.root.scale.y *= at.tall;
     rig.root.scale.z *= at.long;
-    if (head === undefined || at.dip === 0 || !options.seen) return;
-    clipped.copy(head.quaternion);
-    bent = true;
-    turnInWorld(head, across.set(ahead.z, 0, -ahead.x), at.dip, spare);
+    if (options.seen && (at.dip !== 0 || at.arch !== 0 || at.coil !== 0)) chest.apply(turn.y, at);
   };
 
   return {
@@ -161,8 +153,7 @@ export function gathering(view: ActorView, scale: number): ActorView {
       view.revive();
     },
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
-      if (bent) head?.quaternion.copy(clipped);
-      bent = false;
+      chest.restore();
       view.sync(dt, actor, options);
       advance(bodyStep(dt, actor), actor, options);
       if (amount.value !== 0) pose(options);
