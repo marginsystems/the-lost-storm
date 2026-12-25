@@ -1,8 +1,9 @@
 import { tagPart } from './hud-gate.ts';
 import type { ObjectiveDef, QuestDef } from '../../sim/content/types.ts';
-import { activeQuests, currentObjective } from '../../sim/world/quests.ts';
+import { questState } from '../../sim/world/conditions.ts';
+import { currentObjective } from '../../sim/world/quests.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
-import { LIVE_TARGETS, nextAction, writtenLine } from '../../sim/world/objective.ts';
+import { LIVE_TARGETS, nextAction, pursuedQuests, writtenLine } from '../../sim/world/objective.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
 import { el, label, retrigger } from './dom.ts';
@@ -72,7 +73,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
       remove(questId, block);
       return;
     }
-    block.goal.classList.add('done');
+    if (questState(world, questId) !== 'active') block.goal.classList.add('done');
     block.element.classList.add('complete');
     foldAway(block.element);
     window.setTimeout((): void => remove(questId, block), QUEST_FOLD.leaveMs);
@@ -100,7 +101,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
   return {
     element,
     update(world: World): void {
-      const active: QuestDef[] = activeQuests(world);
+      const active: readonly QuestDef[] = pursuedQuests(world);
       const objectives: (ObjectiveDef | null)[] = active.map((quest: QuestDef): ObjectiveDef | null => currentObjective(world, quest));
       const texts: string[] = active.map((quest: QuestDef, index: number): string => actionText(world, quest, objectives[index] ?? null, targets));
       const repeated: readonly boolean[] = repeatedSteps(texts);

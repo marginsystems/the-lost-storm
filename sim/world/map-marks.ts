@@ -3,11 +3,12 @@ import { objectivePaths } from '../content/road.ts';
 import type { ZoneEncounter } from '../content/story-types.ts';
 import type { Vec2 } from '../math.ts';
 import { allHold } from './conditions.ts';
-import { isLeaving } from './dialogue.ts';
 import { exitAllowed, exitShown } from './exits.ts';
-import { fightZones, nearestFight, strikeGround } from './moments.ts';
-import { activeQuests, currentObjective } from './quests.ts';
-import type { EncounterState, GroundItem, MonsterState, NpcState, World } from './types.ts';
+import { fightZones } from './moments.ts';
+import type { LocalTarget } from './objective.ts';
+import { askedZones, localTarget, meanwhileZone, pursuedQuests } from './objective.ts';
+import { currentObjective } from './quests.ts';
+import type { EncounterState, GroundItem, World } from './types.ts';
 
 export interface QuestMark {
   readonly quest: string;
@@ -38,37 +39,6 @@ function pathZones(world: World, objective: PathObjective): string[] {
   return zones;
 }
 
-function talkTarget(world: World, npcId: string): Vec2 | null {
-  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.id === npcId && !isLeaving(world, candidate));
-  return npc === undefined ? null : { x: npc.pos.x, z: npc.pos.z };
-}
-
-function defeatTarget(world: World, monsterId: string): Vec2 | null {
-  const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.alive && candidate.def.id === monsterId);
-  if (monster !== undefined) return { x: monster.pos.x, z: monster.pos.z };
-  const pack = world.zone.packs.find((candidate): boolean => candidate.members.some((member): boolean => member.monster === monsterId));
-  return pack === undefined ? null : { x: pack.x, z: pack.z };
-}
-
-function pathTarget(world: World, objective: PathObjective): Vec2 | null {
-  let target: Vec2 | null;
-  switch (objective.type) {
-    case 'talk':
-      target = talkTarget(world, objective.npc);
-      break;
-    case 'reach':
-      target = world.zone.id === objective.zone ? { x: objective.x, z: objective.z } : null;
-      break;
-    case 'defeat':
-      target = defeatTarget(world, objective.monster);
-      break;
-    case 'moment':
-      target = nearestFight(world)?.pos ?? strikeGround(world);
-      break;
-  }
-  return target;
-}
-
 export function firstExitToward(world: World, goals: readonly string[]): ZoneExit | null {
   const wanted: ReadonlySet<string> = new Set<string>(goals);
   const seen: Set<string> = new Set<string>([world.zone.id]);
@@ -96,25 +66,19 @@ function openPaths(world: World, objective: ObjectiveDef): PathObjective[] {
 }
 
 function targetZones(world: World, objective: ObjectiveDef): string[] {
-  return openPaths(world, objective).flatMap((path: PathObjective): string[] => pathZones(world, path));
-}
-
-function localTarget(world: World, objective: ObjectiveDef): Vec2 | null {
-  for (const path of openPaths(world, objective)) {
-    const target: Vec2 | null = pathTarget(world, path);
-    if (target !== null) return target;
-  }
-  return null;
+  const meanwhile: string | null = meanwhileZone(world, objective);
+  if (meanwhile !== null) return [meanwhile];
+  return [...askedZones(world, objective), ...openPaths(world, objective).flatMap((path: PathObjective): string[] => pathZones(world, path))];
 }
 
 export function questMarks(world: World): QuestMark[] {
   const marks: QuestMark[] = [];
-  for (const quest of activeQuests(world)) {
+  for (const quest of pursuedQuests(world)) {
     const objective: ObjectiveDef | null = currentObjective(world, quest);
     if (objective === null) continue;
-    const local: Vec2 | null = localTarget(world, objective);
+    const local: LocalTarget | null = localTarget(world, objective);
     if (local !== null) {
-      marks.push({ quest: quest.id, pos: local, here: true });
+      marks.push({ quest: quest.id, pos: { x: local.pos.x, z: local.pos.z }, here: true });
       continue;
     }
     const exit: ZoneExit | null = firstExitToward(world, targetZones(world, objective).filter((zone: string): boolean => zone !== world.zone.id));

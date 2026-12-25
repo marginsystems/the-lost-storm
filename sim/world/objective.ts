@@ -67,7 +67,7 @@ function openPaths(world: World, objective: ObjectiveDef): readonly PathObjectiv
   return objectivePaths(objective).filter((path: PathObjective): boolean => allHold(world, path.when));
 }
 
-function meanwhileZone(world: World, objective: ObjectiveDef): string | null {
+export function meanwhileZone(world: World, objective: ObjectiveDef): string | null {
   return objective.meanwhile !== undefined && openPaths(world, objective).length === 0 ? objective.meanwhile : null;
 }
 
@@ -77,10 +77,14 @@ export function awaitedLevel(world: World, objective: ObjectiveDef): number | nu
   return gate?.type === 'level' ? gate.atLeast : null;
 }
 
+export function askedZones(world: World, objective: ObjectiveDef): readonly string[] {
+  return objective.when.flatMap((entry: Condition): readonly string[] => (entry.type === 'zone' && !entry.not && entry.is !== world.zone.id ? [entry.is] : []));
+}
+
 function destinations(world: World, objective: ObjectiveDef): readonly string[] {
   const meanwhile: string | null = meanwhileZone(world, objective);
   if (meanwhile !== null) return [meanwhile];
-  return openPaths(world, objective).flatMap((path: PathObjective): readonly string[] => pathDestinations(world, path));
+  return [...askedZones(world, objective), ...openPaths(world, objective).flatMap((path: PathObjective): readonly string[] => pathDestinations(world, path))];
 }
 
 interface Route {
@@ -138,7 +142,7 @@ export function waypointToward(world: World, goals: readonly string[]): ZoneDef 
   return walk === null || bestZones + WAYPOINT_ROUTE.savedZones <= walk ? best : null;
 }
 
-type LocalTarget = ObjectiveLocation & TargetPosition & { readonly objective: PathObjective };
+export type LocalTarget = ObjectiveLocation & TargetPosition & { readonly objective: PathObjective };
 
 function momentTarget(world: World, moment: MomentState, objective: PathObjective): LocalTarget {
   const settling: boolean = moment.phase === 'dormant' && !moment.armed && distance(world.player.pos, moment.pos) < moment.def.radius * MOMENTS.wakeDepth;
@@ -180,7 +184,7 @@ function meanwhileTarget(world: World, objective: PathObjective): LocalTarget | 
   return fight === null ? null : { kind: 'spot', pos: fight.pos, radius: fight.def.radius, name: world.zone.name, objective };
 }
 
-function localTarget(world: World, objective: ObjectiveDef): LocalTarget | null {
+export function localTarget(world: World, objective: ObjectiveDef): LocalTarget | null {
   const only: PathObjective | undefined = objectivePaths(objective)[0];
   if (only !== undefined && meanwhileZone(world, objective) === world.zone.id) return meanwhileTarget(world, only);
   for (const path of openPaths(world, objective)) {
@@ -205,8 +209,36 @@ export function questTarget(world: World, quest: QuestDef): ObjectiveTarget | nu
   return { kind: 'exit', pos: { x: exit.x, z: exit.z }, radius: exit.radius, quest, objective: openPaths(world, objective)[0] ?? objective, zone: world.zone, name: to };
 }
 
+function waitsElsewhere(world: World, quest: QuestDef): boolean {
+  const objective: ObjectiveDef | null = currentObjective(world, quest);
+  return objective !== null && askedZones(world, objective).length > 0;
+}
+
+function placesOf(world: World, quest: QuestDef): readonly string[] {
+  const objective: ObjectiveDef | null = currentObjective(world, quest);
+  return objective === null ? [] : destinations(world, objective);
+}
+
+function onTheRoad(quest: QuestDef): boolean {
+  return quest.toward !== undefined;
+}
+
+function placedQuests(world: World): readonly QuestDef[] {
+  const open: readonly QuestDef[] = activeQuests(world);
+  const near: readonly QuestDef[] = open.filter((quest: QuestDef): boolean => !waitsElsewhere(world, quest));
+  if (near.length === 0 || near.length === open.length) return open;
+  return near.every((quest: QuestDef): boolean => placesOf(world, quest).length > 0) ? near : open;
+}
+
+export function pursuedQuests(world: World): readonly QuestDef[] {
+  const placed: readonly QuestDef[] = placedQuests(world);
+  const beforeTheRoad: readonly QuestDef[] = placed.slice(0, Math.max(placed.findIndex(onTheRoad), 0));
+  if (!beforeTheRoad.some((quest: QuestDef): boolean => placesOf(world, quest).includes(world.zone.id))) return placed;
+  return placed.filter((quest: QuestDef): boolean => !onTheRoad(quest));
+}
+
 export function objectiveTarget(world: World): ObjectiveTarget | null {
-  for (const quest of activeQuests(world)) {
+  for (const quest of pursuedQuests(world)) {
     const target: ObjectiveTarget | null = questTarget(world, quest);
     if (target !== null) return target;
   }
@@ -247,7 +279,7 @@ export function createFrameTargets(): FrameTargets {
     },
     quest,
     objective(world: World): ObjectiveTarget | null {
-      for (const def of activeQuests(world)) {
+      for (const def of pursuedQuests(world)) {
         const target: ObjectiveTarget | null = quest(world, def);
         if (target !== null) return target;
       }

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { must, withoutGlitches, worldIn } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
 import type { Content, NpcDef, TalkDef } from '../content/types.ts';
+import { hasNews } from './dialogue.ts';
 import { questPins } from './quest-pins.ts';
 import type { QuestPin } from './quest-pins.ts';
 import { stepWorld } from './step.ts';
@@ -42,12 +43,14 @@ function pinnedPeople(world: World): string[] {
   });
 }
 
-void test('at the fire the person the step sends the hero to carries the pin, and loses it once there is nothing new to hear', (): void => {
+void test('at the fire the person the step sends the hero to carries the pin, and loses it once that talk is heard, though there is more to hear', (): void => {
   const world: World = atTheFire();
   assert.deepEqual(pinnedPeople(world), ['warden_guide']);
   hearAll(world, 'warden_guide');
-  assert.deepEqual(pinnedPeople(world), ['warden_guide'], 'the next talk is news, so he keeps it');
+  assert.equal(hasNews(world, npcOf(world, 'warden_guide').def), true);
+  assert.deepEqual(pinnedPeople(world), [], 'the road leads out, so news alone does not hold the hero back');
   for (let talk: number = 0; talk < 3; talk += 1) hearAll(world, 'warden_guide');
+  assert.equal(hasNews(world, npcOf(world, 'warden_guide').def), false);
   assert.deepEqual(pinnedPeople(world), []);
 });
 

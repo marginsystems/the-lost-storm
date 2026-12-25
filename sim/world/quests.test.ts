@@ -455,7 +455,7 @@ void test('clear a moment, then go: shelter appears only after the clear, its ar
   standAtFire(world);
   assert.equal(questState(world, 'to_the_waystation'), 'done');
   assert.equal(world.player.flags['camp'], 'reached');
-  assert.deepEqual(activeIds(world), ['wardens_lesson']);
+  assert.deepEqual(activeIds(world), ['wardens_lesson', 'road_storm']);
 });
 
 void test('go without clearing: the fire gives no credit, the tracker keeps the moment with an arrow back to the Hall, and a clear then the fire finishes the chain', (): void => {
@@ -474,7 +474,7 @@ void test('go without clearing: the fire gives no credit, the tracker keeps the 
   travel(world, 'hideout', 'west');
   standAtFire(world);
   assert.equal(questState(world, 'to_the_waystation'), 'done');
-  assert.deepEqual(activeIds(world), ['wardens_lesson']);
+  assert.deepEqual(activeIds(world), ['wardens_lesson', 'road_storm']);
 });
 
 for (const choice of ['checkpoint', 'town'] as const) {
@@ -520,7 +520,7 @@ void test('a save that started shelter before the first clear loads with shelter
   assert.equal(questState(reached, 'the_first_taker'), 'active');
 });
 
-void test('the Gate quest opens after the Warden\'s Lesson, names its level while the gate is shut, then leads to the gate, and the boss kill ends it and the slice', (): void => {
+void test('the Gate quest opens after the last step of the road, names its level while the gate is shut, then leads to the gate, and the boss kill ends it and the slice', (): void => {
   const content: Content = loadContent();
   const gateQuest: QuestDef = must([...content.quests.values()].find((quest: QuestDef): boolean => quest.objectives.some((objective): boolean => objective.type === 'defeat' && content.monsters.get(objective.monster)?.boss !== null)), 'a boss quest');
   const world: World = worldIn(content, 'hall_of_time', 9);

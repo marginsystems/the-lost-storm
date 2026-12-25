@@ -39,6 +39,14 @@
   transition: transform var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+body.touch .quest-progress .quest-half {
+  display: block;
+}
+
+body.touch .quest-progress .quest-dot {
+  display: none;
+}
+
 @media (orientation: portrait) {
   body.touch .quest-half {
     display: block;

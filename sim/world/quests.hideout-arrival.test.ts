@@ -62,6 +62,6 @@ for (const lines of ['heard', 'owed'] as const) {
 void test('arriving in the Hideout is enough to find shelter, and the Guide is the marked goal at once', (): void => {
   const world: World = arrived('heard', FRAME_RATES[0] ?? 30);
   assert.equal(questState(world, 'to_the_waystation'), 'done');
-  assert.deepEqual(activeQuests(world).map((quest): string => quest.id), ['wardens_lesson']);
+  assert.deepEqual(activeQuests(world).map((quest): string => quest.id), ['wardens_lesson', 'road_storm']);
   assert.deepEqual(questPins(world), [{ kind: 'npc', npcId: guideOf(world).id }]);
 });
