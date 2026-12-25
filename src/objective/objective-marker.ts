@@ -62,7 +62,7 @@ function sameSpot(a: ObjectiveTarget | null, b: ObjectiveTarget | null): boolean
   return a !== null && b !== null && a.objective.id === b.objective.id && (a.kind === b.kind || (a.pos.x === b.pos.x && a.pos.z === b.pos.z));
 }
 
-export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTMLElement, targets: TargetSource = LIVE_TARGETS): ObjectiveMarker {
+export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTMLElement, targets: TargetSource = LIVE_TARGETS, names: () => readonly Rect[] = (): readonly Rect[] => []): ObjectiveMarker {
   const style: HTMLStyleElement = el('style', '', hud);
   style.textContent = css;
   const size: ElementSize = watchSize(hud);
@@ -162,7 +162,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
       }
       const name: string | null = arrowName(target);
       if (target === null || placement === null || name === null || placeNamesItself(project(target.pos.x, targetFloor + ARROW_NAME.ownLift, target.pos.z), size)) place.hide();
-      else place.show(dt, name, { x: glide.x, y: glide.y, angle: placement.angle }, size, [...blockers, ...hints]);
+      else place.show(dt, name, { x: glide.x, y: glide.y, angle: placement.angle }, { view: size, blockers: [...blockers, ...hints], names: names() });
     },
   };
 }

@@ -50,6 +50,10 @@
   transition: color var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+.hud-target :is(.target-name, .target-hit).tick {
+  animation: hud-tick var(--spring-snappy-ms) var(--spring-snappy);
+}
+
 .target-level {
   font-family: var(--sans);
   font-size: 12px;

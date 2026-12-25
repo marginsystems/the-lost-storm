@@ -12,6 +12,7 @@ import { ownAge, type TossAge } from './drop-toss.ts';
 import { labelRisen, labelTier, lootShown, pilesFold } from './loot-shown.ts';
 import type { LootLabel } from './overlay-labels.ts';
 import { place } from './overlay-place.ts';
+import { headTagRect } from './head-tag.ts';
 import { floorUp } from './terrain-lift.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
 
@@ -44,6 +45,7 @@ export interface LootLabels {
   aim(groundId: number | null): void;
   take(groundId: number): void;
   update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[], tossAge?: TossAge): void;
+  readonly rects: () => readonly ScreenRect[];
 }
 
 export function labelLift(content: Content, ground: GroundItem): number {
@@ -82,6 +84,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   const onGround: Set<GroundItem> = new Set<GroundItem>();
   const boxes: RankedBox[] = [];
   const settled: RankedBox[] = [];
+  const taken: ScreenRect[] = [];
   const items: Map<number, HungItem> = new Map<number, HungItem>();
   const moved: Set<number> = new Set<number>();
 
@@ -151,6 +154,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
       for (const ground of grounds) labelFor(world, ground, tossAge(ground));
       boxes.length = 0;
       settled.length = 0;
+      taken.length = 0;
       items.clear();
       moved.clear();
       const all: boolean = itemNames.shown();
@@ -207,6 +211,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
         const target: LabelSpot = spots.get(box.id) ?? box;
         point.set(target.x, target.y);
         place(label.element, point);
+        if (!label.folded) taken.push(headTagRect(point.x, point.y, box.width, box.height));
         const spot: TagPlace = { x: point.x, y: point.y, away: Math.abs(target.x - box.x) > LABEL_EDGE.awayDistance || target.y - box.y > LABEL_EDGE.awayDistance, turn: Math.atan2(item.y - (point.y - box.height / 2), item.x - point.x) };
         const away: boolean = (spot.away || moved.has(box.id)) && !hangsOver(point.x, point.y, box.width, item.anchorY, item);
         label.element.classList.toggle('away', away);
@@ -218,5 +223,6 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
         }
       }
     },
+    rects: (): readonly ScreenRect[] => taken,
   };
 }

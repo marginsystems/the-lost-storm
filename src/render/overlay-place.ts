@@ -3,8 +3,12 @@ import { keepTagInView } from './label-edge.ts';
 import type { ViewSize } from './label-edge.ts';
 import { createGlide, glideToward, LABEL_GLIDE } from './label-glide.ts';
 import type { LabelGlide } from './label-glide.ts';
-import type { ScreenRect } from './label-stack.ts';
+import type { LabelSpot, ScreenRect } from './label-stack.ts';
 import type { TagSize } from './tag-sizes.ts';
+
+export interface Placed {
+  readonly style: Pick<CSSStyleDeclaration, 'transform'>;
+}
 
 export function drawn(style: Pick<CSSStyleDeclaration, 'visibility' | 'opacity'>): boolean {
   return style.visibility !== 'hidden' && style.opacity !== '0';
@@ -22,8 +26,26 @@ export function blockersIn(root: HTMLElement, selectors: readonly string[]): Scr
   return rects;
 }
 
-export function place(element: HTMLElement, point: Vector2): void {
+interface Spot {
+  x: number;
+  y: number;
+}
+
+const SPOTS: WeakMap<object, Spot> = new WeakMap<object, Spot>();
+
+export function place(element: Placed, point: LabelSpot): void {
   element.style.transform = `translate3d(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px, 0)`;
+  const spot: Spot | undefined = SPOTS.get(element);
+  if (spot === undefined) {
+    SPOTS.set(element, { x: point.x, y: point.y });
+    return;
+  }
+  spot.x = point.x;
+  spot.y = point.y;
+}
+
+export function placedAt(element: object): LabelSpot | null {
+  return SPOTS.get(element) ?? null;
 }
 
 export function glideAt(glide: LabelGlide, anchor: Vector2, target: Vector2, dt: number, bound: TagBound | null): void {

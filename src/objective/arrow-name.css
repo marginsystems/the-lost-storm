@@ -31,6 +31,10 @@
   opacity: 0.4;
 }
 
+.objective-arrow-name.visible.aside {
+  opacity: 0;
+}
+
 .hud.hud-covered-full .objective-arrow-name.visible {
   opacity: 0;
 }

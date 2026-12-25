@@ -99,6 +99,7 @@ export function createReadout(element: HTMLElement): Readout {
         current = monster;
         facts = null;
         skill = undefined;
+        low = -1;
         if (monster !== null) {
           const plate = rankPlate(world.content, monster.def);
           setText(name, monster.def.name, true);
@@ -106,8 +107,6 @@ export function createReadout(element: HTMLElement): Readout {
           setText(level, t('Level {level}', { level: monster.level }), false);
           setText(full, t('{name} · Level {level}', { name: monster.def.name, level: monster.level }), false);
           setText(mods, plate.mods, false);
-          hit.hidden = true;
-          attack.textContent = '';
         }
       }
       if (monster === null) return;
@@ -134,7 +133,7 @@ export function createReadout(element: HTMLElement): Readout {
             range: value.range,
             types: value.split.length > 0 ? value.split : value.label,
           }), false);
-        } else attack.textContent = '';
+        } else setText(attack, '', false);
       }
       if (!open) return;
       setText(amount, targetLifeReadout(monster.life, monster.maxLife), !amount.classList.contains('tick'));

@@ -34,6 +34,7 @@ export function labelWhen(className: string, content: string | null, parent: HTM
 }
 
 const TICK_CLASS: string = 'tick';
+const TEXT_NODE: number = 3;
 const settling: WeakMap<HTMLElement, Set<string>> = new WeakMap<HTMLElement, Set<string>>();
 
 function settle(node: HTMLElement, className: string): void {
@@ -55,9 +56,26 @@ export function tick(node: HTMLElement): void {
   replay(node, TICK_CLASS);
 }
 
+interface TextPart {
+  readonly nodeType: number;
+  readonly nextSibling: object | null;
+  nodeValue: string | null;
+}
+
+export interface TextHolder {
+  readonly firstChild: TextPart | null;
+  textContent: string | null;
+}
+
+export function writeText(node: TextHolder, value: string): void {
+  const only: TextPart | null = node.firstChild;
+  if (value !== '' && only?.nodeType === TEXT_NODE && only.nextSibling === null) only.nodeValue = value;
+  else node.textContent = value;
+}
+
 export function setText(node: HTMLElement, value: string, animate: boolean): boolean {
   if (node.textContent === value) return false;
-  node.textContent = value;
+  writeText(node, value);
   if (animate) tick(node);
   return true;
 }

@@ -68,6 +68,7 @@ export interface Overlays {
   aimExit(exit: string | null): void;
   aimItem(groundId: number | null): void;
   labelHover(): number | null;
+  readonly itemNameRects: () => readonly ScreenRect[];
 }
 
 export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS, callout?: Callout): Overlays {
@@ -148,7 +149,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const exitLabels: ExitLabels = createExitLabels(labelLayer, hooks);
   watchItemNames(itemNames, window);
   const healthBars: HealthBars = createHealthBars(root, camera);
-  const panelCover: PanelCover = createPanelCover(root);
+  const panelCover: PanelCover = createPanelCover(root, tagSizes);
   const targetBar: TargetBar = createTargetBar(root);
   const company: Company = createCompany(labelLayer, callout);
   const floating: FloatingNumbers = createFloatingNumbers(numberLayer, camera);
@@ -332,6 +333,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         }
       }
     },
+    itemNameRects: lootLabels.rects,
     labelHover(): number | null {
       if (labelHovered === null) return null;
       if (labelHovered.element.isConnected && labelHovered.element.matches(':hover')) return labelHovered.id;
@@ -340,7 +342,9 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     },
     readHud(dt: number): void {
       sinceHudRead += dt;
-      if (sinceHudRead < OVERLAYS.hudReadSeconds) return;
+      const due: boolean = sinceHudRead >= OVERLAYS.hudReadSeconds;
+      panelCover.read(due);
+      if (!due) return;
       const text: ScreenRect[] = blockersIn(root, OVERLAYS.textHudBlockers).map(textRoom);
       const staticHudRects: readonly ScreenRect[] = [...blockersIn(root, OVERLAYS.staticHudBlockers), ...text];
       notch = notchBands(pageSafe(), view);

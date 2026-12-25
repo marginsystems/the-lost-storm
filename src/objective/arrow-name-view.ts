@@ -7,13 +7,19 @@ import { createGlide, glideToward } from '../render/label-glide.ts';
 import type { ArrowPlacement, Point, Rect } from './arrow-geometry.ts';
 import css from './arrow-name.css?inline';
 import type { NameBox } from './arrow-name.ts';
-import { nameBehind } from './arrow-name.ts';
+import { nameBehind, stepsAside } from './arrow-name.ts';
 import type { NameSizing } from './name-sizing.ts';
 import { createNameSizing } from './name-sizing.ts';
 
+export interface NameRoom {
+  readonly view: ViewSize;
+  readonly blockers: readonly Rect[];
+  readonly names: readonly Rect[];
+}
+
 export interface ArrowNameView {
   measure(): void;
-  show(dt: number, name: string, arrow: ArrowPlacement, view: ViewSize, blockers: readonly Rect[]): void;
+  show(dt: number, name: string, arrow: ArrowPlacement, room: NameRoom): void;
   hide(): void;
 }
 
@@ -24,13 +30,14 @@ export function createArrowNameView(hud: HTMLElement): ArrowNameView {
   element.setAttribute('aria-hidden', 'true');
   const glide: LabelGlide = createGlide();
   let named: string | null = null;
+  let aside: boolean = false;
   const sizing: NameSizing = createNameSizing((): NameBox => ({ width: element.offsetWidth, height: element.offsetHeight }), ENTRANCES);
 
   return {
     measure(): void {
       if (glide.started) sizing.measure();
     },
-    show(dt: number, name: string, arrow: ArrowPlacement, view: ViewSize, blockers: readonly Rect[]): void {
+    show(dt: number, name: string, arrow: ArrowPlacement, { view, blockers, names }: NameRoom): void {
       if (named !== name) {
         setText(element, name, false);
         named = name;
@@ -42,6 +49,8 @@ export function createArrowNameView(hud: HTMLElement): ArrowNameView {
       const spot: TagPlace = placeTag(behind.x, behind.y + box.height / 2, box.width, box.height, view, blockers);
       glideToward(glide, spot.x, spot.y, dt);
       element.style.transform = `translate(${glide.x.toFixed(2)}px, ${glide.y.toFixed(2)}px) translate(-50%, -100%)`;
+      aside = stepsAside(glide, box, names, aside);
+      element.classList.toggle('aside', aside);
       element.classList.add('visible');
     },
     hide(): void {

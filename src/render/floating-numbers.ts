@@ -1,4 +1,5 @@
 import { Vector2 } from 'three';
+import { writeText } from '../hud/dom.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { planNumber } from './number-crowd.ts';
 import type { LiveNumber, NumberKind, NumberPlan } from './number-crowd.ts';
@@ -9,7 +10,9 @@ import { place } from './overlay-place.ts';
 export const FLOATING_NUMBERS = {
   numberLife: 1,
   retireLife: 0.14,
+  atHand: 12,
   numberPool: 48,
+  spareClass: 'spare-number',
 } as const;
 
 interface NumberNode {
@@ -57,9 +60,8 @@ const NUMBER_TEXT: Readonly<Record<NumberKind, (amount: number) => string>> = {
 
 const KIND_CLASS: Readonly<Record<NumberKind, string>> = { plain: '', crit: 'crit', hurt: 'hurt', burn: 'burn', venom: 'venom', gold: 'gold', heal: 'heal' };
 
-export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): FloatingNumbers {
+export function createFloatingNumbers(layer: Pick<HTMLElement, 'append'>, camera: Pick<IsoCamera, 'project'>): FloatingNumbers {
   const numbers: FloatingNumber[] = [];
-  const spareNumbers: NumberNode[] = [];
   const point: Vector2 = new Vector2();
 
   const headingOf = ({ x, y, z, blow }: NumberShow): number => {
@@ -71,17 +73,25 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
   };
 
   const numberNode = (): NumberNode => {
-    const spare: NumberNode | undefined = spareNumbers.pop();
-    if (spare !== undefined) {
-      spare.element.style.transform = '';
-      return spare;
-    }
     const element: HTMLDivElement = document.createElement('div');
     const inner: HTMLSpanElement = document.createElement('span');
     const face: HTMLElement = document.createElement('b');
+    element.className = FLOATING_NUMBERS.spareClass;
+    face.textContent = '0';
     inner.append(face);
     element.append(inner);
+    layer.append(element);
     return { element, inner, face };
+  };
+  const spareNumbers: NumberNode[] = Array.from({ length: FLOATING_NUMBERS.atHand }, numberNode);
+
+  const putAway = (node: NumberNode): void => {
+    if (spareNumbers.length >= FLOATING_NUMBERS.numberPool) {
+      node.element.remove();
+      return;
+    }
+    node.element.className = FLOATING_NUMBERS.spareClass;
+    spareNumbers.push(node);
   };
 
   const retire = (number: FloatingNumber): void => {
@@ -93,7 +103,7 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
   const grow = (number: FloatingNumber, amount: number): void => {
     number.amount += amount;
     number.grew += 1;
-    number.node.face.textContent = NUMBER_TEXT[number.kind](number.amount);
+    writeText(number.node.face, NUMBER_TEXT[number.kind](number.amount));
     number.node.face.className = number.grew % 2 === 0 ? 'grew-a' : 'grew-b';
   };
 
@@ -108,14 +118,13 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
       const old: FloatingNumber | undefined = numbers[index];
       if (old !== undefined) retire(old);
     }
-    const node: NumberNode = numberNode();
+    const node: NumberNode = spareNumbers.shift() ?? numberNode();
     node.element.className = ['damage-number', KIND_CLASS[incoming.kind], incoming.kind === 'plain' && landsHard(incoming.blow) ? 'heavy' : '', plan.quiet ? 'quiet' : ''].filter((name: string): boolean => name !== '').join(' ');
     node.face.className = '';
-    node.face.textContent = NUMBER_TEXT[incoming.kind](incoming.amount);
+    writeText(node.face, NUMBER_TEXT[incoming.kind](incoming.amount));
     const thrown: NumberThrow = numberThrow(headingOf(incoming), incoming.blow?.weight ?? 0, Math.random());
     node.inner.style.setProperty('--throw-x', `${thrown.x.toFixed(1)}px`);
     node.inner.style.setProperty('--throw-y', `${thrown.y.toFixed(1)}px`);
-    layer.append(node.element);
     numbers.push({ node, key: incoming.key, kind: incoming.kind, x: incoming.x, y: incoming.y, z: incoming.z, age: 0, life: FLOATING_NUMBERS.numberLife, amount: incoming.amount, retiring: false, grew: 0 });
   };
 
@@ -125,8 +134,7 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
       if (number === undefined) continue;
       number.age += dt;
       if (number.age > number.life) {
-        number.node.element.remove();
-        if (spareNumbers.length < FLOATING_NUMBERS.numberPool) spareNumbers.push(number.node);
+        putAway(number.node);
         numbers.splice(index, 1);
         continue;
       }

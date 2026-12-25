@@ -4,6 +4,7 @@ import { LIVE_LIMITS } from '../backend/live-protocol.ts';
 import type { ChatEntry, ChatState } from './chat.ts';
 import { CHAT_WORDS, destination, readers } from './chat.ts';
 import type { Arrival, FoldEvent, FoldState } from './chat-fold.ts';
+import { CHAT_COVER } from './chat-cover.ts';
 import { CHAT_DOCK } from './chat-dock.ts';
 import { chipText, FOLDED, foldStep, freshLines, freshWhispers, unreadLabel } from './chat-fold.ts';
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
@@ -26,7 +27,6 @@ export const CHAT_VIEW = {
   stays: '.player-menu, .language-list',
   chipLabel: key('Open chat'),
   foldLabel: key('Fold chat'),
-  minimized: 'minimized',
 } as const;
 
 const CHIP_ICON: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8.2L7 20v-3.5H4.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/></svg>';
@@ -134,7 +134,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const language = chatLanguage(panel, field);
   const chatRows: ChatRows = createChatRows(options, language);
   const talkSlot: HTMLSpanElement = make('span', 'chat-talk-slot', inputRow);
-  const chip: HTMLButtonElement = make('button', 'chat-chip', panel);
+  const chip: HTMLButtonElement = make('button', CHAT_COVER.chip, panel);
   chip.type = 'button';
   chip.setAttribute('aria-label', t(CHAT_VIEW.chipLabel));
   make('span', 'chat-chip-icon', chip).innerHTML = CHIP_ICON;
@@ -143,7 +143,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const chipNumber: HTMLSpanElement = make('span', 'chat-chip-number', chipCount);
   let folded: FoldState = FOLDED;
   let minimized: FoldState = readMinimized(options.minimize?.stored ?? null);
-  panel.classList.toggle(CHAT_VIEW.minimized, !minimized.unfolded);
+  panel.classList.toggle(CHAT_COVER.minimized, !minimized.unfolded);
   let unreadWhispers: number = 0;
   let typedBeforeSpeech: string | null = null;
   const rows: Map<string, Row> = new Map<string, Row>();
@@ -174,7 +174,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (next === folded) return;
     const closing: boolean = folded.unfolded && !next.unfolded;
     folded = next;
-    panel.classList.toggle('unfolded', next.unfolded);
+    panel.classList.toggle(CHAT_COVER.unfolded, next.unfolded);
     paintChip();
     if (closing && docked()) giveBack();
   };
@@ -185,7 +185,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (next === minimized) return;
     const changed: boolean = next.unfolded !== minimized.unfolded;
     minimized = next;
-    panel.classList.toggle(CHAT_VIEW.minimized, !next.unfolded);
+    panel.classList.toggle(CHAT_COVER.minimized, !next.unfolded);
     paintChip();
     if (!changed) return;
     options.minimize?.save(storedMinimized(next));

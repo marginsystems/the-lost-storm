@@ -300,7 +300,7 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
   const profilePanel = startProfile(services.lobby, { api: hudApi, content, pictures, hosts: { play: hudRoot(), lobby: element('lobby', HTMLDivElement) } });
   const overlays: Overlays = overlaysFor(parts, hud, calloutFor(parts, pauseMenu, hud), currentHideout, (item: ItemInstance): string | null => hudApi.itemImage(item));
   const hideout: Hideout | null = hideoutFor(parts, hud, hudApi, pauseMenu);
-  const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, parts.camera, hudRoot(), hud.targets);
+  const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, parts.camera, hudRoot(), hud.targets, overlays.itemNameRects);
   const ladder: GameBoard | null = ladderFor(parts);
   return {
     pictures,
