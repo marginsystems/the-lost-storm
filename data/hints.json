@@ -13,6 +13,7 @@
     {"id": "skill_point", "trigger": {"type": "skill_point"}, "text": "Spend your points on the Skill Tree", "input": {"type": "press", "key": "tree"}, "done": {"type": "allocated"}, "after": [], "forNewPlayers": false, "lapses": false},
     {"id": "low_life", "trigger": {"type": "low_life", "fraction": 0.5, "flask": "life"}, "text": "Drink to heal", "input": {"type": "press", "key": "flask"}, "done": {"type": "drank", "flask": "life"}, "after": [], "forNewPlayers": false, "lapses": false, "whenIgnored": "returns"},
     {"id": "moment_edge", "trigger": {"type": "in_moment"}, "text": "Stay inside the circle", "input": {"type": "none"}, "done": {"type": "moment_over"}, "after": [], "forNewPlayers": true, "lapses": false},
+    {"id": "moment_return", "trigger": {"type": "strayed_moment"}, "text": "Step back into the circle and finish the fight", "input": {"type": "none"}, "done": {"type": "moment_won"}, "after": [], "forNewPlayers": false, "lapses": true, "whenIgnored": "stays"},
     {"id": "flask_upgrade", "trigger": {"type": "flask_upgrade", "range": 18}, "text": "A flask upgrade is ready at the Warden Trader", "input": {"type": "none"}, "done": {"type": "flask_upgraded"}, "after": [], "forNewPlayers": false, "lapses": false, "perSession": true},
     {"id": "moment_chest", "trigger": {"type": "chest_moment"}, "text": "Open the chest", "input": {"type": "point"}, "done": {"type": "moment_over"}, "after": [], "forNewPlayers": true, "lapses": false, "whenIgnored": "stays"}
   ]

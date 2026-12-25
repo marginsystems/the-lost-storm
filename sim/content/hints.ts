@@ -27,6 +27,7 @@ export type HintTrigger =
   | { readonly type: 'low_life'; readonly fraction: number; readonly flask: FlaskResource | null }
   | { readonly type: 'player_dead' }
   | { readonly type: 'in_moment' }
+  | { readonly type: 'strayed_moment' }
   | { readonly type: 'chest_moment' }
   | { readonly type: 'flask_upgrade'; readonly range: number };
 
@@ -42,6 +43,7 @@ export type HintDone =
   | { readonly type: 'drank'; readonly flask: FlaskResource | null }
   | { readonly type: 'alive' }
   | { readonly type: 'moment_over' }
+  | { readonly type: 'moment_won' }
   | { readonly type: 'flask_upgraded' };
 
 export const WHEN_IGNORED = ['passes', 'stays', 'returns'] as const;
@@ -68,7 +70,7 @@ export interface HintsDef {
 
 function readTrigger(value: unknown, where: string): HintTrigger {
   const source: Fields = fields(value, where);
-  const type = choice(source, 'type', ['game_started', 'objective_person', 'objective_exit', 'waypoint_near', 'monster_near', 'item_near', 'skill_point', 'skill_learned', 'slot_filled', 'gear_in_bag', 'low_life', 'player_dead', 'in_moment', 'chest_moment', 'flask_upgrade'] as const, where);
+  const type = choice(source, 'type', ['game_started', 'objective_person', 'objective_exit', 'waypoint_near', 'monster_near', 'item_near', 'skill_point', 'skill_learned', 'slot_filled', 'gear_in_bag', 'low_life', 'player_dead', 'in_moment', 'strayed_moment', 'chest_moment', 'flask_upgrade'] as const, where);
   let trigger: HintTrigger;
   switch (type) {
     case 'game_started':
@@ -78,6 +80,7 @@ function readTrigger(value: unknown, where: string): HintTrigger {
     case 'gear_in_bag':
     case 'player_dead':
     case 'in_moment':
+    case 'strayed_moment':
     case 'chest_moment':
       trigger = { type };
       break;
@@ -109,7 +112,7 @@ function readSlots(value: unknown, where: string): number[] {
 
 function readDone(value: unknown, where: string): HintDone {
   const source: Fields = fields(value, where);
-  const type = choice(source, 'type', ['moved', 'talked', 'panel', 'zone_changed', 'skills_used', 'picked_up', 'equipped', 'allocated', 'drank', 'alive', 'moment_over', 'flask_upgraded'] as const, where);
+  const type = choice(source, 'type', ['moved', 'talked', 'panel', 'zone_changed', 'skills_used', 'picked_up', 'equipped', 'allocated', 'drank', 'alive', 'moment_over', 'moment_won', 'flask_upgraded'] as const, where);
   let done: HintDone;
   switch (type) {
     case 'talked':
@@ -119,6 +122,7 @@ function readDone(value: unknown, where: string): HintDone {
     case 'allocated':
     case 'alive':
     case 'moment_over':
+    case 'moment_won':
     case 'flask_upgraded':
       done = { type };
       break;

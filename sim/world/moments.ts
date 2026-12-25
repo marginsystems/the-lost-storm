@@ -32,6 +32,8 @@ export const MOMENTS = {
   wakeDepth: 0.7,
   presence: 1.4,
   awayLimit: 6,
+  strayLimit: 15,
+  strayReach: 2.6,
 } as const;
 
 const NO_LOOT = { goldChance: 0, goldMin: 0, goldMax: 0, itemChance: 0 } as const;
@@ -66,6 +68,7 @@ function begin(world: World, def: MomentDef, pos: Vec2, combat: boolean, mark: b
     armed: distance(world.player.pos, pos) >= def.radius,
     away: 0,
     entered: false,
+    strayed: null,
     bounty: 0,
     full: 0,
     reduced: null,
@@ -335,6 +338,21 @@ function staged(world: World, moment: MomentState): boolean {
   return scene !== null && scene.momentId === moment.id && (scene.phase === 'fight' || scene.phase === 'strike');
 }
 
+function noteStray(world: World, moment: MomentState, inside: boolean, dt: number): void {
+  if (inside) moment.strayed = null;
+  else if (moment.strayed !== null) moment.strayed += dt;
+  else if (moment.entered && !staged(world, moment)) moment.strayed = 0;
+  moment.entered = inside || (moment.entered && moment.strayed === null);
+}
+
+function waitsFor(world: World, moment: MomentState, strayed: number, reach: number): boolean {
+  return sureHolds(world, fieldOf(world)) && strayed < MOMENTS.strayLimit && reach <= moment.def.radius * MOMENTS.strayReach;
+}
+
+export function strayedFromFight(world: World): boolean {
+  return world.player.alive && world.moments.some((moment: MomentState): boolean => moment.phase === 'awake' && moment.strayed !== null);
+}
+
 function stepAwake(world: World, moment: MomentState, dt: number): void {
   if (moment.chest === 'closed' || moment.chest === 'opening') {
     stepChest(world, moment);
@@ -347,12 +365,12 @@ function stepAwake(world: World, moment: MomentState, dt: number): void {
     return;
   }
   if (world.player.alive) {
-    const inside: boolean = distance(world.player.pos, moment.pos) <= moment.def.radius;
-    if (moment.entered && !inside && !staged(world, moment)) {
+    const reach: number = distance(world.player.pos, moment.pos);
+    noteStray(world, moment, reach <= moment.def.radius, dt);
+    if (moment.strayed !== null && !(fighting && waitsFor(world, moment, moment.strayed, reach))) {
       end(world, moment, 'left');
       return;
     }
-    moment.entered = inside;
   }
   const present: boolean = world.player.alive && distance(world.player.pos, moment.pos) < moment.def.radius * MOMENTS.presence;
   moment.away = present ? 0 : moment.away + dt;
@@ -448,6 +466,7 @@ export function forceStrike(world: World, at: Vec2, momentId: string | null): Mo
 export function restEchoes(world: World): void {
   for (const moment of world.moments) {
     moment.entered = false;
+    moment.strayed = null;
     echoMonsters(world, moment).forEach((monster: MonsterState, order: number): void => {
       monster.restTime = world.content.moments.rouse + order * world.content.moments.stagger;
     });

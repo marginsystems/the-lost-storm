@@ -6,7 +6,7 @@ import { loadContent } from '../content/content.ts';
 import type { Content } from '../content/types.ts';
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
-import { forceStrike } from './moments.ts';
+import { forceStrike, MOMENTS } from './moments.ts';
 import { stepWorld } from './step.ts';
 import type { MomentState, World } from './types.ts';
 
@@ -35,10 +35,14 @@ void test('a single click across the first fight cannot abandon it without furth
   assert.equal(world.player.flags['first_moment'], undefined);
 });
 
-void test('a new move after the first fight wakes still lets the hero retreat', (): void => {
+void test('a new move after the first fight wakes still lets the hero retreat, and the fight waits a while before it goes', (): void => {
   const { world, moment } = approach(BEYOND, false);
+  world.player.invulnerable = 1e9;
   stepWorld(world, [{ type: 'move', held: false, dest: BEYOND }], DT);
   run(world, 4);
+  assert.ok(distance(world.player.pos, moment.pos) > moment.def.radius);
+  assert.equal(moment.phase, 'awake');
+  run(world, MOMENTS.strayLimit);
   assert.equal(moment.outcome, 'left');
 });
 

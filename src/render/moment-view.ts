@@ -530,7 +530,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       await workPaced(
         [...content.moments.defs.values()],
         (def: MomentDef): void => {
-          const moment: MomentState = { id: -1, def, combat: false, level: 1, pos: { x: 0, z: 0 }, phase: 'dormant', timeLeft: 1, phaseTime: 0, armed: false, away: 0, entered: false, bounty: 0, full: 0, reduced: null, blocks: null, outcome: null, chest: 'none', figures: def.echoes.map((echo: MomentEcho, index: number): MomentFigure => ({ echo: index, pos: { x: echo.x, z: echo.z }, facing: 0, turned: false, monsterId: null })), transit: null };
+          const moment: MomentState = { id: -1, def, combat: false, level: 1, pos: { x: 0, z: 0 }, phase: 'dormant', timeLeft: 1, phaseTime: 0, armed: false, away: 0, entered: false, strayed: null, bounty: 0, full: 0, reduced: null, blocks: null, outcome: null, chest: 'none', figures: def.echoes.map((echo: MomentEcho, index: number): MomentFigure => ({ echo: index, pos: { x: echo.x, z: echo.z }, facing: 0, turned: false, monsterId: null })), transit: null };
           const entry: MomentEntry = build(moment);
           holder.add(entry.group);
           for (const placed of def.props) placeProp(entry, placed);
