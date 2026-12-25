@@ -13,6 +13,7 @@ import { cannotStep } from '../../sim/world/movement.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { el, pulseClass } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
+import { createSkillCountdown } from '../hud/skill-countdown.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
 import type { Hud } from '../hud/hud-api.ts';
 import { FINGER } from '../hud/hint-glyph.ts';
@@ -288,13 +289,13 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const ringEl: HTMLElement = el('i', 'tc-cd', root);
     if (spec.kind !== 'flask') {
       el('span', 'tc-icon', root);
-      return { spec, root, ring: ringEl, vessel: null, turn: -1, dim: null };
+      return { spec, root, ring: ringEl, countdown: createSkillCountdown(root), vessel: null, turn: -1, dim: null };
     }
     const flask: FlaskState | undefined = world.player.flasks[spec.slot];
     const resource: FlaskResource | undefined = flask?.def.resource;
     if (resource !== undefined) tagPart(root, resource);
     root.setAttribute('aria-label', spec.label);
-    return { spec, root, ring: ringEl, vessel: resource === undefined || flask === undefined ? null : createVessel(root, resource, false, readFlask(flask)), turn: -1, dim: null };
+    return { spec, root, ring: ringEl, countdown: null, vessel: resource === undefined || flask === undefined ? null : createVessel(root, resource, false, readFlask(flask)), turn: -1, dim: null };
   };
 
   const buildButtons = (specs: readonly TouchButton[]): void => {

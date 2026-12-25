@@ -1,0 +1,56 @@
+.fv-graduation {
+  position: absolute;
+  right: 27%;
+  width: 35%;
+  height: max(1px, calc(1.5 * var(--fu)));
+  background: linear-gradient(90deg, #ffedc244, #fff5d6 48%, #fff9eb);
+  box-shadow: 0 1px 2px #020409bd;
+  transform-origin: right;
+  opacity: 0.25;
+  scale: 0.52 1;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    scale var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.fv-graduation.filled {
+  opacity: 1;
+  scale: 1;
+}
+
+.globe-recovery {
+  position: absolute;
+  inset: 0 -12px;
+  background:
+    linear-gradient(90deg, transparent, #ffe3ad 50%, transparent) top center / 100% 1px no-repeat,
+    repeating-linear-gradient(-55deg, #ffead421 0 2px, transparent 2px 7px),
+    linear-gradient(#fd977266, #dc504020);
+  transform: translateY(100%);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-exit-ms) var(--spring-exit),
+    visibility 0s linear var(--spring-exit-ms);
+}
+
+.hud-globe.mana .globe-recovery {
+  background:
+    linear-gradient(90deg, transparent, #c9f6ff 50%, transparent) top center / 100% 1px no-repeat,
+    repeating-linear-gradient(-55deg, #e2f7ff24 0 2px, transparent 2px 7px),
+    linear-gradient(#7fcfff66, #3a9aff20);
+}
+
+.globe-recovery.active {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fv-graduation, .globe-recovery, .globe-recovery.active {
+    transition: none;
+  }
+}

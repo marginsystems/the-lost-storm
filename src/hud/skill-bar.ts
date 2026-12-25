@@ -6,6 +6,8 @@ import { BINDING, slotAction } from '../settings/bindings.ts';
 import type { HudContext } from './context.ts';
 import { clamp01, el, label, pulseClass, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
+import { createSkillCountdown, SKILL_COUNTDOWN } from './skill-countdown.ts';
+import type { SkillCountdown } from './skill-countdown.ts';
 import type { SkillPicker } from './skill-picker.ts';
 import { clearDetails, createSkillPicker, pointerSlotOf, skillDetails } from './skill-picker.ts';
 import { promptText, use } from './prompts.ts';
@@ -22,15 +24,14 @@ import type { SkillChanges } from './skill-changes.ts';
 import { t } from '../../sim/text/translate.ts';
 
 export const SKILL_BAR = {
+  ...SKILL_COUNTDOWN,
   pressMs: 110,
   holdMs: 480,
   holdSlop: 10,
   swapMs: 320,
   readyMs: 560,
-  readyMinCooldown: 1.5,
   learnedMs: 1400,
   fullTurn: 360,
-  coolingEpsilon: 0.001,
 } as const;
 
 export function shouldPulseReady(wasCooling: boolean | null, cooling: boolean, cooldown: number, changedSkill: boolean): boolean {
@@ -47,6 +48,7 @@ interface SlotView {
   readonly icon: HTMLElement;
   readonly cost: HTMLElement;
   readonly cooldown: HTMLElement;
+  readonly countdown: SkillCountdown | null;
   readonly keyNode: HTMLElement;
   readonly badge: HTMLElement;
   readonly families: HTMLElement;
@@ -168,11 +170,12 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     });
     const icon: HTMLDivElement = el('div', 'slot-icon', root);
     const cooldown: HTMLDivElement = el('div', 'slot-cd', root);
+    const countdown: SkillCountdown | null = context.api.touch ? null : createSkillCountdown(root);
     const keyNode: HTMLDivElement = el('div', 'slot-key', root);
     const cost: HTMLDivElement = el('div', 'slot-cost', root);
     const badge: HTMLDivElement = el('div', 'slot-changes', root);
     const families: HTMLDivElement = el('div', 'slot-families', root);
-    const view: SlotView = { root, icon, cost, cooldown, keyNode, badge, families, familyKey: '', key: null, skill: null, empty: null, iconId: '', angle: -1, cooling: null, dim: null };
+    const view: SlotView = { root, icon, cost, cooldown, countdown, keyNode, badge, families, familyKey: '', key: null, skill: null, empty: null, iconId: '', angle: -1, cooling: null, dim: null };
     paintKey(view, index);
     attachTooltip(context.tooltip, root, (): HTMLElement | null => {
       if (picker.slot !== null) return null;
@@ -240,28 +243,23 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
         const count: number = skill === null ? 0 : (changesOf(index)?.choices.length ?? 0);
         if (count > 0) setText(view.badge, String(count), true);
         setClass(view.root, 'changes', count > 0);
-        if (skill === null) {
-          if (view.cooling !== false) {
-            view.cooling = false;
-            view.root.classList.remove('cooling');
-          }
-          return;
-        }
-        const remaining: number = player.cooldowns[skill.id] ?? 0;
+        const remaining: number = skill === null ? 0 : player.cooldowns[skill.id] ?? 0;
+        const cooldown: number = skill?.cooldown ?? 0;
+        view.countdown?.update(remaining, cooldown);
         const cooling: boolean = remaining > SKILL_BAR.coolingEpsilon;
-        const fraction: number = skill.cooldown > 0 ? clamp01(remaining / skill.cooldown) : 0;
+        const fraction: number = cooldown > 0 ? clamp01(remaining / cooldown) : 0;
         const angle: number = Math.round((1 - fraction) * SKILL_BAR.fullTurn);
         if (angle !== view.angle) {
           view.angle = angle;
           view.cooldown.style.setProperty('--cd', `${angle}deg`);
         }
         if (cooling !== view.cooling) {
-          const becameReady: boolean = shouldPulseReady(view.cooling, cooling, skill.cooldown, changedSkill);
+          const becameReady: boolean = shouldPulseReady(view.cooling, cooling, cooldown, changedSkill);
           view.cooling = cooling;
           view.root.classList.toggle('cooling', cooling);
           if (becameReady) pulseClass(view.root, 'ready', SKILL_BAR.readyMs);
         }
-        const dim: boolean = player.mana < skill.manaCost;
+        const dim: boolean = skill !== null && player.mana < skill.manaCost;
         if (dim !== view.dim) {
           view.dim = dim;
           view.root.classList.toggle('dim', dim);

@@ -18,6 +18,7 @@ import dialogueCss from './dialogue.css?inline';
 import questsCss from './quests.css?inline';
 import questRoadCss from './quest-road.css?inline';
 import bossCss from './boss.css?inline';
+import targetLifeCss from './target-life.css?inline';
 import bossBlowCss from './boss-blow.css?inline';
 import bossPiecesCss from './boss-pieces.css?inline';
 import treeCss from './tree.css?inline';
@@ -38,6 +39,7 @@ import atlasActsCss from './atlas-acts.css?inline';
 import characterCss from './character.css?inline';
 import deathCss from './death.css?inline';
 import flasksCss from './flasks.css?inline';
+import flaskRecoveryCss from './flask-recovery.css?inline';
 import tradeCss from './trade.css?inline';
 import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
@@ -67,6 +69,7 @@ import bagDragCss from './bag-drag.css?inline';
 import bagHoldCss from './bag-hold.css?inline';
 import systemNoticeCss from './system-notice.css?inline';
 import elsewhereCss from './elsewhere-card.css?inline';
+import countdownCss from './skill-countdown.css?inline';
 import pickerCss from './skill-picker.css?inline';
 import skillArtCss from './skill-art.css?inline';
 import auraSignCss from './aura-sign.css?inline';
@@ -98,6 +101,7 @@ const SHEETS: readonly string[] = [
   questsCss,
   questRoadCss,
   bossCss,
+  targetLifeCss,
   bossBlowCss,
   bossPiecesCss,
   treeCss,
@@ -118,6 +122,7 @@ const SHEETS: readonly string[] = [
   characterCss,
   deathCss,
   flasksCss,
+  flaskRecoveryCss,
   tradeCss,
   patronsPanelCss,
   stashToolsCss,
@@ -147,6 +152,7 @@ const SHEETS: readonly string[] = [
   bagHoldCss,
   systemNoticeCss,
   elsewhereCss,
+  countdownCss,
   pickerCss,
   skillArtCss,
   auraSignCss,

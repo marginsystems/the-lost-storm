@@ -1,0 +1,59 @@
+.target-life, .target-info-life {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 14px/1 var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #ffc6b6;
+}
+
+.target-life {
+  justify-content: end;
+  flex: none;
+  min-width: 48px;
+}
+
+.target-life::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(#ffb09a, #e85d52);
+  clip-path: polygon(0 31%, 8% 13%, 25% 5%, 39% 9%, 50% 23%, 61% 9%, 75% 5%, 92% 13%, 100% 31%, 94% 53%, 50% 97%, 6% 53%);
+}
+
+.target-info-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-bottom: 3px;
+}
+
+.target-info-life {
+  flex-wrap: wrap;
+  line-height: 1.2;
+}
+
+.target-life-label {
+  color: #efdbd1;
+  font-weight: 500;
+}
+
+.target-head .target-hit {
+  min-width: 0;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.touch .target-life {
+  font-size: 12px;
+  min-width: 40px;
+}
+
+@container (max-width: 300px) {
+  [data-ph-target='short'] body.touch .target-life {
+    display: none;
+  }
+}

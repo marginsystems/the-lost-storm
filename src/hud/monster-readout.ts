@@ -5,7 +5,7 @@ import { t } from '../../sim/text/translate.ts';
 import { el, label, setClass, setText } from './dom.ts';
 import { monsterInfo, rankPlate } from './monster-info.ts';
 import type { MonsterInfo, MonsterLine } from './monster-info.ts';
-import { baseHit } from './target-info.ts';
+import { baseHit, lifePercent, targetLifeReadout } from './target-info.ts';
 import type { BaseHit } from './target-info.ts';
 
 function texts(lines: readonly MonsterLine[], kind: 'resist' | 'weak' | 'state'): string {
@@ -43,13 +43,21 @@ export function createReadout(element: HTMLElement): Readout {
   const name = el('span', element.classList.contains('hud-boss') ? 'boss-name' : 'target-name', head);
   const level = el('small', 'target-level', head);
   const hit = el('span', 'target-hit', head);
+  const life = el('span', 'target-life', head);
+  life.setAttribute('role', 'meter');
+  life.setAttribute('aria-label', t('Life'));
+  life.setAttribute('aria-valuemax', '100');
   const button = el('button', 'target-inspect', head);
   button.type = 'button';
   button.setAttribute('aria-label', t('Monster details'));
   button.setAttribute('aria-expanded', 'false');
   const details = el('div', 'target-info', element);
   details.tabIndex = 0;
-  const full = label('target-info-name', '', details);
+  const summary = el('div', 'target-info-summary', details);
+  const full = label('target-info-name', '', summary);
+  const vitality = el('div', 'target-info-life', summary);
+  label('target-life-label', t('Life'), vitality);
+  const amount = el('span', 'target-life-value', vitality);
   const attack = label('target-info-hit', '', details);
   const mods = label('target-info-state', '', details);
   const lines = el('div', '', details);
@@ -57,6 +65,7 @@ export function createReadout(element: HTMLElement): Readout {
   let current: MonsterState | null = null;
   let skill: SkillDef | undefined;
   let facts: MonsterInfo | null = null;
+  let lastPercent: number = -1;
   let low: number = -1;
   let high: number = -1;
 
@@ -102,6 +111,12 @@ export function createReadout(element: HTMLElement): Readout {
         }
       }
       if (monster === null) return;
+      const percent: number = lifePercent(monster.life, monster.maxLife);
+      if (percent !== lastPercent) {
+        lastPercent = percent;
+        life.setAttribute('aria-valuenow', String(percent));
+        setText(life, t('{value}%', { value: percent }), !life.classList.contains('tick'));
+      }
       setClass(element, 'in-descent', shapedHere(world) !== null && world.runTrial?.zone === world.zone.id && !world.runTrial.cleared);
       const next = monster.action?.skill ?? monster.nextSkill ?? world.content.skills.get(monster.def.skill);
       if (next !== skill || low !== monster.damageMin || high !== monster.damageMax) {
@@ -122,6 +137,7 @@ export function createReadout(element: HTMLElement): Readout {
         } else attack.textContent = '';
       }
       if (!open) return;
+      setText(amount, targetLifeReadout(monster.life, monster.maxLife), !amount.classList.contains('tick'));
       const info = monsterInfo(facts, world, monster);
       if (facts !== info) fillInfo(lines, info.lines);
       facts = info;

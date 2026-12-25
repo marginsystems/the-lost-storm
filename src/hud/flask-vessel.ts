@@ -3,7 +3,7 @@ import { el, pulseClass, replay, setText } from './dom.ts';
 import type { FlaskCue, FlaskGauge, FlaskReading } from './flask-gauge.ts';
 import { flaskCue, flaskGauge, flaskTicks, sameGauge } from './flask-gauge.ts';
 import type { FlaskArt, FlaskLayer } from './flask-glass.ts';
-import { buildFlaskArt, liquidTop } from './flask-glass.ts';
+import { buildFlaskArt, liquidLine, liquidTop } from './flask-glass.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const VESSEL = {
@@ -81,6 +81,7 @@ interface Drawn {
   readonly art: FlaskArt;
   readonly liquid: HTMLCanvasElement;
   readonly surface: HTMLCanvasElement;
+  readonly marks: readonly HTMLElement[];
 }
 
 function drawArt(stage: HTMLElement, resource: FlaskResource, reading: FlaskReading): Drawn {
@@ -95,7 +96,12 @@ function drawArt(stage: HTMLElement, resource: FlaskResource, reading: FlaskRead
   surface.style.height = `${(art.surfaceHeight / art.height) * VESSEL.percent}%`;
   drawn(art.gloss, 'fv-layer fv-gloss', stage);
   drawn(art.stopper, 'fv-layer fv-stopper', stage);
-  return { key: artKey(resource, reading), art, liquid, surface };
+  const marks: HTMLElement[] = flaskTicks(reading.maxCharges, reading.chargesPerUse).map((tick: number): HTMLElement => {
+    const graduation: HTMLElement = el('i', 'fv-graduation', stage);
+    graduation.style.top = `${(liquidLine(tick) / art.height) * VESSEL.percent}%`;
+    return graduation;
+  });
+  return { key: artKey(resource, reading), art, liquid, surface, marks };
 }
 
 export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed: boolean, first: FlaskReading): FlaskVessel {
@@ -122,6 +128,7 @@ export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed
   return {
     root,
     paint(reading: FlaskReading): FlaskCue {
+      if (last !== null && last.charges === reading.charges && last.maxCharges === reading.maxCharges && last.chargesPerUse === reading.chargesPerUse && last.restoring === reading.restoring) return null;
       const cue: FlaskCue = flaskCue(last, reading);
       last = reading;
       const gauge: FlaskGauge = flaskGauge(reading);
@@ -130,6 +137,11 @@ export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed
         shown = null;
       }
       if (sameGauge(shown, gauge)) return cue;
+      if (shown === null || shown.uses !== gauge.uses) {
+        art.marks.forEach((graduation: HTMLElement, index: number): void => {
+          graduation.classList.toggle('filled', index < gauge.uses);
+        });
+      }
       if (shown === null || shown.level !== gauge.level) place(gauge.level);
       root.classList.toggle('fv-empty', gauge.empty);
       root.classList.toggle('fv-pouring', gauge.restoring);

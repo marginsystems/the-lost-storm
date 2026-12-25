@@ -1,3 +1,5 @@
+import { setClass } from '../hud/dom.ts';
+import type { SkillCountdown } from '../hud/skill-countdown.ts';
 import type { FlaskVessel } from '../hud/flask-vessel.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { FlaskState, World } from '../../sim/world/types.ts';
@@ -12,6 +14,7 @@ export interface ButtonView {
   readonly root: HTMLElement;
   readonly ring: HTMLElement;
   readonly vessel: FlaskVessel | null;
+  readonly countdown: SkillCountdown | null;
   turn: number;
   dim: boolean | null;
 }
@@ -28,17 +31,18 @@ export function paintTouchButtons(world: World, views: readonly ButtonView[]): v
       }
       continue;
     }
-    if (!view.spec.filled) continue;
-    const skill: SkillDef | undefined = player.skills[view.spec.slot] ?? undefined;
-    if (view.root.classList.contains(TOUCH.heldClass) !== (frozen && skill !== undefined)) view.root.classList.toggle(TOUCH.heldClass, frozen && skill !== undefined);
-    if (skill === undefined) continue;
-    const turn: number = cooldownTurn(player.cooldowns[skill.id] ?? 0, skill.cooldown);
+    const skill: SkillDef | null = view.spec.filled ? player.skills[view.spec.slot] ?? null : null;
+    const remaining: number = skill === null ? 0 : player.cooldowns[skill.id] ?? 0;
+    const cooldown: number = skill?.cooldown ?? 0;
+    view.countdown?.update(remaining, cooldown);
+    setClass(view.root, TOUCH.heldClass, frozen && skill !== null);
+    const turn: number = cooldownTurn(remaining, cooldown);
     if (turn !== view.turn) {
       view.turn = turn;
       view.ring.style.setProperty('--cd', `${turn}deg`);
       view.root.classList.toggle('cooling', turn < TOUCH.fullTurn);
     }
-    const dim: boolean = player.mana < skill.manaCost;
+    const dim: boolean = skill !== null && player.mana < skill.manaCost;
     if (dim !== view.dim) {
       view.dim = dim;
       view.root.classList.toggle('dim', dim);

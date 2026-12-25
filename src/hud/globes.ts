@@ -1,9 +1,10 @@
 import { tagPart } from './hud-gate.ts';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
-import type { PlayerState } from '../../sim/world/types.ts';
+import type { FlaskState, PlayerState } from '../../sim/world/types.ts';
 import { approach, clamp01, el, label, pulseClass, setText } from './dom.ts';
 import { FULL_DRAIN, sloshDegrees, stepDrain } from './globe-drain.ts';
 import type { DrainState } from './globe-drain.ts';
+import { recoveryLevel } from './flask-recovery.ts';
 import { globeReadout } from './globe-readout.ts';
 import { iconSvg } from './icons.ts';
 import type { BoltPoint, FlashPhase, FlickerFrame, FlickerState } from './storm-flicker.ts';
@@ -42,6 +43,9 @@ interface Storm {
 interface GlobeView {
   readonly globe: HTMLElement;
   readonly tilt: HTMLElement;
+  readonly kind: FlaskResource;
+  readonly recovery: HTMLElement;
+  forecast: number;
   readonly loss: HTMLElement;
   readonly liquid: HTMLElement;
   readonly readout: HTMLElement;
@@ -76,6 +80,7 @@ function buildGlobe(parent: HTMLElement, kind: FlaskResource): GlobeView {
   const glass: HTMLDivElement = el('div', 'globe-glass', globe);
   const tilt: HTMLDivElement = el('div', 'globe-tilt', glass);
   const loss: HTMLDivElement = el('div', 'globe-loss', tilt);
+  const recovery: HTMLDivElement = el('div', 'globe-recovery', tilt);
   const liquid: HTMLDivElement = el('div', 'globe-liquid', tilt);
   el('div', 'globe-body', liquid);
   const storm: Storm | null = kind === 'mana' ? buildStorm(liquid) : null;
@@ -91,7 +96,7 @@ function buildGlobe(parent: HTMLElement, kind: FlaskResource): GlobeView {
   gloss.innerHTML = GLASS;
   const readout: HTMLDivElement = label('globe-readout', '', glass);
   const flask: HTMLDivElement = el('div', 'globe-flask', globe);
-  return { globe, tilt, loss, liquid, readout, flask, storm, drain: FULL_DRAIN };
+  return { kind, globe, tilt, loss, recovery, forecast: 0, liquid, readout, flask, storm, drain: FULL_DRAIN };
 }
 
 function pointsText(points: readonly BoltPoint[]): string {
@@ -120,7 +125,14 @@ function level(fill: number): string {
   return `translateY(${(1 - fill) * 100}%)`;
 }
 
-function updateGlobe(view: GlobeView, value: number, max: number, dt: number, brief: boolean): void {
+function updateGlobe(view: GlobeView, value: number, max: number, dt: number, brief: boolean, flasks: readonly FlaskState[]): void {
+  const projected: number = recoveryLevel(flasks, view.kind, value, max);
+  const forecast: number = Math.round(projected / GLOBES.fillStep) * GLOBES.fillStep;
+  if (forecast !== view.forecast) {
+    view.forecast = forecast;
+    if (forecast > 0) view.recovery.style.transform = level(forecast);
+    view.recovery.classList.toggle('active', forecast > 0);
+  }
   const fraction: number = max > 0 ? clamp01(value / max) : 0;
   const quantised: number = Math.round(fraction / GLOBES.fillStep) * GLOBES.fillStep;
   const before: DrainState = view.drain;
@@ -167,8 +179,8 @@ export function createGlobes(homes: GlobeHomes, brief: boolean = false): Globes 
 
   return {
     update(player: PlayerState, dt: number): void {
-      updateGlobe(life, player.life, player.maxLife, dt, brief);
-      updateGlobe(mana, player.mana, player.stats.maxMana, dt, brief);
+      updateGlobe(life, player.life, player.maxLife, dt, brief, player.flasks);
+      updateGlobe(mana, player.mana, player.stats.maxMana, dt, brief, player.flasks);
       shownGold = shownGold === null ? player.gold : approach(shownGold, player.gold, dt, GLOBES.goldRate);
       setText(goldText, String(Math.round(shownGold)), false);
     },

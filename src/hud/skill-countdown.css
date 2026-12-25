@@ -1,0 +1,33 @@
+.skill-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 700 20px/1 var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #fff3d6;
+  text-shadow: 0 1px 2px #000, 0 0 5px #05080e;
+  background: radial-gradient(closest-side, #060a12df 12%, #060a1299 42%, transparent 90%);
+}
+
+.skill-countdown:empty {
+  display: none;
+}
+
+.skill-countdown.tick {
+  animation: skill-count var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+@keyframes skill-count {
+  from {
+    opacity: 0.5;
+    transform: translateY(-2px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-countdown.tick {
+    animation: hud-tick var(--spring-exit-ms) var(--spring-exit);
+  }
+}
