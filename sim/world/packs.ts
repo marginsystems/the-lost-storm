@@ -11,7 +11,7 @@ import { lowestRank, rankPack, ranksHere, rollRank } from './ranks.ts';
 import { packLevel, SPAWN, spawnMonster } from './spawn.ts';
 import type { RunShaping } from './run-state.ts';
 import { runShaping } from './run-state.ts';
-import { filledBy, grownCount, shapeDefs } from './run-shape.ts';
+import { filledBy, grownCount, rankContent, shapeDefs } from './run-shape.ts';
 import type { MonsterState, World } from './types.ts';
 
 export function surgeExtra(world: World): number {
@@ -67,7 +67,7 @@ export function spawnPack(world: World, pack: ZonePack, extra: number, awake: bo
       defs.push(def);
     }
   });
-  const ranked: MonsterDef[] = shapeDefs(world.content, shaping, world.zone.ranks && ranksHere(defs) ? rankPack(world.content, world.rng, packRank(world, pack, level, shaping), defs, level, modsNamed(world.content.monsterMods, shaping?.mods ?? [])) : defs);
+  const ranked: MonsterDef[] = shapeDefs(world.content, shaping, world.zone.ranks && ranksHere(defs) ? rankPack(rankContent(world.content, shaping), world.rng, packRank(world, pack, level, shaping), defs, level, modsNamed(world.content.monsterMods, shaping?.mods ?? [])) : defs);
   const row: Vec2 = pack.row ?? { x: 0, z: 0 };
   const spawned: MonsterState[] = ranked.map((def: MonsterDef, place: number): MonsterState => spawnMonster(world, def, packId, { x: pack.x + row.x * place, z: pack.z + row.z * place }, { summonerId: null, scatter: pack.row === undefined && def.behaviour.type !== 'fixed' ? SPAWN.spawnScatter : 0, revived: false, level }));
   if (pack.patrol !== undefined) {

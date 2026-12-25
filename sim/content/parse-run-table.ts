@@ -2,6 +2,8 @@ import type { MonsterModDef } from './combat-types.ts';
 import { bossAffinity } from './parse-boss.ts';
 import { companionProblems, companions } from './parse-companions.ts';
 import { statMod } from './parse-mods.ts';
+import { modPair } from './parse-ranks.ts';
+import { apartProblems } from './run-apart.ts';
 import { stairProblems, stairRules } from './parse-stair.ts';
 import { vowProblems, vowTiers } from './parse-vows.ts';
 import type { Fields } from './read.ts';
@@ -211,6 +213,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
     laws: source['laws'] === undefined ? [] : each(source['laws'], `${where}.laws`, depthLaw),
+    apart: source['apart'] === undefined ? [] : each(source['apart'], `${where}.apart`, modPair),
     vows: vowTiers(source['vows'], `${where}.vows`),
     banners: source['banners'] === undefined ? [] : each(source['banners'], `${where}.banners`, bannerPay),
     companions: companions(source['companions'], `${where}.companions`),
@@ -308,6 +311,7 @@ export function runTableProblems(content: Content): string[] {
   need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
   for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
   lawProblems(content, need);
+  apartProblems(content, need);
   problems.push(...vowProblems(content));
   bannerProblems(content, need);
   companionProblems(content, need);

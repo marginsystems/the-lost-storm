@@ -1,10 +1,17 @@
 import type { Content, MonsterDef } from '../content/types.ts';
 import type { MonsterModDef } from '../content/combat-types.ts';
+import type { ModPair } from '../content/rank-types.ts';
 import type { Rng } from '../rng.ts';
 import { modsNamed, withMods } from './elites.ts';
 import type { RunShaping } from './run-state.ts';
 
 export const SHAPE = { calls: 3, mendKept: 0.5 } as const;
+
+export function rankContent(content: Content, shaping: RunShaping | null, without: readonly string[] = []): Content {
+  const own: readonly ModPair[] = (content.runTable.apart ?? []).filter((pair: ModPair): boolean => !pair.some((id: string): boolean => without.includes(id)));
+  if (shaping === null || own.length === 0) return content;
+  return { ...content, packRanks: { ...content.packRanks, apart: [...content.packRanks.apart, ...own] } };
+}
 
 export function filledBy(content: Content, rng: Rng, shaping: RunShaping | null, base: MonsterDef): MonsterDef {
   if (shaping === null || shaping.fill.length === 0 || base.boss !== null || base.rank !== null || shaping.fill.includes(base.id)) return base;

@@ -1,4 +1,5 @@
 import type { BossAffinity } from './boss-types.ts';
+import type { ModPair } from './rank-types.ts';
 import type { VowTier } from './vow-types.ts';
 import type { ItemSlot, ItemStat, StatMod } from './types.ts';
 
@@ -182,6 +183,7 @@ export interface RunTableDef {
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
   readonly laws?: readonly DepthLaw[];
+  readonly apart?: readonly ModPair[];
   readonly vows?: readonly VowTier[];
   readonly banners?: readonly BannerPay[];
   readonly wardens?: readonly WardenKind[];

@@ -126,6 +126,12 @@
     { "id": "marked_fuse", "from": 80, "name": "The Marked Fuse", "text": "Far more packs come magic or rare, and every monster bursts where it dies.", "shape": { "mods": ["volatile"], "rankChance": 1.5 }, "reward": { "xp": 1.2, "gold": 1.2, "items": 3.2, "rarity": 0 }, "leaderItems": 4 },
     { "id": "last_watch", "from": 90, "name": "The Last Watch", "text": "Every pack holds half as many monsters again, one slain in three gets up, and all of them leave burning ground.", "shape": { "mods": ["smouldering"], "grow": 0.5, "rise": { "monster": "risen_thrall", "chance": 0.33 } }, "reward": { "xp": 1.35, "gold": 1.35, "items": 3.6, "rarity": 0 }, "leaderItems": 4 }
   ],
+  "apart": [
+    ["hulking", "brutal"],
+    ["hulking", "swift"],
+    ["hulking", "warded"],
+    ["brutal", "warded"]
+  ],
   "vows": [
     { "id": "breath", "depth": 60, "choices": [
       { "id": "vow_breath", "name": "Vow of Breath", "text": "Every sixth hit gives back 3% of your Life, at most once a second.", "triggers": [{ "on": "hit", "every": 6, "cooldown": 1, "effect": { "type": "restore", "lifeShare": 0.03 } }] },

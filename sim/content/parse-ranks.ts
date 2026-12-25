@@ -69,7 +69,7 @@ function choice(value: unknown, where: string): RankModChoice {
   return { mod: text(source, 'mod', where), weight: positive(source, 'weight', where), leader: source['leader'] === undefined ? false : flag(source, 'leader', where), from: source['from'] === undefined ? 1 : Math.max(1, whole(source, 'from', where)), heavy: source['heavy'] === undefined ? null : heavyRule(source['heavy'], `${where}.heavy`) };
 }
 
-function pair(value: unknown, where: string): ModPair {
+export function modPair(value: unknown, where: string): ModPair {
   if (!Array.isArray(value) || value.length !== 2) throw new ContentError(where, 'expected a pair of modifier ids');
   const items: readonly unknown[] = value.map((item: unknown): unknown => item);
   const first: unknown = items[0];
@@ -88,7 +88,7 @@ export function packRanks(value: unknown, where: string): PackRanks {
   return {
     ranks,
     pool: each(source['pool'], `${where}.pool`, choice),
-    apart: source['apart'] === undefined ? [] : each(source['apart'], `${where}.apart`, pair),
+    apart: source['apart'] === undefined ? [] : each(source['apart'], `${where}.apart`, modPair),
     stretch: atLeastOne(source, 'stretch', where),
     stretchFrom: source['stretchFrom'] === undefined ? 1 : atLeastOne(source, 'stretchFrom', where),
     names: { first: textList(names, 'first', `${where}.names`), second: textList(names, 'second', `${where}.names`) },
