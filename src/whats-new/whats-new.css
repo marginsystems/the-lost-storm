@@ -272,6 +272,12 @@
   .whats-new {
     width: min(280px, calc(29.6vw - 16px));
   }
+
+  .whats-new-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (width < 1024px), (max-height: 520px) {
