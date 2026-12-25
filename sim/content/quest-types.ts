@@ -64,9 +64,15 @@ export interface EitherObjective extends ObjectiveBase {
 
 export type ObjectiveDef = PathObjective | EitherObjective;
 
+export interface QuestRoad {
+  readonly quest: string;
+  readonly from: number;
+}
+
 export interface QuestDef {
   readonly id: string;
   readonly name: string;
+  readonly toward?: QuestRoad;
   readonly requires: readonly string[];
   readonly when: readonly Condition[];
   readonly closes?: readonly Condition[];

@@ -7,6 +7,8 @@ import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
 import { el, label, retrigger, setText } from './dom.ts';
 import { easeFrom, foldAway, QUEST_FOLD, wasSeen } from './quest-fold.ts';
+import type { RoadBar } from './quest-road.ts';
+import { createRoadBar, stepGoal } from './quest-road.ts';
 import { repeatedSteps } from './shared-steps.ts';
 
 const TRACKER = {
@@ -18,6 +20,7 @@ interface QuestBlock {
   readonly element: HTMLDivElement;
   readonly goal: HTMLDivElement;
   readonly progress: HTMLDivElement;
+  readonly road: RoadBar;
   shown: string;
   text: string;
   readonly born: number;
@@ -51,7 +54,8 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     block.getBoundingClientRect();
     block.classList.add('in');
     const progress: HTMLDivElement = el('div', 'quest-progress', block);
-    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, born: world.time, since: performance.now(), swapping: false, leaving: false };
+    const road: RoadBar = createRoadBar(block);
+    const entry: QuestBlock = { element: block, goal, progress, road, shown: objective?.id ?? '', text, born: world.time, since: performance.now(), swapping: false, leaving: false };
     blocks.set(quest.id, entry);
     return entry;
   };
@@ -104,12 +108,12 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
         const block: QuestBlock = blocks.get(quest.id) ?? add(world, quest);
         const objective: ObjectiveDef | null = objectives[index] ?? null;
         if (objective !== null && (objective.id !== block.shown || texts[index] !== block.text)) swap(world, quest, block);
-        const level: string = levelGoal(world, objective);
-        const line: string = level === '' ? climbGoal(world, objective) : level;
+        const line: string = [levelGoal(world, objective), stepGoal(world, quest), climbGoal(world, objective)].find((text: string): boolean => text !== '') ?? '';
         const progress: string = line === texts[index] ? '' : line;
         setText(block.progress, progress, true);
         block.progress.classList.toggle('visible', progress !== '');
         block.goal.classList.toggle('shared', repeated[index] === true);
+        block.road.update(world, quest);
       });
       for (const [questId, block] of blocks) {
         if (!active.some((quest: QuestDef): boolean => quest.id === questId)) leave(world, questId, block);

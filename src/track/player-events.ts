@@ -31,7 +31,7 @@ export function playerEvent(kind: PlayerEventKind, world: World, at: number, fie
 }
 
 function momentQuest(world: World): QuestDef | undefined {
-  return activeQuests(world).find((quest: QuestDef): boolean => {
+  return activeQuests(world).filter((quest: QuestDef): boolean => quest.toward === undefined).find((quest: QuestDef): boolean => {
     const objective: ObjectiveDef | null = currentObjective(world, quest);
     return objective !== null && allHold(world, objective.when) && objectivePaths(objective).some((path: PathObjective): boolean => path.type === 'moment' && allHold(world, path.when));
   });

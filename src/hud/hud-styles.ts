@@ -16,6 +16,7 @@ import itemCardCss from './item-card.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
 import questsCss from './quests.css?inline';
+import questRoadCss from './quest-road.css?inline';
 import bossCss from './boss.css?inline';
 import bossBlowCss from './boss-blow.css?inline';
 import bossPiecesCss from './boss-pieces.css?inline';
@@ -94,6 +95,7 @@ const SHEETS: readonly string[] = [
   volumeCss,
   dialogueCss,
   questsCss,
+  questRoadCss,
   bossCss,
   bossBlowCss,
   bossPiecesCss,

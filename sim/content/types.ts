@@ -34,7 +34,7 @@ export type { SkillVfx, VfxCue, VfxImpact, VfxLightning, VfxStyle } from './vfx-
 export type { ExitLook, NpcRoutine, NpcStop, PackMember, PackReturn, PackWait, SurgeRules, ZoneCheckpoint, DuelGear, ZoneDef, ZoneDuel, ZoneEdge, ZoneExit, ZoneKind, ZoneNpc, ZoneOutside, ZonePack, ZonePoint, ZoneProp, ZoneReturn, ZoneSize, ZoneVoice, ZoneWalls, ZoneWaypoint } from './zone-types.ts';
 export { DUEL_GEAR, ZONE_KINDS } from './zone-types.ts';
 export type { ZoneFall } from './fall-types.ts';
-export type { DefeatObjective, EitherObjective, LineDef, ObjectiveGift, MomentObjective, NpcDef, ObjectiveBase, ObjectiveDef, PathObjective, QuestDef, ReachObjective, TalkDef, TalkObjective } from './quest-types.ts';
+export type { DefeatObjective, EitherObjective, LineDef, ObjectiveGift, MomentObjective, NpcDef, ObjectiveBase, ObjectiveDef, PathObjective, QuestDef, QuestRoad, ReachObjective, TalkDef, TalkObjective } from './quest-types.ts';
 export { ARMOUR_MATERIALS, CAST_ORIGINS, GROUND_KEEPS, GROUND_MODELS, ITEM_STATS, POWER_TARGETS, POWER_TRIGGERS, RARITY_MARKERS, WEAPON_KINDS } from './item-types.ts';
 export type { AffixDef, ArmourMaterial, DropLean, BuffEffect, CastEffect, EmpowerEffect, EmpowerLook, FlaskEffect, RestoreEffect, CastOrigin, FamilyDef, GroundKeep, GroundLook, GroundModel, ItemBaseDef, ItemScaling, ItemStat, PowerDef, PowerEffect, PowerTarget, PowerTrigger, PowerTriggerDef, RarityDef, RarityMarker, ItemUse, PortalUse } from './item-types.ts';
 export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, ChartPath, ChartRespec, PointGrant, SkillTarget, SkillVariant, WeaponGroup } from './chart-types.ts';

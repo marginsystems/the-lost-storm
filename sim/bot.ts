@@ -9,6 +9,7 @@ import { DEGREES_TO_RADIANS, distance, dot, normalize, rotate } from './math.ts'
 import { isWalkable, lineWalkable } from './nav/grid.ts';
 import { allHold, questState } from './world/conditions.ts';
 import { objectivePaths } from './content/road.ts';
+import { gateRoad } from './world/gate-road.ts';
 import { currentObjective } from './world/quests.ts';
 import { blockedReason, SKILLS } from './world/skills.ts';
 import { volleyBolts } from './world/volley.ts';
@@ -646,7 +647,7 @@ export function botPlay(bot: Bot): BotReport {
   const limit: number = world.time + BOT.questLimit * world.content.quests.size;
   let stuck: string | null = null;
   while (stuck === null && world.time < limit) {
-    const quest: QuestDef | undefined = [...world.content.quests.values()].find((candidate: QuestDef): boolean => questState(world, candidate.id) === 'active' && allHold(world, currentObjective(world, candidate)?.when ?? []));
+    const quest: QuestDef | undefined = [...world.content.quests.values()].find((candidate: QuestDef): boolean => questState(world, candidate.id) === 'active' && gateRoad(world, candidate) === null && allHold(world, currentObjective(world, candidate)?.when ?? []));
     if (quest === undefined) break;
     const objective: ObjectiveDef | null = currentObjective(world, quest);
     if (objective === null) break;

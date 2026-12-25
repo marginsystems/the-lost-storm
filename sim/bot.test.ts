@@ -59,7 +59,7 @@ function levelGatedZones(): ReadonlySet<string> {
 
 void test('the bot plays the whole act from a fresh save: every quest, in the time and at the level it is tuned for', (): void => {
   const gated: ReadonlySet<string> = levelGatedZones();
-  const townQuests: string[] = [...content.quests.values()].filter((quest: QuestDef): boolean => !quest.when.some((condition: Condition): boolean => condition.type === 'visited' && !condition.not && gated.has(condition.zone)) && !waitsOnFlag(quest.when) && !quest.objectives.some((objective): boolean => waitsOnFlag(objective.when) || waitsOnLevel(objective.when))).map((quest: QuestDef): string => quest.id).toSorted();
+  const townQuests: string[] = [...content.quests.values()].filter((quest: QuestDef): boolean => quest.toward === undefined && !quest.when.some((condition: Condition): boolean => condition.type === 'visited' && !condition.not && gated.has(condition.zone)) && !waitsOnFlag(quest.when) && !quest.objectives.some((objective): boolean => waitsOnFlag(objective.when) || waitsOnLevel(objective.when))).map((quest: QuestDef): string => quest.id).toSorted();
   const needed: string[] = [...content.zones.values()].filter((zone): boolean => zone.kind !== 'void' && zone.duel === null && !gated.has(zone.id)).map((zone): string => zone.id).toSorted();
   for (const seed of ACT.seeds) {
     const world: World = createWorld(content, { seed, save: null });

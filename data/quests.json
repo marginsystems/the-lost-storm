@@ -111,10 +111,130 @@
     ]
   },
   {
-    "id": "the_gate",
-    "name": "The Last Gate",
+    "id": "road_storm",
+    "name": "Throw the Storm",
+    "toward": {
+      "quest": "the_gate",
+      "from": 2
+    },
     "requires": [
       "wardens_lesson"
+    ],
+    "closes": [
+      {
+        "type": "level",
+        "atLeast": 5
+      }
+    ],
+    "objectives": [
+      {
+        "id": "fight",
+        "type": "moment",
+        "times": 3,
+        "text": "Fight where the lightning strikes",
+        "gift": {
+          "rarity": "magic",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "road_long",
+    "name": "On the Way to the Gate",
+    "toward": {
+      "quest": "the_gate",
+      "from": 2
+    },
+    "requires": [
+      "road_storm"
+    ],
+    "closes": [
+      {
+        "type": "level",
+        "atLeast": 6
+      }
+    ],
+    "objectives": [
+      {
+        "id": "fight",
+        "type": "moment",
+        "times": 8,
+        "text": "Fight where the lightning strikes",
+        "gift": {
+          "rarity": "magic",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "road_half",
+    "name": "Halfway to the Gate",
+    "toward": {
+      "quest": "the_gate",
+      "from": 2
+    },
+    "requires": [
+      "road_long"
+    ],
+    "closes": [
+      {
+        "type": "level",
+        "atLeast": 7
+      }
+    ],
+    "objectives": [
+      {
+        "id": "fight",
+        "type": "moment",
+        "times": 10,
+        "text": "Fight where the lightning strikes",
+        "gift": {
+          "rarity": "magic",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "road_sight",
+    "name": "The Gate in Sight",
+    "toward": {
+      "quest": "the_gate",
+      "from": 2
+    },
+    "requires": [
+      "road_half"
+    ],
+    "closes": [
+      {
+        "type": "level",
+        "atLeast": 8
+      }
+    ],
+    "objectives": [
+      {
+        "id": "fight",
+        "type": "moment",
+        "times": 8,
+        "text": "Fight where the lightning strikes",
+        "gift": {
+          "rarity": "rare",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_gate",
+    "name": "The Last Gate",
+    "toward": {
+      "quest": "the_gate",
+      "from": 2
+    },
+    "requires": [
+      "road_sight"
     ],
     "objectives": [
       {

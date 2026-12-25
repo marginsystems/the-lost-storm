@@ -64,7 +64,7 @@ import { conditions } from './parse-conditions.ts';
 import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
-import { leads, meanwhile } from './parse-objective.ts';
+import { leads, meanwhile, repeated, toward } from './parse-objective.ts';
 import { wardDef, zoneScenes } from './parse-scene.ts';
 import { zoneFires, zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
@@ -585,11 +585,15 @@ function objective(value: unknown, where: string): ObjectiveDef {
   return { type: 'either', id: text(source, 'id', where), text: text(source, 'text', where), waiting: nullableText(source, 'waiting', where) ?? '', ...meanwhile(source, where), when: conditions(source, 'when', where), sets: storyFlags(source['sets'], `${where}.sets`), gift: objectiveGift(source['gift'], `${where}.gift`), paths };
 }
 
+function countedObjective(value: unknown, where: string): readonly ObjectiveDef[] {
+  return repeated(fields(value, where), objective(value, where), where);
+}
+
 export function quest(value: unknown, where: string): QuestDef {
   const source: Fields = fields(value, where);
-  const objectives: ObjectiveDef[] = [...byId(each(source['objectives'], `${where}.objectives`, objective), `${where}.objectives`).values()];
+  const objectives: ObjectiveDef[] = [...byId(each(source['objectives'], `${where}.objectives`, countedObjective).flat(), `${where}.objectives`).values()];
   if (objectives.length === 0) throw new ContentError(`${where}.objectives`, 'a quest needs at least one objective');
-  return { id: text(source, 'id', where), name: text(source, 'name', where), requires: textList(source, 'requires', where), when: conditions(source, 'when', where), closes: conditions(source, 'closes', where), objectives };
+  return { id: text(source, 'id', where), name: text(source, 'name', where), ...toward(source, where), requires: textList(source, 'requires', where), when: conditions(source, 'when', where), closes: conditions(source, 'closes', where), objectives };
 }
 
 function scalingRamp(value: unknown, where: string): ScalingRamp | null {
