@@ -206,6 +206,7 @@ async function start(): Promise<void> {
     actors,
     effects,
     particles,
+    zones,
     send,
     saves: (): SaveKeeper => saves,
     readBook: (item: ItemInstance): void => void opening.readBook(item),
@@ -232,6 +233,7 @@ async function start(): Promise<void> {
       zones.markers.aim(place);
     },
     placeAt: (pointer: Vector2): PlaceRef | null => zones.markers.pick(rayAt(pointer)),
+    wayComing: (exit: string): boolean => zones.wayComing(world, exit),
     portalUnder: (pointer: Vector2): boolean => effects.portalHit(rayAt(pointer)),
     usePlace: (place: PlaceRef): void => zones.markers.use(place),
     aimItem: (groundId: number | null): void => overlays.aimItem(groundId),

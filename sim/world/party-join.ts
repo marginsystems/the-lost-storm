@@ -7,6 +7,7 @@ import { endTailwind } from './tailwind.ts';
 import type { GroundItem, PartyState, PlayerState, World } from './types.ts';
 
 export function joinParty(world: World, save: SaveData | null, at: Vec2): PlayerState {
+  if (world.party === null) for (const ground of world.ground) if (ground.kept) ground.owner = world.player.id;
   const party: PartyState = world.party ?? { members: [world.player.id] };
   world.party = party;
   const joined: PlayerState = { ...freshPlayer(world.content, save, save?.hero ?? null), id: world.nextId, party: world.player.party, pos: { x: at.x, z: at.z } };
@@ -29,5 +30,6 @@ export function leaveParty(world: World, heroId: number): void {
   if (leaver !== undefined) endTailwind(world, 'left', leaver);
   party.members.splice(0, party.members.length, ...party.members.filter((id: number): boolean => id !== heroId));
   world.heroes.splice(0, world.heroes.length, ...world.heroes.filter((hero: PlayerState): boolean => hero.id !== heroId));
+  world.ground = world.ground.filter((item: GroundItem): boolean => !item.kept || item.owner !== heroId);
   for (const ground of world.ground.filter((item: GroundItem): boolean => item.owner === heroId)) delete ground.owner;
 }

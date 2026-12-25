@@ -155,6 +155,15 @@ export interface VendorStock {
   stale: boolean;
 }
 
+export interface LightSeek {
+  readonly away: number;
+  readonly lost: number;
+  readonly closing: boolean;
+  readonly toward: number;
+  readonly gained: number;
+  readonly aside: number;
+}
+
 export interface EncounterState {
   readonly id: string;
   walked: number;
@@ -164,7 +173,8 @@ export interface EncounterState {
   pos: Vec2 | null;
   off: number;
   groundId: number | null;
-  soughtAt?: number;
+  sought?: boolean;
+  seek?: LightSeek;
 }
 
 export type WakeBeat = 'stir' | 'front' | 'standing';

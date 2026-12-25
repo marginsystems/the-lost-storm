@@ -1,6 +1,6 @@
 import type { Vec2 } from '../math.ts';
 import { nearestWalkable } from '../nav/grid.ts';
-import type { GroundItem, World } from './types.ts';
+import type { GroundItem, ItemInstance, PlayerState, World } from './types.ts';
 
 const GROUND = {
   scatterMin: 0.9,
@@ -18,6 +18,10 @@ export function dropOnGround(world: World, from: Vec2, content: GroundItem['cont
   world.ground.push(ground);
   world.events.push({ type: 'drop', ground });
   return ground;
+}
+
+export function keptItems(world: World, hero: PlayerState): ItemInstance[] {
+  return world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' && (ground.owner ?? world.player.id) === hero.id ? [ground.content.item] : []));
 }
 
 export function removeGround(world: World, groundId: number): void {

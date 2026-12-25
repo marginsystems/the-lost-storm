@@ -14,6 +14,7 @@ export function plainZoneView(zone: ZoneDef, disposed: () => void = (): void => 
     withLamps: <T>(_lamps: number, work: () => T): T => work(),
     update: (): void => undefined,
     takeLifeEvents: (): [] => [],
+    wayLight: (): null => null,
     dispose: disposed,
   };
 }

@@ -17,7 +17,7 @@ export type ObjectiveTargetKind = 'person' | 'exit' | 'waypoint' | 'monster' | '
 
 type ObjectiveLocation =
   | { readonly kind: Exclude<ObjectiveTargetKind, 'moment'> }
-  | { readonly kind: 'moment'; readonly phase: MomentState['phase']; readonly settling: boolean };
+  | { readonly kind: 'moment'; readonly phase: MomentState['phase']; readonly settling: boolean; readonly chest: boolean };
 
 interface TargetPosition {
   readonly pos: Vec2;
@@ -140,6 +140,11 @@ export function waypointToward(world: World, goals: readonly string[]): ZoneDef 
 
 type LocalTarget = ObjectiveLocation & TargetPosition & { readonly objective: PathObjective };
 
+function momentTarget(world: World, moment: MomentState, objective: PathObjective): LocalTarget {
+  const settling: boolean = moment.phase === 'dormant' && !moment.armed && distance(world.player.pos, moment.pos) < moment.def.radius * MOMENTS.wakeDepth;
+  return { kind: 'moment', phase: moment.phase, settling, chest: moment.chest === 'closed', pos: moment.pos, radius: moment.def.radius, name: moment.def.name, objective };
+}
+
 function pathTarget(world: World, objective: PathObjective): LocalTarget | null {
   let target: LocalTarget | null = null;
   switch (objective.type) {
@@ -161,10 +166,7 @@ function pathTarget(world: World, objective: PathObjective): LocalTarget | null 
     case 'moment': {
       const moment: MomentState | null = nearestFight(world);
       const ground: StrikeArea | null = strikeGround(world);
-      if (moment !== null) {
-        const settling: boolean = moment.phase === 'dormant' && !moment.armed && distance(world.player.pos, moment.pos) < moment.def.radius * MOMENTS.wakeDepth;
-        target = { kind: 'moment', phase: moment.phase, settling, pos: moment.pos, radius: moment.def.radius, name: moment.def.name, objective };
-      }
+      if (moment !== null) target = momentTarget(world, moment, objective);
       else if (ground !== null) target = { kind: 'spot', pos: { x: ground.x, z: ground.z }, radius: ground.radius, name: world.zone.name, objective };
       break;
     }
@@ -174,6 +176,7 @@ function pathTarget(world: World, objective: PathObjective): LocalTarget | null 
 
 function meanwhileTarget(world: World, objective: PathObjective): LocalTarget | null {
   const fight: MomentState | null = nearestFight(world);
+  if (fight?.chest === 'closed') return momentTarget(world, fight, objective);
   return fight === null ? null : { kind: 'spot', pos: fight.pos, radius: fight.def.radius, name: world.zone.name, objective };
 }
 
@@ -274,7 +277,8 @@ function namedAction(target: ObjectiveTarget): string {
       break;
     case 'moment':
       line = target.phase === 'awake' ? t('Defeat the echoes') : t('Watch where the lightning strikes');
-      if (target.phase === 'dormant') line = target.settling ? t('Hold at the center until the echoes wake') : t('Move to the center of the circle to wake the echoes');
+      if (target.chest) line = t('Open the chest');
+      else if (target.phase === 'dormant') line = target.settling ? t('Hold at the center until the echoes wake') : t('Move to the center of the circle to wake the echoes');
       break;
   }
   return line;

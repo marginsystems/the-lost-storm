@@ -18,8 +18,9 @@ export interface LootLabel {
 export interface ExitLabel {
   readonly element: HTMLDivElement;
   readonly id: string;
-  readonly x: number;
-  readonly z: number;
+  x: number;
+  z: number;
+  dark: boolean;
   readonly open: (world: World) => boolean;
   readonly secret: boolean;
   readonly lift: number;

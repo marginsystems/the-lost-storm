@@ -9,7 +9,7 @@ import { distance } from '../math.ts';
 import { isWalkable } from '../nav/grid.ts';
 import { allHold, questState } from './conditions.ts';
 import { createWorld } from './create.ts';
-import { LIGHT_SEEKS } from './encounters.ts';
+import { LIGHT_SEEKS } from './light-seek.ts';
 import { fromShore, shoreDepth } from './shore.ts';
 import { hudHidden } from './hud.ts';
 import { stepWorld } from './step.ts';

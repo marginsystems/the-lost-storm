@@ -51,12 +51,14 @@ import type { TurnGate } from './render/paced-work.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { cameraSight } from './render/sight.ts';
 import type { Stage } from './render/stage.ts';
+import type { WayLight } from './render/way-light.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { SettingsSection } from './settings/settings.ts';
 import { companyVoice } from './shade/company-voice.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
 import { travelAhead } from './travel-ahead.ts';
+import type { ZoneStage } from './zone-stage.ts';
 
 type ItemPictures = ReturnType<typeof startItemPictures>;
 type CompanyVoice = ReturnType<typeof companyVoice>;
@@ -78,6 +80,7 @@ export interface PlayHudParts {
   readonly actors: Actors;
   readonly effects: MomentEffects;
   readonly particles: ParticleSystem;
+  readonly zones: Pick<ZoneStage, 'wayLight'>;
   readonly send: (command: Command) => void;
   readonly saves: () => SaveKeeper;
   readonly readBook: (item: ItemInstance) => void;
@@ -192,6 +195,7 @@ function overlaysFor(parts: PlayHudParts, hud: Hud, callout: CompanyVoice, hideo
     itemImage,
     send: parts.send,
     clickMarker: (x: number, z: number, hostile: boolean): void => parts.effects.clickMarker(x, z, hostile),
+    wayLight: (): WayLight | null => parts.zones.wayLight(parts.world),
     dropAt: (id: number): GroundItem | null => hideout()?.dropAt(id) ?? null,
     pickupDrop: (id: number): boolean => hideout()?.pickupDrop(id) ?? false,
   });

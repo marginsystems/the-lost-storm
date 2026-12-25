@@ -21,6 +21,7 @@ import type { VoidGlimpses } from './void-glimpse.ts';
 import { createVoidGlimpses } from './void-glimpse.ts';
 import { buildVoidView } from './void-view.ts';
 import { wakeFloor } from './wake-ground.ts';
+import type { WayLight } from './way-light.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce } from './zone-bounce.ts';
 import type { ViewFocus, ZoneView } from './zone-view-types.ts';
@@ -70,6 +71,7 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
     takeLifeEvents(): LifeEvent[] {
       return shoreLife.takeEvents();
     },
+    wayLight: (world: World): WayLight | null => empty.wayLight(world),
     dispose(): void {
       endShore();
       voidBounce.dispose();

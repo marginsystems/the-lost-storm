@@ -12,6 +12,7 @@ import type { WakeRim } from './mist-field.ts';
 import type { WakeStage } from '../../sim/world/wake.ts';
 import type { VoidLight } from './void-light.ts';
 import { createVoidLight, VOID_LIGHT } from './void-light.ts';
+import type { WayLight } from './way-light.ts';
 import type { ShorePlace } from './shore-place.ts';
 import { placeToDraw, samePlace, wantedPlace } from './shore-place.ts';
 import { GROUND_FRAGMENT, GROUND_VERTEX, MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP, MIST_VERTEX, MOTE_FRAGMENT, MOTE_VERTEX } from './void-shaders.ts';
@@ -531,6 +532,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     takeLifeEvents(): LifeEvent[] {
       return [];
     },
+    wayLight: (world: World): WayLight | null => light.way(world),
     ready: Promise.all([glimpse?.ready, wakeBake.prepare(), wakeGround.ready]).then((): void => undefined),
     setGraphics(): void {},
     withLamps: <T>(_lamps: number, work: () => T): T => work(),

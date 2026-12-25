@@ -54,7 +54,7 @@ export interface ObjectiveMarker {
 }
 
 function sameSpot(a: ObjectiveTarget | null, b: ObjectiveTarget | null): boolean {
-  return a !== null && b !== null && a.objective.id === b.objective.id && a.kind === b.kind;
+  return a !== null && b !== null && a.objective.id === b.objective.id && (a.kind === b.kind || (a.pos.x === b.pos.x && a.pos.z === b.pos.z));
 }
 
 export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTMLElement, targets: TargetSource = LIVE_TARGETS): ObjectiveMarker {

@@ -7,6 +7,7 @@ import type { FigureSize } from './figure-gauge.ts';
 import type { LifeEvent } from './life-view.ts';
 import type { FrameBudget, FramePacer } from './paced-work.ts';
 import type { FlameSite } from './torch-flames.ts';
+import type { WayLight } from './way-light.ts';
 
 export interface ViewFocus {
   readonly look: Vec2 | null;
@@ -28,6 +29,7 @@ export interface ZoneView {
   withLamps<T>(lamps: number, work: () => T): T;
   update(time: number, dt: number, world: World, focus: ViewFocus): void;
   takeLifeEvents(): LifeEvent[];
+  wayLight(world: World): WayLight | null;
   dispose(): void;
 }
 

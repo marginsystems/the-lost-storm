@@ -7,6 +7,7 @@ import { flyPickups } from './hud/pickup-flight.ts';
 import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { Overlays } from './render/overlays.ts';
+import type { WayLight } from './render/way-light.ts';
 import type { WorldTag } from './render/world-tag.ts';
 import { createOverlays } from './render/overlays.ts';
 import { HEAD_TOP } from './render/head-top.ts';
@@ -27,6 +28,7 @@ export interface PlayOverlaysDeps {
   readonly itemImage: (item: ItemInstance) => string | null;
   readonly send: (command: Command) => void;
   readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
+  readonly wayLight: () => WayLight | null;
   readonly dropAt?: (groundId: number) => GroundItem | null;
   readonly pickupDrop?: (groundId: number) => boolean;
 }
@@ -63,6 +65,7 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     },
     onPortal: (): void => send({ type: 'enter_portal' }),
     onUse: (prop: number): void => send({ type: 'use', prop }),
+    wayLight: deps.wayLight,
   }, hud.targets, deps.callout);
   const at: Vector2 = new Vector2();
   const placeOf = (ground: GroundItem): FlightPoint | null => (camera.project(ground.pos.x, floorUp(ground.pos.x, PICKUP_LIFT, ground.pos.z), ground.pos.z, at) ? { x: at.x, y: at.y } : null);

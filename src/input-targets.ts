@@ -17,6 +17,7 @@ import { waypointAt } from '../sim/world/waypoints.ts';
 export interface GroundTargetHooks {
   placeAt(pointer: Vector2): PlaceRef | null;
   portalUnder?(pointer: Vector2): boolean;
+  wayComing?(exit: string): boolean;
   extraGround?(): readonly GroundItem[];
 }
 
@@ -35,7 +36,8 @@ export function createGroundTargets(world: World, pointer: Vector2, hooks: Groun
   return {
     exitAt(ground: Vec2 | null): ZoneExit | null {
       if (ground === null || blocked()) return null;
-      return exitUnder(world, ground);
+      const exit: ZoneExit | null = exitUnder(world, ground);
+      return exit === null || hooks.wayComing?.(exit.id) === true ? null : exit;
     },
     placeHere(): PlaceRef | null {
       return !blocked() ? hooks.placeAt(pointer) : null;

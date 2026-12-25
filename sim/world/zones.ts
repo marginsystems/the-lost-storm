@@ -20,7 +20,7 @@ import { clearAreas } from './areas.ts';
 import { clearHazards } from './hazards.ts';
 import { clearProjectiles } from './skills.ts';
 import { dropChannel } from './channels.ts';
-import type { GroundItem, ItemInstance, PlayerState, RespawnPoint, World } from './types.ts';
+import type { GroundItem, PlayerState, RespawnPoint, World } from './types.ts';
 import type { VoidArrival } from './wake.ts';
 import { beginVoid } from './wake.ts';
 import { clearMoments, startMoments } from './moments.ts';
@@ -139,7 +139,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.roused = [];
   world.packReturns = [];
   world.cachesOpened = [];
-  const carried: ItemInstance[] = world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : []));
+  const carried: GroundItem[] = world.ground.filter((ground: GroundItem): boolean => ground.kept && ground.content.kind === 'item');
   world.ground = [];
   world.surgeTimer = null;
   world.zone = zone;
@@ -153,7 +153,10 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   for (const hero of partyMembers(world)) placePlayer(world, hero, spot);
   if (zone.restoresOnEntry) for (const hero of partyMembers(world)) if (hero.alive) restoreOnEntry(hero);
   beginVoid(world, arrival);
-  for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
+  for (const { content, owner } of carried) {
+    const holder: PlayerState | undefined = partyMembers(world).find((hero: PlayerState): boolean => hero.id === owner);
+    dropOnGround(world, (holder ?? world.player).pos, content, holder?.id ?? null).kept = true;
+  }
   for (const hero of partyMembers(world)) startQuests(world, hero);
   spawnNpcs(world);
   if (world.escort !== null) arriveWith(world, world.escort);

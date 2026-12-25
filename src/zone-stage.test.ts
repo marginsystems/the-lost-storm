@@ -36,6 +36,7 @@ function fakeView(name: string, log: string[]): LitView {
     withLamps: <T>(_lamps: number, work: () => T): T => work(),
     update: (): void => undefined,
     takeLifeEvents: (): [] => [],
+    wayLight: (): null => null,
     dispose: (): void => void log.push(`dispose ${name}`),
   };
 }

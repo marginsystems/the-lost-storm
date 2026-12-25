@@ -5,6 +5,7 @@ import type { ZoneExit } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { EncounterState, ShoreState, World } from '../../sim/world/types.ts';
+import type { WayLight } from './way-light.ts';
 
 export const VOID_LIGHT = {
   color: 0xffc27a,
@@ -21,6 +22,7 @@ export const VOID_LIGHT = {
   rise: 0.9,
   leave: 5,
   gone: 0.02,
+  named: 0.25,
   follows: 1.5,
   breathe: 0.12,
   breatheRate: 0.9,
@@ -38,6 +40,7 @@ export interface VoidLight {
   readonly group: Group;
   readonly uniform: IUniform<Vector3>;
   update(world: World, now: number, dt: number): void;
+  way(world: World): WayLight | null;
   dispose(): void;
 }
 
@@ -51,6 +54,12 @@ export function stepLightStand(stand: LightStand, wanted: ReadonlyVec2 | null, d
   const here: boolean = wanted !== null && stand.at?.x === wanted.x && stand.at.z === wanted.z;
   const rate: number = wanted === null || here ? VOID_LIGHT.rise : VOID_LIGHT.leave;
   stand.strength += ((here ? 1 : 0) - stand.strength) * Math.min(1, dt * rate);
+}
+
+export function standingWay(stand: LightStand, exit: ZoneExit, shift: ReadonlyVec2): WayLight {
+  if (stand.at === null) return { exit: exit.id, at: { x: exit.x, z: exit.z }, burns: false };
+  const at: ReadonlyVec2 = { x: stand.at.x + shift.x, z: stand.at.z + shift.z };
+  return { exit: exit.id, at, burns: stand.strength >= VOID_LIGHT.named && Math.hypot(at.x - exit.x, at.z - exit.z) <= VOID_LIGHT.follows };
 }
 
 const GLOW_VERTEX: string = `
@@ -207,6 +216,10 @@ export function createVoidLight(floor: number): VoidLight {
       column.visible = strength > 1e-3;
       pool.visible = column.visible;
       fire.intensity = VOID_LIGHT.fireIntensity * lit * look.fire;
+    },
+    way(world: World): WayLight | null {
+      const exit: ZoneExit | null = placedLight(world);
+      return exit === null ? null : standingWay(stand, exit, world.shift);
     },
     dispose(): void {
       group.removeFromParent();

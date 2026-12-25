@@ -32,9 +32,10 @@ import { glitchToSave } from './world/glitch.ts';
 import type { GlitchSave, PathLogSave } from './world/glitch-types.ts';
 import { readGlitchSave } from './world/glitch-save.ts';
 import { emptyPathLog, pathToSave, readPathLog } from './world/path-log.ts';
+import { keptItems } from './world/ground.ts';
 import { LEDGER_ID } from './world/ledger.ts';
 import { decodeExplored, encodeExplored, exploredSize, grownExplored, savedExplored } from './world/exploration.ts';
-import type { Equipment, GroundItem, ItemInstance, PlayerState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
+import type { Equipment, ItemInstance, PlayerState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
 import type { PortalSave } from './world/portal-types.ts';
 import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
@@ -128,7 +129,7 @@ export function toSave(world: World): SaveData {
     company: companyCopy(player.company),
     inventory: [...player.inventory],
     equipped: { ...(world.setAside ?? player.equipped) },
-    spilled: world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : [])),
+    spilled: keptItems(world, player),
     surge: world.surge,
     nextItemUid: world.nextItemUid,
     zone: floorOf(world.zone) !== undefined && world.run.active === null ? world.content.world.town : world.zone.duel?.home.zone ?? world.zone.id,
@@ -155,9 +156,15 @@ export function toSave(world: World): SaveData {
   };
 }
 
+function renumbered(item: ItemInstance, uid: number): ItemInstance {
+  return { ...item, uid };
+}
+
 export function memberSave(world: World, hero: PlayerState, base: SaveData): SaveData {
   const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped), ...hero.company.flatMap((member: Companion): (ItemInstance | null)[] => Object.values(member.gear))];
   const { appearance: _appearance, ...prior } = base;
+  const freeUid: number = Math.max(base.nextItemUid, ...carried.map((item: ItemInstance | null): number => (item?.uid ?? 0) + 1));
+  const lying: readonly ItemInstance[] = keptItems(world, hero).map((item: ItemInstance, index: number): ItemInstance => renumbered(item, freeUid + index));
   return {
     ...prior,
     hero: hero.hero,
@@ -177,6 +184,7 @@ export function memberSave(world: World, hero: PlayerState, base: SaveData): Sav
     company: companyCopy(hero.company),
     inventory: [...hero.inventory],
     equipped: { ...hero.equipped },
+    spilled: [...base.spilled, ...lying],
     visited: [...hero.visited],
     heard: [...hero.heard],
     quests: { ...hero.quests },
@@ -186,7 +194,7 @@ export function memberSave(world: World, hero: PlayerState, base: SaveData): Sav
     flaskTiers: flaskTiers(hero.flasks),
     flags: { ...hero.flags },
     tally: tallyToSave(hero.tally),
-    nextItemUid: Math.max(base.nextItemUid, ...carried.map((item: ItemInstance | null): number => (item?.uid ?? 0) + 1)),
+    nextItemUid: freeUid + lying.length,
   };
 }
 

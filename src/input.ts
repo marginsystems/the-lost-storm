@@ -76,6 +76,7 @@ export interface InputHooks {
   aimPlace(place: PlaceRef | null): void;
   placeAt(pointer: Vector2): PlaceRef | null;
   portalUnder?(pointer: Vector2): boolean;
+  wayComing?(exit: string): boolean;
   usePlace(place: PlaceRef): void;
   aimItem(groundId: number | null): void;
   playerAt(x: number, y: number): string | null;

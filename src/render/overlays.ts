@@ -22,6 +22,7 @@ import type { TagSize, TagSizes } from './tag-sizes.ts';
 import { createPanelCover, type PanelCover } from './panel-cover.ts';
 import { browserTagMeasure, createTagSizes } from './tag-sizes.ts';
 import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } from './overlay-place.ts';
+import type { WayLight } from './way-light.ts';
 import type { WorldTag } from './world-tag.ts';
 import type { Callout } from '../shade/company-voice.ts';
 import { createCompany, type Company } from '../shade/company.ts';
@@ -55,6 +56,7 @@ export interface OverlayHooks {
   onWaypoint(): void;
   onPortal(): void;
   onUse(prop: number): void;
+  wayLight(): WayLight | null;
 }
 
 export interface Overlays {
@@ -346,7 +348,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       sinceHudRead = 0;
     },
     update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {
-      exitLabels.sync(world);
+      exitLabels.sync(world, hooks.wayLight());
       tagRects.length = 0;
       for (const rect of hudRects) tagRects.push(rect);
       for (const rect of notch) tagRects.push(rect);
@@ -376,11 +378,11 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         }
         const open: boolean = label.open(world);
         label.element.classList.toggle('locked', !open);
-        label.element.classList.toggle('secret', !open && label.secret);
+        label.element.classList.toggle('secret', label.dark || (!open && label.secret));
         camera.project(label.x, floorUp(label.x, label.lift, label.z), label.z, point);
         anchor.copy(point);
         const edge: boolean = markEdge(label.element, point.x, point.y, view);
-        settleTag(label.element, label.glide, label.stack, dt, !edge && (open || !label.secret));
+        settleTag(label.element, label.glide, label.stack, dt, !edge && !label.dark && (open || !label.secret));
       }
       if (peopleOf !== world.npcs) showPeople(world);
       const upgradeReady: boolean = anyUpgradeReady(world.content, world.player);

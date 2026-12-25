@@ -39,6 +39,7 @@ export const MOMENTS = {
   strayLimit: 15,
   strayReach: 2.6,
   breather: 40,
+  calmDetour: 30,
 } as const;
 
 const NO_LOOT = { goldChance: 0, goldMin: 0, goldMax: 0, itemChance: 0 } as const;
@@ -553,9 +554,18 @@ export function fightZones(content: Content): string[] {
   return [...content.zones.values()].filter((zone: ZoneDef): boolean => zone.moments?.combat === true).map((zone: ZoneDef): string => zone.id);
 }
 
+function staysCalm(moment: MomentState): boolean {
+  return moment.phase === 'awake' ? !moment.figures.some((figure: MomentFigure): boolean => figure.turned) : !canTurn(moment.def);
+}
+
+function spent(moment: MomentState): boolean {
+  return moment.phase === 'fading' || (moment.phase === 'awake' && moment.chest !== 'closed' && staysCalm(moment));
+}
+
 export function nearestFight(world: World): MomentState | null {
-  const open: MomentState[] = world.moments.filter((moment: MomentState): boolean => moment.combat && moment.phase !== 'fading');
-  return open.toSorted((a: MomentState, b: MomentState): number => distance(world.player.pos, a.pos) - distance(world.player.pos, b.pos))[0] ?? null;
+  const wayTo = (moment: MomentState): number => distance(world.player.pos, moment.pos) + (staysCalm(moment) ? MOMENTS.calmDetour : 0);
+  const open: MomentState[] = world.moments.filter((moment: MomentState): boolean => moment.combat && !spent(moment));
+  return open.toSorted((a: MomentState, b: MomentState): number => wayTo(a) - wayTo(b))[0] ?? null;
 }
 
 export function strikeGround(world: World): StrikeArea | null {

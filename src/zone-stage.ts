@@ -22,6 +22,8 @@ import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
 import type { Stage } from './render/stage.ts';
 import { surfacePath } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
+import type { WayLight } from './render/way-light.ts';
+import { wayComing } from './render/way-light.ts';
 import { keptZonesOf, nearZonesOf, nextAreaOf } from './render/zone-assets.ts';
 import type { RaisedView, RaisePace, ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, raiseZoneView, releaseOtherZones, standZoneView } from './render/zone-view.ts';
@@ -62,6 +64,8 @@ export interface ZoneStage {
   readonly raise: () => Promise<void>;
   readonly settled: () => Promise<void>;
   readonly relit: () => readonly FlameSite[] | null;
+  readonly wayLight: (world: World) => WayLight | null;
+  readonly wayComing: (world: World, exit: string) => boolean;
   readonly preloadNear: () => void;
   readonly preloadHere: () => void;
   readonly raiseNext: (held: () => boolean) => Promise<RaisedView | null>;
@@ -134,6 +138,7 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
     const mine: number = asked;
     parts.preloadHere((): boolean => view === origin && asked === mine);
   };
+  const wayLight = (world: World): WayLight | null => view.wayLight(world);
   return {
     get view(): ZoneView {
       return view;
@@ -161,6 +166,8 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
       lit = view.lightsVersion;
       return view.flames;
     },
+    wayLight,
+    wayComing: (world: World, exit: string): boolean => wayComing(exit, wayLight(world)),
     preloadNear,
     preloadHere,
     raiseNext: (held: () => boolean): Promise<RaisedView | null> => parts.next.begin(held),

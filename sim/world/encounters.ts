@@ -7,13 +7,14 @@ import { distance, dot, length, normalize } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { equipFromInventory } from './character.ts';
 import { moveExit } from './exits.ts';
+import { LIGHT_SEEKS, seeksHero, startSeek, stepSeek } from './light-seek.ts';
 import { isWalkable, nearestWalkable } from '../nav/grid.ts';
 import { findComes, SHORE_COMES } from './shore-early.ts';
 import { beyondRoom, insideRoom } from './shore-props.ts';
 import { fromShore } from './shore.ts';
 import { removeGround } from './ground.ts';
 import { setFlags } from './story.ts';
-import type { EncounterState, GroundItem, ItemInstance, World, WorldEvent } from './types.ts';
+import type { EncounterState, GroundItem, Intent, ItemInstance, LightSeek, World, WorldEvent } from './types.ts';
 
 const DEGREES: number = Math.PI / 180;
 
@@ -23,8 +24,6 @@ const ENCOUNTER = {
   clearReach: 8,
   approach: 1.6,
 } as const;
-
-export const LIGHT_SEEKS = { after: 8, near: 14, ahead: 9 } as const;
 
 function groundOf(world: World, state: EncounterState): GroundItem | null {
   return world.ground.find((ground: GroundItem): boolean => ground.id === state.groundId) ?? null;
@@ -69,6 +68,7 @@ function placeAt(world: World, met: ZoneEncounter, state: EncounterState, pos: V
       break;
     case 'exit':
       moveExit(world, met.find.exit, pos);
+      state.seek = startSeek(distance(pos, world.player.pos), state.seek?.lost ?? state.moving);
       break;
   }
   return pos;
@@ -89,8 +89,16 @@ export function clearFinds(world: World): void {
   }
 }
 
-function lost(world: World, met: ZoneEncounter, state: EncounterState, pos: Vec2): boolean {
-  return met.shoreAt !== null && world.shore !== null && state.moving - (state.soughtAt ?? 0) >= LIGHT_SEEKS.after && distance(pos, world.player.pos) > LIGHT_SEEKS.near;
+function seekLight(world: World, state: EncounterState, pos: Vec2, walked: number): LightSeek {
+  const away: number = distance(pos, world.player.pos);
+  const seek: LightSeek = state.seek === undefined ? startSeek(away, state.moving) : stepSeek(state.seek, away, walked);
+  state.seek = seek;
+  return seek;
+}
+
+function onTheWay(world: World, exit: string, seek: LightSeek): boolean {
+  const intent: Intent = world.player.intent;
+  return seek.closing || (intent.type === 'travel' && intent.exit === exit);
 }
 
 function wandered(world: World, rules: ZoneVoid, met: ZoneEncounter, state: EncounterState, pos: Vec2, travelled: number, dt: number): boolean {
@@ -143,20 +151,30 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
       if (state.approached) return;
     }
   }
-  if (lost(world, met, state, state.pos)) {
-    state.soughtAt = state.moving;
-    place(world, met, state, LIGHT_SEEKS.ahead);
-    return;
+  const strayed: boolean = spot === null && !late && wandered(world, rules, met, state, state.pos, travelled, dt);
+  if (met.find.type === 'exit') {
+    const walked: number = travelled > 0 ? dt : 0;
+    const seek: LightSeek = seekLight(world, state, state.pos, walked);
+    if (onTheWay(world, met.find.exit, seek)) {
+      state.off = 0;
+      return;
+    }
+    if (met.shoreAt !== null && world.shore !== null && seeksHero(seek, walked)) {
+      state.sought = true;
+      state.seek = startSeek(seek.away, 0);
+      place(world, met, state, LIGHT_SEEKS.ahead);
+      return;
+    }
   }
   if (spot !== null) {
-    if (state.soughtAt === undefined && distance(state.pos, spot) > ENCOUNTER.settled) placeAt(world, met, state, spot);
+    if (state.sought !== true && distance(state.pos, spot) > ENCOUNTER.settled) placeAt(world, met, state, spot);
     return;
   }
   if (late) {
     if (distance(state.pos, world.player.pos) > 0) place(world, met, state, 0);
     return;
   }
-  if (wandered(world, rules, met, state, state.pos, travelled, dt)) place(world, met, state, met.ahead);
+  if (strayed) place(world, met, state, met.ahead);
 }
 
 function wieldFound(world: World, item: ItemInstance): void {

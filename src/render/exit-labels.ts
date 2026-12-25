@@ -1,4 +1,4 @@
-import type { ZoneDef } from '../../sim/content/types.ts';
+import type { ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import { exitAllowed } from '../../sim/world/exits.ts';
@@ -6,6 +6,7 @@ import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { isStair } from '../../sim/world/stair-exit.ts';
 import { stationAt } from '../../sim/world/trade.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
 import { townZone } from '../../sim/world/zones.ts';
 import { createGlide } from './label-glide.ts';
@@ -13,6 +14,8 @@ import type { ExitLabel } from './overlay-labels.ts';
 import { PLACE_LABEL } from './place-label.ts';
 import { createStairLabel } from './stair-label.ts';
 import type { StairLabel } from './stair-label.ts';
+import { onlyExitsMoved, wayDark, wayPlace } from './way-light.ts';
+import type { WayLight } from './way-light.ts';
 
 export const EXIT_LABELS = {
   pinGlyph: '!',
@@ -32,7 +35,7 @@ export interface ExitLabelHooks {
 
 export interface ExitLabels {
   list(): readonly ExitLabel[];
-  sync(world: World): void;
+  sync(world: World, light: WayLight | null): void;
   addWayHome(world: World): void;
   aim(exit: string | null): void;
 }
@@ -71,7 +74,7 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
         if (event.button === 0) hooks.onTravel(exit.id);
       });
       layer.append(element);
-      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false };
+      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false };
     });
     world.zone.props.forEach((placed, index: number): void => {
       const name: string | null = world.content.props.get(placed.prop)?.label ?? null;
@@ -87,7 +90,7 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
         if (event.button === 0) hooks.onUse(index);
       });
       layer.append(element);
-      exits.push({ element, id: `${EXIT_LABELS.station.prefix}${index}`, x: placed.x, z: placed.z, open: (current: World): boolean => stationAt(current, index) !== null, secret: true, lift: placed.y + EXIT_LABELS.station.lift, glide: createGlide(), stack: createGlide(), pinned: false });
+      exits.push({ element, id: `${EXIT_LABELS.station.prefix}${index}`, x: placed.x, z: placed.z, open: (current: World): boolean => stationAt(current, index) !== null, secret: true, lift: placed.y + EXIT_LABELS.station.lift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false });
     });
     const waypoint = world.zone.waypoint;
     if (waypoint === null) return;
@@ -102,7 +105,20 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
       if (event.button === 0) hooks.onWaypoint();
     });
     layer.append(element);
-    exits.push({ element, id: EXIT_LABELS.waypointId, x: waypoint.x, z: waypoint.z, open: (current: World): boolean => current.player.waypoints.includes(current.zone.id), secret: false, lift: lifts.get(placeKey({ type: 'waypoint' })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
+    exits.push({ element, id: EXIT_LABELS.waypointId, x: waypoint.x, z: waypoint.z, open: (current: World): boolean => current.player.waypoints.includes(current.zone.id), secret: false, lift: lifts.get(placeKey({ type: 'waypoint' })) ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false });
+  };
+
+  const placeExits = (world: World, light: WayLight | null): void => {
+    if (world.zone.void === null) return;
+    for (const label of exits) {
+      const exit: ZoneExit | undefined = world.zone.exits.find((entry: ZoneExit): boolean => entry.id === label.id);
+      if (exit === undefined) continue;
+      const at: ReadonlyVec2 = wayPlace(exit, light);
+      label.dark = wayDark(world.zone, exit.id, light);
+      if (label.dark && (label.x !== at.x || label.z !== at.z)) label.glide.started = false;
+      label.x = at.x;
+      label.z = at.z;
+    }
   };
 
   const labelWayHome = (world: World): void => {
@@ -124,15 +140,17 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
       const here: PortalEnd | null = wayHomeHere(current);
       return here !== null && here.pos.x === at.x && here.pos.z === at.z;
     };
-    exits.push({ element, id: EXIT_LABELS.portalId, x: at.x, z: at.z, open, secret: true, lift: wayHomePlace(world.content, end.pos)?.kind.label ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
+    exits.push({ element, id: EXIT_LABELS.portalId, x: at.x, z: at.z, open, secret: true, lift: wayHomePlace(world.content, end.pos)?.kind.label ?? EXIT_LABELS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false, dark: false });
   };
 
   return {
     list(): readonly ExitLabel[] {
       return exits;
     },
-    sync(world: World): void {
-      if (exitsOf !== world.zone) showExits(world);
+    sync(world: World, light: WayLight | null): void {
+      if (exitsOf !== null && onlyExitsMoved(exitsOf, world.zone)) exitsOf = world.zone;
+      else if (exitsOf !== world.zone) showExits(world);
+      placeExits(world, light);
       stair?.show(world);
     },
     addWayHome: labelWayHome,

@@ -539,6 +539,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       takeLifeEvents(): LifeEvent[] {
         return [...life.takeEvents(), ...lids.takeEvents(), ...(crusher?.takeEvents() ?? []), ...(forge?.takeEvents() ?? []), ...(bell?.takeEvents() ?? []), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
       },
+      wayLight: (): null => null,
       dispose(): void {
         endLandscape();
         zoneBounce.dispose();

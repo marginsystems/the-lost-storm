@@ -164,7 +164,7 @@ void test('the Landing offers a single Legendary at fifteen restraint and gives 
     travel(world, 'release');
     stand(world, 34.5, 22);
     stepWorld(world, [], DT);
-    assert.equal(legendaries(world).length, 0);
+    assert.equal(legendaries(world).length, restraint === 15 ? 1 : 0);
   }
 });
 

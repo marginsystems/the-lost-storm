@@ -50,6 +50,7 @@ function closeQuests(world: World, hero: PlayerState): boolean {
     const from: number | undefined = hero.quests[quest.id];
     if (from === undefined || from >= quest.objectives.length || !closes(world, quest, hero)) continue;
     close(world, quest, hero, from);
+    reward(world, quest, hero);
     closed = true;
   }
   return closed;
@@ -80,8 +81,16 @@ function give(world: World, quest: QuestDef, gift: ObjectiveGift | null, hero: P
   if (gift === null) return;
   for (let given: number = 0; given < gift.items; given += 1) {
     const item: ItemInstance | null = rollDrop(world, hero.level, world.content.leaning ? null : gift.rarity, { kind: 'find', find: quest.id, zone: world.zone.id }, gift.rarity, hero);
-    if (item !== null) dropOnGround(world, hero.pos, { kind: 'item', item }, lootOwner(world, hero));
+    if (item !== null) dropOnGround(world, hero.pos, { kind: 'item', item }, lootOwner(world, hero)).kept = true;
   }
+}
+
+function reward(world: World, quest: QuestDef, hero: PlayerState): void {
+  const last: ObjectiveDef | undefined = quest.objectives.at(-1);
+  if (last === undefined || last.gift === null) return;
+  world.events.push({ type: 'quest_advanced', hero: hero.id, quest: quest.id, objective: last.id });
+  give(world, quest, last.gift, hero);
+  world.events.push({ type: 'quest_completed', hero: hero.id, quest: quest.id });
 }
 
 function advance(world: World, quest: QuestDef, objective: ObjectiveDef, path: PathObjective, hero: PlayerState): void {
