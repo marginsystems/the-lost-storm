@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group, ShaderMaterial } from 'three';
+import { FrontSide, Group, ShaderMaterial } from 'three';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
+import { must } from '../../test/support.ts';
 import { createFireEmbers, EMBER_FRAGMENT, EMBER_VERTEX, FIRE_EMBERS, fireEmberKeeper } from './fire-embers.ts';
 
 const SOURCES: readonly string[] = [EMBER_VERTEX, EMBER_FRAGMENT];
@@ -43,6 +44,30 @@ void test('every attribute and uniform of the ember shaders is there on the mesh
   }
   assert.deepEqual([...declared(EMBER_VERTEX, 'uniform'), ...declared(EMBER_FRAGMENT, 'uniform')], ['float uTime']);
   assert.deepEqual(Object.keys(mesh.material.uniforms), ['uTime']);
+});
+
+function sideOf(way: readonly [number, number]): readonly [number, number] {
+  const written: RegExpMatchArray = must(/vec2\((-?)way\.([xy]), (-?)way\.([xy])\) \* across/.exec(EMBER_VERTEX), 'the side of an ember');
+  const part = (minus: string | undefined, axis: string | undefined): number => (minus === '-' ? -1 : 1) * (axis === 'x' ? way[0] : way[1]);
+  return [part(written[1], written[2]), part(written[3], written[4])];
+}
+
+void test('an ember turns its front to the camera whichever way it flies, or the graphics card would leave it out', (): void => {
+  const { mesh } = createFireEmbers(new Group());
+  assert.equal(mesh.material.side, FrontSide);
+  const corners = mesh.geometry.getAttribute('position');
+  const index = must(mesh.geometry.getIndex(), 'index');
+  for (const way of [[0, 1], [0.6, 0.8], [-1, 0], [0.8, -0.6]] as const) {
+    const side: readonly [number, number] = sideOf(way);
+    const at = (place: number): readonly [number, number] => {
+      const corner: number = index.getX(place);
+      return [way[0] * corners.getY(corner) + side[0] * corners.getX(corner), way[1] * corners.getY(corner) + side[1] * corners.getX(corner)];
+    };
+    for (let first: number = 0; first < index.count; first += 3) {
+      const [a, b, c] = [at(first), at(first + 1), at(first + 2)];
+      assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${way.join(' ')}: triangle ${first / 3} shows its back`);
+    }
+  }
 });
 
 void test('no name of the ember shaders is a word the language keeps for itself', (): void => {

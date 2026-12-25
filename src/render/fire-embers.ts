@@ -93,7 +93,7 @@ void main() {
   float flicker = 1.0 - ${glsl(FIRE_EMBERS.flicker)} * (0.5 + 0.5 * sin(age * ${glsl(FIRE_EMBERS.flickerRate)} + turn * 5.0));
   vHeat = clamp(1.0 - share * ${glsl(FIRE_EMBERS.cooling)}, 0.0, 1.0) * flicker;
   vLight = smoothstep(0.0, ${glsl(FIRE_EMBERS.riseIn)}, share) * (1.0 - smoothstep(${glsl(FIRE_EMBERS.fadeFrom)}, 1.0, share)) * flicker;
-  seen.xy += (way * along + vec2(-way.y, way.x) * across) * girth;
+  seen.xy += (way * along + vec2(way.y, -way.x) * across) * girth;
   gl_Position = projectionMatrix * seen;
 }
 `;
