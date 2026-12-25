@@ -39,6 +39,8 @@ function runShockwave(skill: SkillDef, radius: number): SlamTrace {
     char: (): void => {},
     kit,
     dust: COLD_DUST,
+    scatter: (): void => {},
+    density: (): number => 1,
   });
   shockwave(0, 0, radius, new Color(skill.vfx.color), skill);
   return { colors, flashes, rising };

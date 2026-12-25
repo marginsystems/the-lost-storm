@@ -19,6 +19,10 @@ export const SPARK_SPRAY = {
 
 const HOT: Color = new Color(0xffffff);
 
+export function hotSpark(color: Color): number {
+  return color.clone().lerp(HOT, SPARK_SPRAY.hotMix).getHex();
+}
+
 export type Scatter = (x: number, z: number, motes: readonly Mote[]) => void;
 
 export type Spray = (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
@@ -45,7 +49,7 @@ export function sparkWidth(size: number, pace: number): number {
 export function sparkMotes(burst: BurstOptions, density: number, random: () => number): Mote[] {
   const heading: number = Math.atan2(burst.dirX, burst.dirZ);
   const plain: number = burst.color.getHex();
-  const hot: number = burst.color.clone().lerp(HOT, SPARK_SPRAY.hotMix).getHex();
+  const hot: number = hotSpark(burst.color);
   return Array.from({ length: burstCount(burst.count, density, random()) }, (): Mote => {
     const angle: number = heading + (random() - 0.5) * burst.spread;
     const speed: number = pick(burst.speed, random);

@@ -4,9 +4,13 @@ import type { SkillDef, VfxCue, VfxStyle } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { CastGather } from './cast-gather.ts';
 import { CAST_GATHER, createCastGather, gatherScale } from './cast-gather.ts';
+import type { GatherRing } from './gather-sparks.ts';
+import { gatherSparks } from './gather-sparks.ts';
 import type { GroundLight, GroundLightForm } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
+import type { Mote } from './hit-matter.ts';
 import type { BurstOptions } from './particles.ts';
+import type { Scatter } from './spark-spray.ts';
 import type { Sweep, SweepKind } from './sweep-light.ts';
 import { bladeOrClaw, createSweep } from './sweep-light.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -16,9 +20,14 @@ export const CUES = {
   handReach: 0.45,
   handMotes: 18,
   handRadius: 1.25,
+  handAbove: { min: -0.5, max: 0.75 },
+  handMoteSize: { min: 0.14, max: 0.28 },
   handLight: 6,
   handLightReach: 1.5,
   groundMotes: 9,
+  groundMoteHeight: 0.3,
+  groundAbove: { min: -0.15, max: 0 },
+  groundMoteSize: { min: 0.08, max: 0.18 },
   shadeHeight: 0.055,
   sweepLift: 0.03,
   shadeDepth: 0.38,
@@ -91,6 +100,8 @@ export interface CueKit {
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly gather: (x: number, y: number, z: number, color: Color, intensity: number, rise: number) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
+  readonly scatter: Scatter;
+  readonly density: () => number;
 }
 
 export interface AbilityCues {
@@ -127,16 +138,15 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     for (const mesh of light.meshes) kit.add(mesh, duration, light.pose, null);
   };
 
+  const gatherIn = (ring: GatherRing, duration: number, color: Color): void => {
+    const motes: readonly Mote[] = gatherSparks(ring, color, duration, kit.density(), Math.random);
+    if (motes.length > 0) kit.scatter(ring.x, ring.z, motes);
+  };
+
   const hand = (pos: Vec2, direction: Vec2, duration: number, color: Color): void => {
     const x: number = pos.x + direction.x * CUES.handReach;
     const z: number = pos.z + direction.z * CUES.handReach;
-    for (let index: number = 0; index < CUES.handMotes; index += 1) {
-      const angle: number = (index / CUES.handMotes) * Math.PI * 2 + Math.random() * 0.4;
-      const dirX: number = Math.sin(angle);
-      const dirZ: number = Math.cos(angle);
-      const rise: number = (Math.random() - 0.4) * CUES.handRadius;
-      kit.spray(x + dirX * CUES.handRadius, CUES.handHeight + rise, z + dirZ * CUES.handRadius, color, 1, { dirX: -dirX, dirZ: -dirZ, spread: 0.1, speed: { min: CUES.handRadius / duration, max: (CUES.handRadius / duration) * 1.15 }, lift: { min: -rise / duration, max: -rise / duration }, life: { min: duration * 0.85, max: duration }, size: { min: 0.14, max: 0.28 }, gravity: 0, drag: 0, jitter: 0 });
-    }
+    gatherIn({ x, y: CUES.handHeight, z, count: CUES.handMotes, from: CUES.handRadius, to: 0, above: CUES.handAbove, size: CUES.handMoteSize }, duration, color);
     kit.gather(pos.x + direction.x * CUES.handLightReach, CUES.handHeight, pos.z + direction.z * CUES.handLightReach, color, CUES.handLight, duration);
   };
 
@@ -155,12 +165,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       },
       owner,
     );
-    for (let index: number = 0; index < CUES.groundMotes; index += 1) {
-      const angle: number = (index / CUES.groundMotes) * Math.PI * 2;
-      const dirX: number = Math.sin(angle);
-      const dirZ: number = Math.cos(angle);
-      kit.spray(pos.x + dirX * CAST_GATHER.from, 0.2, pos.z + dirZ * CAST_GATHER.from, color, 1, { dirX: -dirX, dirZ: -dirZ, spread: 0.15, speed: { min: (CAST_GATHER.from - CAST_GATHER.to) / duration, max: CAST_GATHER.from / duration }, lift: { min: 0, max: 0.5 }, life: { min: duration * 0.8, max: duration }, size: { min: 0.08, max: 0.18 }, gravity: 0, drag: 0, jitter: 0 });
-    }
+    gatherIn({ x: pos.x, y: CUES.groundMoteHeight, z: pos.z, count: CUES.groundMotes, from: CAST_GATHER.from, to: CAST_GATHER.to, above: CUES.groundAbove, size: CUES.groundMoteSize }, duration, color);
   };
 
   return {

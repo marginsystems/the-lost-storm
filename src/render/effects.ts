@@ -169,7 +169,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const { slash, front, gather, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
-  const cues: AbilityCues = createAbilityCues({ add, spray, sparks: sparkle, flashLight, gather: riseLight, ring });
+  const thrown = (): number => sparkScale() * detail();
+  const cues: AbilityCues = createAbilityCues({ add, spray, sparks: sparkle, flashLight, gather: riseLight, ring, scatter: hitBurst.scatter, density: thrown });
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, sparks: sparkle, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireSet = createFireSet({ parent: scene, kit, spray, sparks: sparkle, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), density: (): number => sparkScale() * detail() });
@@ -179,7 +180,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const tethers: ReviveTethers = createReviveTethers(scene, colorOf);
   const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray: sparkle, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray: sparkle, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
-  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST });
+  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST, scatter: hitBurst.scatter, density: thrown });
 
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
