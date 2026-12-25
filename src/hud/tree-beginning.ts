@@ -4,6 +4,7 @@ import { t } from '../../sim/text/translate.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { heldGroup, weaponGroup } from '../../sim/weapons.ts';
 import { el, label } from './dom.ts';
+import { glide } from './glide.ts';
 import { placeArt } from './tree-art/index.ts';
 import { familyRow } from './weapon-family.ts';
 
@@ -52,6 +53,16 @@ export function beginnings(content: Content, held: string | null): readonly Begi
       if (path === undefined) return [];
       return [{ node, path, family: node.weapon === null ? null : weaponGroup(content, node.weapon), suits: node.weapon !== null && node.weapon === held }];
     });
+}
+
+export function skillWords(content: Content, node: SkillTreeNodeDef): string {
+  const own: string | undefined = node.unlock === null ? undefined : content.skills.get(node.unlock)?.description;
+  return own !== undefined && own.length < node.description.length ? own : node.description;
+}
+
+export function suitedFirst<Choice>(choices: readonly Choice[], suits: (choice: Choice) => boolean): readonly Choice[] {
+  const first: number = Math.max(0, choices.findIndex(suits));
+  return [...choices.slice(first), ...choices.slice(0, first)];
 }
 
 export interface BeginningArea {
@@ -105,7 +116,7 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
   const { panel, viewport, firstRow } = host;
   const element: HTMLDivElement = el('div', 'tree-beginning', panel);
   const head: HTMLDivElement = el('div', 'tree-beginning-head', element);
-  label('tree-beginning-title', t('Choose where you begin'), head);
+  label('tree-beginning-title', t('Choose your first skill'), head);
   label('tree-beginning-line', t('Every path can be reached from every other. This is only your first step.'), head);
   const spokes: HTMLDivElement = el('div', 'tree-beginning-spokes', element);
   const ring: HTMLDivElement = el('div', 'tree-beginning-cards', element);
@@ -123,10 +134,10 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
     const art: string | null = placeArt(content, node);
     if (art !== null) face.style.backgroundImage = art;
     const words: HTMLDivElement = el('div', 'tree-beginning-words', card);
-    label('tree-beginning-path', path.name, words);
-    label('tree-beginning-about', path.description, words);
+    label('tree-beginning-skill', node.name, words);
+    label('tree-beginning-about', skillWords(content, node), words);
     const foot: HTMLDivElement = el('div', 'tree-beginning-foot', words);
-    label('tree-beginning-skill', t('First skill: {skill}', { skill: node.name }), foot);
+    label('tree-beginning-path', path.name, foot);
     if (family !== null) familyRow(family, 'tree-beginning-family', family.name, foot);
     const suits: HTMLDivElement = label('tree-beginning-suits', t('Suits the weapon in your hand'), card);
     card.addEventListener('click', (): void => {
@@ -139,6 +150,41 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
     spoke.style.setProperty('--tint', path.tint);
     return { choice, element: card, spoke, suits };
   });
+  let laid: readonly Card[] = cards;
+  let held: string | null = null;
+  const fits = ({ choice }: Card): boolean => choice.node.weapon !== null && choice.node.weapon === held;
+  const place = (): void => {
+    const chart: BeginningArea = { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.offsetWidth, height: viewport.offsetHeight };
+    const area: BeginningArea = beginningArea(chart, firstRow.offsetTop + firstRow.offsetHeight + TREE_BEGINNING.rowGap);
+    const { width, height } = area;
+    element.dataset['layout'] = beginningLayout(chart.width, chart.height);
+    element.style.left = `${area.left}px`;
+    element.style.top = `${area.top}px`;
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    element.style.setProperty('--cover', `${chart.top - area.top}px`);
+    for (const [index, card] of laid.entries()) {
+      const spot: BeginningSpot = beginningSpot(index, laid.length, width, height);
+      card.element.style.setProperty('--x', `${Math.round(spot.x)}px`);
+      card.element.style.setProperty('--y', `${Math.round(spot.y)}px`);
+      card.spoke.style.setProperty('--turn', `${Math.atan2(spot.y - height / 2, spot.x - width / 2).toFixed(4)}rad`);
+      card.spoke.style.setProperty('--long', `${Math.round(Math.hypot(spot.x - width / 2, spot.y - height / 2))}px`);
+    }
+  };
+  const lay = (): void => {
+    for (const [index, card] of laid.entries()) {
+      card.element.style.setProperty('--wait', `${index * TREE_BEGINNING.stepMs}ms`);
+      ring.append(card.element);
+    }
+    place();
+  };
+  const arrange = (seen: boolean): void => {
+    const next: readonly Card[] = suitedFirst(cards, fits);
+    if (laid[0] === next[0]) return;
+    laid = next;
+    if (seen) glide(laid.map((card: Card): HTMLElement => card.element), lay);
+    else lay();
+  };
   const show = (): void => {
     const shown: boolean = open && !away;
     element.classList.toggle(TREE_BEGINNING.shown, shown);
@@ -158,18 +204,20 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
   return {
     sync(player: PlayerState): SkillTreeNodeDef | null {
       const next: boolean = player.allocated.length === 0 && player.skillPoints > 0;
-      const held: string | null = heldGroup(content, player.equipped);
-      for (const { choice, element: card, spoke, suits } of cards) {
-        const fits: boolean = choice.node.weapon !== null && choice.node.weapon === held;
-        card.classList.toggle('suits', fits);
-        spoke.classList.toggle('suits', fits);
-        suits.setAttribute('aria-hidden', String(!fits));
+      held = heldGroup(content, player.equipped);
+      for (const card of cards) {
+        const suited: boolean = fits(card);
+        card.element.classList.toggle('suits', suited);
+        card.spoke.classList.toggle('suits', suited);
+        card.suits.setAttribute('aria-hidden', String(!suited));
       }
+      element.classList.toggle('advised', cards.some(fits));
       if (next && !open) {
         chosen = false;
         away = false;
         for (const card of cards) card.element.classList.remove('chosen');
-      }
+        arrange(false);
+      } else if (next && !chosen && !away) arrange(true);
       const begun: SkillTreeNodeDef | null = open && chosen ? (cards.find((card: Card): boolean => player.allocated.includes(card.choice.node.id))?.choice.node ?? null) : null;
       open = next;
       show();
@@ -178,25 +226,9 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
     leave,
     back(): void {
       away = false;
+      if (!chosen) arrange(false);
       show();
     },
-    place(): void {
-      const chart: BeginningArea = { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.offsetWidth, height: viewport.offsetHeight };
-      const area: BeginningArea = beginningArea(chart, firstRow.offsetTop + firstRow.offsetHeight + TREE_BEGINNING.rowGap);
-      const { width, height } = area;
-      element.dataset['layout'] = beginningLayout(chart.width, chart.height);
-      element.style.left = `${area.left}px`;
-      element.style.top = `${area.top}px`;
-      element.style.width = `${width}px`;
-      element.style.height = `${height}px`;
-      element.style.setProperty('--cover', `${chart.top - area.top}px`);
-      for (const [index, card] of cards.entries()) {
-        const spot: BeginningSpot = beginningSpot(index, cards.length, width, height);
-        card.element.style.setProperty('--x', `${Math.round(spot.x)}px`);
-        card.element.style.setProperty('--y', `${Math.round(spot.y)}px`);
-        card.spoke.style.setProperty('--turn', `${Math.atan2(spot.y - height / 2, spot.x - width / 2).toFixed(4)}rad`);
-        card.spoke.style.setProperty('--long', `${Math.round(Math.hypot(spot.x - width / 2, spot.y - height / 2))}px`);
-      }
-    },
+    place,
   };
 }

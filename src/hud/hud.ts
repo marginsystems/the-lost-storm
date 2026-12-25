@@ -222,6 +222,9 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   const characterPanel: CharacterPanel = createCharacterPanel(root, context, inventoryPanel.element);
   const chartPanel: ChartPanel = createTreePanel(root, context, (): void => {
     overlays.send({ type: 'close', id: 'chart' });
+  }, (skill: string): boolean => {
+    const slot: number = api.world.player.bar.indexOf(skill);
+    return slot >= 0 && hints.neverCast(skill, slot);
   });
   const panels: Record<HudPanel, PanelView> = {
     inventory: inventoryPanel,

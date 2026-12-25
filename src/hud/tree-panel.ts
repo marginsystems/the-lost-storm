@@ -30,7 +30,7 @@ import { createTreeLight } from './tree-light.ts';
 import type { TreeLight } from './tree-light.ts';
 import { createTreeRoute } from './tree-route.ts';
 import type { TreeRoute } from './tree-route.ts';
-import { buildTreeLinks } from './tree-links.ts';
+import { buildTreeLinks, showLinks } from './tree-links.ts';
 import type { LinkView, TreeLinks } from './tree-links.ts';
 import { wireTreeSearch } from './tree-search.ts';
 import type { PlaceAdvice, SearchPlace, TreeSearch } from './tree-search.ts';
@@ -54,6 +54,9 @@ import { createTreeTaking } from './tree-take.ts';
 import type { TreeBeginning } from './tree-beginning.ts';
 import { createTreeBeginning } from './tree-beginning.ts';
 import type { TreeCamera } from './tree-camera.ts';
+import type { FirstSkill } from './first-skill.ts';
+import { createFirstSkill } from './first-skill.ts';
+import { createBrowserTimers } from '../browser-timers.ts';
 import { nodePress } from './tree-press.ts';
 import type { NodePress } from './tree-press.ts';
 import { createTreeRestart } from './tree-restart.ts';
@@ -80,7 +83,7 @@ export interface ChartPanel extends PanelView {
   point(advice: PlaceAdvice): void;
 }
 
-export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void): ChartPanel {
+export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean = (): boolean => false): ChartPanel {
   const content = context.api.world.content;
   const element: HTMLDivElement = el('div', 'hud-panel left tree-panel', parent);
   const { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
@@ -126,6 +129,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
   const taking: TreeTaking = createTreeTaking(board, (id: string): SkillTreeNodeDef | undefined => byId.get(id), (node: string): void => context.api.send({ type: 'allocate', node }));
   const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend);
+  const firstSkill: FirstSkill = createFirstSkill({ panel: element, timers: createBrowserTimers(), neverCast, close });
   const route: TreeRoute = createTreeRoute({ content, viewport, links, far: treeFar, held: (): readonly string[] => player().allocated, buttonOf: (id: string): HTMLElement | null => viewOf.get(id)?.button ?? null });
   const card: ChartCard = createChartCard(
     viewport,
@@ -330,6 +334,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       treeRest?.soon();
     }
     wasOpen = false;
+    firstSkill.stay();
     card.send({ type: 'close' });
   }).observe(element, { attributes: true, attributeFilter: ['class'] });
   let accessible: ChartPoint[] = [];
@@ -372,7 +377,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const begun: SkillTreeNodeDef | null = beginning.sync(you);
     taking.step(you.allocated, (node: SkillTreeNodeDef): TakenLook => ({ at: centreOf(node), diameter: nodeDiameter(node), tint: placeTint(content, node) }));
     syncNodes(you);
-    if (begun !== null) camera.settleOn(centreOf(begun));
+    if (begun !== null) {
+      camera.settleOn(centreOf(begun));
+      firstSkill.chosen(begun.unlock);
+    }
     treeShare.refresh();
     measureFoot();
     card.fill();
@@ -396,15 +404,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       view.button.classList.toggle('unheld', placeBound(view.def) && !placeLive(view.def, group));
     }
     markSpecialtyNames(content, specialtyNames, you.allocated);
-    for (const link of links) {
-      const fromTaken: boolean = you.allocated.includes(link.from);
-      const toTaken: boolean = you.allocated.includes(link.to);
-      const shut: boolean = closed.has(link.from) || closed.has(link.to);
-      link.path.classList.toggle('lit', fromTaken && toTaken);
-      link.path.classList.toggle('open', fromTaken !== toTaken);
-      link.path.classList.toggle('closed', shut);
-      link.track.classList.toggle('closed', shut);
-    }
+    showLinks(links, you.allocated, closed);
     treeFar.remark();
     treeSearch.rest();
     lastState = state;

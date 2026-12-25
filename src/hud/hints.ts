@@ -20,6 +20,7 @@ export interface Hints {
   update(world: World, events: readonly WorldEvent[], dt: number): void;
   teaches(trigger: HintTrigger['type']): boolean;
   teachesSkill(skill: string, slot: number | null): boolean;
+  neverCast(skill: string, slot: number | null): boolean;
   reread(): void;
 }
 
@@ -72,6 +73,9 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
     },
     teachesSkill(skill: string, slot: number | null): boolean {
       return state !== null && stillTeachesSkill(defs, state, skill, slot, store.isEnabled());
+    },
+    neverCast(skill: string, slot: number | null): boolean {
+      return state !== null && stillTeachesSkill(defs, state, skill, slot, true);
     },
     update(world: World, events: readonly WorldEvent[], dt: number): void {
       latest = world;

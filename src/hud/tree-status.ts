@@ -71,6 +71,6 @@ export function lockedLine(status: TreeNodeStatus, steps: number, touch: boolean
 }
 
 export function pointsPrompt(points: number, held: number): string {
-  if (held === 0) return t('Choose where you begin');
+  if (held === 0) return t('Choose your first skill');
   return tn('{count} point: choose a place', '{count} points: choose a place', points);
 }

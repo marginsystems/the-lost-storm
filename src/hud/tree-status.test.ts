@@ -20,7 +20,7 @@ void test('before the first pick only the starting places are open, and every ot
   assert.deepEqual(treeNodeStatus(CONTENT, [], 3, node('bedrock')), { kind: 'locked', needs: 'begin' });
   assert.deepEqual(treeNodeStatus(CONTENT, [], 3, node('storm_blade_near')), { kind: 'locked', needs: 'begin' });
   assert.equal(statusLine({ kind: 'locked', needs: 'begin' }, false), 'Begin at a starting place first');
-  assert.equal(pointsPrompt(2, 0), 'Choose where you begin');
+  assert.equal(pointsPrompt(2, 0), 'Choose your first skill');
   assert.equal(pointsPrompt(2, 1), '2 points: choose a place');
   assert.equal(pointsPrompt(1, 3), '1 point: choose a place');
 });

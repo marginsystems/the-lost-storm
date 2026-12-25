@@ -28,6 +28,7 @@ import treeSpecialtyCss from './tree-specialty.css?inline';
 import treeFinderCss from './tree-finder.css?inline';
 import treeTakeCss from './tree-take.css?inline';
 import treeBeginningCss from './tree-beginning.css?inline';
+import treeSuitedCss from './tree-suited.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
 import treePhoneCss from './tree-phone.css?inline';
@@ -103,6 +104,7 @@ const SHEETS: readonly string[] = [
   treeSpecialtyCss,
   treeCapstoneCss,
   treeBeginningCss,
+  treeSuitedCss,
   treeFinderCss,
   treeTakeCss,
   treeCardCss,

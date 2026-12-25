@@ -23,6 +23,18 @@ export interface TreeLinks {
   readonly far: readonly OverviewLink[];
 }
 
+export function showLinks(links: readonly LinkView[], held: readonly string[], closed: ReadonlySet<string>): void {
+  for (const link of links) {
+    const fromTaken: boolean = held.includes(link.from);
+    const toTaken: boolean = held.includes(link.to);
+    const shut: boolean = closed.has(link.from) || closed.has(link.to);
+    link.path.classList.toggle('lit', fromTaken && toTaken);
+    link.path.classList.toggle('open', fromTaken !== toTaken);
+    link.path.classList.toggle('closed', shut);
+    link.track.classList.toggle('closed', shut);
+  }
+}
+
 export function buildTreeLinks(content: Content, centreOf: (node: SkillTreeNodeDef) => ChartPoint, eye: ChartPoint, unit: number): TreeLinks {
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
   const byId: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(nodes.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
