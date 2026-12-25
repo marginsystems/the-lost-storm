@@ -24,6 +24,8 @@ const ENCOUNTER = {
   approach: 1.6,
 } as const;
 
+export const LIGHT_SEEKS = { after: 8, near: 14, ahead: 9 } as const;
+
 function groundOf(world: World, state: EncounterState): GroundItem | null {
   return world.ground.find((ground: GroundItem): boolean => ground.id === state.groundId) ?? null;
 }
@@ -87,6 +89,10 @@ export function clearFinds(world: World): void {
   }
 }
 
+function lost(world: World, met: ZoneEncounter, state: EncounterState, pos: Vec2): boolean {
+  return met.shoreAt !== null && world.shore !== null && state.moving - (state.soughtAt ?? 0) >= LIGHT_SEEKS.after && distance(pos, world.player.pos) > LIGHT_SEEKS.near;
+}
+
 function wandered(world: World, rules: ZoneVoid, met: ZoneEncounter, state: EncounterState, pos: Vec2, travelled: number, dt: number): boolean {
   const toward: Vec2 = { x: pos.x - world.player.pos.x, z: pos.z - world.player.pos.z };
   const away: number = length(toward);
@@ -137,8 +143,13 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
       if (state.approached) return;
     }
   }
+  if (lost(world, met, state, state.pos)) {
+    state.soughtAt = state.moving;
+    place(world, met, state, LIGHT_SEEKS.ahead);
+    return;
+  }
   if (spot !== null) {
-    if (distance(state.pos, spot) > ENCOUNTER.settled) placeAt(world, met, state, spot);
+    if (state.soughtAt === undefined && distance(state.pos, spot) > ENCOUNTER.settled) placeAt(world, met, state, spot);
     return;
   }
   if (late) {

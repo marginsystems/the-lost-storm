@@ -164,6 +164,7 @@ export interface EncounterState {
   pos: Vec2 | null;
   off: number;
   groundId: number | null;
+  soughtAt?: number;
 }
 
 export type WakeBeat = 'stir' | 'front' | 'standing';

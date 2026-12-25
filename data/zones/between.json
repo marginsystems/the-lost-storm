@@ -298,7 +298,7 @@
         "after": 0,
         "ahead": 40,
         "latest": 60,
-        "shoreAt": {"x": -0.5, "z": 55},
+        "shoreAt": {"x": -0.5, "z": 38},
         "find": {"type": "exit", "exit": "into_the_hall"}
       },
       {

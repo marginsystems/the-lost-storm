@@ -6,8 +6,10 @@ import type { ZoneEncounter } from '../content/story-types.ts';
 import type { Content, ZoneDef, ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
+import { isWalkable } from '../nav/grid.ts';
 import { allHold, questState } from './conditions.ts';
 import { createWorld } from './create.ts';
+import { LIGHT_SEEKS } from './encounters.ts';
 import { fromShore, shoreDepth } from './shore.ts';
 import { hudHidden } from './hud.ts';
 import { stepWorld } from './step.ts';
@@ -253,33 +255,65 @@ function onShore(world: World, point: Vec2): Vec2 {
   return { x: dx * shore.facing.z - dz * shore.facing.x, z: dx * shore.facing.x + dz * shore.facing.z };
 }
 
-void test('while the hero is on the shore the light stands at the end of the road and never moves, however long he wanders, and he still crosses only when he clicks it', (): void => {
-  const world: World = fresh(34);
+function readyForTheHall(seed: number): World {
+  const world: World = fresh(seed);
   world.player.flags['opening'] = 'read';
   world.player.flags['first_choice'] = 'took_journal';
   world.player.flags['first_blade'] = 'found';
+  const stands = (): boolean => world.encounters.some((state: EncounterState): boolean => state.id === lightFind.id && state.pos !== null);
+  for (let spent: number = 0; !stands() && spent < WALK.limit; spent += DT) stepWorld(world, [], DT);
+  assert.ok(stands(), 'the light never stood on the shore');
+  return world;
+}
+
+function lightAway(world: World): number {
+  return distance(lightExit(world), world.player.pos);
+}
+
+void test('the light stands on the road, stays there for a hero who is near it, and he crosses only when he clicks it', (): void => {
+  const world: World = readyForTheHall(34);
   const anchor: Vec2 = must(lightFind.shoreAt, 'light shore point');
+  assert.ok(distance(onShore(world, lightExit(world)), anchor) < SHORE_LIGHT.near);
+  walkTo(world, (): Vec2 => lightExit(world), (): boolean => lightAway(world) < lightExit(world).radius / 2);
+  const stands: Vec2 = onShore(world, lightExit(world));
   const around = (at: number): Vec2 => ({ x: world.player.pos.x + Math.cos(at * HELD.circle.turn) * HELD.circle.radius, z: world.player.pos.z + Math.sin(at * HELD.circle.turn) * HELD.circle.radius });
-  let clock: number = 0;
   let next: number = 0;
-  let seen: Vec2 | null = null;
-  for (; clock < must(lightFind.latest, 'light latest') + HELD.hold && world.zone.id === opening.id; clock += DT) {
-    const commands: Command[] = clock >= next ? [{ type: 'move', held: true, dest: around(clock) }] : [];
-    if (commands.length > 0) next = clock + HELD.tick;
-    stepWorld(world, commands, DT);
-    if (world.shore === null || (world.encounters.find((state): boolean => state.id === lightFind.id)?.pos ?? null) === null) continue;
-    const at: Vec2 = onShore(world, lightExit(world));
-    seen ??= at;
-    assert.ok(distance(at, seen) < SHORE_LIGHT.still, `the light moved to ${String(at.x)}, ${String(at.z)} at ${String(clock)} s`);
+  for (let clock: number = 0; clock < LIGHT_SEEKS.after * 3; clock += DT) {
+    stepWorld(world, clock >= next ? [{ type: 'move', held: true, dest: around(clock) }] : [], DT);
+    if (clock >= next) next = clock + HELD.tick;
+    assert.ok(distance(onShore(world, lightExit(world)), stands) < SHORE_LIGHT.still);
   }
-  assert.equal(world.zone.id, opening.id);
-  assert.ok(seen !== null && distance(seen, anchor) < SHORE_LIGHT.near);
-  assert.ok(distance(lightExit(world), world.player.pos) > lightExit(world).radius);
-  walkTo(world, (): Vec2 => lightExit(world), (): boolean => distance(lightExit(world), world.player.pos) < lightExit(world).radius / 2);
-  assert.ok(distance(lightExit(world), world.player.pos) < lightExit(world).radius);
   assert.equal(world.zone.id, opening.id);
   clickLight(world);
   assert.notEqual(world.zone.id, opening.id);
+});
+
+void test('a hero who walks on without reaching the light has it come to open ground ahead of him, and it stays once he is near', (): void => {
+  const world: World = readyForTheHall(37);
+  const start: Vec2 = onShore(world, lightExit(world));
+  const swing = (at: number): Vec2 => ({ x: world.player.pos.x + (Math.floor(at / 2) % 2 === 0 ? 6 : -6), z: world.player.pos.z });
+  for (let clock: number = 0; clock < LIGHT_SEEKS.after - 0.5; clock += DT) stepWorld(world, [{ type: 'move', held: true, dest: swing(clock) }], DT);
+  assert.ok(distance(onShore(world, lightExit(world)), start) < SHORE_LIGHT.still);
+  for (let clock: number = 0; clock < 1.5; clock += DT) stepWorld(world, [{ type: 'move', held: true, dest: swing(clock) }], DT);
+  assert.ok(lightAway(world) <= LIGHT_SEEKS.near, String(lightAway(world)));
+  assert.ok(isWalkable(world.grid, lightExit(world).x, lightExit(world).z));
+  const came: Vec2 = onShore(world, lightExit(world));
+  for (let clock: number = 0; clock < LIGHT_SEEKS.after; clock += DT) stepWorld(world, [], DT);
+  assert.ok(distance(onShore(world, lightExit(world)), came) < SHORE_LIGHT.still);
+  assert.equal(world.zone.id, opening.id);
+});
+
+void test('the light also comes to a hero who walked off the side of the shore, long before its latest time', (): void => {
+  const world: World = readyForTheHall(38);
+  const shore = must(world.shore, 'shore');
+  const aside: number = must(rules.shore?.room, 'shore room').half + WALK.lead;
+  world.player.pos = { x: shore.at.x + shore.facing.z * aside, z: shore.at.z - shore.facing.x * aside };
+  world.trail = { ...world.player.pos };
+  assert.ok(lightAway(world) > LIGHT_SEEKS.near);
+  const along = (at: number): Vec2 => ({ x: world.player.pos.x + shore.facing.x * (Math.floor(at / 2) % 2 === 0 ? 6 : -6), z: world.player.pos.z + shore.facing.z * (Math.floor(at / 2) % 2 === 0 ? 6 : -6) });
+  let spent: number = 0;
+  for (; lightAway(world) > LIGHT_SEEKS.near && spent < WALK.limit; spent += DT) stepWorld(world, [{ type: 'move', held: true, dest: along(spent) }], DT);
+  assert.ok(spent < LIGHT_SEEKS.after * 2, `${spent.toFixed(1)} s`);
 });
 
 void test('a hero lost beyond the sides of the shore is still brought the light after its latest time of movement', (): void => {

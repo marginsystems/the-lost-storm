@@ -19,6 +19,9 @@ export const VOID_LIGHT = {
   glowOpacity: 0.42,
   glowFalloff: 2.6,
   rise: 0.9,
+  leave: 5,
+  gone: 0.02,
+  follows: 1.5,
   breathe: 0.12,
   breatheRate: 0.9,
   flicker: 0.1,
@@ -36,6 +39,18 @@ export interface VoidLight {
   readonly uniform: IUniform<Vector3>;
   update(world: World, now: number, dt: number): void;
   dispose(): void;
+}
+
+export interface LightStand {
+  at: ReadonlyVec2 | null;
+  strength: number;
+}
+
+export function stepLightStand(stand: LightStand, wanted: ReadonlyVec2 | null, dt: number): void {
+  if (wanted !== null && (stand.at === null || stand.strength < VOID_LIGHT.gone || Math.hypot(stand.at.x - wanted.x, stand.at.z - wanted.z) <= VOID_LIGHT.follows)) stand.at = { x: wanted.x, z: wanted.z };
+  const here: boolean = wanted !== null && stand.at?.x === wanted.x && stand.at.z === wanted.z;
+  const rate: number = wanted === null || here ? VOID_LIGHT.rise : VOID_LIGHT.leave;
+  stand.strength += ((here ? 1 : 0) - stand.strength) * Math.min(1, dt * rate);
 }
 
 const GLOW_VERTEX: string = `
@@ -121,9 +136,9 @@ export function firePlace(facing: ReadonlyVec2 | null, land: number): { readonly
   return { x: (facing?.x ?? 0) * inland, y: VOID_LIGHT.fireHeight + VOID_LIGHT.land.lift * land, z: (facing?.z ?? 0) * inland };
 }
 
-function exitAshore(world: World, exit: ZoneExit): number | null {
+function placeAshore(world: World, place: ReadonlyVec2): number | null {
   const shore: ShoreState | null = world.shore;
-  return shore === null ? null : (exit.x - shore.at.x) * shore.facing.x + (exit.z - shore.at.z) * shore.facing.z;
+  return shore === null ? null : (place.x - shore.at.x) * shore.facing.x + (place.z - shore.at.z) * shore.facing.z;
 }
 
 function placedLight(world: World): ZoneExit | null {
@@ -166,7 +181,7 @@ export function createVoidLight(floor: number): VoidLight {
   column.visible = false;
   pool.visible = false;
   const uniform: IUniform<Vector3> = { value: new Vector3() };
-  let strength: number = 0;
+  const stand: LightStand = { at: null, strength: 0 };
   let look: LightLook = lightLook(null);
 
   return {
@@ -174,12 +189,13 @@ export function createVoidLight(floor: number): VoidLight {
     uniform,
     update(world: World, now: number, dt: number): void {
       const exit: ZoneExit | null = placedLight(world);
-      const wanted: number = exit === null ? 0 : 1;
-      strength += (wanted - strength) * Math.min(1, dt * VOID_LIGHT.rise);
-      if (exit !== null) {
-        group.position.set(exit.x, floor, exit.z);
-        uniform.value.set(exit.x, exit.z, strength);
-        look = lightLook(exitAshore(world, exit));
+      stepLightStand(stand, exit === null ? null : { x: exit.x - world.shift.x, z: exit.z - world.shift.z }, dt);
+      const { at, strength } = stand;
+      if (exit !== null && at !== null) {
+        const shown: ReadonlyVec2 = { x: at.x + world.shift.x, z: at.z + world.shift.z };
+        group.position.set(shown.x, floor, shown.z);
+        uniform.value.set(shown.x, shown.z, strength);
+        look = lightLook(placeAshore(world, shown));
         const { x, y, z } = firePlace(world.shore?.facing ?? null, look.land);
         fire.position.set(x, floor + y, z);
       } else {
