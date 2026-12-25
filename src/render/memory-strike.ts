@@ -16,6 +16,11 @@ const BOLT: VfxLightning = { forks: 3, glow: 0.8, afterglow: 0.42, jitter: 1.3, 
 const ROOT: VfxLightning = { forks: 2, glow: 0.6, afterglow: 0.42, jitter: 1, width: 1.1, core: 0.8 };
 const GROUND: VfxImpact = { sparks: 26, flash: 0.9 };
 
+export const ROAD_STRIKE = {
+  radius: 2.4,
+  tint: '#ffe2a8',
+} as const;
+
 export interface MemoryStrikeDeps {
   readonly kit: Pick<EffectKit, 'skyStrike' | 'crawl'>;
   readonly char: (x: number, z: number, radius: number) => void;

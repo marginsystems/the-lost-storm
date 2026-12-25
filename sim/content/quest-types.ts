@@ -26,6 +26,7 @@ export interface ObjectiveBase {
   readonly text: string;
   readonly waiting: string;
   readonly meanwhile?: string;
+  readonly leads?: boolean;
   readonly when: readonly Condition[];
   readonly sets: StoryFlags;
   readonly gift: ObjectiveGift | null;

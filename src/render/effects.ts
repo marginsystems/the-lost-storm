@@ -46,7 +46,8 @@ import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
-import { strikeMemory } from './memory-strike.ts';
+import type { MemoryStrikeDeps } from './memory-strike.ts';
+import { ROAD_STRIKE, strikeMemory } from './memory-strike.ts';
 import type { FireSet } from './fire-set.ts';
 import { createFireSet } from './fire-set.ts';
 import { fireCurtainKeeper } from './fire-curtain.ts';
@@ -115,6 +116,7 @@ export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
+  strikeRoad(x: number, z: number): void;
   lootTouched(touches: readonly LootTouch[]): void;
   takeMoment(): MomentWeight | null;
   setTorches(points: readonly FlameSite[]): void;
@@ -201,6 +203,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray: sparkle, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
 
   const hits: HitSparks = createHitSparks({ kit, spray, flashLight, parent: scene, burst: hitBurst, density: sparkScale });
+  const strikeDeps: MemoryStrikeDeps = { kit, char: (x: number, z: number, radius: number): void => hits.char(x, z, radius) };
 
   const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray: sparkle, colorOf });
 
@@ -311,6 +314,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       strokes.clickMarker(x, z, hostile);
       if (!hostile) spray(x, 0.12, z, DUST, 5, { speed: { min: 0.3, max: 1.2 }, lift: { min: 0.3, max: 1.1 }, life: { min: 0.3, max: 0.6 }, size: { min: 0.5, max: 1.1 }, gravity: 1.5, drag: 3 });
     },
+    strikeRoad: (x: number, z: number): void => strikeMemory(strikeDeps, { x, z }, ROAD_STRIKE.radius, ROAD_STRIKE.tint),
     handle(events: readonly WorldEvent[], world: World): void {
       falls.handle(events, world);
       feel.kick(events, world);
@@ -393,7 +397,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             handleReviveBurst(burstKit, event, world);
             break;
           case 'moment_strike':
-            strikeMemory({ kit, char: (x: number, z: number, radius: number): void => hits.char(x, z, radius) }, event.moment.pos, event.moment.def.radius, event.moment.def.tint);
+            strikeMemory(strikeDeps, event.moment.pos, event.moment.def.radius, event.moment.def.tint);
             break;
           case 'bark':
           case 'minion_strike':

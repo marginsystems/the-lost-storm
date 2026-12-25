@@ -38,6 +38,7 @@ export const MOMENTS = {
   awayLimit: 6,
   strayLimit: 15,
   strayReach: 2.6,
+  breather: 40,
 } as const;
 
 const NO_LOOT = { goldChance: 0, goldMin: 0, goldMax: 0, itemChance: 0 } as const;
@@ -326,6 +327,7 @@ function reward(world: World, moment: MomentState, share: number, items: boolean
 function end(world: World, moment: MomentState, outcome: MomentOutcome): void {
   if (outcome === 'played' && moment.combat && moment.chest === 'none') reward(world, moment, world.content.moments.playedShare, false);
   if (outcome === 'resolved') {
+    if (sureHolds(world, fieldOf(world))) world.strikeTimer = Math.max(world.strikeTimer, MOMENTS.breather);
     reward(world, moment, 1, true);
     const earned: number = Math.max(moment.bounty, xpToReach(world.content.player.xp, world.player.level, world.player.xp, moment.def.reward.raisesTo ?? 0));
     if (earned > 0) grantXp(world, earned, bountyReduction(earned, moment.full, moment.reduced));

@@ -444,6 +444,10 @@ export function talkVoiceIds(world: World): readonly string[] {
   return dialogue.talk.lines.slice(dialogue.index).filter((lineId: string): boolean => world.content.lines.has(lineId));
 }
 
+export function cuesForRoadBolt(audio: AudioDef, position: Vec2): readonly SoundCue[] {
+  return worldCues(audio, 'moment_strike_soft', position);
+}
+
 export function cuesForLife(audio: AudioDef, event: LifeSoundEvent, position: Vec2): readonly SoundCue[] {
   return cues(audio.life, event, position);
 }

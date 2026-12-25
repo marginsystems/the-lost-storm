@@ -64,6 +64,7 @@ import { conditions } from './parse-conditions.ts';
 import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
+import { leads, meanwhile } from './parse-objective.ts';
 import { wardDef, zoneScenes } from './parse-scene.ts';
 import { zoneFires, zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
@@ -560,12 +561,6 @@ function restraintMark(value: unknown, where: string): RestraintMark {
   return { when };
 }
 
-function meanwhile(source: Fields, where: string): Pick<ObjectiveBase, 'meanwhile'> {
-  if (source['meanwhile'] === undefined) return {};
-  if (nullableText(source, 'waiting', where) === null) throw new ContentError(`${where}.meanwhile`, 'a place to go meanwhile needs a waiting line');
-  return { meanwhile: text(source, 'meanwhile', where) };
-}
-
 function pathObjective(value: unknown, where: string): PathObjective {
   const source: Fields = fields(value, where);
   const type: PathObjective['type'] = choice(source, 'type', ['talk', 'reach', 'defeat', 'moment'] as const, where);
@@ -575,7 +570,7 @@ function pathObjective(value: unknown, where: string): PathObjective {
   const when: Condition[] = conditions(source, 'when', where);
   const sets: Record<string, string> = storyFlags(source['sets'], `${where}.sets`);
   const gift: ObjectiveGift | null = objectiveGift(source['gift'], `${where}.gift`);
-  const base: ObjectiveBase = { id, text: shown, waiting, ...meanwhile(source, where), when, sets, gift };
+  const base: ObjectiveBase = { id, text: shown, waiting, ...meanwhile(source, where), ...leads(source, where), when, sets, gift };
   if (type === 'talk') return { type, ...base, npc: text(source, 'npc', where), talk: nullableText(source, 'talk', where) };
   if (type === 'defeat') return { type, ...base, monster: text(source, 'monster', where) };
   if (type === 'moment') return { type, ...base };

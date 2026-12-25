@@ -33,6 +33,8 @@ import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
 import type { FlameSite } from './render/torch-flames.ts';
+import type { RoadLead } from './road-lead.ts';
+import { createRoadLead } from './road-lead.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { TitleBoot } from './title-boot.ts';
 import type { Tracker } from './track/track-start.ts';
@@ -225,13 +227,14 @@ function drawSurroundings(parts: PlayFrameParts, time: FrameTime): void {
   play.minimap.update(dt);
 }
 
-function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly WorldEvent[], stepping: boolean): void {
+function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly WorldEvent[], stepping: boolean, road: RoadLead): void {
   const { scene, play, extras, world, stage, loot, input } = parts;
   const { hideout, hud, overlays } = play;
   const { opening } = extras;
   const fxWorld: World = hideout?.fxWorld(world) ?? world;
   scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
   scene.effects.lootTouched(loot.sync(world, happened, hideout?.drops()));
+  road.update(stepping && parts.watching === null && !hud.coversScene() ? time.worldDt : 0, world);
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
@@ -284,6 +287,12 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
+  const road: RoadLead = createRoadLead({
+    strike: (x: number, z: number): void => scene.effects.strikeRoad(x, z),
+    flash: (power: number): void => scene.weather.strike(power),
+    trauma: (amount: number): void => parts.camera.addTrauma(amount),
+    sound: sound.playRoadBolt,
+  });
   const leaving: PartingView = createPartingView();
   const hurtEdge: HurtEdge = createHurtEdge(element('overlays', HTMLDivElement), parts.camera);
   const pace: FramePace = createFramePace(quality.tier.frameRate);
@@ -314,7 +323,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       routeEvents(parts, happened, gate, time.dt);
       const presenting: boolean = gate.present && travel.transition.presenting;
       if (presenting) {
-        drawWorld(parts, time, happened, worldMoves(gate, parting));
+        drawWorld(parts, time, happened, worldMoves(gate, parting), road);
         hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
       } else sound.lifePlayback.stopGate();
       updateAround(parts, time, gate, presenting);

@@ -1,5 +1,5 @@
 import { createLifePlayback, type LifePlayback } from './life-audio.ts';
-import { channelSound, cuesForCoins, cuesForEvent, cuesForUi, skillSoundIds, talkVoiceIds, warmSoundIds, zoneVoiceIds } from '../sim/audio.ts';
+import { channelSound, cuesForCoins, cuesForEvent, cuesForRoadBolt, cuesForUi, skillSoundIds, talkVoiceIds, warmSoundIds, zoneVoiceIds } from '../sim/audio.ts';
 import { lavaStepGround } from './render/lava-steps.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
@@ -55,6 +55,7 @@ export interface GameAudio {
   readonly releaseHeld: () => void;
   readonly playUi: (action: UiAction) => void;
   readonly playCoins: (gained: boolean) => void;
+  readonly playRoadBolt: (at: Vec2) => void;
   readonly startZoneAmbience: () => void;
   readonly lobbyBed: (shown: boolean) => void;
   readonly quietBeds: () => void;
@@ -123,6 +124,7 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   };
   const playUi = (action: UiAction): void => playCues(cuesForUi(audioDef, action));
   const playCoins = (gained: boolean): void => playCues(cuesForCoins(audioDef, gained));
+  const playRoadBolt = (at: Vec2): void => playCues(cuesForRoadBolt(audioDef, at));
   const beds: Beds = createBeds((): number => performance.now() / GAME_AUDIO.millisecondsPerSecond);
   const locate: StingerLocator = locateNear(listener, (): World => world);
   const ambienceOf = (bed: Bed): ZoneAmbience | undefined => (bed.kind === 'lobby' ? audioDef.lobby : audioDef.ambience.get(bed.zone));
@@ -158,5 +160,5 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     const place: Placement | null = speechPlacement(heard, spot);
     return place === null ? Promise.resolve() : audio.playSpoken(clip, place).catch((): void => undefined);
   };
-  return { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, playCoins, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
+  return { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, playCoins, playRoadBolt, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
 }

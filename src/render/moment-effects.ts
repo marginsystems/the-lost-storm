@@ -54,6 +54,9 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     clickMarker(x: number, z: number, hostile: boolean): void {
       effects.clickMarker(x, z, hostile);
     },
+    strikeRoad(x: number, z: number): void {
+      effects.strikeRoad(x, z);
+    },
     showWorn: (pieces: readonly WornPiece[], world: World): Color | null => effects.showWorn(pieces, world),
     takeMoment(): MomentWeight | null {
       return effects.takeMoment();
