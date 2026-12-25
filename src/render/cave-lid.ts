@@ -89,12 +89,16 @@ export function* caveLidShape(zone: ZoneDef): Work<LidShape> {
   return { positions, indices };
 }
 
+export function caveDark(): MeshBasicMaterial {
+  return new MeshBasicMaterial({ name: 'cave-lid', color: 0x000000, fog: false });
+}
+
 export function caveLid(shape: LidShape): Mesh<BufferGeometry, MeshBasicMaterial> {
   const geometry: BufferGeometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(shape.positions, 3));
   geometry.setIndex(new Uint32BufferAttribute(shape.indices, 1));
   geometry.computeBoundingSphere();
-  const lid: Mesh<BufferGeometry, MeshBasicMaterial> = new Mesh(geometry, new MeshBasicMaterial({ name: 'cave-lid', color: 0x000000, fog: false }));
+  const lid: Mesh<BufferGeometry, MeshBasicMaterial> = new Mesh(geometry, caveDark());
   lid.matrixAutoUpdate = false;
   return lid;
 }

@@ -14,7 +14,7 @@ import type { WallLooks, WallPart } from './cave-wall-parts.ts';
 import { wallPartMeshes } from './cave-wall-parts.ts';
 import type { WallTile } from './cave-wall-shadow.ts';
 import { wallTiles } from './cave-wall-shadow.ts';
-import { FLOOR_SEARCH, floorAlong, floorHere, floorUpScreen, rockBehind, smooth, thinShade } from './cave-wall-thin.ts';
+import { FLOOR_SEARCH, THIN_ROCK, floorAlong, floorHere, floorUpScreen, rockBehind, smooth, thinShade } from './cave-wall-thin.ts';
 import { FACE_LIGHT } from './face-light.ts';
 import type { FramePacer } from './paced-work.ts';
 import { stepPaced } from './paced-work.ts';
@@ -408,7 +408,7 @@ function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoin
   }
   easeAlong(heights, steps, CAVE_WALLS.fallAlong);
   easeAlong(clears, steps, CAVE_WALLS.narrowAlong);
-  easeAlong(behinds, steps, CAVE_WALLS.narrowAlong);
+  easeAlong(behinds, steps, THIN_ROCK.along);
   clears.forEach((clear: number, column: number): void => { faces[column] = Math.min(faces[column] ?? clear, clear); });
   easeAlong(faces, steps, CAVE_WALLS.narrowAlong);
   easeAlong(backs, steps, CAVE_WALLS.footEase);

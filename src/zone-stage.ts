@@ -9,12 +9,14 @@ import { sparesData } from './connection.ts';
 import type { Quality } from './mobile/quality.ts';
 import { areaFiles } from './render/area-files.ts';
 import { keepFile } from './render/character-library.ts';
+import { zoneAmbience } from './render/cave-mist.ts';
 import type { AreaFiles, FetchAhead } from './render/fetch-ahead.ts';
 import { createFetchAhead } from './render/fetch-ahead.ts';
 import type { LatestPaced, TurnGate } from './render/paced-work.ts';
 import { browserPacer, latestPaced, turnGate } from './render/paced-work.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
+import type { Stage } from './render/stage.ts';
 import { surfacePath } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
 import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
@@ -82,6 +84,11 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
     preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live),
     prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),
   };
+}
+
+export function lightZone(stage: Pick<Stage, 'setAmbience' | 'setHeroLight'>, zone: ZoneDef): void {
+  stage.setAmbience(zoneAmbience(zone));
+  stage.setHeroLight(zone.heroLight);
 }
 
 export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {

@@ -3,7 +3,7 @@ import { isFloorCell } from '../../sim/nav/layout.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 
 export const FLOOR_SEARCH = { step: 0.5, reach: 10 } as const;
-export const THIN_ROCK = { at: 4, from: 5, to: 10, shade: 0.5 } as const;
+export const THIN_ROCK = { at: 4, from: 5, to: 10, shade: 0.5, along: 2.5 } as const;
 
 export function smooth(from: number, to: number, value: number): number {
   const t: number = Math.min(1, Math.max(0, (value - from) / (to - from)));

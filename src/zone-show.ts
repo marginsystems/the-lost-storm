@@ -20,6 +20,7 @@ import { primeUnderCover, WARM_UP, waitWithin, warmUpWithin } from './render/war
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
 import type { ZoneStage } from './zone-stage.ts';
+import { lightZone } from './zone-stage.ts';
 
 export interface ZoneWarmDeps {
   readonly world: World;
@@ -114,9 +115,8 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     const ready: Promise<void> = waitWithin(bodies, deps.timers, WARM_UP.bodiesWaitMs);
     await zones.raise();
     raised();
-    stage.setAmbience(world.zone.ambience);
+    lightZone(stage, world.zone);
     stage.setOpeningEdgeAntialias(0);
-    stage.setHeroLight(world.zone.heroLight);
     deps.weather(world.zone);
     zones.view.setGraphics(deps.graphics());
     effects.setTorches(zones.relit() ?? zones.view.flames);

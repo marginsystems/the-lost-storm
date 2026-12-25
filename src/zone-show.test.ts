@@ -83,7 +83,7 @@ void test('a zone change includes moment figures in the warm pass and hides them
   const show: () => Promise<BuiltZone> = createZoneShow(stageDeps(log));
   const built: BuiltZone = await show();
   await built.ready;
-  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'clear out', 'prepare near', 'arrived', 'render', 'hide warm']);
+  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'hero light', 'edges', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'clear out', 'prepare near', 'arrived', 'render', 'hide warm']);
 });
 
 void test('the ground counts as raised only once the bodies stand on it, even when the wait for them ran out', async (): Promise<void> => {

@@ -12,6 +12,7 @@ import type { CaveAir } from './cave-air.ts';
 import { createCaveAir } from './cave-air.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
+import { caveDark } from './cave-lid.ts';
 import { caveWallLook } from './cave-wall-look.ts';
 import type { CaveWalls } from './cave-walls.ts';
 import { buildCaveWalls } from './cave-walls.ts';
@@ -24,7 +25,7 @@ import { stillCellsIn } from './still-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
-import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
+import type { Material, MeshBasicMaterial, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEFAULT_FIRES } from '../../sim/content/parse-weather.ts';
@@ -491,11 +492,13 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
-  const bed = caveWallLook(zone) === null ? backdropMaterial(content, zone) : null;
-  const abyss: Mesh = new Mesh(backdropPlane(width, depth), bed ?? new MeshStandardMaterial({ color: new Color(zone.ambience.abyss), roughness: 1, metalness: 0 }));
+  const inCave: boolean = caveWallLook(zone) !== null;
+  const bed = inCave ? null : backdropMaterial(content, zone);
+  const plain: MeshBasicMaterial | MeshStandardMaterial = inCave ? caveDark() : new MeshStandardMaterial({ color: new Color(zone.ambience.abyss), roughness: 1, metalness: 0 });
+  const abyss: Mesh = new Mesh(backdropPlane(width, depth), bed ?? plain);
   abyss.rotation.x = -Math.PI / 2;
   abyss.position.set(width / 2, ZONE_VIEW.abyssDepth, depth / 2);
-  abyss.receiveShadow = true;
+  abyss.receiveShadow = !inCave;
   abyss.renderOrder = GROUND_ORDER.abyss;
   group.add(abyss);
   const mistWall: MistWallView | null = zone.weather.mistWall === null ? null : buildMistWall(zone.weather.mistWall);
@@ -576,7 +579,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         for (const material of conditional.materials) material.dispose();
       }
       abyss.geometry.dispose();
-      if (bed === null && abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
+      plain.dispose();
       mistWall?.dispose();
       embers.dispose();
       dial?.dispose();

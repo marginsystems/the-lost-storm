@@ -67,7 +67,7 @@ import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
 import type { ZoneView } from './render/zone-view.ts';
-import { createZoneStage, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
+import { createZoneStage, lightZone, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
 import { enterLabel, titleNotice } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
@@ -171,8 +171,7 @@ async function start(): Promise<void> {
   const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();
   const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
-  stage.setAmbience(world.zone.ambience);
-  stage.setHeroLight(world.zone.heroLight);
+  lightZone(stage, world.zone);
   placeLine.show(world.zone.name);
   const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
   const { lifePlayback, playEvent, releaseHeld, playUi, quietBeds } = sound;

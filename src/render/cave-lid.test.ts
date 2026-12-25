@@ -1,17 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { MeshBasicMaterial } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { drained } from '../../sim/work.ts';
 import { must } from '../../test/support.ts';
 import type { LidShape } from './cave-lid.ts';
-import { CAVE_LID, caveLidShape } from './cave-lid.ts';
+import { CAVE_LID, caveDark, caveLidShape } from './cave-lid.ts';
 import { tileLift } from './terrain-lift.ts';
 
 const zone: ZoneDef = must(loadContent().zones.get('under_hall'), 'under_hall');
 const shape: LidShape = drained(caveLidShape(zone));
 const size: number = zone.cellSize;
+
+void test('the dark under and behind the rock takes no light and no fog', (): void => {
+  const dark: MeshBasicMaterial = caveDark();
+  assert.equal(dark.color.getHex(), 0);
+  assert.equal(dark.fog, false);
+  assert.equal(dark.type, 'MeshBasicMaterial');
+});
 
 function quads(): readonly (readonly number[])[] {
   const found: number[][] = [];

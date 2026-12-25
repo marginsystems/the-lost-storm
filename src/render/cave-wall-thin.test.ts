@@ -8,7 +8,7 @@ import { must } from '../../test/support.ts';
 import { caveWallLook } from './cave-wall-look.ts';
 import { FLOOR_SEARCH, THIN_ROCK, floorUpScreen, thinShade } from './cave-wall-thin.ts';
 import type { WallBatch } from './cave-walls.ts';
-import { CAVE_WALLS, caveWallBatches, wallTint } from './cave-walls.ts';
+import { CAVE_WALLS, caveWallBatches, easeAlong, wallTint } from './cave-walls.ts';
 
 const CAVES: readonly string[] = ['under_hall', 'under_hall_2', 'under_hall_3'];
 const TALL: number = 1.5;
@@ -42,6 +42,16 @@ void test('tall rock right in front of the floor of the next hall is lit rock, n
     assert.ok(tops.close > 300, `${id}: only ${tops.close} such places`);
     assert.equal(tops.black, 0, `${id}: ${tops.black} of ${tops.close}`);
   }
+});
+
+void test('lit rock reaches only a few metres along the wall past the place with a floor behind it', (): void => {
+  const metres: number = 20;
+  const behinds: Float32Array = new Float32Array(metres).fill(FLOOR_SEARCH.reach);
+  behinds.set([0]);
+  easeAlong(behinds, new Float32Array(metres).fill(1), THIN_ROCK.along);
+  assert.equal(thinShade(behinds[0] ?? 0), THIN_ROCK.shade);
+  assert.ok(thinShade(behinds[1] ?? 0) > CAVE_WALLS.blackTo);
+  assert.equal(thinShade(behinds[5] ?? 0), 0);
 });
 
 void test('rock with nothing close behind it still fades to black', (): void => {
