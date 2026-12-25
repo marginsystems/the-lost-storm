@@ -8,7 +8,7 @@ import { EXPLORE, shiftExplored } from './exploration.ts';
 import { shiftMoments } from './moments.ts';
 import { partyMembers } from './party.ts';
 import { lowerShore, raiseShore } from './shore-props.ts';
-import { shoreDue, strayedFromShore } from './shore-early.ts';
+import { SHORE_COMES, shoreComes, shoreDue, strayedFromShore } from './shore-early.ts';
 import type { Command, Intent, PlayerState, World } from './types.ts';
 import { stepWake } from './wake.ts';
 
@@ -43,7 +43,7 @@ export function shiftWorld(world: World, by: Vec2): void {
   }
   for (const state of world.encounters) if (state.pos !== null) state.pos = moved(state.pos, by);
   lowerShore(world);
-  if (world.shore !== null) world.shore = { at: moved(world.shore.at, by), facing: world.shore.facing, returned: world.shore.returned };
+  if (world.shore !== null) world.shore = { ...world.shore, at: moved(world.shore.at, by) };
   for (const exit of world.zone.exits) moveExit(world, exit.id, moved(exit, by));
   shiftMoments(world, by);
   for (const hero of partyMembers(world)) shiftExplored(world, by, hero);
@@ -56,7 +56,9 @@ function placeShore(world: World, rules: ZoneVoid): void {
   const shore: VoidShore | null = rules.shore;
   if (shore === null || world.shore !== null || world.wake !== null || !shoreDue(world, shore)) return;
   const facing: Vec2 = { x: world.heading.x, z: world.heading.z };
-  world.shore = { at: { x: world.player.pos.x + facing.x * shore.ahead, z: world.player.pos.z + facing.z * shore.ahead }, facing, returned: false };
+  const came: boolean = shoreComes(world, shore);
+  const ahead: number = came ? SHORE_COMES.ahead : shore.ahead;
+  world.shore = { at: { x: world.player.pos.x + facing.x * ahead, z: world.player.pos.z + facing.z * ahead }, facing, returned: false, came };
 }
 
 function leaveShore(world: World, rules: ZoneVoid): void {
@@ -64,6 +66,7 @@ function leaveShore(world: World, rules: ZoneVoid): void {
   lowerShore(world);
   world.shore = null;
   world.voidWalked = 0;
+  world.voidWaited = 0;
 }
 
 function steer(world: World, rules: ZoneVoid, dt: number): number {
@@ -78,6 +81,7 @@ function steer(world: World, rules: ZoneVoid, dt: number): number {
   }
   world.trail = { x: pos.x, z: pos.z };
   world.voidWalked += travelled;
+  world.voidWaited = travelled > 0 || world.wake !== null ? 0 : world.voidWaited + dt;
   return travelled;
 }
 

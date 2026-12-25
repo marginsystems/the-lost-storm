@@ -1,7 +1,7 @@
 import type { BookDef, PageDef, VoidShore } from '../../sim/content/story-types.ts';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import { metresInland } from '../../sim/world/shore.ts';
-import { blendAmbience, shoreLight } from '../render/shore-look.ts';
+import { blendAmbience, fillReach, shoreEase, shoreReach } from '../render/shore-look.ts';
 import { bookOf } from '../../sim/content/story.ts';
 import { baseOf } from '../../sim/items.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -82,6 +82,8 @@ export function createOpening(deps: OpeningDeps): Opening {
   const echo: NameEcho = createNameEcho({ root: hud, fetchVoice: (): Promise<SpokenName | null> => deps.fetchVoice(), play: (audio: ArrayBuffer): Promise<void> => deps.playVoice(audio), nameOf: (): string | null => deps.nameOf(), refreshName: (): Promise<void> => deps.refreshName() });
   let books: Set<number> = carriedBooks(world);
   let shownShore: number = 0;
+  let reach: number | null = null;
+  let reachAt: number = world.time;
   let lastFirstWake: number | null = null;
   let storm: number = 0;
   let wakeAir: number = 0;
@@ -127,6 +129,7 @@ export function createOpening(deps: OpeningDeps): Opening {
       books = carriedBooks(world);
       shift = { x: world.shift.x, z: world.shift.z };
       shiftZone = world.zone.id;
+      reach = null;
       shownShore = 0;
       lastFirstWake = null;
       storm = 0;
@@ -135,6 +138,7 @@ export function createOpening(deps: OpeningDeps): Opening {
       echo.forget();
     },
     arrived(): void {
+      reach = null;
       shownShore = 0;
       shownStorm = 0;
     },
@@ -165,7 +169,9 @@ export function createOpening(deps: OpeningDeps): Opening {
       }
       document.body.dataset['waking'] = wake === null ? 'off' : 'on';
       const shore: VoidShore | null = world.zone.void?.shore ?? null;
-      const depth: number = shore === null ? 0 : shoreLight(metresInland(world));
+      reach = shore === null ? null : fillReach(reach, shoreReach(metresInland(world)), world.time - reachAt);
+      reachAt = world.time;
+      const depth: number = shoreEase(reach ?? 0);
       if (firstWake(world)) lastFirstWake = world.time;
       else if (world.zone.void === null || (lastFirstWake !== null && world.time < lastFirstWake)) lastFirstWake = null;
       wakeAir = lastFirstWake === null ? 0 : wakeAirAfter(world.time - lastFirstWake);

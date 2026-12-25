@@ -54,9 +54,8 @@ function finish(world: World, journal: GroundItem): void {
   assert.equal(world.zone.id, 'hall_of_time');
 }
 
-void test('a hero who only stands still sees no shore, and one who takes a few steps does, before any journal', (): void => {
+void test('a hero who takes a few steps sees the shore before any journal', (): void => {
   const world: World = risen(3);
-  for (let spent: number = 0; spent < WALK.idle; spent += WALK.dt) stepWorld(world, [], WALK.dt);
   assert.equal(world.shore, null);
   const from: Vec2 = { ...world.player.pos };
   assert.ok(walkUntil(world, { x: 1, z: 0 }, (): boolean => world.shore !== null));

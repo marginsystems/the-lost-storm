@@ -8,6 +8,7 @@ import { allHold } from './conditions.ts';
 import { equipFromInventory } from './character.ts';
 import { moveExit } from './exits.ts';
 import { isWalkable, nearestWalkable } from '../nav/grid.ts';
+import { findComes, SHORE_COMES } from './shore-early.ts';
 import { beyondRoom, insideRoom } from './shore-props.ts';
 import { fromShore } from './shore.ts';
 import { removeGround } from './ground.ts';
@@ -113,11 +114,12 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
   const spot: Vec2 | null = shoreSpot(world, met);
   const late: boolean = met.latest !== null && state.moving >= met.latest;
   if (state.pos === null) {
-    if (!state.neared && met.nearing !== null && state.walked >= met.after * met.nearing) {
+    const comes: boolean = findComes(world, rules.shore);
+    if (!state.neared && met.nearing !== null && (comes || state.walked >= met.after * met.nearing)) {
       state.neared = true;
       world.events.push({ type: 'encounter_nearing', encounter: met.id });
     }
-    const ahead: number | null = late ? 0 : state.walked >= met.after ? met.ahead : null;
+    const ahead: number | null = late ? 0 : state.walked >= met.after ? met.ahead : comes ? SHORE_COMES.findAhead : null;
     if (ahead === null) return;
     const laid: Vec2 = spot === null ? place(world, met, state, ahead) : placeAt(world, met, state, spot);
     world.events.push({ type: 'encounter_shown', encounter: met.id, pos: { x: laid.x, z: laid.z } });

@@ -5,6 +5,7 @@ import type { ZoneGrade, ZoneHaze } from '../../sim/content/ambience-types.ts';
 export const SHORE_LIGHT = {
   from: -9,
   to: 2,
+  fillSeconds: 1.6,
 } as const;
 
 function mixColor(from: string, to: string, t: number): string {
@@ -20,8 +21,18 @@ export function shoreEase(depth: number): number {
   return t * t * (3 - 2 * t);
 }
 
+export function shoreReach(inland: number | null): number {
+  return inland === null ? 0 : Math.min(1, Math.max(0, (inland - SHORE_LIGHT.from) / (SHORE_LIGHT.to - SHORE_LIGHT.from)));
+}
+
 export function shoreLight(inland: number | null): number {
-  return inland === null ? 0 : shoreEase((inland - SHORE_LIGHT.from) / (SHORE_LIGHT.to - SHORE_LIGHT.from));
+  return shoreEase(shoreReach(inland));
+}
+
+export function fillReach(shown: number | null, wanted: number, dt: number): number {
+  if (shown === null) return wanted;
+  const most: number = Math.max(0, dt) / SHORE_LIGHT.fillSeconds;
+  return shown + Math.min(most, Math.max(-most, wanted - shown));
 }
 
 export function blendGrade(from: ZoneGrade, to: ZoneGrade, t: number): ZoneGrade {

@@ -223,6 +223,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     trail: { x: 0, z: 0 },
     heading: { x: 0, z: 1 },
     voidWalked: 0,
+    voidWaited: 0,
     encounters: [],
     shore: null,
     shoreBlocks: null,

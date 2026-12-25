@@ -209,6 +209,7 @@ export interface World {
   trail: Vec2;
   heading: Vec2;
   voidWalked: number;
+  voidWaited: number;
   encounters: EncounterState[];
   shore: ShoreState | null;
   shoreBlocks: GridStamp | null;
