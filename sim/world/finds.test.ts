@@ -20,6 +20,7 @@ const content: Content = loadContent();
 const DT: number = 1 / 60;
 const LIMIT: number = 90;
 const BLADE_SIGHT: number = 10;
+const PAST_IT: number = 8;
 
 function risen(seed: number): World {
   const world: World = createWorld(content, { seed, save: null, opening: true });
@@ -58,8 +59,11 @@ void test('a held walk straight across the journal never picks it up, nor does s
   const world: World = risen(2);
   walkUntil(world, world.heading, (): boolean => findOf(world, 'journal') !== null);
   const journal: GroundItem = must(findOf(world, 'journal'), 'journal');
-  const beyond: Vec2 = { x: journal.pos.x + (journal.pos.x - world.player.pos.x), z: journal.pos.z + (journal.pos.z - world.player.pos.z) };
-  stepUntil(world, (): readonly Command[] => [{ type: 'move', held: true, dest: beyond }], (): boolean => distance(world.player.pos, beyond) < 1);
+  const share: number = PAST_IT / distance(journal.pos, world.player.pos);
+  const across: Vec2 = { x: (journal.pos.x - world.player.pos.x) * share, z: (journal.pos.z - world.player.pos.z) * share };
+  const beyond = (): Vec2 => ({ x: journal.pos.x + across.x, z: journal.pos.z + across.z });
+  stepUntil(world, (): readonly Command[] => [{ type: 'move', held: true, dest: beyond() }], (): boolean => distance(world.player.pos, beyond()) < 1);
+  assert.ok(distance(world.player.pos, beyond()) < 1);
   stepUntil(world, (): readonly Command[] => [{ type: 'move', held: true, dest: journal.pos }], (): boolean => distance(world.player.pos, journal.pos) < 0.2);
   for (let step: number = 0; step < 60; step += 1) stepWorld(world, [], DT);
   assert.equal(carries(world, 'worn_journal'), false);

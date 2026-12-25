@@ -2,7 +2,7 @@ import type { EarlyShore, VoidShore, ZoneEncounter, ZoneVoid } from '../content/
 import { allHold } from './conditions.ts';
 import type { EncounterState, ShoreState, World } from './types.ts';
 
-export const SHORE_COMES = { waits: 2.5, ahead: 1.5, stray: 8, findWaits: 6, findAhead: 7 } as const;
+export const SHORE_COMES = { waits: 1.2, ahead: 1.5, stray: 8, findWaits: 2.6, findAhead: 7 } as const;
 
 export function shoreBelongs(world: World): boolean {
   const rules: VoidShore | null = world.zone.void?.shore ?? null;

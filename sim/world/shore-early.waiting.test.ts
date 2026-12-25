@@ -19,7 +19,8 @@ const rules: VoidShore = must(content.zones.get('between')?.void?.shore, 'shore 
 const early: EarlyShore = must(rules.early, 'early shore');
 const DT: number = 1 / 60;
 const LEAD: number = 6;
-const WALK_TO_JOURNAL: number = 24;
+const WALK_TO_JOURNAL: number = 8;
+const STOPS_SHORT: number = 5;
 
 function risen(seed: number): World {
   const world: World = createWorld(content, { seed, save: null, opening: true });
@@ -68,7 +69,8 @@ void test('the journal then falls in front of a hero who goes on waiting, on ope
 
 void test('the journal also falls for a hero who walks onto the shore, stops short of it and waits', (): void => {
   const world: World = risen(8);
-  walk(world, { x: 1, z: 0 }, (): boolean => world.voidWalked >= 10, 20);
+  walk(world, { x: 1, z: 0 }, (): boolean => world.voidWalked >= STOPS_SHORT, 20);
+  stepWorld(world, [{ type: 'stop' }], DT);
   assert.ok(world.shore !== null && world.shore.came !== true);
   assert.equal(journal(world), null);
   for (let spent: number = 0; world.voidWaited === 0 && spent < 4; spent += DT) stepWorld(world, [], DT);
@@ -112,4 +114,16 @@ void test('nothing comes to a hero who waits in the mist on the visit after the 
   wait(world, SHORE_COMES.findWaits + 2);
   assert.equal(world.shore, null);
   assert.equal(world.ground.length, 0);
+});
+
+function journalAfter(walks: boolean): number {
+  const world: World = createWorld(content, { seed: 9, save: null, opening: true });
+  let spent: number = 0;
+  for (; journal(world) === null && spent < 30; spent += DT) stepWorld(world, walks && world.wake === null ? [{ type: 'move', held: true, dest: { x: world.player.pos.x + LEAD, z: world.player.pos.z } }] : [], DT);
+  return spent;
+}
+
+void test('a new player has something to walk to within seven seconds of waking, whether he waits or walks', (): void => {
+  assert.ok(journalAfter(false) < 7);
+  assert.ok(journalAfter(true) < 6);
 });
