@@ -4,7 +4,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, QuestDef } from '../../sim/content/types.ts';
 import { gateRoad } from '../../sim/world/gate-road.ts';
 import type { World } from '../../sim/world/types.ts';
-import { withGift } from '../../test/quest-support.ts';
+import { withoutGift } from '../../test/quest-support.ts';
 import { must, worldIn } from '../../test/support.ts';
 import { roadLine, stepGoal } from './quest-road.ts';
 
@@ -16,8 +16,8 @@ function questOf(id: string): QuestDef {
 
 void test('a step says how many moments are left, and what waits at its end when something does', (): void => {
   const world: World = worldIn(CONTENT, 'hall_of_time', 1);
-  const plain: QuestDef = questOf('road_storm');
-  const giving: QuestDef = withGift(plain, 'magic');
+  const giving: QuestDef = questOf('road_storm');
+  const plain: QuestDef = withoutGift(giving);
   world.player.quests[plain.id] = 0;
   assert.equal(stepGoal(world, plain), '3 more moments');
   assert.equal(stepGoal(world, giving), '3 more moments · Reward: Magic item');
