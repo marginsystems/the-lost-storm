@@ -17,11 +17,15 @@ export const ROAD_BOLTS = {
   patient: 5,
   enough: 12,
   ahead: 9,
+  nearest: 4.5,
+  pace: 0.5,
   close: 3.5,
   lost: 14,
   arrives: 8,
   fight: 18,
 } as const;
+
+export type RoadSight = (spot: Vec2) => boolean;
 
 export interface RoadBolts {
   look: number;
@@ -47,20 +51,38 @@ function leadsTo(world: World): Vec2 | null {
   return target !== null && target.kind === 'exit' && target.objective.leads === true ? target.pos : null;
 }
 
-export function roadAhead(world: World, goal: Vec2): Vec2 | null {
-  let from: Vec2 = world.player.pos;
-  let left: number = ROAD_BOLTS.ahead;
-  for (const point of findPath(world.grid, from, goal)) {
+function everywhere(): boolean {
+  return true;
+}
+
+function alongPath(start: Vec2, path: readonly Vec2[], reach: number): Vec2 | null {
+  let from: Vec2 = start;
+  let left: number = reach;
+  for (const point of path) {
     const length: number = distance(from, point);
     if (length >= left) {
       const share: number = left / length;
-      const spot: Vec2 = { x: from.x + (point.x - from.x) * share, z: from.z + (point.z - from.z) * share };
-      return distance(spot, goal) >= ROAD_BOLTS.arrives && isWalkable(world.grid, spot.x, spot.z) ? spot : null;
+      return { x: from.x + (point.x - from.x) * share, z: from.z + (point.z - from.z) * share };
     }
     left -= length;
     from = point;
   }
   return null;
+}
+
+export function roadAhead(world: World, goal: Vec2, sees: RoadSight): Vec2 | null {
+  const { pos } = world.player;
+  const path: readonly Vec2[] = findPath(world.grid, pos, goal);
+  const furthest: Vec2 | null = alongPath(pos, path, ROAD_BOLTS.ahead);
+  if (furthest === null || distance(furthest, goal) < ROAD_BOLTS.arrives) return null;
+  let nearest: Vec2 | null = null;
+  for (let reach: number = ROAD_BOLTS.ahead; reach >= ROAD_BOLTS.nearest; reach -= ROAD_BOLTS.pace) {
+    const spot: Vec2 | null = alongPath(pos, path, reach);
+    if (spot === null || distance(pos, spot) <= ROAD_BOLTS.close || !isWalkable(world.grid, spot.x, spot.z)) continue;
+    if (sees(spot)) return spot;
+    nearest = spot;
+  }
+  return nearest;
 }
 
 function wayLeft(world: World, from: Vec2, goal: Vec2): number {
@@ -77,7 +99,7 @@ function forget(state: RoadBolts): void {
   state.told = 0;
 }
 
-export function stepRoadBolts(state: RoadBolts, world: World, dt: number): Vec2 | null {
+export function stepRoadBolts(state: RoadBolts, world: World, dt: number, sees: RoadSight = everywhere): Vec2 | null {
   state.wait -= dt;
   state.look -= dt;
   if (state.look > 0) return null;
@@ -99,7 +121,7 @@ export function stepRoadBolts(state: RoadBolts, world: World, dt: number): Vec2 
   }
   if (state.wait > 0) return null;
   if (state.at !== null && leftBehind(world, state.at, goal)) forget(state);
-  const spot: Vec2 | null = state.at ?? roadAhead(world, goal);
+  const spot: Vec2 | null = state.at !== null && sees(state.at) ? state.at : roadAhead(world, goal, sees) ?? state.at;
   state.wait = state.told + 1 >= ROAD_BOLTS.patient ? ROAD_BOLTS.slow : ROAD_BOLTS.again;
   if (spot === null || state.told >= ROAD_BOLTS.enough) return null;
   state.at = spot;

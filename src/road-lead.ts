@@ -1,5 +1,5 @@
 import type { Vec2 } from '../sim/math.ts';
-import type { RoadBolts } from '../sim/world/road-bolts.ts';
+import type { RoadBolts, RoadSight } from '../sim/world/road-bolts.ts';
 import { createRoadBolts, stepRoadBolts } from '../sim/world/road-bolts.ts';
 import type { World } from '../sim/world/types.ts';
 
@@ -9,6 +9,7 @@ export const ROAD_LEAD = {
 } as const;
 
 export interface RoadLeadDeps {
+  readonly sees: RoadSight;
   readonly strike: (x: number, z: number) => void;
   readonly flash: (power: number) => void;
   readonly trauma: (amount: number) => void;
@@ -23,7 +24,7 @@ export function createRoadLead(deps: RoadLeadDeps): RoadLead {
   const bolts: RoadBolts = createRoadBolts();
   return {
     update(dt: number, world: World): void {
-      const at: Vec2 | null = dt > 0 ? stepRoadBolts(bolts, world, dt) : null;
+      const at: Vec2 | null = dt > 0 ? stepRoadBolts(bolts, world, dt, deps.sees) : null;
       if (at === null) return;
       deps.strike(at.x, at.z);
       deps.flash(ROAD_LEAD.flash);

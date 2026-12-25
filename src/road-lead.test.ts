@@ -24,6 +24,7 @@ function led(dt: number): readonly string[] {
   world.player.pos = { x: 32, z: 30 };
   const seen: string[] = [];
   const lead: RoadLead = createRoadLead({
+    sees: (): boolean => true,
     strike: (x: number, z: number): void => void seen.push(`strike ${x.toFixed(1)} ${z.toFixed(1)}`),
     flash: (power: number): void => void seen.push(`flash ${power}`),
     trauma: (amount: number): void => void seen.push(`trauma ${amount}`),

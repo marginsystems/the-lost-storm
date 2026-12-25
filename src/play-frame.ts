@@ -26,6 +26,7 @@ import type { PortalSdk } from './portal-sdk.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
 import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
+import { watchSize } from './render/element-size.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { WORN_LIGHT } from './render/worn-light.ts';
 import type { LootView } from './render/loot-view.ts';
@@ -35,6 +36,7 @@ import { standLift } from './render/terrain-lift.ts';
 import type { FlameSite } from './render/torch-flames.ts';
 import type { RoadLead } from './road-lead.ts';
 import { createRoadLead } from './road-lead.ts';
+import { createRoadSight } from './road-sight.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { TitleBoot } from './title-boot.ts';
 import type { Tracker } from './track/track-start.ts';
@@ -287,14 +289,17 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
+  const overlays: HTMLDivElement = element('overlays', HTMLDivElement);
+  const standing = (x: number, z: number): number => standLift(parts.world.zone, parts.world.content.props, x, z);
   const road: RoadLead = createRoadLead({
+    sees: createRoadSight({ camera: parts.camera, screen: watchSize(overlays), floor: standing }),
     strike: (x: number, z: number): void => scene.effects.strikeRoad(x, z),
     flash: (power: number): void => scene.weather.strike(power),
     trauma: (amount: number): void => parts.camera.addTrauma(amount),
     sound: sound.playRoadBolt,
   });
   const leaving: PartingView = createPartingView();
-  const hurtEdge: HurtEdge = createHurtEdge(element('overlays', HTMLDivElement), parts.camera);
+  const hurtEdge: HurtEdge = createHurtEdge(overlays, parts.camera);
   const pace: FramePace = createFramePace(quality.tier.frameRate);
   quality.subscribe((tier: QualityTier): void => {
     pace.setRate(tier.frameRate);
