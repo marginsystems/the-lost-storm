@@ -7,7 +7,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { wearKey } from '../../sim/wear.ts';
-import { BARE_SKIN, NETTED_SKIN } from './bare-skin.ts';
+import { BARE_SKIN, NETTED_SKIN, PAINTED_NAIL } from './bare-skin.ts';
 import type { CharacterLibrary, LoadedWearable } from './character-library.ts';
 import type { GroundTemplate } from './ground-models.ts';
 import { groundModelReady, groundTemplate } from './ground-models.ts';
@@ -50,7 +50,7 @@ void test('her drop is the cloth alone, with none of the skin modelled into the 
   assert.deepEqual(materialsOf(groundTemplate(content, made, base, mage)), ['silk', 'trim']);
 });
 
-void test('a drop from a shared piece keeps every part it had', (): void => {
-  const made: CharacterLibrary = library(loadedWear('man', shared, [BARE_SKIN, 'leather']));
-  assert.deepEqual(materialsOf(groundTemplate(content, made, base, man)), [BARE_SKIN, 'leather']);
+void test('a drop from a shared piece lies there as cloth alone too, with no arms or hands in its sleeves', (): void => {
+  const made: CharacterLibrary = library(loadedWear('man', shared, [BARE_SKIN, 'leather', PAINTED_NAIL]));
+  assert.deepEqual(materialsOf(groundTemplate(content, made, base, man)), ['leather']);
 });

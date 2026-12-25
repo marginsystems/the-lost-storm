@@ -1,7 +1,9 @@
 import { companyOnBar } from './render/company-bodies.ts';
 import { companyNeeds } from './render/company-wear.ts';
 import type { CharacterNeeds } from '../sim/wear.ts';
-import type { World, WorldEvent } from '../sim/world/types.ts';
+import type { GroundItem, World, WorldEvent } from '../sim/world/types.ts';
+import { createBrowserTimers } from './browser-timers.ts';
+import { createDropCues, type DropCues } from './drop-cues.ts';
 import { dropGearListener } from './render/drop-gear.ts';
 import { findGearListener, type LoadGear } from './render/find-gear.ts';
 import type { Moment, MomentWeight } from './render/time-moment.ts';
@@ -13,6 +15,8 @@ export type { MomentWeight };
 export interface PlayEventsDeps {
   readonly listeners: readonly ((events: readonly WorldEvent[]) => void)[];
   readonly play: (event: WorldEvent) => void;
+  readonly unseen: (ground: GroundItem) => boolean;
+  readonly lying: () => readonly GroundItem[];
   readonly hud: (events: readonly WorldEvent[]) => void;
   readonly takeMoment: () => MomentWeight | null;
   readonly changed: () => void;
@@ -31,9 +35,10 @@ export interface PlayEvents {
 
 export function createPlayEvents(deps: PlayEventsDeps): PlayEvents {
   let moment: Moment = NO_MOMENT;
+  const cues: DropCues = createDropCues(deps.unseen, deps.lying);
   const presentScene = (events: readonly WorldEvent[]): void => {
     for (const listen of deps.listeners) listen(events);
-    for (const event of events) deps.play(event);
+    for (const event of cues.heard(events)) deps.play(event);
     const weight: MomentWeight | null = deps.takeMoment();
     if (weight !== null) moment = startMoment(moment, deps.seconds(), weight);
     if (changesSave(events)) {
@@ -52,6 +57,7 @@ export function createPlayEvents(deps: PlayEventsDeps): PlayEvents {
     scale: (seconds: number): number => momentScale(moment, seconds),
     clearMoment(): void {
       moment = NO_MOMENT;
+      cues.clear();
     },
   };
 }
@@ -66,10 +72,10 @@ export function companyWearListener(world: World, load: (needs: CharacterNeeds) 
   };
 }
 
-export function gearListener(world: World, load: LoadGear, loadPaced: LoadGear, warn: (message: string) => void): (events: readonly WorldEvent[]) => void {
+export function gearListener(world: World, load: LoadGear, loadPaced: LoadGear, warn: (message: string) => void, shared: () => readonly GroundItem[]): (events: readonly WorldEvent[]) => void {
   const company: (events: readonly WorldEvent[]) => void = companyWearListener(world, load, warn);
   const finds: (events: readonly WorldEvent[]) => void = findGearListener(world, load, warn);
-  const drops: (events: readonly WorldEvent[]) => void = dropGearListener(world, loadPaced, warn);
+  const drops: (events: readonly WorldEvent[]) => void = dropGearListener(world, { load: loadPaced, warn, timers: createBrowserTimers(), shared });
   return (events: readonly WorldEvent[]): void => {
     company(events);
     finds(events);

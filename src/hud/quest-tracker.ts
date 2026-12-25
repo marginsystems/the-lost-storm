@@ -7,6 +7,7 @@ import { LIVE_TARGETS, nextAction, pursuedQuests, writtenLine } from '../../sim/
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
 import { el, label, retrigger } from './dom.ts';
+import { enter, ENTRANCES, type Entrances, type EntranceWrite } from './entrances.ts';
 import { easeFrom, foldAway, QUEST_FOLD, wasSeen } from './quest-fold.ts';
 import type { RoadBar } from './quest-road.ts';
 import { createRoadBar, setHalves, stepGoal } from './quest-road.ts';
@@ -40,7 +41,7 @@ function actionText(world: World, quest: QuestDef, objective: ObjectiveDef | nul
   return objective === null ? '' : firstSteps(world, objective) ?? nextAction(targets.quest(world, quest), writtenLine(world, objective));
 }
 
-export function createQuestTracker(root: HTMLElement, targets: TargetSource = LIVE_TARGETS): QuestTracker {
+export function createQuestTracker(root: HTMLElement, targets: TargetSource = LIVE_TARGETS, entrances: Entrances = ENTRANCES): QuestTracker {
   const element: HTMLDivElement = el('div', 'hud-quests', root);
   tagPart(element, 'quests');
   const blocks: Map<string, QuestBlock> = new Map<string, QuestBlock>();
@@ -52,8 +53,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     const objective: ObjectiveDef | null = currentObjective(world, quest);
     const text: string = actionText(world, quest, objective, targets);
     goal.textContent = text;
-    block.getBoundingClientRect();
-    block.classList.add('in');
+    enter(block, entrances);
     const progress: HTMLDivElement = el('div', 'quest-progress', block);
     const road: RoadBar = createRoadBar(block);
     const entry: QuestBlock = { element: block, goal, progress, road, shown: objective?.id ?? '', text, born: world.time, since: performance.now(), swapping: false, leaving: false };
@@ -75,7 +75,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     }
     if (questState(world, questId) !== 'active') block.goal.classList.add('done');
     block.element.classList.add('complete');
-    foldAway(block.element);
+    entrances.add((): EntranceWrite => foldAway(block.element));
     window.setTimeout((): void => remove(questId, block), QUEST_FOLD.leaveMs);
   };
 

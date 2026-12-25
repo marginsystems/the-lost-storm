@@ -11,6 +11,7 @@ import type { World } from '../../sim/world/types.ts';
 import { enterZone } from '../../sim/world/zones.ts';
 import { QUEST_FOLD } from './quest-fold.ts';
 import type { QuestTracker } from './quest-tracker.ts';
+import { createEntrances, type Entrances } from './entrances.ts';
 import { createQuestTracker } from './quest-tracker.ts';
 
 const CONTENT: Content = loadContent();
@@ -79,6 +80,7 @@ class FakeElement {
 
 interface Screen {
   readonly tracker: QuestTracker;
+  readonly entrances: Entrances;
   readonly timers: FakeTimers;
   readonly lines: () => readonly FakeElement[];
 }
@@ -99,9 +101,10 @@ async function onScreen(work: (screen: Screen) => Promise<void>): Promise<void> 
   const before: [string, PropertyDescriptor | undefined][] = Object.keys(page).map((name: string): [string, PropertyDescriptor | undefined] => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
   for (const [name, value] of Object.entries(page)) Object.defineProperty(globalThis, name, { configurable: true, value });
   try {
-    const tracker: QuestTracker = createQuestTracker(document.createElement('div'));
+    const entrances: Entrances = createEntrances({ request: (): void => undefined });
+    const tracker: QuestTracker = createQuestTracker(document.createElement('div'), undefined, entrances);
     const element: FakeElement = must(made.find((one: FakeElement): boolean => one.classList.contains('hud-quests')), 'the tracker');
-    await work({ tracker, timers, lines: (): readonly FakeElement[] => element.children });
+    await work({ tracker, entrances, timers, lines: (): readonly FakeElement[] => element.children });
   } finally {
     for (const [name, descriptor] of before) {
       if (descriptor === undefined) Reflect.deleteProperty(globalThis, name);
@@ -143,15 +146,21 @@ function leaving(lines: readonly FakeElement[]): string[] {
   return names(lines.filter((line: FakeElement): boolean => line.classList.contains('complete')));
 }
 
-void test('on the way out of the Hideout the lesson folds away without being struck through, and the road takes its place', (): Promise<void> => onScreen(async ({ tracker, timers, lines }: Screen): Promise<void> => {
+void test('on the way out of the Hideout the lesson folds away without being struck through, and the road takes its place', (): Promise<void> => onScreen(async ({ tracker, entrances, timers, lines }: Screen): Promise<void> => {
   const world: World = newcomer(HIDEOUT);
   look(world, tracker);
+  entrances.settle();
   assert.deepEqual(names(lines()), [LESSON]);
+  assert.equal(lines()[0]?.classList.contains('in'), true);
   assert.equal(goalOf(lines()[0]).textContent, 'Talk to the Warden Guide');
   go(world, HALL, 'east');
   tracker.update(world);
   assert.deepEqual([names(lines()), leaving(lines())], [[LESSON, ROAD], [LESSON]]);
+  assert.equal(lines()[0]?.style.marginBottom, '');
+  assert.equal(lines()[1]?.classList.contains('in'), false);
+  entrances.settle();
   assert.equal(lines()[0]?.style.marginBottom, FOLDED);
+  assert.equal(lines()[1]?.classList.contains('in'), true);
   assert.equal(goalOf(lines()[0]).classList.contains('done'), false);
   await timers.advance(QUEST_FOLD.leaveMs);
   tracker.update(world);

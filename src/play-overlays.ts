@@ -5,6 +5,7 @@ import type { Hud } from './hud/hud-api.ts';
 import type { FlightPoint } from './hud/reward-flight.ts';
 import { flyPickups } from './hud/pickup-flight.ts';
 import type { Actors } from './render/actors.ts';
+import type { TossAge } from './render/drop-toss.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { Overlays } from './render/overlays.ts';
 import type { WayLight } from './render/way-light.ts';
@@ -75,9 +76,9 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
       overlays.handle(events, current);
       flyPickups(events, current, placeOf, deps.itemImage);
     },
-    update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void {
+    update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[], tossAge?: TossAge): void {
       root.classList.toggle('hushed', current.zone.flash !== null);
-      overlays.update(dt, current, hoveredId, tags, extraGround);
+      overlays.update(dt, current, hoveredId, tags, extraGround, tossAge);
     },
   };
 }

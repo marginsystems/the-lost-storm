@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import type { MarkerKind, MarkerLibrary } from '../sim/content/marker-types.ts';
 import { markerLibrary } from '../sim/content/parse-markers.ts';
 import { each, fields, text as named } from '../sim/content/read.ts';
+import { ZONE_BANNER_CLASS } from '../src/hud/banners.ts';
+import { CALM } from '../src/hud/calm.ts';
 import { SHORE_KITS } from '../src/render/shore-kits.ts';
 import { testedSource } from '../tools/affected.ts';
 
@@ -89,10 +91,10 @@ void test('the entry file only sheds imports and long lines', (): void => {
 
 const BARE_TYPE: RegExp = /^(\*|[a-z][a-z0-9-]*)$/;
 
-function hasOnBareType(css: string): readonly string[] {
+function onBareType(css: string, hangsOn: RegExp): readonly string[] {
   const preludes: readonly string[] = [...css.matchAll(/([^{};]+)\{/g)].map((found: RegExpMatchArray): string => (found[1] ?? '').trim());
   return preludes.flatMap((prelude: string): string[] => {
-    if (!prelude.includes(':has(')) return [];
+    if (!hangsOn.test(prelude)) return [];
     let flat: string = prelude;
     while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, '');
     return flat.split(',').flatMap((selector: string): string[] => {
@@ -100,6 +102,10 @@ function hasOnBareType(css: string): readonly string[] {
       return BARE_TYPE.test(subject) ? [prelude] : [];
     });
   });
+}
+
+function hasOnBareType(css: string): readonly string[] {
+  return onBareType(css, /:has\(/);
 }
 
 void test('the :has() guard catches a selector that ends on a bare element type or on every element, and passes one that ends on a class', (): void => {
@@ -112,6 +118,14 @@ void test('the :has() guard catches a selector that ends on a bare element type 
 void test('a :has() selector never ends on a bare element type or on every element, which restyles every such element on any change in the page', (): void => {
   const found: string[] = sources.filter((source: SourceFile): boolean => source.path.endsWith('.css')).flatMap((source: SourceFile): string[] => hasOnBareType(source.lines.join('\n')).map((prelude: string): string => `${source.path}: ${prelude}`));
   assert.deepEqual(found, [], 'set a class from code for the state the :has() reads, or end the selector on a class');
+});
+
+void test('a fight or an area name never hangs a rule on a bare element type, which restyles every such element of the HUD as it starts and ends', (): void => {
+  const passing: RegExp = new RegExp(`\\.(${CALM.underFireClass}|${ZONE_BANNER_CLASS})\\b`);
+  assert.equal(onBareType('div.under-fire :is(.npc-label, .exit-label) span {', passing).length, 1);
+  assert.deepEqual(onBareType('div.under-fire .npc-label {', passing), []);
+  const found: string[] = sources.filter((source: SourceFile): boolean => source.path.endsWith('.css')).flatMap((source: SourceFile): string[] => onBareType(source.lines.join('\n'), passing).map((prelude: string): string => `${source.path}: ${prelude}`));
+  assert.deepEqual(found, [], 'set a custom property on the labelled element and read it in the parts inside');
 });
 
 const PAGE_WIDE_STYLE: RegExp = new RegExp(joined('document\\.(body|documentElement)\\.style\\.set', 'Property\\('));

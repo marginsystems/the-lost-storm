@@ -7,11 +7,13 @@ import { routeCorner } from '../../sim/world/route-corner.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
 import { el, setText } from '../hud/dom.ts';
+import { watchSize } from '../render/element-size.ts';
+import type { ElementSize } from '../render/element-size.ts';
 import type { LightPool } from '../render/light-pool.ts';
 import { createLightPool } from '../render/light-pool.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
 import { placeTag } from '../render/label-edge.ts';
-import type { TagPlace, ViewSize } from '../render/label-edge.ts';
+import type { TagPlace } from '../render/label-edge.ts';
 import { SPOKEN_LINES } from '../render/label-room.ts';
 import { arrowToward, bearingOf, easeBearing, insideInset } from './arrow-geometry.ts';
 import { glowsAt } from './objective-glow.ts';
@@ -36,7 +38,7 @@ export const OBJECTIVE = {
   hudGap: 14,
   hudReadSeconds: 0.25,
   routeSeconds: 0.25,
-  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label:not(.astray) > span'],
+  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn:not(.empty)', '.tc-stick', '.tc-rotate', '.npc-label:not(.astray) > span'],
   hintBoxes: ['.hud-hint.visible', ...SPOKEN_LINES],
 } as const;
 
@@ -63,6 +65,7 @@ function sameSpot(a: ObjectiveTarget | null, b: ObjectiveTarget | null): boolean
 export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTMLElement, targets: TargetSource = LIVE_TARGETS): ObjectiveMarker {
   const style: HTMLStyleElement = el('style', '', hud);
   style.textContent = css;
+  const size: ElementSize = watchSize(hud);
   const glow: LightPool = createLightPool(new Color(OBJECTIVE.color), false);
   for (const part of glow.group.children) part.renderOrder = 5;
   glow.group.visible = false;
@@ -130,7 +133,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
         }
         bearing = easeBearing(bearing, bearingOf(world.player.pos, corner), dt);
         if (!read) readBoxes();
-        const view: ArrowView = { width: window.innerWidth, height: window.innerHeight, margin: OBJECTIVE.screenMargin, gap: OBJECTIVE.hudGap, blockers, hints };
+        const view: ArrowView = { width: size.width, height: size.height, margin: OBJECTIVE.screenMargin, gap: OBJECTIVE.hudGap, blockers, hints };
         placement = arrowToward(project, world.player.pos, target.pos, bearing, heightAt(world.zone, world.player.pos.x, world.player.pos.z), view);
         if (cue !== null) {
           const ground: Point | null = project(target.pos.x, targetFloor, target.pos.z);
@@ -145,7 +148,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
           cued = true;
           moment.classList.add('visible');
         }
-        const label: TagPlace = placeTag(cuePoint.x, cuePoint.y + OBJECTIVE.momentPointer, cueWidth, cueHeight, { width: window.innerWidth, height: window.innerHeight }, blockers);
+        const label: TagPlace = placeTag(cuePoint.x, cuePoint.y + OBJECTIVE.momentPointer, cueWidth, cueHeight, size, blockers);
         moment.style.transform = `translate(${label.x.toFixed(2)}px, ${(label.y - OBJECTIVE.momentPointer).toFixed(2)}px) translate(-50%, -100%)`;
       } else if (cued) {
         cued = false;
@@ -158,7 +161,6 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
         arrow.style.transform = `translate(${glide.x.toFixed(2)}px, ${glide.y.toFixed(2)}px) rotate(${placement.angle.toFixed(3)}rad)`;
       }
       const name: string | null = arrowName(target);
-      const size: ViewSize = { width: window.innerWidth, height: window.innerHeight };
       if (target === null || placement === null || name === null || placeNamesItself(project(target.pos.x, targetFloor + ARROW_NAME.ownLift, target.pos.z), size)) place.hide();
       else place.show(dt, name, { x: glide.x, y: glide.y, angle: placement.angle }, size, [...blockers, ...hints]);
     },

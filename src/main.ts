@@ -29,7 +29,7 @@ import type { WatchCaption } from './watch/watch-caption.ts';
 import { createWatchCaption } from './watch/watch-caption.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
 import type { GroundSpot } from './watch/duel-frame.ts';
-import type { Command, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
+import type { Command, GroundItem, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { notYouFor, watchElsewhere } from './hud/elsewhere-card.ts';
@@ -165,7 +165,8 @@ async function start(): Promise<void> {
   })));
   const loot: LootView = createLootView(stage.scene, library, stage);
   const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
-  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole);
+  const loadGearPaced = (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate);
+  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, loadGearPaced, warnInConsole, (): readonly GroundItem[] => play.hideout?.drops() ?? []);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
@@ -237,6 +238,7 @@ async function start(): Promise<void> {
     portalUnder: (pointer: Vector2): boolean => effects.portalHit(rayAt(pointer)),
     usePlace: (place: PlaceRef): void => zones.markers.use(place),
     aimItem: (groundId: number | null): void => overlays.aimItem(groundId),
+    unseen: loot.unseen,
     closeMap: (): boolean => play.minimap.close(),
     pause: (): void => (session.playing && !transition.blocking ? pauseMenu.open(null) : undefined),
   });
@@ -295,6 +297,8 @@ async function start(): Promise<void> {
       (happened: readonly WorldEvent[]): void => glitches.handle(happened),
     ],
     play: playEvent,
+    unseen: loot.unseen,
+    lying: (): readonly GroundItem[] => world.ground,
     hud: (happened: readonly WorldEvent[]): void => hud.handleEvents(happened),
     takeMoment: (): MomentWeight | null => effects.takeMoment(),
     changed: (): void => saves.changed(),

@@ -13,7 +13,8 @@ import { takenBy } from './coin-pull.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
-import { createFindReady, findCompiler, type FindReady, type FindStage } from './find-ready.ts';
+import { createDropTosses, type DropTosses, type TossAge } from './drop-toss.ts';
+import { createFindReady, findCompiler, type FindCompiler, type FindReady, type FindStage } from './find-ready.ts';
 import type { GroundTemplate } from './ground-models.ts';
 import { groundModelReady, groundTemplate } from './ground-models.ts';
 import type { Keepsake } from './keepsake.ts';
@@ -29,6 +30,7 @@ import { impactIn, TOSS, tossPose } from './loot-toss.ts';
 import type { FramePacer } from './paced-work.ts';
 import { workPaced } from './paced-work.ts';
 import { newLooks } from './program-look.ts';
+import { springTo, WEAR_FADE, type Springy } from './wear-spring.ts';
 
 export const LOOT = {
   lightSeedStep: 0.137,
@@ -66,6 +68,7 @@ interface ModelEntry extends Lit {
   readonly footprint: number;
   readonly yaw: number;
   readonly waiting: boolean;
+  readonly size: Springy;
   hidden: boolean;
   seenAge: number;
 }
@@ -80,6 +83,8 @@ interface KeepsakeEntry extends Lit {
 type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
 
 export interface LootView {
+  readonly tossAge: TossAge;
+  readonly unseen: (ground: GroundItem) => boolean;
   sync(world: World, happened: readonly WorldEvent[], extra?: readonly GroundItem[]): readonly LootTouch[];
   standIns(world: World): Object3D[];
   dropStandIns(world: World, rig: string, pacer: FramePacer): Promise<Object3D[]>;
@@ -153,7 +158,15 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     const template: GroundTemplate = templateFor(world, base);
     return template.waiting ? null : template.model.clone(true);
   };
-  const finds: FindReady | null = stage === null ? null : createFindReady({ model: findModel, compile: findCompiler(stage) });
+  const compile: FindCompiler | null = stage === null ? null : findCompiler(stage);
+  const finds: FindReady | null = compile === null ? null : createFindReady({ model: findModel, compile });
+  const tosses: DropTosses = createDropTosses(compile);
+  const modelReady = (world: World, ground: GroundItem): boolean => {
+    const base: ItemBaseDef | null = baseFor(world, ground);
+    if (base === null) return true;
+    const template: GroundTemplate = templateFor(world, base);
+    return !template.waiting && (ground.find !== null || tosses.prepared(template.model));
+  };
 
   const lightFor = (marker: MarkerChoice, id: number): LootLight | null => {
     const seed: number = (Math.abs(id) * LOOT.lightSeedStep) % 1;
@@ -172,11 +185,13 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     return lights.add('shaft', marker.color, marker.step, seed);
   };
 
-  const build = (world: World, ground: GroundItem): LootEntry => {
+  const hides = (ground: GroundItem, base: ItemBaseDef | null, waiting: boolean): boolean => tosses.bare(ground) || hiddenWhileLoading(ground, waiting || (base !== null && finds?.ready(base.id) === false));
+
+  const build = (world: World, ground: GroundItem, age: number, late: boolean): LootEntry => {
     const group: Group = new Group();
     scene.add(group);
     const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
-    const lit: Lit & { seenAge: number } = { marker, light: lightFor(marker, ground.id), seenAge: ground.age };
+    const lit: Lit & { seenAge: number } = { marker, light: lightFor(marker, ground.id), seenAge: age };
     if (ground.content.kind === 'gold') {
       const slots: readonly CoinSlot[] = coinSlots(ground.id, coinCount(ground.content.amount));
       const shade: Mesh = contactShadow();
@@ -197,20 +212,22 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     pivot.rotation.order = 'YXZ';
     pivot.position.y = world.zone.floorHeight;
     group.add(pivot);
-    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, hidden: false, ...lit };
+    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, size: { value: 1, velocity: 0, target: 1 }, hidden: false, ...lit };
     const template: GroundTemplate = templateFor(world, base);
     pivot.add(template.model.clone(true));
-    const hidden: boolean = hiddenWhileLoading(ground, template.waiting || finds?.ready(base.id) === false);
+    const hidden: boolean = hides(ground, base, template.waiting);
     pivot.visible = !hidden;
     shadow.visible = !hidden;
-    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, hidden, ...lit };
+    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, size: { value: hidden || late ? 0 : 1, velocity: 0, target: 1 }, hidden, ...lit };
   };
 
-  const reveal = (entry: ModelEntry, base: ItemBaseDef | null): void => {
-    if (!entry.hidden || entry.waiting || (base !== null && finds?.ready(base.id) === false)) return;
+  const reveal = (entry: ModelEntry, ground: GroundItem, base: ItemBaseDef | null, dt: number): void => {
+    if (entry.hidden && hides(ground, base, entry.waiting)) return;
     entry.hidden = false;
     entry.pivot.visible = true;
     entry.shadow.visible = true;
+    springTo(entry.size, Math.min(dt, WEAR_FADE.longestStep), WEAR_FADE.overshoot);
+    entry.pivot.scale.setScalar(entry.size.value);
   };
 
   const release = (entry: LootEntry, taken: boolean = false): void => {
@@ -242,14 +259,16 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     entry.pivot.position.y = floorHeight + near * entry.footprint * LOOT.reachPerFootprint * Math.max(Math.abs(Math.sin(pose.tilt)), Math.abs(Math.sin(pose.roll)));
   };
 
-  const touchOf = (entry: LootEntry, ground: GroundItem, height: number, x: number, z: number): LootTouch | null => {
-    const strength: number = entry.kind === 'gold' ? Number(entry.seenAge < entry.landsAt && ground.age >= entry.landsAt) : impactIn(entry.seenAge, ground.age);
+  const touchOf = (entry: LootEntry, age: number, height: number, x: number, z: number): LootTouch | null => {
+    const strength: number = entry.kind === 'gold' ? Number(entry.seenAge < entry.landsAt && age >= entry.landsAt) : impactIn(entry.seenAge, age);
     if (strength > 0) return { kind: 'land', marker: entry.marker, strength, x, y: 0, z };
-    const flying: boolean = entry.kind !== 'gold' && height > LOOT.trailFrom && ground.age < TOSS.flight && ground.age > entry.seenAge;
+    const flying: boolean = entry.kind !== 'gold' && height > LOOT.trailFrom && age < TOSS.flight && age > entry.seenAge;
     return flying ? { kind: 'trail', marker: entry.marker, strength: 1, x, y: height, z } : null;
   };
 
   return {
+    tossAge: tosses.age,
+    unseen: tosses.unseen,
     standIns(world: World): Object3D[] {
       const scripted: Object3D[] = zoneFinds(world).flatMap((base: ItemBaseDef): Object3D[] => {
         if (keptAsKeepsake(base)) return [];
@@ -282,52 +301,54 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
       if (moved) {
         lights.clear();
         heap.forgetPulled();
+        tosses.forgetPrepared();
         lastZone = world.zone.id;
       }
       finds?.step(world, dt);
       const seen: Set<number> = new Set<number>();
       for (const ground of extra.length === 0 ? world.ground : [...world.ground, ...extra]) {
         seen.add(ground.id);
+        if (!tosses.out(ground, (): boolean => modelReady(world, ground))) continue;
+        const age: number = tosses.age(ground);
         let entry: LootEntry | undefined = entries.get(ground.id);
-        if (entry?.kind === 'model' && entry.waiting) {
-          const base: ItemBaseDef | null = baseFor(world, ground);
-          if (base !== null && !templateFor(world, base).waiting) {
-            release(entry);
-            entry = undefined;
-          }
+        let late: boolean = false;
+        if (entry?.kind === 'model' && entry.waiting && modelReady(world, ground)) {
+          late = entry.hidden;
+          release(entry);
+          entry = undefined;
         }
         if (entry === undefined) {
-          entry = build(world, ground);
+          entry = build(world, ground, age, late);
           entries.set(ground.id, entry);
         }
-        const pose: TossPose = tossPose(ground.age, (Math.abs(ground.id) * LOOT.yawSeedStep) % 1);
+        const pose: TossPose = tossPose(age, (Math.abs(ground.id) * LOOT.yawSeedStep) % 1);
         const x: number = ground.from.x + (ground.pos.x - ground.from.x) * pose.share;
         const z: number = ground.from.z + (ground.pos.z - ground.from.z) * pose.share;
         const rest: number = standLift(world.zone, world.content.props, ground.pos.x, ground.pos.z);
         const lift: number = standLift(world.zone, world.content.props, x, z);
         if (entry.light !== null) {
           entry.light.place(ground.pos.x, floorHeight + rest, ground.pos.z);
-          entry.light.show(ground.age >= (entry.kind === 'gold' ? entry.landsAt : TOSS.flight));
+          entry.light.show(age >= (entry.kind === 'gold' ? entry.landsAt : TOSS.flight));
         }
-        const touch: LootTouch | null = touchOf(entry, ground, pose.height, x, z);
+        const touch: LootTouch | null = touchOf(entry, age, pose.height, x, z);
         if (touch !== null) touches.push(touch);
-        entry.seenAge = ground.age;
+        entry.seenAge = age;
         switch (entry.kind) {
           case 'gold': {
-            entry.pile.place(ground.age, ground.from.x, ground.from.z, ground.pos.x, floorHeight + rest, ground.pos.z);
+            entry.pile.place(age, ground.from.x, ground.from.z, ground.pos.x, floorHeight + rest, ground.pos.z);
             entry.group.position.set(ground.pos.x, rest, ground.pos.z);
-            entry.group.scale.setScalar(LOOT.coinShadow * Math.min(1, Math.max(0.001, (ground.age - entry.landsAt) / LOOT.coinShadowIn)));
+            entry.group.scale.setScalar(LOOT.coinShadow * Math.min(1, Math.max(0.001, (age - entry.landsAt) / LOOT.coinShadowIn)));
             break;
           }
           case 'keepsake':
             entry.group.position.set(x, pose.height + lift, z);
             break;
           case 'model': {
-            reveal(entry, baseFor(world, ground));
+            reveal(entry, ground, baseFor(world, ground), dt);
             entry.group.position.set(x, pose.height + lift, z);
             tumble(entry, pose, pose.height, ground);
             entry.shadow.position.y = floorHeight - pose.height + CONTACT_SHADOW.lift;
-            entry.shadow.scale.setScalar(entry.footprint / (1 + pose.height * LOOT.shadowFallScale));
+            entry.shadow.scale.setScalar((entry.size.value * entry.footprint) / (1 + pose.height * LOOT.shadowFallScale));
             break;
           }
         }
@@ -338,6 +359,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
         release(entry, !moved && taken.has(id));
         entries.delete(id);
       }
+      tosses.keep(seen);
       heap.update(dt, taker.set(world.player.pos.x, floorHeight + standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z), world.player.pos.z));
       lights.update(world.time, dt);
       return touches;

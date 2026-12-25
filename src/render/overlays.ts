@@ -29,6 +29,7 @@ import { createCompany, type Company } from '../shade/company.ts';
 import { heft } from './effect-kit.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { createExitLabels, EXIT_LABELS, type ExitLabels } from './exit-labels.ts';
+import { ownAge, type TossAge } from './drop-toss.ts';
 import { createLootLabels, type LootLabels } from './loot-labels.ts';
 import type { NumberKind } from './number-crowd.ts';
 
@@ -63,7 +64,7 @@ export interface Overlays {
   readonly itemNames: ItemNames;
   handle(events: readonly WorldEvent[], world: World): void;
   readHud(dt: number): void;
-  update(dt: number, world: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void;
+  update(dt: number, world: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[], tossAge?: TossAge): void;
   aimExit(exit: string | null): void;
   aimItem(groundId: number | null): void;
   labelHover(): number | null;
@@ -347,7 +348,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       hudRects = [...staticHudRects, ...blockersIn(root, [...OVERLAYS.combatHudBlockers, ...SMALL_CARDS]), ...blockersIn(root, SPOKEN_LINES).map(textRoom)];
       sinceHudRead = 0;
     },
-    update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {
+    update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = [], tossAge: TossAge = ownAge): void {
       exitLabels.sync(world, hooks.wayLight());
       tagRects.length = 0;
       for (const rect of hudRects) tagRects.push(rect);
@@ -421,7 +422,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId));
       targetBar.update(dt, world, hoveredId);
 
-      lootLabels.update(dt, world, extraGround, view, lootRects);
+      lootLabels.update(dt, world, extraGround, view, lootRects, tossAge);
       panelCover.cover();
     },
   };

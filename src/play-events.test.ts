@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { WorldEvent } from '../sim/world/types.ts';
+import type { GroundItem, WorldEvent } from '../sim/world/types.ts';
 import { createPlayEvents } from './play-events.ts';
 import type { PlayEvents } from './play-events.ts';
 import type { MomentWeight } from './render/time-moment.ts';
@@ -27,6 +27,8 @@ function bench(): Bench {
     events: createPlayEvents({
       listeners: [note('tracker'), note('actors'), note('effects')],
       play: (event: WorldEvent): void => void calls.push(`sound ${event.type}`),
+      unseen: (): boolean => false,
+      lying: (): readonly GroundItem[] => [],
       hud: note('hud'),
       takeMoment: (): MomentWeight | null => (state.momentous ? 'kill' : null),
       changed: note('changed'),

@@ -8,6 +8,7 @@ import type { ItemNames } from './item-names.ts';
 import { anchorInView, hangsOver, type ItemPoint, LABEL_EDGE, placeTag, squaredDistance, type TagPlace, type ViewSize } from './label-edge.ts';
 import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
+import { ownAge, type TossAge } from './drop-toss.ts';
 import { labelRisen, labelTier, lootShown, pilesFold } from './loot-shown.ts';
 import type { LootLabel } from './overlay-labels.ts';
 import { place } from './overlay-place.ts';
@@ -42,7 +43,7 @@ export interface LootLabels {
   add(world: World, ground: GroundItem): void;
   aim(groundId: number | null): void;
   take(groundId: number): void;
-  update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void;
+  update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[], tossAge?: TossAge): void;
 }
 
 export function labelLift(content: Content, ground: GroundItem): number {
@@ -84,8 +85,8 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   const items: Map<number, HungItem> = new Map<number, HungItem>();
   const moved: Set<number> = new Set<number>();
 
-  const labelFor = (world: World, ground: GroundItem): void => {
-    if (ground.content.kind !== 'item' || labels.has(ground.id) || !labelRisen(ground.age, ground.find !== null)) return;
+  const labelFor = (world: World, ground: GroundItem, age: number): void => {
+    if (ground.content.kind !== 'item' || labels.has(ground.id) || !labelRisen(age, ground.find !== null)) return;
     const rarityId: string = ground.content.item.rarity;
     const rank: number = world.content.rarities.findIndex((rarity): boolean => rarity.id === rarityId);
     const element: HTMLDivElement = document.createElement('div');
@@ -119,7 +120,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   };
 
   return {
-    add: labelFor,
+    add: (world: World, ground: GroundItem): void => labelFor(world, ground, ownAge(ground)),
     aim(groundId: number | null): void {
       if (groundId === aimedItem) return;
       aimedItem = groundId;
@@ -132,7 +133,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
         label.element.classList.add('taken');
       }
     },
-    update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void {
+    update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[], tossAge: TossAge = ownAge): void {
       seenZone = world.zone;
       const grounds: readonly GroundItem[] = extraGround.length === 0 ? world.ground : [...world.ground, ...extraGround];
       onGround.clear();
@@ -147,7 +148,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
           underPointer: label !== undefined && under !== null && label.element.contains(under),
         };
       });
-      for (const ground of grounds) labelFor(world, ground);
+      for (const ground of grounds) labelFor(world, ground, tossAge(ground));
       boxes.length = 0;
       settled.length = 0;
       items.clear();

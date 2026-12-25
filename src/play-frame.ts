@@ -11,6 +11,7 @@ import type { GameAudio } from './game-audio.ts';
 import type { GameServices } from './game-services.ts';
 import { HOST } from './host.ts';
 import type { HurtEdge } from './hurt-edge.ts';
+import { ENTRANCES } from './hud/entrances.ts';
 import { createHurtEdge } from './hurt-edge.ts';
 import type { Input } from './input.ts';
 import type { Mobile } from './mobile/mobile.ts';
@@ -243,7 +244,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const tint: Color | null = hud.hidesHero() ? null : scene.effects.showWorn(scene.actors.takeWorn(world), world);
   if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   aimCamera(parts, time, happened, fxWorld);
-  if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
+  if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops(), loot.tossAge);
   drawSurroundings(parts, time);
 }
 
@@ -323,6 +324,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
         play.overlays.readHud(time.dt);
         play.objectiveMarker.readHud(time.dt);
       }
+      ENTRANCES.settle();
       collectCommands(parts, gate, time.dt);
       const happened: readonly WorldEvent[] = gate.step ? stepFrame(parts, time.worldDt) : [];
       routeEvents(parts, happened, gate, time.dt);

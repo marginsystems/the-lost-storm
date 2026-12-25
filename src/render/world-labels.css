@@ -24,6 +24,7 @@
   text-shadow: var(--legible-shadow);
   white-space: nowrap;
   animation: label-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
+  animation-name: var(--name-enters, label-in);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     scale var(--spring-snappy-ms) var(--spring-snappy);
@@ -64,11 +65,8 @@
 }
 
 div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) {
+  --name-seen: 0;
   pointer-events: none;
-}
-
-div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) span {
-  opacity: 0;
 }
 
 .exit-label.waypoint span {
@@ -119,12 +117,9 @@ div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) span {
 }
 
 div.zone-banner .exit-label {
+  --name-seen: 0;
+  --name-enters: none;
   pointer-events: none;
-}
-
-div.zone-banner .exit-label span {
-  opacity: 0;
-  animation: none;
 }
 
 .npc-label {

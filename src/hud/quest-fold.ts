@@ -1,3 +1,5 @@
+import type { EntranceWrite } from './entrances.ts';
+
 export const QUEST_FOLD = {
   glanceSeconds: 0.25,
   leaveMs: 900,
@@ -13,8 +15,11 @@ export function wasSeen(playedSeconds: number): boolean {
   return Math.abs(playedSeconds) > QUEST_FOLD.glanceSeconds;
 }
 
-export function foldAway(block: Foldable): void {
-  block.style.marginBottom = `${-block.offsetHeight}px`;
+export function foldAway(block: Foldable): EntranceWrite {
+  const height: number = block.offsetHeight;
+  return (): void => {
+    block.style.marginBottom = `${-height}px`;
+  };
 }
 
 export function easeFrom(line: Foldable, before: number): void {

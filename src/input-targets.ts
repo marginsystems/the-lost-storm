@@ -19,6 +19,7 @@ export interface GroundTargetHooks {
   portalUnder?(pointer: Vector2): boolean;
   wayComing?(exit: string): boolean;
   extraGround?(): readonly GroundItem[];
+  readonly unseen?: (ground: GroundItem) => boolean;
 }
 
 export interface GroundTargets {
@@ -48,7 +49,8 @@ export function createGroundTargets(world: World, pointer: Vector2, hooks: Groun
     },
     itemAt(ground: Vec2 | null): GroundItem | null {
       if (ground === null || blocked()) return null;
-      return aimedItem(world, ground, hooks.extraGround?.());
+      const aimed: GroundItem | null = aimedItem(world, ground, hooks.extraGround?.());
+      return aimed === null || hooks.unseen?.(aimed) === true ? null : aimed;
     },
     onWaypointMark(ground: Vec2 | null): boolean {
       const waypoint = world.zone.waypoint;

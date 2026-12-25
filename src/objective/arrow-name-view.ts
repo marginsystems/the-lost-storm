@@ -1,4 +1,5 @@
 import { el, setText } from '../hud/dom.ts';
+import { ENTRANCES } from '../hud/entrances.ts';
 import type { TagPlace, ViewSize } from '../render/label-edge.ts';
 import { placeTag } from '../render/label-edge.ts';
 import type { LabelGlide } from '../render/label-glide.ts';
@@ -7,6 +8,8 @@ import type { ArrowPlacement, Point, Rect } from './arrow-geometry.ts';
 import css from './arrow-name.css?inline';
 import type { NameBox } from './arrow-name.ts';
 import { nameBehind } from './arrow-name.ts';
+import type { NameSizing } from './name-sizing.ts';
+import { createNameSizing } from './name-sizing.ts';
 
 export interface ArrowNameView {
   measure(): void;
@@ -21,21 +24,20 @@ export function createArrowNameView(hud: HTMLElement): ArrowNameView {
   element.setAttribute('aria-hidden', 'true');
   const glide: LabelGlide = createGlide();
   let named: string | null = null;
-  let box: NameBox = { width: 0, height: 0 };
-  const measure = (): void => {
-    box = { width: element.offsetWidth, height: element.offsetHeight };
-  };
+  const sizing: NameSizing = createNameSizing((): NameBox => ({ width: element.offsetWidth, height: element.offsetHeight }), ENTRANCES);
 
   return {
     measure(): void {
-      if (glide.started) measure();
+      if (glide.started) sizing.measure();
     },
     show(dt: number, name: string, arrow: ArrowPlacement, view: ViewSize, blockers: readonly Rect[]): void {
       if (named !== name) {
         setText(element, name, false);
-        measure();
         named = name;
+        sizing.renamed(glide.started);
       }
+      const box: NameBox | null = sizing.box();
+      if (box === null) return;
       const behind: Point = nameBehind(arrow, box);
       const spot: TagPlace = placeTag(behind.x, behind.y + box.height / 2, box.width, box.height, view, blockers);
       glideToward(glide, spot.x, spot.y, dt);

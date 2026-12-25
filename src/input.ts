@@ -83,6 +83,7 @@ export interface InputHooks {
   hoverPlayer(id: string | null): void;
   pressPlayer(id: string | null): boolean;
   extraGround?(): readonly GroundItem[];
+  readonly unseen?: (ground: GroundItem) => boolean;
   pickupDrop?(groundId: number): boolean;
   closeMap?(): boolean;
   pause(): void;

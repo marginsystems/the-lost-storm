@@ -3,6 +3,7 @@ import { createBrowserTimers } from '../browser-timers.ts';
 import { createBannerPoints } from './banner-points.ts';
 import type { BannerPoints } from './banner-points.ts';
 import { el, label, setText } from './dom.ts';
+import { enter } from './entrances.ts';
 import { t, tn } from '../../sim/text/translate.ts';
 import { flyReward } from './reward-flight.ts';
 import { gainXp, overflow, shownXp, tallyDue } from './xp-tally.ts';
@@ -28,11 +29,6 @@ interface ShownTally {
 
 function pointsLine(points: number): string {
   return tn('{count} skill point gained', '{count} skill points gained', points);
-}
-
-function enter(element: HTMLElement): void {
-  element.getBoundingClientRect();
-  element.classList.add('in');
 }
 
 function leave(element: HTMLElement): void {

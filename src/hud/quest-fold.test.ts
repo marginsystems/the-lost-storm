@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import type { EntranceWrite } from './entrances.ts';
 import { easeFrom, foldAway, QUEST_FOLD, wasSeen } from './quest-fold.ts';
 import type { Foldable } from './quest-fold.ts';
 
@@ -37,7 +38,9 @@ void test('a quest that ends as the storm opens was never seen, one read for a m
 
 void test('a finished quest gives up exactly its own height', (): void => {
   const { line } = lineOf(50);
-  foldAway(line);
+  const fold: EntranceWrite = foldAway(line);
+  assert.equal(line.style.marginBottom, '');
+  fold();
   assert.equal(line.style.marginBottom, '-50px');
 });
 
