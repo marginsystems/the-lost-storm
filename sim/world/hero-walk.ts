@@ -15,6 +15,8 @@ export const HERO_WALK = {
   faceTurn: 0.35,
   resumeDistance: 1.4,
   repathInterval: 0.2,
+  farSearch: 24000,
+  farInterval: 1,
   cruise: 0.78,
   launchTime: 0.36,
   approach: 1.2,
@@ -42,9 +44,29 @@ function heroSteering(world: World, directed: boolean): Steering {
   return { ...STEERING, maxTurnRate: directed ? Math.min(world.content.player.walkTurnRate, HERO_WALK.pivotRate) : world.content.player.walkTurnRate };
 }
 
+function wayTo(world: World, player: PlayerState, dest: Vec2): Vec2[] {
+  const near: Vec2[] = walkPath(world, player.pos, dest);
+  return near.length > 0 ? near : walkPath(world, player.pos, dest, HERO_WALK.farSearch);
+}
+
 export function setDestination(world: World, player: PlayerState, dest: Vec2): void {
-  player.path = walkPath(world, player.pos, dest);
+  player.path = wayTo(world, player, dest);
   player.repathTimer = HERO_WALK.repathInterval;
+}
+
+export function keepDestination(world: World, player: PlayerState, dest: Vec2): void {
+  const near: Vec2[] = walkPath(world, player.pos, dest);
+  player.repathTimer = HERO_WALK.repathInterval;
+  if (near.length > 0) player.path = near;
+  else if (player.path.length === 0) {
+    player.path = walkPath(world, player.pos, dest, HERO_WALK.farSearch);
+    player.repathTimer = HERO_WALK.farInterval;
+  }
+}
+
+function onTheWayTo(player: PlayerState, aim: Vec2): boolean {
+  const end: Vec2 | undefined = player.path.at(-1);
+  return player.intent.type === 'move' && end !== undefined && distance(end, aim) < HERO_WALK.resumeDistance;
 }
 
 function heldAim(world: World, player: PlayerState, dest: Vec2): Vec2 {
@@ -77,11 +99,16 @@ function heldWay(world: World, player: PlayerState, dest: Vec2, around: boolean)
   if (direct !== null) return { path: direct, pressing };
   if (player.repathTimer > 0) return { path: player.path.length > 0 ? player.path : null, pressing };
   player.repathTimer = HERO_WALK.repathInterval;
-  return { path: walkPath(world, player.pos, aim), pressing };
+  const near: Vec2[] = walkPath(world, player.pos, aim);
+  if (near.length > 0) return { path: near, pressing };
+  if (onTheWayTo(player, aim)) return { path: player.path, pressing };
+  if (around) return { path: near, pressing };
+  player.repathTimer = HERO_WALK.farInterval;
+  return { path: walkPath(world, player.pos, aim, HERO_WALK.farSearch), pressing };
 }
 
 export function startMove(world: World, player: PlayerState, dest: Vec2, held: boolean, around: boolean): void {
-  const way: HeldWay = held || around ? heldWay(world, player, dest, around) : { path: walkPath(world, player.pos, dest), pressing: false };
+  const way: HeldWay = held || around ? heldWay(world, player, dest, around) : { path: wayTo(world, player, dest), pressing: false };
   const path: Vec2[] | null = way.path;
   if (path === null) return;
   const goal: Vec2 = path.at(-1) ?? player.pos;

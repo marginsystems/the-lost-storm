@@ -24,6 +24,8 @@ import { heldAtLine, holdersOf, strikeWaiting } from './world/count.ts';
 import { markRow } from './world/hazards.ts';
 import { anyUpgradeReady } from './world/flask-tiers.ts';
 import { hotGround, worthTheBurn } from './bot-ground.ts';
+import type { BotWay } from './bot-way.ts';
+import { BOT_WAY, nextCorner, wayLeft, wholeWay } from './bot-way.ts';
 import { playerMayStrike } from './world/factions.ts';
 import { hostileFrom } from './world/heroes.ts';
 import type { ActionState, Actor, Command, EchoState, ItemInstance, HazardState, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from './world/types.ts';
@@ -466,20 +468,32 @@ function botClearMoment(bot: Bot, done: () => boolean): boolean {
 
 export function botWalkTo(bot: Bot, zone: string, point: Vec2, radius: number): boolean {
   const world: World = bot.world;
-  const steps: number = Math.round(BOT.walkLimit / BOT.step);
   let sinceOrder: number = BOT.idleRepeat;
-  for (let step: number = 0; step < steps; step += 1) {
+  let way: BotWay | null = null;
+  let corner: Vec2 | null = null;
+  let least: number = Infinity;
+  for (let waited: number = 0; waited < BOT.walkLimit; waited += BOT.step) {
     if (world.zone.id !== zone) return false;
     if (world.player.alive && distance(world.player.pos, point) <= radius) return true;
     if (threats(world, bot.ignored).length > 0) {
       fightStep(bot, null);
       sinceOrder = BOT.idleRepeat;
+      way = null;
       continue;
     }
     sinceOrder += BOT.step;
     const order: boolean = free(world) && (sinceOrder >= BOT.idleRepeat || world.player.intent.type === 'idle');
-    if (order) sinceOrder = 0;
-    tick(bot, order ? [{ type: 'move', held: false, dest: point }] : []);
+    if (order) {
+      sinceOrder = 0;
+      way ??= wholeWay(world.grid, world.player.pos, point);
+      corner = nextCorner(way, world.player.pos);
+      const left: number = wayLeft(way, world.player.pos);
+      if (left < least - BOT_WAY.headway) {
+        least = left;
+        waited = 0;
+      }
+    }
+    tick(bot, order ? [{ type: 'move', held: false, dest: corner ?? point }] : []);
   }
   return false;
 }

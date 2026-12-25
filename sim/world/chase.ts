@@ -62,13 +62,13 @@ export function chasePath(world: World, player: PlayerState, target: Actor): Vec
   return out === null || route.length === 0 ? route : [out, ...route];
 }
 
-export function walkPath(world: World, from: Vec2, dest: Vec2): Vec2[] {
+export function walkPath(world: World, from: Vec2, dest: Vec2, limit?: number): Vec2[] {
   const fixed: Blocker[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && monster.def.behaviour.type === 'fixed').map((monster: MonsterState): Blocker => ({ kind: 'capsule', from: { x: monster.pos.x, z: monster.pos.z }, to: { x: monster.pos.x, z: monster.pos.z }, radius: monster.radius }));
-  if (fixed.length === 0) return findPath(world.grid, from, dest);
+  if (fixed.length === 0) return findPath(world.grid, from, dest, limit);
   const stamp: GridStamp = stampBlockers(world.grid, fixed, world.content.player.radius);
-  const around: Vec2[] = findPath(world.grid, from, dest);
+  const around: Vec2[] = findPath(world.grid, from, dest, limit);
   liftStamp(world.grid, stamp);
-  return around.length > 0 ? around : findPath(world.grid, from, dest);
+  return around.length > 0 ? around : findPath(world.grid, from, dest, limit);
 }
 
 export function chaseStalled(player: PlayerState, dt: number): boolean {

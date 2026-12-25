@@ -150,7 +150,7 @@ function beginSearch(total: number): number {
   return SCRATCH.search * 2;
 }
 
-function searchCells(grid: NavGrid, start: number, goal: number): number[] | null {
+function searchCells(grid: NavGrid, start: number, goal: number, limit: number): number[] | null {
   if (goal !== start && sealedFrom(grid, start, goal)) return null;
   const seen: number = beginSearch(grid.columns * grid.rows);
   const shut: number = seen + 1;
@@ -162,7 +162,7 @@ function searchCells(grid: NavGrid, start: number, goal: number): number[] | nul
   stamp[start] = seen;
   open.push(start, heuristic(grid, start, goal));
   let expansions: number = 0;
-  while (open.size > 0 && expansions < PATH.maxExpansions) {
+  while (open.size > 0 && expansions < limit) {
     const current: number = open.pop();
     if (current === goal) break;
     if (stamp[current] === shut) continue;
@@ -266,16 +266,16 @@ function openCell(grid: NavGrid, point: ReadonlyVec2): number {
   return near >= 0 ? near : own;
 }
 
-function searchFromNook(grid: NavGrid, start: ReadonlyVec2, nook: number, goal: number): number[] | null {
+function searchFromNook(grid: NavGrid, start: ReadonlyVec2, nook: number, goal: number, limit: number): number[] | null {
   const shut = (cell: number): boolean => sealedFrom(grid, goal, cell, PATH.nookCells);
   if (!shut(nook)) return null;
   const mouth: number = nearestCell(grid, start, PATH.goalRing, true, (cell: number): boolean => !shut(cell));
   if (mouth < 0) return null;
-  const cells: number[] | null = searchCells(grid, mouth, goal);
+  const cells: number[] | null = searchCells(grid, mouth, goal, limit);
   return cells === null ? null : [mouth, ...cells];
 }
 
-export function findPath(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): Vec2[] {
+export function findPath(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2, limit: number = PATH.maxExpansions): Vec2[] {
   const start: Vec2 | null = nearestWalkable(grid, from, PATH.snapRadius);
   const goal: Vec2 | null = nearestWalkable(grid, to, PATH.snapRadius);
   if (start === null || goal === null) return [];
@@ -283,7 +283,7 @@ export function findPath(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): V
   const startCell: number = openCell(grid, start);
   const goalCell: number = openCell(grid, goal);
   if (startCell < 0 || goalCell < 0) return [];
-  const cells: number[] | null = searchCells(grid, startCell, goalCell) ?? searchFromNook(grid, start, startCell, goalCell);
+  const cells: number[] | null = searchCells(grid, startCell, goalCell, limit) ?? searchFromNook(grid, start, startCell, goalCell, limit);
   if (cells === null) return [];
   const points: Vec2[] = cells.map((cell: number): Vec2 => cellCenter(grid, cell));
   const last: Vec2 = points.at(-1) ?? start;

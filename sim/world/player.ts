@@ -1,5 +1,5 @@
 import { changeCompanyGear } from '../company.ts';
-import { HERO_WALK, setDestination, startMove, stepWalk } from './hero-walk.ts';
+import { HERO_WALK, keepDestination, setDestination, startMove, stepWalk } from './hero-walk.ts';
 import { tailwindPace } from './tailwind.ts';
 import type { RigDef, SkillDef, ZoneExit } from '../content/types.ts';
 import { forceStrike } from './moments.ts';
@@ -410,7 +410,7 @@ function canTake(player: PlayerState, command: Command): boolean {
 
 function pursue(world: World, player: PlayerState, dest: Vec2, dt: number): void {
   player.repathTimer -= dt;
-  if (player.repathTimer <= 0) setDestination(world, player, dest);
+  if (player.repathTimer <= 0) keepDestination(world, player, dest);
 }
 
 function stepIntent(world: World, player: PlayerState, dt: number): void {
