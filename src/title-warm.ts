@@ -1,7 +1,7 @@
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
-import type { World } from '../sim/world/types.ts';
+import type { Equipment, World } from '../sim/world/types.ts';
 import { followAreas } from './areas-ahead.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
@@ -10,6 +10,8 @@ import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
+import { bagFittings, createGearAhead, type GearAhead } from './render/gear-ahead.ts';
+import { gearCompiler } from './render/gear-ready.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
 import { loadDroppedWear, loadRemainingCharacters } from './render/character-loader.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
@@ -39,7 +41,7 @@ export interface TitleWorkDeps {
   readonly gate: TurnGate;
   readonly rig: () => string;
   readonly stage: Stage;
-  readonly actors: Pick<Actors, 'raiseAhead' | 'refreshWear'>;
+  readonly actors: Pick<Actors, 'raiseAhead' | 'refreshWear' | 'fitGear'>;
   readonly effects: Pick<MomentEffects, 'momentsAhead'>;
   readonly loot: Pick<LootView, 'standIns' | 'dropStandIns' | 'aheadStandIns'>;
   readonly zones: Pick<ZoneStage, 'markersAhead' | 'raiseNext' | 'view'>;
@@ -47,6 +49,7 @@ export interface TitleWorkDeps {
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
+  readonly keepsShaders: () => boolean;
 }
 
 export interface TitleWork {
@@ -112,6 +115,20 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       await deps.pictures.learnDrops(pacer);
     },
   });
+  const bagAhead = (onTitle: OnTitle): GearAhead =>
+    createGearAhead({
+      wanted: (): readonly Equipment[] => (deps.keepsShaders() ? bagFittings(world) : []),
+      place: (): string => world.zone.id,
+      fit: (equipped: Equipment, pace: AheadPace): Promise<boolean> => deps.actors.fitGear(equipped, gearCompiler(stage, stage.camera, stage.scene, pace)),
+      pace: (): AheadPace => paceOf(onTitle),
+      timers: createBrowserTimers(),
+      warn: warnInConsole,
+    });
+  let bag: GearAhead | null = null;
+  const followBag = (onTitle: OnTitle): void => {
+    bag ??= bagAhead(onTitle);
+    bag.follow();
+  };
   return {
     steered: deps.steered,
     compile: (): Promise<void> => compilePasses(stage, createBrowserTimers()),
@@ -133,9 +150,13 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       const standInsOf = (zone: ZoneDef | null): Promise<void> => (zone === null ? Promise.resolve() : ahead.standIns(zone, pace));
       await Promise.all([area.then(standInsOf), heroDrops.begin(onTitle)]);
       await ahead.drawn();
+      followBag(onTitle);
       followAreas({ here: (): ZoneDef => world.zone, next: (): ZoneDef | null => nextAreaOf(world), prepare: (): Promise<void> => prepareNext(paceOf(onTitle)), timers: createBrowserTimers(), warn: warnInConsole });
     },
-    followHero: (onTitle: OnTitle): Promise<void> => heroDrops.follow(onTitle),
+    followHero: (onTitle: OnTitle): Promise<void> => {
+      if (bag !== null) followBag(onTitle);
+      return heroDrops.follow(onTitle);
+    },
     warmHud: (): void => deps.hud.warm(),
   };
 }

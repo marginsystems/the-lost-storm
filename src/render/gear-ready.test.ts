@@ -4,7 +4,9 @@ import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, type Objec
 import { ITEM_SLOTS } from '../../sim/content/wear-types.ts';
 import type { Equipment } from '../../sim/world/types.ts';
 import { createGearReady, freshMeshes, GEAR_READY, gearCompiler, gearLooks, type GearModels, type GearReady, type GearTwin, type WornModel } from './gear-ready.ts';
+import type { FramePacer } from './paced-work.ts';
 import { markSeeThrough } from './see-through.ts';
+import type { ShaderCompiler } from './warm-up.ts';
 
 const STEP = 1 / 60;
 
@@ -46,6 +48,7 @@ function bench(worn: Equipment): Bench {
         return twin;
       },
       compile: (): Promise<void> => new Promise<void>((resolve: () => void): void => void finish.push(resolve)),
+      lighting: (): string => 'day',
     },
     worn,
   );
@@ -149,21 +152,27 @@ void test('only meshes that look unlike anything worn are compiled', (): void =>
   assert.deepEqual(freshMeshes(root, known), [glass]);
 });
 
-void test('both looks of a piece are compiled, the see-through one first, and it ends opaque', async (): Promise<void> => {
+void test('both looks of a piece are built and drawn once out of sight, and it ends opaque', async (): Promise<void> => {
   const material: MeshStandardMaterial = new MeshStandardMaterial();
   markSeeThrough(material);
   const root: Group = new Group();
   root.add(new Mesh(undefined, material));
-  const seen: boolean[] = [];
-  const renderer = {
+  const compiled: boolean[] = [];
+  const drawn: boolean[] = [];
+  const renderer: ShaderCompiler = {
     compileAsync: (target: Object3D): Promise<Object3D> => {
-      seen.push(material.transparent);
+      compiled.push(material.transparent);
       return Promise.resolve(target);
     },
+    drawOnce: (): void => void drawn.push(material.transparent),
     strips: (): null => null,
     initTexture: (): void => undefined,
   };
-  await gearCompiler(renderer, new PerspectiveCamera(), new Scene(), { next: (): Promise<void> => Promise.resolve(), now: (): number => 0 })(root, new Group());
-  assert.deepEqual(seen, [true, false]);
+  const pacer: FramePacer = { next: (): Promise<void> => Promise.resolve(), now: (): number => 0 };
+  await gearCompiler(renderer, new PerspectiveCamera(), new Scene(), { build: pacer, draw: pacer, links: 1 })(root, new Group(), (): boolean => true);
+  assert.equal(compiled.length, 2);
+  assert.deepEqual(new Set<boolean>(compiled), new Set<boolean>([true, false]));
+  assert.equal(drawn.length, 2);
+  assert.deepEqual(new Set<boolean>(drawn), new Set<boolean>([true, false]));
   assert.equal(material.transparent, false);
 });

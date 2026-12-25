@@ -1,4 +1,4 @@
-import type { Camera, Material, Object3D, Scene, Texture } from 'three';
+import type { Camera, Light, Material, Object3D, Scene } from 'three';
 import { Mesh, MeshStandardMaterial } from 'three';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import type { WearableDef } from '../../sim/content/wear-types.ts';
@@ -6,14 +6,16 @@ import { wearKey, type Look } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
 import { armourPanel } from './armour-finish.ts';
 import { keptMaps } from './character-loader.ts';
-import { warmRoots, type MomentCompiler } from './moment-warm.ts';
-import type { FramePacer } from './paced-work.ts';
+import { shownLights } from './next-lights.ts';
 import { looksOf, programLook } from './program-look.ts';
-import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
+import type { AheadPace } from './shaders-ahead.ts';
+import { compileAhead, drawAhead, type ShaderCompiler } from './warm-up.ts';
 
-export const GEAR_READY = { longestHold: 1.5 } as const;
+export const GEAR_READY = { longestHold: 4, linksAtOnce: 4 } as const;
 
-export type GearCompiler = (root: Object3D, worn: Object3D) => Promise<void>;
+type Live = () => boolean;
+
+export type GearCompiler = (root: Object3D, worn: Object3D, live: Live) => Promise<void>;
 
 export interface GearTwin {
   readonly root: Object3D;
@@ -24,13 +26,15 @@ export interface GearReadyDeps {
   readonly slots: readonly ItemSlot[];
   readonly pieces: (equipped: Equipment) => readonly string[];
   readonly build: (equipped: Equipment) => GearTwin | null;
-  readonly compile: (root: Object3D) => Promise<void>;
+  readonly compile: (root: Object3D, live: Live) => Promise<void>;
+  readonly lighting: () => string;
 }
 
 export interface GearReady {
   shown(): Equipment;
   step(dt: number, equipped: Equipment): boolean;
   wear(equipped: Equipment): void;
+  fitAhead(equipped: Equipment, compile: GearReadyDeps['compile']): Promise<boolean>;
   relight(): void;
 }
 
@@ -42,11 +46,22 @@ interface Fitting {
   done: boolean;
 }
 
+function litAs(lighting: string, piece: string): string {
+  return `${lighting} ${piece}`;
+}
+
 export function createGearReady(deps: GearReadyDeps, worn: Equipment): GearReady {
   let shown: Equipment = { ...worn };
   let ready: Set<string> = new Set<string>(deps.pieces(shown));
   let fitting: Fitting | null = null;
   let spent: GearTwin | null = null;
+  const ahead: Set<string> = new Set<string>();
+  const prepared = (pieces: readonly string[]): boolean => {
+    const unseen: readonly string[] = pieces.filter((piece: string): boolean => !ready.has(piece));
+    if (unseen.length === 0) return true;
+    const lighting: string = deps.lighting();
+    return unseen.every((piece: string): boolean => ahead.has(litAs(lighting, piece)));
+  };
   const same = (one: Equipment, other: Equipment): boolean => deps.slots.every((slot: ItemSlot): boolean => (one[slot]?.base ?? null) === (other[slot]?.base ?? null));
   const stop = (): void => {
     fitting?.twin?.dispose();
@@ -59,7 +74,7 @@ export function createGearReady(deps: GearReadyDeps, worn: Equipment): GearReady
     const finish = (): void => {
       next.done = true;
     };
-    void deps.compile(twin.root).then(finish, (): void => {
+    void deps.compile(twin.root, (): boolean => fitting === next).then(finish, (): void => {
       next.held = GEAR_READY.longestHold;
     });
   };
@@ -81,7 +96,7 @@ export function createGearReady(deps: GearReadyDeps, worn: Equipment): GearReady
       if (fitting === null || !same(fitting.equipped, equipped)) {
         stop();
         const next: Fitting = { equipped: { ...equipped }, pieces: deps.pieces(equipped), twin: null, held: 0, done: false };
-        next.done = next.pieces.every((piece: string): boolean => ready.has(piece));
+        next.done = prepared(next.pieces);
         fitting = next;
       }
       const next: Fitting = fitting;
@@ -95,6 +110,22 @@ export function createGearReady(deps: GearReadyDeps, worn: Equipment): GearReady
       stop();
       shown = { ...equipped };
       for (const piece of deps.pieces(shown)) ready.add(piece);
+    },
+    async fitAhead(equipped: Equipment, compile: GearReadyDeps['compile']): Promise<boolean> {
+      const pieces: readonly string[] = deps.pieces(equipped);
+      if (prepared(pieces)) return true;
+      const twin: GearTwin | null = deps.build(equipped);
+      if (twin === null) return false;
+      const lighting: string = deps.lighting();
+      const live = (): boolean => deps.lighting() === lighting;
+      try {
+        await compile(twin.root, live);
+        if (!live()) return false;
+        for (const piece of pieces) ahead.add(litAs(lighting, piece));
+        return true;
+      } finally {
+        twin.dispose();
+      }
     },
     relight(): void {
       ready = new Set<string>(deps.pieces(shown));
@@ -150,14 +181,12 @@ export function freshMeshes(root: Object3D, worn: Object3D): Mesh[] {
   return fresh;
 }
 
-export function gearCompiler(renderer: MomentCompiler, camera: Camera, scene: Scene, pacer: FramePacer): GearCompiler {
-  const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
-  return async (root: Object3D, worn: Object3D): Promise<void> => {
+export function gearCompiler(renderer: ShaderCompiler, camera: Camera, scene: Scene, pace: AheadPace): GearCompiler {
+  return async (root: Object3D, worn: Object3D, live: Live): Promise<void> => {
     const fresh: Mesh[] = freshMeshes(root, worn);
     if (fresh.length === 0) return;
-    const compile = (): Promise<void> => warmRoots(renderer, fresh, camera, scene, uploaded, pacer);
-    const switchable: Material[] = [...new Set(fresh.flatMap(opaqueSwitchables))];
-    const clear: Promise<void> = switchable.length > 0 ? asSeeThrough(switchable, compile) : Promise.resolve();
-    await Promise.all([clear, compile()]);
+    const lights: readonly Light[] = shownLights(scene);
+    await compileAhead(renderer, scene, lights, fresh, camera, pace.build, live, pace.links);
+    await drawAhead(renderer, scene, lights, fresh, camera, pace.draw, live);
   };
 }

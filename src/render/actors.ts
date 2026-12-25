@@ -6,20 +6,20 @@ import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
-import { ITEM_SLOTS } from '../../sim/content/wear-types.ts';
 import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
-import { heldGear, heroBase, lookOf } from '../../sim/wear.ts';
+import { heroBase } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { blowOn, type Blow } from './body-recoil.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
-import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
 import { loadedHeroRig } from './character-library.ts';
-import { createGearReady, gearLooks, type GearCompiler, type GearReady, type GearTwin } from './gear-ready.ts';
+import type { GearCompiler, GearReady } from './gear-ready.ts';
+import { heroGearReady } from './hero-gear-ready.ts';
 import { createHeroDresser, type HeroDresser } from './dressed-hero.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { unloadedPieces } from './unloaded-pieces.ts';
@@ -80,6 +80,7 @@ export interface Actors {
   boundsOf(actorId: number, out: Box3): boolean;
   emote(this: void, once: AnimationClip | null, hold: AnimationClip | null): void;
   hero(): Object3D;
+  fitGear(equipped: Equipment, compile: GearCompiler): Promise<boolean>;
   prepareHero(current: World): Promise<void>;
   prepareZone(current: World): Promise<Object3D[]>;
   standIns(zone: ZoneDef): Object3D[];
@@ -109,17 +110,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
   let playerView: HeroCombatView = heroView(playerRig, world.player);
   let playerAppearance: PlayerState['appearance'] = world.player.appearance;
-  const gearTwin = (equipped: Equipment): GearTwin | null => {
-    const loaded: LoadedRig | undefined = loadedHeroRig(content, library, world.player);
-    if (loaded === undefined || !heroClothesReady(content, library, loaded, { ...world.player, equipped })) return null;
-    if (!heldGear(content, equipped).every((id: string): boolean => library.attachments.has(id))) return null;
-    return dressedHero(loaded, world.player, equipped, 'undrawn');
-  };
-  const gearPieces = (equipped: Equipment): readonly string[] => {
-    const { id, frame } = playerView.rig.def;
-    return gearLooks(library, frame, lookOf(content, id, heroBase(content, id, world.player.appearance), equipped));
-  };
-  const gear: GearReady | null = compileGear === null ? null : createGearReady({ slots: ITEM_SLOTS, pieces: gearPieces, build: gearTwin, compile: (root: Object3D): Promise<void> => compileGear(root, playerView.rig.root) }, world.player.equipped);
+  const gear: GearReady | null = compileGear === null ? null : heroGearReady({ scene, content, library, hero: (): PlayerState => world.player, rig: (): RigInstance => playerView.rig, dressed: dressedHero, compile: compileGear });
   const gearOf = (hero: PlayerState): Equipment => gear?.shown() ?? hero.equipped;
   const wornWatch: WornWatch = createWornWatch(world.player.equipped);
   const rivals: HeroViews<HeroCombatView> = createHeroViews((hero: PlayerState): HeroCombatView | null => {
@@ -190,6 +181,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   return {
     emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
+    fitGear: (equipped: Equipment, compile: GearCompiler): Promise<boolean> => gear?.fitAhead(equipped, (root: Object3D, live: () => boolean): Promise<void> => compile(root, playerView.rig.root, live)) ?? Promise.resolve(false),
     async prepareHero(current: World): Promise<void> {
       dressHero(current);
       if (warmBodies !== null) await warmBodies([playerView.rig.root]);

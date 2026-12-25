@@ -35,7 +35,7 @@ function compileAlone(renderer: MomentCompiler, roots: readonly Object3D[], came
   }
 }
 
-export async function warmRoots(renderer: MomentCompiler, roots: readonly Object3D[], camera: Camera, scene: Scene, uploaded: WeakMap<Texture, number>, pacer: FramePacer): Promise<void> {
+async function warmRoots(renderer: MomentCompiler, roots: readonly Object3D[], camera: Camera, scene: Scene, uploaded: WeakMap<Texture, number>, pacer: FramePacer): Promise<void> {
   await compileAlone(renderer, roots, camera, scene).catch((): undefined => undefined);
   await uploadPaced(renderer, figureTextures(roots), uploaded, pacer);
 }

@@ -8,7 +8,7 @@ import type { BladeSwings } from './render/blade-swings.ts';
 import { createBladeSwings } from './render/blade-swings.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { createEffects } from './render/effects.ts';
-import { gearCompiler } from './render/gear-ready.ts';
+import { GEAR_READY, gearCompiler } from './render/gear-ready.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
 import { momentEffects } from './render/moment-effects.ts';
@@ -96,6 +96,6 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
   const effects: MomentEffects = effectsFor(parts, particles, weather, blades);
   const ward: Ward = createWard(stage.scene);
   const pacer: FramePacer = browserPacer();
-  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer), blades);
+  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, { build: pacer, draw: pacer, links: GEAR_READY.linksAtOnce }), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer), blades);
   return { particles, weather, rain, applyWeather, renderScale, effects, ward, actors };
 }
