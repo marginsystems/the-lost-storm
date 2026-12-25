@@ -19,6 +19,7 @@ export interface TreeFar {
   route(route: ReadonlySet<string>): void;
   remark(): void;
   move(view: OverviewView): FarChange;
+  rest(): void;
 }
 
 export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places: readonly OverviewPlace[], links: readonly OverviewLink[], detail: TreeDetail): TreeFar {
@@ -67,6 +68,11 @@ export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places:
       remark();
     },
     remark,
+    rest(): void {
+      lastView = null;
+      overview?.rest();
+      near?.rest();
+    },
     move(view: OverviewView): FarChange {
       lastView = view;
       const wanted: boolean = overview !== null && overviewWanted(view.scale, far);

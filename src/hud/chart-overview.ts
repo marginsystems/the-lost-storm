@@ -22,6 +22,10 @@ export const CHART_OVERVIEW = {
   takenRim: 'rgba(255, 255, 255, 0.55)',
 } as const;
 
+export function chartDensity(): number {
+  return Math.min(CHART_OVERVIEW.maxDensity, window.devicePixelRatio);
+}
+
 export type PlaceMark = 'taken' | 'open' | 'route' | 'idle' | 'shut';
 export type LinkMark = 'lit' | 'route' | 'idle' | 'shut';
 
@@ -65,6 +69,7 @@ export function followTransform(painted: OverviewView, view: OverviewView): stri
 export interface ChartOverview {
   follow(view: OverviewView): void;
   draw(view: OverviewView, marks: ReadonlyMap<string, PlaceMark>, revision: number): void;
+  rest(): void;
 }
 
 export function overviewWanted(scale: number, shown: boolean): boolean {
@@ -186,6 +191,12 @@ export function createChartOverview(host: HTMLElement, before: Element | null, p
   };
 
   return {
+    rest(): void {
+      canvas.width = 0;
+      canvas.height = 0;
+      painted = null;
+      stamp = '';
+    },
     follow(view: OverviewView): void {
       if (painted !== null) canvas.style.transform = followTransform(painted, view);
     },
@@ -198,7 +209,7 @@ export function createChartOverview(host: HTMLElement, before: Element | null, p
         canvas.style.height = `${box.height}px`;
         boxStale = false;
       }
-      const density: number = Math.min(CHART_OVERVIEW.maxDensity, window.devicePixelRatio);
+      const density: number = chartDensity();
       const width: number = Math.max(1, Math.round(box.width * density));
       const height: number = Math.max(1, Math.round(box.height * density));
       const key: string = `${width}x${height} ${revision} ${detail?.revision() ?? 0}`;

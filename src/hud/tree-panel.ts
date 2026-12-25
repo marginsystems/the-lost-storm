@@ -35,6 +35,9 @@ import type { LinkView, TreeLinks } from './tree-links.ts';
 import { wireTreeSearch } from './tree-search.ts';
 import type { PlaceAdvice, SearchPlace, TreeSearch } from './tree-search.ts';
 import { createTreeFar } from './tree-far.ts';
+import { TREE_PICTURE } from './tree-picture.ts';
+import { createTreeRest, type TreeRest } from './tree-rest.ts';
+import { type QualityName, renderBudget } from '../mobile/quality.ts';
 import type { FarChange, TreeFar } from './tree-far.ts';
 import { createSocket, createTreeIcons } from './tree-sockets.ts';
 import type { TreeIcons } from './tree-sockets.ts';
@@ -64,6 +67,7 @@ const CHART = {
   cardGap: 12,
   cardEdge: 10,
   warmFrames: 3,
+  restMs: 4000,
   svgNamespace: 'http://www.w3.org/2000/svg',
   overlaysId: 'overlays',
   overlaysPaused: 'chart-paused',
@@ -97,7 +101,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const svg: SVGSVGElement = document.createElementNS(CHART.svgNamespace, 'svg');
   svg.setAttribute('class', 'tree-links');
   svg.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`);
-  const detail: TreeDetail = createTreeDetail(content, art);
+  const tier: QualityName = renderBudget().name;
+  const detail: TreeDetail = createTreeDetail(content, art, TREE_PICTURE.sizes[tier]);
 
   const sky: ChartSky | null = createChartSky(viewport, {
     eyeX: eye.x,
@@ -306,6 +311,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     advised = null;
   };
 
+  const treeRest: TreeRest | null = tier === 'desktop' ? null : createTreeRest(CHART.restMs, (): void => {
+    treeFar.rest();
+    detail.rest();
+  });
   let wasOpen: boolean = false;
   new MutationObserver((): void => {
     const open: boolean = element.classList.contains('open');
@@ -316,7 +325,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       if (!wasOpen) opened();
       return;
     }
-    if (wasOpen) camera.remember();
+    if (wasOpen) {
+      camera.remember();
+      treeRest?.soon();
+    }
     wasOpen = false;
     card.send({ type: 'close' });
   }).observe(element, { attributes: true, attributeFilter: ['class'] });
@@ -331,6 +343,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
 
   const opened = (): void => {
     wasOpen = true;
+    treeRest?.wake();
     remeasure = true;
     head.classList.toggle('plain', player().allocated.length === 0);
     treeSearch.rest();
@@ -427,6 +440,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
           return;
         }
         element.classList.remove('warming');
+        if (!wasOpen) treeRest?.soon();
       };
       requestAnimationFrame(settle);
     },

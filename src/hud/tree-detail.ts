@@ -2,19 +2,20 @@ import { placeTint } from './chart-model.ts';
 import { iconSvg } from './icons.ts';
 import { placeFamily } from './weapon-family.ts';
 import type { Content, SkillTreeNodeDef, WeaponGroup } from '../../sim/content/types.ts';
-import type { OverviewPlace, PlaceMark } from './chart-overview.ts';
-import { ART_BAKE, artCanvas, type ArtCanvas, artSource, greyPixels } from './tree-art/bake.ts';
+import { chartDensity, type OverviewPlace, type PlaceMark } from './chart-overview.ts';
+import { ART_BAKE, artCanvas, type ArtCanvas, artSource } from './tree-art/bake.ts';
 import { placeArt } from './tree-art/index.ts';
+import { bakeFace, bakePictures, drawBakedFace, type PictureSize, type PictureSizes, TREE_PICTURE, type TreePicture, wantsSharp } from './tree-picture.ts';
+import { createSharpShelf, type SharpShelf } from './tree-sharp.ts';
 import { PLACE_PATHS, placeShape } from './tree-shape.ts';
 import type { PlaceShape } from './tree-shape.ts';
 
 type DetailPen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 interface Picture {
+  readonly source: string | null;
   readonly faces: Map<string, Face>;
-  readonly sprites: Map<string, CanvasImageSource>;
-  colour: CanvasImageSource | null;
-  grey: CanvasImageSource | null;
+  kept: TreePicture | null;
 }
 
 export interface TreeDetail {
@@ -22,6 +23,7 @@ export interface TreeDetail {
   revision(): number;
   begin(): void;
   settle(): void;
+  rest(): void;
   draw(pen: CanvasRenderingContext2D, place: OverviewPlace, mark: PlaceMark, x: number, y: number, radius: number): void;
 }
 
@@ -43,24 +45,8 @@ function outlineOf(shape: PlaceShape | null, ability: boolean): Path2D {
   return path;
 }
 
-async function prepare(source: string, picture: Picture): Promise<void> {
-  const image: HTMLImageElement = new Image();
-  image.src = source;
-  await image.decode();
-  picture.colour = image;
-  const colour: ArtCanvas | null = artCanvas();
-  const grey: ArtCanvas | null = artCanvas();
-  if (colour === null || grey === null) return;
-  colour.pen.drawImage(image, 0, 0, ART_BAKE.size, ART_BAKE.size);
-  const pixels: ImageData = colour.pen.getImageData(0, 0, ART_BAKE.size, ART_BAKE.size);
-  greyPixels(pixels.data);
-  grey.pen.putImageData(pixels, 0, 0);
-  picture.colour = colour.image;
-  picture.grey = grey.image;
-}
-
-function paintFace(pen: DetailPen, face: Face, tint: string, mark: PlaceMark): void {
-  const { outline, node, picture, button } = face;
+function paintFace(pen: DetailPen, face: Face, picture: TreePicture | null, tint: string, mark: PlaceMark): void {
+  const { outline, node, button } = face;
   const taken: boolean = mark === 'taken';
   const bright: boolean = mark === 'open' || mark === 'route';
   const rim: string = taken ? tint : bright ? '#dce4ef' : '#434954';
@@ -97,8 +83,8 @@ function paintFace(pen: DetailPen, face: Face, tint: string, mark: PlaceMark): v
   pen.fillStyle = '#10151d';
   pen.fill(outline);
   pen.clip(outline);
-  const art: CanvasImageSource | null = taken ? picture.colour : picture.grey ?? picture.colour;
-  if (art !== null) {
+  if (picture !== null) {
+    const art: CanvasImageSource = taken ? picture.colour : picture.grey ?? picture.colour;
     const alpha: number = pen.globalAlpha;
     pen.globalAlpha *= taken && !button.classList.contains('unheld') ? 1 : bright ? 0.85 : 0.45;
     const fallback: boolean = !taken && picture.grey === null;
@@ -115,27 +101,20 @@ function paintFace(pen: DetailPen, face: Face, tint: string, mark: PlaceMark): v
   pen.stroke(outline);
 }
 
-function drawFace(pen: CanvasRenderingContext2D, face: Face, tint: string, mark: PlaceMark): void {
-  const { picture } = face;
-  if (picture.grey === null || mark === 'taken' || mark === 'open' || mark === 'route') {
-    paintFace(pen, face, tint, mark);
-    return;
-  }
-  const sprite: CanvasImageSource | undefined = picture.sprites.get(face.key);
-  if (sprite === undefined) paintFace(pen, face, tint, mark);
-  else pen.drawImage(sprite, -14, -14);
+function drawFace(pen: CanvasRenderingContext2D, face: Face, picture: TreePicture | null, tint: string, mark: PlaceMark): void {
+  const baked: CanvasImageSource | undefined = mark === 'idle' || mark === 'shut' ? picture?.faces.get(face.key) : undefined;
+  if (baked === undefined) paintFace(pen, face, picture, tint, mark);
+  else drawBakedFace(pen, baked);
 }
 
-function cacheFaces(picture: Picture): void {
-  for (const face of picture.faces.values()) {
-    const surface: ArtCanvas | null = artCanvas();
-    if (surface === null) return;
-    const brush: DetailPen = surface.pen;
-    brush.translate(14, 14);
-    brush.lineJoin = 'round';
-    paintFace(brush, face, face.tint, 'idle');
-    picture.sprites.set(face.key, surface.image);
+async function bakeAll(source: string, faces: Iterable<Face>, size: PictureSize): Promise<TreePicture> {
+  const picture: TreePicture = await bakePictures(source, size.art);
+  if (picture.grey === null) return picture;
+  for (const face of faces) {
+    const baked: CanvasImageSource | null = bakeFace(size.face, (pen: DetailPen): void => paintFace(pen, face, picture, face.tint, 'idle'));
+    if (baked !== null) picture.faces.set(face.key, baked);
   }
+  return picture;
 }
 
 export function reconcileButtons<T>(mounted: Set<T>, visible: ReadonlySet<T>, focused: T | null, show: (button: T) => void, hide: (button: T) => void): boolean {
@@ -155,7 +134,7 @@ export function reconcileButtons<T>(mounted: Set<T>, visible: ReadonlySet<T>, fo
   return true;
 }
 
-export function createTreeDetail(content: Content, art: HTMLElement): TreeDetail {
+export function createTreeDetail(content: Content, art: HTMLElement, sizes: PictureSizes): TreeDetail {
   const mounted: Set<HTMLButtonElement> = new Set<HTMLButtonElement>();
   const visible: Set<HTMLButtonElement> = new Set<HTMLButtonElement>();
   const faces: Map<string, Face> = new Map<string, Face>();
@@ -180,16 +159,27 @@ export function createTreeDetail(content: Content, art: HTMLElement): TreeDetail
     return badge;
   };
   let queue: Promise<void> = Promise.resolve();
+  const { sharp } = sizes;
+  const shelf: SharpShelf<TreePicture> | null = sharp === null ? null : createSharpShelf<TreePicture>(TREE_PICTURE.sharpPictures, async (source: string): Promise<TreePicture | null> => {
+    const picture: Picture | undefined = pictures.get(source);
+    const baked: TreePicture | null = picture === undefined ? null : await bakeAll(source, picture.faces.values(), sharp);
+    return baked === null || baked.grey === null ? null : baked;
+  }, (): void => {
+    version += 1;
+  });
+  const pictureFor = ({ source, kept }: Picture, diameter: number): TreePicture | null => {
+    if (shelf === null || source === null || kept === null || !wantsSharp(sizes, diameter)) return kept;
+    return shelf.want(source) ?? kept;
+  };
   return {
     add(button: HTMLButtonElement, node: SkillTreeNodeDef): void {
       const source: string | null = artSource(placeArt(content, node) ?? 'none');
       const known: Picture | undefined = pictures.get(source ?? '');
-      const picture: Picture = known ?? { colour: null, grey: null, faces: new Map<string, Face>(), sprites: new Map<string, CanvasImageSource>() };
+      const picture: Picture = known ?? { source, faces: new Map<string, Face>(), kept: null };
       if (source !== null && known === undefined) {
         pictures.set(source, picture);
         queue = queue.then(async (): Promise<void> => {
-          await prepare(source, picture);
-          cacheFaces(picture);
+          picture.kept = await bakeAll(source, picture.faces.values(), sizes.kept);
           version += 1;
           return undefined;
         }).catch((): void => undefined);
@@ -205,14 +195,17 @@ export function createTreeDetail(content: Content, art: HTMLElement): TreeDetail
     begin(): void {
       visible.clear();
       settled = false;
+      shelf?.begin();
     },
     settle(): void {
+      shelf?.step();
       if (settled) return;
       const focused: Element | null = document.activeElement;
       settled = reconcileButtons(mounted, visible, focused instanceof HTMLButtonElement ? focused : null,
         (button: HTMLButtonElement): void => { art.appendChild(button); },
         (button: HTMLButtonElement): void => button.remove());
     },
+    rest: (): void => shelf?.clear(),
     draw(pen: CanvasRenderingContext2D, place: OverviewPlace, mark: PlaceMark, x: number, y: number, radius: number): void {
       const face: Face | undefined = faces.get(place.id);
       if (face === undefined) return;
@@ -222,7 +215,7 @@ export function createTreeDetail(content: Content, art: HTMLElement): TreeDetail
       pen.scale(radius / 50, radius / 50);
       if (mark === 'shut') pen.globalAlpha *= 0.26;
       pen.save();
-      drawFace(pen, face, place.tint, mark);
+      drawFace(pen, face, pictureFor(face.picture, 2 * radius * chartDensity()), place.tint, mark);
       pen.restore();
       if (face.badge !== null) {
         pen.fillStyle = mark === 'taken' && face.button.classList.contains('unheld') ? '#702f25' : '#06090e';
