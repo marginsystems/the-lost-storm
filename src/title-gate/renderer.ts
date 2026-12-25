@@ -2,9 +2,10 @@ import { BEYOND_FRAGMENT, BAR_FRAGMENT, BAR_VERTEX, FULL_VERTEX, LEAF_FRAGMENT, 
 import { FLAME_FRAGMENT, FLAME_VERTEX, MIST_FRAGMENT, MOTE_FRAGMENT, MOTE_VERTEX, RAIN_FRAGMENT, RAIN_VERTEX, RUSH_FRAGMENT, SHAFT_FRAGMENT } from './air-shaders.ts';
 import { GATE_EYE, GATE_PASSAGE_EYE, GATE_WINDOWS, gateLens, gateView } from './frame.ts';
 import type { GateView, GateWindow } from './frame.ts';
-import { finishProgram, frameCopy, gridMesh, noiseTexture, pictureTexture, seedMesh, startProgram } from './gl-kit.ts';
-import type { FrameCopy, GateContext, GateMesh, GatePicture, GateProgram, GateTexture, PendingProgram } from './gl-kit.ts';
+import { finishProgram, frameCopy, gridMesh, noiseTexture, seedMesh, startProgram } from './gl-kit.ts';
+import type { FrameCopy, GateContext, GateMesh, GateProgram, GateTexture, PendingProgram } from './gl-kit.ts';
 import { GATE_MOTION } from './motion.ts';
+import type { GatePictureName } from './orders.ts';
 import type { GatePose } from './motion.ts';
 
 export const GATE_DRAWN = {
@@ -26,18 +27,7 @@ export const GATE_DRAWN = {
   barCells: { low: [0, 1, 0, 0.5], high: [0, 1, 0.5, 1] },
 } as const;
 
-export interface GatePictures {
-  readonly plate: GatePicture;
-  readonly shares: GatePicture;
-  readonly depth: GatePicture;
-  readonly sky: GatePicture;
-  readonly far: GatePicture;
-  readonly posts: GatePicture;
-  readonly doors: GatePicture;
-  readonly relief: GatePicture;
-  readonly bars: GatePicture;
-  readonly passage: GatePicture;
-}
+export type GatePictures = Readonly<Record<GatePictureName, GateTexture>>;
 
 export interface GateMoment {
   readonly pose: GatePose;
@@ -93,16 +83,16 @@ function bindPictures(kit: GateKit, pictures: GatePictures): void {
   const { gl, programs } = kit;
   const textures: Readonly<Record<SamplerName, GateTexture>> = {
     u_noise: noiseTexture(gl),
-    u_plate: pictureTexture(gl, pictures.plate, false, true),
-    u_shares: pictureTexture(gl, pictures.shares, true, false),
-    u_depth: pictureTexture(gl, pictures.depth, false, false),
-    u_sky: pictureTexture(gl, pictures.sky, false, false),
-    u_doors: pictureTexture(gl, pictures.doors, false, true),
-    u_relief: pictureTexture(gl, pictures.relief, true, true),
-    u_bars: pictureTexture(gl, pictures.bars, false, true),
-    u_passage: pictureTexture(gl, pictures.passage, false, true),
-    u_far: pictureTexture(gl, pictures.far, false, true),
-    u_posts: pictureTexture(gl, pictures.posts, false, true),
+    u_plate: pictures.plate,
+    u_shares: pictures.shares,
+    u_depth: pictures.depth,
+    u_sky: pictures.sky,
+    u_doors: pictures.doors,
+    u_relief: pictures.relief,
+    u_bars: pictures.bars,
+    u_passage: pictures.passage,
+    u_far: pictures.far,
+    u_posts: pictures.posts,
   };
   const samplers: readonly SamplerName[] = ['u_noise', 'u_plate', 'u_shares', 'u_depth', 'u_sky', 'u_doors', 'u_relief', 'u_bars', 'u_passage', 'u_far', 'u_posts'];
   samplers.forEach((name: SamplerName): void => {

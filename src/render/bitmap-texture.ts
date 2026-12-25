@@ -67,10 +67,44 @@ export function createBitmapTextures<Decoded extends object>(source: BitmapSourc
   if (source === null) return { load: image };
   let flips: Promise<boolean> | null = null;
 
-  const fromImage = (texture: Texture, url: string, loaded: (texture: Texture) => void, failed: () => void): void => {
+  const arrive = async (texture: Texture, url: string, loaded: (texture: Texture) => void, failed: () => void): Promise<void> => {
+    let released: boolean = false;
+    const disposed = (): boolean => released;
+    let bitmap: Decoded | null = null;
+    texture.addEventListener('dispose', (): void => {
+      released = true;
+      if (bitmap !== null) source.close(bitmap);
+      bitmap = null;
+    });
+    flips ??= source.flipsRows().catch((): boolean => false);
+    if (await flips && !disposed()) {
+      try {
+        const blob: Blob = await source.fetch(url);
+        if (!disposed()) bitmap = await source.decode(blob, BITMAP_DECODE);
+      } catch {
+        bitmap = null;
+      }
+    }
+    if (disposed()) {
+      if (bitmap !== null) source.close(bitmap);
+      bitmap = null;
+      failed();
+      return;
+    }
+    if (bitmap !== null) {
+      texture.flipY = false;
+      texture.image = bitmap;
+      texture.needsUpdate = true;
+      loaded(texture);
+      return;
+    }
     image(
       url,
       (from: Texture): void => {
+        if (disposed()) {
+          failed();
+          return;
+        }
         texture.image = from.image;
         texture.flipY = true;
         texture.needsUpdate = true;
@@ -78,30 +112,6 @@ export function createBitmapTextures<Decoded extends object>(source: BitmapSourc
       },
       failed,
     );
-  };
-
-  const decodeInto = async (texture: Texture, url: string, loaded: (texture: Texture) => void): Promise<boolean> => {
-    flips ??= source.flipsRows().catch((): boolean => false);
-    if (!(await flips)) return false;
-    let decoded: Decoded;
-    try {
-      decoded = await source.decode(await source.fetch(url), BITMAP_DECODE);
-    } catch {
-      return false;
-    }
-    texture.flipY = false;
-    texture.image = decoded;
-    texture.addEventListener('dispose', (): void => {
-      source.close(decoded);
-    });
-    texture.needsUpdate = true;
-    loaded(texture);
-    return true;
-  };
-
-  const arrive = async (texture: Texture, url: string, loaded: (texture: Texture) => void, failed: () => void): Promise<void> => {
-    if (await decodeInto(texture, url, loaded)) return;
-    fromImage(texture, url, loaded, failed);
   };
 
   return {

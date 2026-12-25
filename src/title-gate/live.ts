@@ -1,7 +1,8 @@
 import type { GateBeat, GateMessage, GateOrder, GatePictureName, GateStart, GateUrls } from './orders.ts';
 import { createGatePlayer } from './player.ts';
 import type { GatePlayer } from './player.ts';
-import type { GateContext, GatePicture } from './gl-kit.ts';
+import { pictureTexture } from './gl-kit.ts';
+import type { GateContext, GatePicture, GateTexture } from './gl-kit.ts';
 import { createGateRenderer } from './renderer.ts';
 import type { GateMoment, GatePictures, GateRenderer } from './renderer.ts';
 import { createGateSharpness } from './sharpness.ts';
@@ -20,16 +21,42 @@ export interface GateLive {
   hear(message: GateMessage): void;
 }
 
-async function loadPicture(url: string): Promise<GatePicture> {
+async function fetchPicture(url: string): Promise<Blob> {
   const answer: Response = await fetch(url);
   if (!answer.ok) throw new Error(`The gate picture ${url} answered ${answer.status}`);
-  return createImageBitmap(await answer.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  return answer.blob();
 }
 
-async function loadPictures(urls: GateUrls): Promise<GatePictures> {
-  const load = (name: GatePictureName): Promise<GatePicture> => loadPicture(urls[name]);
-  const [plate, shares, depth, sky, far, posts, doors, relief, bars, passage] = await Promise.all([load('plate'), load('shares'), load('depth'), load('sky'), load('far'), load('posts'), load('doors'), load('relief'), load('bars'), load('passage')]);
-  return { plate, shares, depth, sky, far, posts, doors, relief, bars, passage };
+export async function loadGatePictures<Bitmap extends { close(): void }, Uploaded>(
+  urls: GateUrls,
+  fetchBlob: (url: string) => Promise<Blob>,
+  decode: (blob: Blob) => Promise<Bitmap>,
+  upload: (picture: Bitmap, grey: boolean, mipped: boolean) => Uploaded,
+): Promise<Readonly<Record<GatePictureName, Uploaded>>> {
+  const [plate, shares, depth, sky, far, posts, doors, relief, bars, passage] = await Promise.all([
+    fetchBlob(urls.plate), fetchBlob(urls.shares), fetchBlob(urls.depth), fetchBlob(urls.sky), fetchBlob(urls.far),
+    fetchBlob(urls.posts), fetchBlob(urls.doors), fetchBlob(urls.relief), fetchBlob(urls.bars), fetchBlob(urls.passage),
+  ]);
+  const send = async (blob: Blob, grey: boolean, mipped: boolean): Promise<Uploaded> => {
+    const picture: Bitmap = await decode(blob);
+    try {
+      return upload(picture, grey, mipped);
+    } finally {
+      picture.close();
+    }
+  };
+  return {
+    plate: await send(plate, false, true),
+    shares: await send(shares, true, false),
+    depth: await send(depth, false, false),
+    sky: await send(sky, false, false),
+    far: await send(far, false, true),
+    posts: await send(posts, false, true),
+    doors: await send(doors, false, true),
+    relief: await send(relief, true, true),
+    bars: await send(bars, false, true),
+    passage: await send(passage, false, true),
+  };
 }
 
 export function createGateLive(parts: GateLiveParts): GateLive {
@@ -77,7 +104,12 @@ export function createGateLive(parts: GateLiveParts): GateLive {
     const gl: GateContext | null = order.canvas.getContext('webgl2', GATE_LIVE.context);
     if (gl === null) throw new Error('The gate has no WebGL 2');
     order.canvas.addEventListener('webglcontextlost', (): void => parts.say('failed'));
-    const pictures: GatePictures = await loadPictures(order.urls);
+    const pictures: GatePictures = await loadGatePictures(
+      order.urls,
+      fetchPicture,
+      (blob: Blob): Promise<GatePicture> => createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
+      (picture: GatePicture, grey: boolean, mipped: boolean): GateTexture => pictureTexture(gl, picture, grey, mipped),
+    );
     run(order.canvas, createGateRenderer(gl, pictures, order.plate), order.width, order.height);
   };
   return {
