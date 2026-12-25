@@ -468,6 +468,7 @@ function soundOfTrade(action: TradeAction): UiAction | null {
     case 'upgrade_flask':
     case 'identify':
     case 'identify_all':
+    case 'identify_bag':
     case 'hire_porter':
     case 'sell':
     case 'sell_many':

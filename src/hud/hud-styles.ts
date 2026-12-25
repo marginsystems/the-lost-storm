@@ -47,6 +47,7 @@ import tradePhoneCss from './trade-phone.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
 import gearFocusCss from './gear-focus.css?inline';
 import bagCss from './bag.css?inline';
+import bagIdentifyCss from './bag-identify.css?inline';
 import forgeRoutesCss from './forge-routes.css?inline';
 import runTableCss from './run-table.css?inline';
 import descentStartCss from './descent-start.css?inline';
@@ -126,6 +127,7 @@ const SHEETS: readonly string[] = [
   pointedItemsCss,
   gearFocusCss,
   bagCss,
+  bagIdentifyCss,
   forgeRoutesCss,
   runTableCss,
   descentStartCss,

@@ -1,0 +1,38 @@
+.inventory-panel > .bag-foot {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.bag-identify {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.bag-identify.shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bag-identify-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bag-identify-body > .appraise-all {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.bag-identify-body > .appraise-short.shown {
+  margin-bottom: 8px;
+}

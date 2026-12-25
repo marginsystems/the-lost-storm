@@ -13,6 +13,8 @@ import type { BetterMarks } from './better-marks.ts';
 import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
 import type { CardVerb, CardVerbs } from './bag-card.ts';
 import { cardVerbs, identifyShort, tapReads } from './bag-card.ts';
+import type { BagIdentify } from './bag-identify.ts';
+import { createBagIdentify } from './bag-identify.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
@@ -121,6 +123,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
   const foot: HTMLDivElement = el('div', 'bag-foot', element);
+  const identify: BagIdentify = createBagIdentify(foot, context, (): void => gold.refuse());
   label('bag-foot-name', t('Compare gear by'), foot);
   const refreshFocus = focusControls(foot, context.api, (): void => context.tooltip.hide());
   const sheet: BagSheet = createBagSheet(element);
@@ -430,6 +433,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       refreshCompany();
       const player: PlayerState = context.api.world.player;
       gold.show(Math.round(player.gold), open);
+      identify.show(context.api.world);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);

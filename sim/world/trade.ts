@@ -305,8 +305,11 @@ function identifyOne(world: World, place: ItemPlace, index: number): void {
   changed(world);
 }
 
-function identifyAll(world: World): void {
-  const held: readonly HeldUnidentified[] = heldUnidentified(world);
+export function appraiserHere(world: World): boolean {
+  return world.npcs.some((npc: NpcState): boolean => npc.def.service === 'identify');
+}
+
+function identifyHeld(world: World, held: readonly HeldUnidentified[]): void {
   if (held.length === 0) return;
   const cost: number = totalCost(held);
   if (world.player.gold < cost) {
@@ -321,6 +324,10 @@ function identifyAll(world: World): void {
 }
 
 export function handleTrade(world: World, action: TradeAction): void {
+  if (action.type === 'identify_bag') {
+    if (world.player.alive && appraiserHere(world)) identifyHeld(world, heldUnidentified(world).filter((one: HeldUnidentified): boolean => one.place === 'bag'));
+    return;
+  }
   const service = world.service;
   if (action.type === 'close' || service === null || !world.player.alive) {
     closeService(world);
@@ -386,7 +393,7 @@ export function handleTrade(world: World, action: TradeAction): void {
       if (service.kind === 'identify') identifyOne(world, action.place, action.index);
       return;
     case 'identify_all':
-      if (service.kind === 'identify') identifyAll(world);
+      if (service.kind === 'identify') identifyHeld(world, heldUnidentified(world));
       return;
   }
 }

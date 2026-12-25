@@ -43,8 +43,12 @@ function heldIn(content: Content, place: ItemPlace, list: readonly (ItemInstance
   return list.flatMap((item: ItemInstance | null, index: number): HeldUnidentified[] => (item !== null && isUnidentified(item) ? [{ place, index, item, cost: identifyCost(content, item) }] : []));
 }
 
+export function bagUnidentified(world: World): readonly HeldUnidentified[] {
+  return heldIn(world.content, 'bag', world.player.inventory);
+}
+
 export function heldUnidentified(world: World): readonly HeldUnidentified[] {
-  return [...heldIn(world.content, 'bag', world.player.inventory), ...heldIn(world.content, 'stash', world.stash)];
+  return [...bagUnidentified(world), ...heldIn(world.content, 'stash', world.stash)];
 }
 
 export function totalCost(held: readonly HeldUnidentified[]): number {
