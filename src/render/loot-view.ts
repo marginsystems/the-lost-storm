@@ -13,6 +13,7 @@ import { takenBy } from './coin-pull.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
+import { createFindReady, findCompiler, type FindReady, type FindStage } from './find-ready.ts';
 import type { GroundTemplate } from './ground-models.ts';
 import { groundModelReady, groundTemplate } from './ground-models.ts';
 import type { Keepsake } from './keepsake.ts';
@@ -65,6 +66,7 @@ interface ModelEntry extends Lit {
   readonly footprint: number;
   readonly yaw: number;
   readonly waiting: boolean;
+  hidden: boolean;
   seenAge: number;
 }
 
@@ -119,7 +121,7 @@ function seededYaw(id: number, jitterDegrees: number): number {
   return (unit * 2 - 1) * jitterDegrees * DEGREES;
 }
 
-export function createLootView(scene: Scene, library: CharacterLibrary): LootView {
+export function createLootView(scene: Scene, library: CharacterLibrary, stage: FindStage | null = null): LootView {
   const heap: CoinHeap = createCoinHeap();
   scene.add(heap.mesh);
   const entries: Map<number, LootEntry> = new Map<number, LootEntry>();
@@ -145,6 +147,13 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
     if (cached === undefined || !made.waiting) templates.set(key, made);
     return cached !== undefined && made.waiting ? cached : made;
   };
+
+  const findModel = (world: World, base: ItemBaseDef): Object3D | null => {
+    if (keptAsKeepsake(base)) return null;
+    const template: GroundTemplate = templateFor(world, base);
+    return template.waiting ? null : template.model.clone(true);
+  };
+  const finds: FindReady | null = stage === null ? null : createFindReady({ model: findModel, compile: findCompiler(stage) });
 
   const lightFor = (marker: MarkerChoice, id: number): LootLight | null => {
     const seed: number = (Math.abs(id) * LOOT.lightSeedStep) % 1;
@@ -188,12 +197,20 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
     pivot.rotation.order = 'YXZ';
     pivot.position.y = world.zone.floorHeight;
     group.add(pivot);
-    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, ...lit };
+    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, hidden: false, ...lit };
     const template: GroundTemplate = templateFor(world, base);
     pivot.add(template.model.clone(true));
-    pivot.visible = !hiddenWhileLoading(ground, template.waiting);
-    shadow.visible = pivot.visible;
-    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, ...lit };
+    const hidden: boolean = hiddenWhileLoading(ground, template.waiting || finds?.ready(base.id) === false);
+    pivot.visible = !hidden;
+    shadow.visible = !hidden;
+    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, hidden, ...lit };
+  };
+
+  const reveal = (entry: ModelEntry, base: ItemBaseDef | null): void => {
+    if (!entry.hidden || entry.waiting || (base !== null && finds?.ready(base.id) === false)) return;
+    entry.hidden = false;
+    entry.pivot.visible = true;
+    entry.shadow.visible = true;
   };
 
   const release = (entry: LootEntry, taken: boolean = false): void => {
@@ -234,12 +251,12 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
 
   return {
     standIns(world: World): Object3D[] {
-      const finds: Object3D[] = zoneFinds(world).flatMap((base: ItemBaseDef): Object3D[] => {
+      const scripted: Object3D[] = zoneFinds(world).flatMap((base: ItemBaseDef): Object3D[] => {
         if (keptAsKeepsake(base)) return [];
         const template: GroundTemplate = templateFor(world, base);
         return template.waiting ? [] : [template.model.clone(true)];
       });
-      return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
+      return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...scripted, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
     aheadStandIns: (): Object3D[] => [heap.standIn(), keepsakeStandIn.group, ...dropLooks.standIns()],
     async dropStandIns(world: World, rig: string, pacer: FramePacer): Promise<Object3D[]> {
@@ -267,6 +284,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
         heap.forgetPulled();
         lastZone = world.zone.id;
       }
+      finds?.step(world, dt);
       const seen: Set<number> = new Set<number>();
       for (const ground of extra.length === 0 ? world.ground : [...world.ground, ...extra]) {
         seen.add(ground.id);
@@ -305,6 +323,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
             entry.group.position.set(x, pose.height + lift, z);
             break;
           case 'model': {
+            reveal(entry, baseFor(world, ground));
             entry.group.position.set(x, pose.height + lift, z);
             tumble(entry, pose, pose.height, ground);
             entry.shadow.position.y = floorHeight - pose.height + CONTACT_SHADOW.lift;
