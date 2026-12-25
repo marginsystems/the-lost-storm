@@ -97,6 +97,20 @@ void test('the hand drawn with a glove is the arm piece cut at the wrist: only w
   assert.equal(count(beyond(arm, 2), 'position'), 0);
 });
 
+void test('the cut hand holds the same triangles as unpacking the whole arm first, in the same order', (): void => {
+  const arm: BoxGeometry = new BoxGeometry(2, 0.3, 0.2, 9, 2, 2);
+  const whole: BufferGeometry = arm.toNonIndexed();
+  const packed: BufferGeometry = beyond(arm, 0.2);
+  const unpacked: BufferGeometry = beyond(whole, 0.2);
+  for (const name of ['position', 'normal', 'uv']) {
+    const one: unknown = packed.getAttribute(name);
+    const other: unknown = unpacked.getAttribute(name);
+    assert.ok(one instanceof BufferAttribute && other instanceof BufferAttribute);
+    assert.ok(one.count > 0);
+    assert.deepEqual([...one.array], [...other.array]);
+  }
+});
+
 void test('a turning figure is framed on the widest it gets in a whole turn, so a held blade never leaves the picture', (): void => {
   assert.equal(turnWidth(new Vector3(0.6, 1.8, 0.8)), 1);
   assert.ok(turnWidth(new Vector3(0.4, 1.8, 1.2)) >= 1.2);

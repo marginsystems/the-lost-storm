@@ -171,28 +171,34 @@ function side(geometry: BufferGeometry): { readonly from: number; readonly inner
   return { from, inner, outer: most };
 }
 
+type Readable = BufferAttribute | InterleavedBufferAttribute;
+
+function readable(geometry: BufferGeometry, name: string): Readable | null {
+  const held: unknown = geometry.getAttribute(name);
+  return held instanceof BufferAttribute || held instanceof InterleavedBufferAttribute ? held : null;
+}
+
 export function beyond(geometry: BufferGeometry, cut: number): BufferGeometry {
-  const flat: BufferGeometry = geometry.index === null ? geometry.clone() : geometry.toNonIndexed();
-  const positions: unknown = flat.getAttribute('position');
   const kept: BufferGeometry = new BufferGeometry();
-  if (!(positions instanceof BufferAttribute)) {
-    flat.dispose();
-    return kept;
-  }
+  const positions: Readable | null = readable(geometry, 'position');
+  if (positions === null) return kept;
+  const { index } = geometry;
+  const total: number = index === null ? positions.count : index.count;
+  const vertexAt = (corner: number): number => (index === null ? corner : index.getX(corner));
   const corners: number[] = [];
-  for (let corner: number = 0; corner + 2 < positions.count; corner += 3) {
-    if (positions.getX(corner) >= cut && positions.getX(corner + 1) >= cut && positions.getX(corner + 2) >= cut) corners.push(corner, corner + 1, corner + 2);
+  for (let corner: number = 0; corner + 2 < total; corner += 3) {
+    const triangle: readonly number[] = [vertexAt(corner), vertexAt(corner + 1), vertexAt(corner + 2)];
+    if (triangle.every((vertex: number): boolean => positions.getX(vertex) >= cut)) corners.push(...triangle);
   }
   for (const name of ['position', 'normal', 'uv']) {
-    const source: unknown = flat.getAttribute(name);
-    if (!(source instanceof BufferAttribute)) continue;
+    const source: Readable | null = readable(geometry, name);
+    if (source === null) continue;
     const values: Float32Array = new Float32Array(corners.length * source.itemSize);
-    corners.forEach((corner: number, index: number): void => {
-      for (let part: number = 0; part < source.itemSize; part += 1) values[index * source.itemSize + part] = source.getComponent(corner, part);
+    corners.forEach((vertex: number, place: number): void => {
+      for (let part: number = 0; part < source.itemSize; part += 1) values[place * source.itemSize + part] = source.getComponent(vertex, part);
     });
     kept.setAttribute(name, new BufferAttribute(values, source.itemSize));
   }
-  flat.dispose();
   return kept;
 }
 
