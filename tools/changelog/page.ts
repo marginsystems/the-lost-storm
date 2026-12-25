@@ -109,7 +109,7 @@ function updateHtml(entry: ChangelogEntry, index: number): string {
 <p class="update-date">${versionTag(entry, 'update-version')}${stamp(entry)}${latest}</p>
 <div class="update-body">
 <h2><a href="#${esc(anchorOf(entry))}">${esc(entry.title)}</a></h2>
-${summary(entry, 'update-summary')}${highlightList(entry.highlights, 'update')}${entry.sections.map(sectionHtml).join('')}${techHtml(entry)}
+${summary(entry, 'update-summary')}${highlightList(entry.highlights, 'update')}<div class="update-sections">${entry.sections.map(sectionHtml).join('')}${techHtml(entry)}</div>
 </div>
 </li>`;
 }
