@@ -14,7 +14,7 @@ import { askForBag } from './ask-for-bag.ts';
 import type { BuyRefusal } from './bag-card.ts';
 import { buyRefusal } from './bag-card.ts';
 import type { BetterMarks } from './better-marks.ts';
-import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
+import { betterThanWorn, createBetterMarks, noBetterThanWorn, wornKey } from './better-marks.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
@@ -28,6 +28,8 @@ import type { ShelfCard } from './shelf-card.ts';
 import { createShelfCard } from './shelf-card.ts';
 import type { JunkRarity } from './trade-actions.ts';
 import { junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
+import type { SpareSale } from './spare-sale.ts';
+import { createSpareSale } from './spare-sale.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 
 const SALE_HINT: string = key('take back');
@@ -201,6 +203,19 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
     context.api.send(command);
   });
 
+  const spares: SpareSale = createSpareSale(
+    element,
+    context,
+    createBetterMarks(
+      {
+        next: (task: () => void): number => window.requestAnimationFrame(task),
+        cancel: (id: number): void => window.cancelAnimationFrame(id),
+      },
+      (): string => wornKey(context.api),
+      (item: ItemInstance): boolean => noBetterThanWorn(context.api, item),
+      (): void => undefined,
+    ),
+  );
   label('panel-subtitle', t('Flasks'), element);
   const flaskList: HTMLDivElement = el('div', 'flask-offers', element);
   const flaskRows: FlaskRow[] = context.api.world.content.flasks.map((base: FlaskDef): FlaskRow => flaskRow(context, flaskList, base, (): void => gold.refuse()));
@@ -293,6 +308,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       const unsold: boolean = stock === null || stock.buyback.length === 0;
       setClass(backEmpty, 'shown', unsold);
       setClass(backGrid, 'bare', unsold);
+      spares.show(world);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
         const item = offeredItem(world, uid);

@@ -1725,6 +1725,8 @@
   "Update live: {note}": "Güncelleme yayında: {note}",
   "All common": "Tüm sıradanlar",
   "All magic": "Tüm büyülüler",
+  "Sell {count} spare pieces · {gold} gold": "{count} fazla parçayı sat · {gold} altın",
+  "Common and magic gear worse than what you wear": "Giydiğinden kötü olan sıradan ve büyülü teçhizat",
   "Safe ground. Your flasks are full.": "Güvenli zemin. Şişelerin dolu.",
   "Desktop app": "Masaüstü uygulaması",
   "This link has no code": "Bu bağlantıda kod yok",

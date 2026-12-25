@@ -1725,6 +1725,8 @@
   "Update live: {note}": "업데이트 적용됨: {note}",
   "All common": "일반 전부",
   "All magic": "마법 전부",
+  "Sell {count} spare pieces · {gold} gold": "남는 장비 {count}개 판매 · {gold} 골드",
+  "Common and magic gear worse than what you wear": "착용한 것보다 못한 일반 및 마법 장비",
   "Safe ground. Your flasks are full.": "안전 지대입니다. 물약이 가득 찼습니다.",
   "Desktop app": "데스크톱 앱",
   "This link has no code": "이 링크에는 코드가 없습니다",

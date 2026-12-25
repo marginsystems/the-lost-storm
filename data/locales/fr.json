@@ -1725,6 +1725,8 @@
   "Update live: {note}": "Mise à jour en ligne : {note}",
   "All common": "Tout le commun",
   "All magic": "Tout le magique",
+  "Sell {count} spare pieces · {gold} gold": {"one":"Vendre {count} pièce en trop · {gold} d'or","other":"Vendre {count} pièces en trop · {gold} d'or"},
+  "Common and magic gear worse than what you wear": "Équipement commun et magique moins bon que celui que vous portez",
   "Safe ground. Your flasks are full.": "Terrain sûr. Vos fioles sont pleines.",
   "Desktop app": "Application de bureau",
   "This link has no code": "Ce lien n'a pas de code",

@@ -1,5 +1,6 @@
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
 import { isUnidentified } from '../../sim/identify.ts';
+import type { VerdictKind } from '../../sim/item-verdict.ts';
 import type { HudApi } from './hud-api.ts';
 import { focusOf } from './gear-focus.ts';
 import { wearVerdict } from './item-tooltip.ts';
@@ -7,6 +8,7 @@ import { wearVerdict } from './item-tooltip.ts';
 export interface BetterMarks {
   ask(items: readonly (ItemInstance | null)[]): void;
   has(uid: number): boolean;
+  knows(uid: number): boolean;
   stop(): void;
 }
 
@@ -45,6 +47,7 @@ export function createBetterMarks(clock: FrameClock, state: () => string, better
       if (waiting.length > 0) frame ??= clock.next(step);
     },
     has: (uid: number): boolean => known.get(uid) === true,
+    knows: (uid: number): boolean => known.has(uid),
     stop(): void {
       waiting = [];
       if (frame !== null) clock.cancel(frame);
@@ -55,4 +58,9 @@ export function createBetterMarks(clock: FrameClock, state: () => string, better
 
 export function betterThanWorn(api: HudApi, item: ItemInstance): boolean {
   return wearVerdict(api, item) === 'better';
+}
+
+export function noBetterThanWorn(api: HudApi, item: ItemInstance): boolean {
+  const kind: VerdictKind | null = wearVerdict(api, item);
+  return kind === 'worse' || kind === 'same';
 }

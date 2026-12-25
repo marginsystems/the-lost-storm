@@ -38,6 +38,7 @@ import characterCss from './character.css?inline';
 import deathCss from './death.css?inline';
 import flasksCss from './flasks.css?inline';
 import tradeCss from './trade.css?inline';
+import spareSaleCss from './spare-sale.css?inline';
 import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
 import tradeMotionCss from './trade-motion.css?inline';
@@ -115,6 +116,7 @@ const SHEETS: readonly string[] = [
   deathCss,
   flasksCss,
   tradeCss,
+  spareSaleCss,
   patronsPanelCss,
   stashToolsCss,
   tradeMotionCss,

@@ -1725,6 +1725,8 @@
   "Update live: {note}": "Обновление вышло: {note}",
   "All common": "Все обычные",
   "All magic": "Все магические",
+  "Sell {count} spare pieces · {gold} gold": {"one":"Продать {count} лишний предмет · {gold} золота","few":"Продать {count} лишних предмета · {gold} золота","many":"Продать {count} лишних предметов · {gold} золота","other":"Продать {count} лишнего предмета · {gold} золота"},
+  "Common and magic gear worse than what you wear": "Обычное и магическое снаряжение хуже надетого",
   "Safe ground. Your flasks are full.": "Безопасное место. Твои фляги полны.",
   "Desktop app": "Приложение для ПК",
   "This link has no code": "В этой ссылке нет кода",
