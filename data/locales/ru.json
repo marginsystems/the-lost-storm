@@ -570,7 +570,7 @@
   "First victory": "Первая победа",
   "New skill · bar full": "Новый навык · панель заполнена",
   "New skill": "Новый навык",
-  "Skill point gained": "Получено очко навыков",
+  "{count} skill points gained": {"one":"Получено {count} очко навыков","few":"Получено {count} очка навыков","many":"Получено {count} очков навыков","other":"Получено {count} очка навыков"},
   "Open the skill tree from the top bar to choose a place": "Открой древо навыков в верхней панели, чтобы выбрать место",
   "Open the skill tree with {key} to choose a place": "Открой древо навыков клавишей {key}, чтобы выбрать место",
   "Identify": "Опознание",

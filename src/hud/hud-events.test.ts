@@ -30,7 +30,7 @@ function bench(): Bench {
   const world: World = worldIn(content, content.world.start, 1);
   const events: HudEvents = createHudEvents({
     api: { touch: false, world },
-    banners: { show: note('banner') },
+    banners: { show: note('banner'), passing: note('passing') },
     notices: { show: note('notice'), say: note('say') },
     globes: { flashLife: note('flash'), mendLife: note('mend') },
     tailwind: { spent: note('tailwind') },
@@ -38,7 +38,7 @@ function bench(): Bench {
     skillBar: { press: note('press'), learned: note('learned') },
     flasks: { refused: note('refused') },
     xp: { gained: note('gained') },
-    progress: { xp: note('rise'), level: note('level') },
+    progress: { xp: note('rise'), level: note('level'), more: note('more points') },
     quests: { handle: note('quest') },
     dialogue: { show: note('line') },
     barks: { say: note('bark'), clear: note('barks cleared') },
@@ -98,6 +98,32 @@ void test('events of another hero are ignored', (): void => {
     { type: 'notice', reason: 'inventory_full', hero: STRANGER },
   ]);
   assert.deepEqual(calls, []);
+});
+
+void test('a level names every point that came with it, and a point that follows is added to the banner', (): void => {
+  const { events, calls, hero } = bench();
+  events.handle([{ type: 'chart_point', hero, source: 'level', points: 2 }, { type: 'level_up', hero, level: 2 }]);
+  assert.deepEqual(calls.filter((call: string): boolean => /^(level|more)/.test(call)), ['level 2 2']);
+  calls.length = 0;
+  events.handle([{ type: 'chart_point', hero, source: 'first_moment', points: 1 }]);
+  assert.deepEqual(calls.filter((call: string): boolean => /^(level|more)/.test(call)), ['more points 1']);
+});
+
+void test('two levels in one frame show one banner, with the points of both counted once', (): void => {
+  const { events, calls, hero } = bench();
+  events.handle([
+    { type: 'chart_point', hero, source: 'level', points: 2 },
+    { type: 'level_up', hero, level: 2 },
+    { type: 'chart_point', hero, source: 'level', points: 2 },
+    { type: 'level_up', hero, level: 3 },
+  ]);
+  assert.deepEqual(calls.filter((call: string): boolean => /^(level|more)/.test(call)), ['level 3 4']);
+});
+
+void test('a waypoint and a checkpoint are passing news, a new skill is not', (): void => {
+  const { events, calls, hero, world } = bench();
+  events.handle([{ type: 'waypoint_unlocked', hero, zone: world.zone.id }, { type: 'checkpoint', hero, checkpoint: 'any', pos: { x: 0, z: 0 } }]);
+  assert.deepEqual(calls.map((call: string): string => call.split(' ')[0] ?? ''), ['passing', 'passing']);
 });
 
 void test('a new skill gets a banner only when no hint is about to teach it', (): void => {

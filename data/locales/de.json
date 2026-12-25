@@ -570,7 +570,7 @@
   "First victory": "Erster Sieg",
   "New skill · bar full": "Neue Fertigkeit · Leiste voll",
   "New skill": "Neue Fertigkeit",
-  "Skill point gained": "Fertigkeitspunkt erhalten",
+  "{count} skill points gained": {"one":"{count} Fertigkeitspunkt erhalten","other":"{count} Fertigkeitspunkte erhalten"},
   "Open the skill tree from the top bar to choose a place": "Öffne den Fertigkeitenbaum in der oberen Leiste, um einen Ort zu wählen",
   "Open the skill tree with {key} to choose a place": "Öffne den Fertigkeitenbaum mit {key}, um einen Ort zu wählen",
   "Identify": "Identifizieren",

@@ -590,7 +590,7 @@
   "First victory": "首次胜利",
   "New skill · bar full": "新技能 · 技能栏已满",
   "New skill": "新技能",
-  "Skill point gained": "获得技能点",
+  "{count} skill points gained": "获得 {count} 点技能点",
   "Open the skill tree from the top bar to choose a place": "从顶部栏打开技能树，选择一个节点",
   "Open the skill tree with {key} to choose a place": "按 {key} 打开技能树，选择一个节点",
   "Identify": "鉴定",

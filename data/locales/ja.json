@@ -570,7 +570,7 @@
   "First victory": "初勝利",
   "New skill · bar full": "新スキル · バーが満杯",
   "New skill": "新スキル",
-  "Skill point gained": "スキルポイント獲得",
+  "{count} skill points gained": "スキルポイント{count}獲得",
   "Open the skill tree from the top bar to choose a place": "上部バーからスキルツリーを開いて場所を選んでください",
   "Open the skill tree with {key} to choose a place": "{key}でスキルツリーを開いて場所を選んでください",
   "Identify": "鑑定",

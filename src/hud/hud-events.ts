@@ -18,6 +18,7 @@ import type { Hints } from './hints.ts';
 import type { HudApi, HudPanel } from './hud-api.ts';
 import type { OverlayManager } from './overlays.ts';
 import { pickupLine } from './pickup-notes.ts';
+import { lastLevelUp, pointsGained } from './level-points.ts';
 import type { ProgressRise } from './progress-rise.ts';
 import type { QuestTracker } from './quest-tracker.ts';
 import type { SkillBar } from './skill-bar.ts';
@@ -27,7 +28,7 @@ import { zoneBannerLine } from './zone-banner-line.ts';
 
 export interface HudEventsDeps {
   readonly api: Pick<HudApi, 'touch' | 'world'>;
-  readonly banners: Pick<Banners, 'show'>;
+  readonly banners: Pick<Banners, 'show' | 'passing'>;
   readonly notices: Pick<Notices, 'show' | 'say'>;
   readonly globes: Pick<Globes, 'flashLife' | 'mendLife'>;
   readonly tailwind: Pick<TailwindMeter, 'spent'>;
@@ -35,7 +36,7 @@ export interface HudEventsDeps {
   readonly skillBar: Pick<SkillBar, 'press' | 'learned'>;
   readonly flasks: Pick<FlaskBelt, 'refused'>;
   readonly xp: Pick<XpBar, 'gained'>;
-  readonly progress: Pick<ProgressRise, 'xp' | 'level'>;
+  readonly progress: Pick<ProgressRise, 'xp' | 'level' | 'more'>;
   readonly quests: Pick<QuestTracker, 'handle'>;
   readonly dialogue: Pick<DialogueBox, 'show'>;
   readonly barks: Pick<BarkStrip, 'say' | 'clear'>;
@@ -88,7 +89,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             fps.resetDps();
             break;
           case 'checkpoint':
-            if (event.hero === api.world.player.id) banners.show(t('Checkpoint'), null, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.passing(t('Checkpoint'), null, 'checkpoint');
             break;
           case 'armed': {
             const armed: ArmedLine = armedLine(api.world.content, event.group, event.base, event.where);
@@ -117,7 +118,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'triggered':
             break;
           case 'waypoint_unlocked':
-            if (event.hero === api.world.player.id) banners.show(t('Waypoint'), t('Travel from your map'), 'checkpoint');
+            if (event.hero === api.world.player.id) banners.passing(t('Waypoint'), t('Travel from your map'), 'checkpoint');
             break;
           case 'exit_locked':
             notices.say(event.hint);
@@ -142,11 +143,12 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
           case 'level_up':
             if (event.hero !== api.world.player.id) break;
-            progress.level(event.level);
+            if (event === lastLevelUp(events, event.hero)) progress.level(event.level, pointsGained(events, event.hero));
             deps.refreshOpen('character');
             break;
           case 'chart_point':
             if (event.hero !== api.world.player.id) break;
+            if (lastLevelUp(events, event.hero) === null) progress.more(event.points);
             if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(api.touch ? t('Open the skill tree from the top bar to choose a place') : t('Open the skill tree with {key} to choose a place', { key: deps.keyOf('tree') }));
             deps.refreshOpen('tree');
             break;

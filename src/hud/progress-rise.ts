@@ -1,6 +1,9 @@
 import progressCss from './progress-rise.css?inline';
+import { createBrowserTimers } from '../browser-timers.ts';
+import { createBannerPoints } from './banner-points.ts';
+import type { BannerPoints } from './banner-points.ts';
 import { el, label, setText } from './dom.ts';
-import { t } from '../../sim/text/translate.ts';
+import { t, tn } from '../../sim/text/translate.ts';
 import { flyReward } from './reward-flight.ts';
 import { gainXp, overflow, shownXp, tallyDue } from './xp-tally.ts';
 import type { TallyGain, XpTally } from './xp-tally.ts';
@@ -9,18 +12,22 @@ export const PROGRESS_RISE = {
   checkMs: 120,
   removeMs: 900,
   levelHoldMs: 1700,
-  pointLeavesMs: 900,
   pointTint: '#ffc765',
 } as const;
 
 export interface ProgressRise {
   xp(amount: number): void;
-  level(level: number): void;
+  level(level: number, points: number): void;
+  more(points: number): void;
 }
 
 interface ShownTally {
   readonly element: HTMLDivElement;
   readonly text: HTMLDivElement;
+}
+
+function pointsLine(points: number): string {
+  return tn('{count} skill point gained', '{count} skill points gained', points);
 }
 
 function enter(element: HTMLElement): void {
@@ -52,6 +59,11 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
   let banner: HTMLDivElement | null = null;
   let bannerTimer: number | null = null;
   let held: number = 0;
+  const bannerPoints: BannerPoints<HTMLDivElement> = createBannerPoints<HTMLDivElement>({
+    timers: createBrowserTimers(),
+    write: (line: HTMLDivElement, count: number): void => void setText(line, pointsLine(count), true),
+    send: sendPoint,
+  });
 
   const release = (): void => {
     if (shown !== null) {
@@ -100,21 +112,23 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
       if (banner !== null) held += amount;
       else gained(amount);
     },
-    level(level: number): void {
+    more: (points: number): void => bannerPoints.more(points),
+    level(level: number, points: number): void {
       release();
+      bannerPoints.end();
       if (banner !== null) leave(banner);
       if (bannerTimer !== null) window.clearTimeout(bannerTimer);
       const element: HTMLDivElement = el('div', 'level-rise', layer);
       label('level-rise-word', t('Level'), element);
       label('level-rise-number', String(level), element);
-      const point: HTMLDivElement = label('level-rise-sub', t('Skill point gained'), element);
-      window.setTimeout((): void => sendPoint(point), PROGRESS_RISE.pointLeavesMs);
+      if (points > 0) bannerPoints.begin(label('level-rise-sub', pointsLine(points), element), points);
       banner = element;
       enter(element);
       bannerTimer = window.setTimeout((): void => {
         bannerTimer = null;
         if (banner !== element) return;
         banner = null;
+        bannerPoints.end();
         leave(element);
         if (held > 0) gained(held);
         held = 0;

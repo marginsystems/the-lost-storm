@@ -14,7 +14,7 @@ function said(event: WorldEvent, longest: World['run']['longest']): readonly str
   if (longest !== undefined) world.run.longest = longest;
   createHudEvents({
     api: { touch: false, world },
-    banners: { show: (title: string, subtitle: string | null): void => void lines.push(`${title} | ${subtitle ?? ''}`) },
+    banners: { show: (title: string, subtitle: string | null): void => void lines.push(`${title} | ${subtitle ?? ''}`), passing: quiet },
     notices: { show: quiet, say: (text: string): void => void lines.push(text) },
     globes: { flashLife: quiet, mendLife: quiet },
     tailwind: { spent: quiet },
@@ -22,7 +22,7 @@ function said(event: WorldEvent, longest: World['run']['longest']): readonly str
     skillBar: { press: quiet, learned: quiet },
     flasks: { refused: quiet },
     xp: { gained: quiet },
-    progress: { xp: quiet, level: quiet },
+    progress: { xp: quiet, level: quiet, more: quiet },
     quests: { handle: quiet },
     dialogue: { show: quiet },
     barks: { say: quiet, clear: quiet },

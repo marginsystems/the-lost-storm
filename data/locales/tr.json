@@ -570,7 +570,7 @@
   "First victory": "İlk zafer",
   "New skill · bar full": "Yeni yetenek · çubuk dolu",
   "New skill": "Yeni yetenek",
-  "Skill point gained": "Yetenek puanı kazanıldı",
+  "{count} skill points gained": "{count} yetenek puanı kazanıldı",
   "Open the skill tree from the top bar to choose a place": "Bir yer seçmek için yetenek ağacını üst çubuktan aç",
   "Open the skill tree with {key} to choose a place": "Bir yer seçmek için yetenek ağacını {key} ile aç",
   "Identify": "Tanımla",

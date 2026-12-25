@@ -273,7 +273,7 @@
         "goldMin": 8,
         "goldMax": 16,
         "items": 1,
-        "itemChance": 0.5,
+        "itemChance": 1,
         "rarity": null,
         "raisesTo": 2
       },

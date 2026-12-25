@@ -570,7 +570,7 @@
   "First victory": "Première victoire",
   "New skill · bar full": "Nouvelle compétence · barre pleine",
   "New skill": "Nouvelle compétence",
-  "Skill point gained": "Point de compétence gagné",
+  "{count} skill points gained": {"one":"{count} point de compétence gagné","other":"{count} points de compétence gagnés"},
   "Open the skill tree from the top bar to choose a place": "Ouvrez l'arbre de compétences depuis la barre du haut pour choisir un nœud",
   "Open the skill tree with {key} to choose a place": "Ouvrez l'arbre de compétences avec {key} pour choisir un nœud",
   "Identify": "Identifier",

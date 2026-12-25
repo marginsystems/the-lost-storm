@@ -8,6 +8,7 @@ const BANNERS = {
   actHoldMs: 5200,
   removeMs: 900,
   gapMs: 160,
+  passingMs: 5000,
 } as const;
 
 export type BannerTone = 'surge' | 'level' | 'zone' | 'checkpoint' | 'quest' | 'act' | 'boss';
@@ -24,6 +25,7 @@ export interface BannerStage {
 export interface Banners {
   update(stage: BannerStage, held: boolean): void;
   show(title: string, subtitle: string | null, tone: BannerTone): void;
+  passing(title: string, subtitle: string | null, tone: BannerTone): void;
   busy(): boolean;
   naming(): boolean;
 }
@@ -32,6 +34,7 @@ export interface BannerRequest {
   readonly title: string;
   readonly subtitle: string | null;
   readonly tone: BannerTone;
+  readonly expires?: number;
 }
 
 interface LiveBanner {
@@ -50,6 +53,10 @@ export function bannerHoldMs(tone: BannerTone, waiting: number): number {
 export function nextBanner(queue: readonly BannerRequest[], stage: BannerStage): number {
   if (!stage.shown) return -1;
   return queue.findIndex((request: BannerRequest): boolean => stage.calm || !PATIENT_TONES.has(request.tone));
+}
+
+export function stillNews(request: BannerRequest, now: number): boolean {
+  return request.expires === undefined || now < request.expires;
 }
 
 function sameBanner(a: BannerRequest, b: BannerRequest): boolean {
@@ -107,7 +114,17 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
     retire(banner);
   };
 
+  const dropWhere = (gone: (waiting: BannerRequest) => boolean): void => {
+    for (let at: number = queue.length - 1; at >= 0; at -= 1) {
+      const waiting: BannerRequest | undefined = queue[at];
+      if (waiting !== undefined && gone(waiting)) queue.splice(at, 1);
+    }
+  };
+
+  const dropOld = (): void => dropWhere((waiting: BannerRequest): boolean => !stillNews(waiting, performance.now()));
+
   const next = (): void => {
+    dropOld();
     const at: number = nextBanner(queue, stage);
     const request: BannerRequest | undefined = at < 0 ? undefined : queue.splice(at, 1)[0];
     if (request === undefined) {
@@ -126,17 +143,17 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
     live = { request, element: banner, since: performance.now(), timer };
   };
 
+  const ask = (request: BannerRequest): void => {
+    dropOld();
+    if (!admits(live?.request ?? null, queue, request)) return;
+    dropWhere((waiting: BannerRequest): boolean => outdated(waiting, request));
+    queue.push(request);
+    if (!busy) next();
+  };
+
   return {
-    show(title: string, subtitle: string | null, tone: BannerTone): void {
-      const request: BannerRequest = { title, subtitle, tone };
-      if (!admits(live?.request ?? null, queue, request)) return;
-      for (let at: number = queue.length - 1; at >= 0; at -= 1) {
-        const waiting: BannerRequest | undefined = queue[at];
-        if (waiting !== undefined && outdated(waiting, request)) queue.splice(at, 1);
-      }
-      queue.push(request);
-      if (!busy) next();
-    },
+    show: (title: string, subtitle: string | null, tone: BannerTone): void => ask({ title, subtitle, tone }),
+    passing: (title: string, subtitle: string | null, tone: BannerTone): void => ask({ title, subtitle, tone, expires: performance.now() + BANNERS.passingMs }),
     update(now: BannerStage, held: boolean): void {
       stage = { shown: now.shown && !held, calm: now.calm };
       if (held && live !== null) setAside(live);
