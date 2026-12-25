@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-25",
+  "version": "1.8",
+  "stage": "beta",
+  "title": "A road to the gate and a deeper Descent",
+  "summary": "The first levels are a road with steps to the Last Gate, a boss's heavy blow tells you what to do, and the Descent has laws, new Wardens and a stair that leads further down.",
+  "highlights": [
+    {
+      "title": "A road to the Last Gate",
+      "text": "Levels 2 to 8 are a road in four short steps. A line in the corner says what to do next, and a bar shows how far it is to the gate.",
+      "image": {
+        "src": "/changelog/beta-1-8/the-road-to-the-gate.webp",
+        "alt": "A hero stands in the rain between three silent figures and a chest, and a line in the corner says the way to the Last Gate is 33% done."
+      }
+    },
+    {
+      "title": "Big blows you can read",
+      "text": "While a boss gathers a heavy blow, his plate names it and says what to do, a bar counts it down, and arrows on the ground lead you out.",
+      "image": {
+        "src": "/changelog/beta-1-8/big-blows-you-can-read.webp",
+        "alt": "A masked boss leans back with his sword raised in a wide red ring, a plate says Get out of the ring, and green arrows lead the hero to its edge."
+      }
+    },
+    {
+      "title": "The Long Stair",
+      "text": "Beat a Warden of the Descent in time and a stair leads further down. Every Warden after that adds to a hoard you keep only if you go home alive.",
+      "image": {
+        "src": "/changelog/beta-1-8/deeper-into-the-descent.webp",
+        "alt": "Deep in the Descent, a hero with a sword fights a swarm of bats beside a wall of fire on a dark stone path."
+      }
+    },
+    {
+      "title": "A full bag, sorted in seconds",
+      "text": "Identify the whole bag from the bag, let the trader mark what is worse than what you wear, and put the rest in the stash with one press.",
+      "image": {
+        "src": "/changelog/beta-1-8/a-full-bag.webp",
+        "alt": "The trader's shop and a full bag side by side. Fourteen items are ticked, and one button offers to sell them for 1060 gold."
+      }
+    }
+  ],
+  "sections": [
+    {
+      "heading": "The first minutes",
+      "lines": [
+        "Your first find comes within seconds of waking, and if you lose your way, the light of the Hall comes to you.",
+        "Your first win always leaves an item, and the game shows which first skill suits your weapon.",
+        "Lightning strikes along the road from the Hall to the shelter, so you can see where to go."
+      ]
+    },
+    {
+      "heading": "Fights",
+      "lines": [
+        "The rings and fans of the later bosses end exactly where the hit ends, and a front of light shows the moment it lands.",
+        "When a boss falls, the soldiers he called and everything he threw fall with him.",
+        "Enemies in the lava, the later areas and the halls wind up before they strike, reel when you hit them and fall with weight."
+      ]
+    },
+    {
+      "heading": "The Descent",
+      "lines": [
+        "From depth 10, every ten depths have a law of their own, such as enemies that burst where they die, with better rewards.",
+        "There are six kinds of Wardens. Each has its own attacks, a big attack at half life and one element that hurts it more.",
+        "The first clear of depth 60, 70 and 80 opens a choice of Deep Vows. A red banner now pays items or gold for the rest of the run.",
+        "If you fall, the screen says what killed you, which powers it had and what to do about it."
+      ]
+    },
+    {
+      "heading": "Loot and parties",
+      "lines": [
+        "In the caves at levels 14 to 19, one find in five is rare, up from one in nine.",
+        "Two heroes of near level in the Hideout can group up with one click. Everyone in a party can now change gear and spend skill points, not only the one who leads it."
+      ]
+    }
+  ],
+  "tech": [
+    "The next area is prepared while you are still in the one before it, so the first walk into it takes about 2 seconds instead of 6 to 7.",
+    "The freezes at a boss's first words, at the first new level and when the first weapon appears are gone.",
+    "Phones hold the game's sounds in a third of the memory, and the skill tree needs less of it too.",
+    "Burning enemies have real flames, fires throw embers, and crystals are lit from inside."
+  ]
+}
