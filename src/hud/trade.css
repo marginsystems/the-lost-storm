@@ -6,6 +6,14 @@
   margin-bottom: 8px;
 }
 
+.vendor-panel > :is(.trade-head, .trade-sell-head, .trade-sale) {
+  contain: inline-size;
+}
+
+.vendor-panel > .trade-sale {
+  margin-top: 4px;
+}
+
 body:not(.touch) .trade-head {
   padding-right: 34px;
 }
@@ -153,10 +161,39 @@ body:not(.touch) .trade-head {
   max-width: 100%;
   overflow: hidden;
   font-size: 12px;
+  line-height: 1.35;
   color: var(--text-dim);
+  text-wrap: balance;
+  transition:
+    max-height var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body:not(.touch) .trade-sale-text {
+  max-height: 2.7em;
+}
+
+body:not(.touch) .trade-sale.offering .trade-sale-text {
+  max-height: 1.35em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  transition: color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-sale-limit {
+  max-height: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-dim);
+  opacity: 0;
+  transition:
+    max-height var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-sale-limit.shown {
+  max-height: 2.7em;
+  opacity: 1;
 }
 
 .trade-sale.offering .trade-sale-text {

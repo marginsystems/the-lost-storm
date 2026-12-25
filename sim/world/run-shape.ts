@@ -8,9 +8,13 @@ import type { RunShaping } from './run-state.ts';
 export const SHAPE = { calls: 3, mendKept: 0.5 } as const;
 
 export function rankContent(content: Content, shaping: RunShaping | null, without: readonly string[] = []): Content {
-  const own: readonly ModPair[] = (content.runTable.apart ?? []).filter((pair: ModPair): boolean => !pair.some((id: string): boolean => without.includes(id)));
+  const meets = (pair: ModPair): boolean => !pair.some((id: string): boolean => without.includes(id));
+  const own: readonly ModPair[] = (content.runTable.apart ?? []).filter(meets);
   if (shaping === null || own.length === 0) return content;
-  return { ...content, packRanks: { ...content.packRanks, apart: [...content.packRanks.apart, ...own] } };
+  const base: readonly ModPair[] = content.packRanks.apart;
+  const narrowed: boolean = own.some((pair: ModPair): boolean => pair.some((id: string): boolean => shaping.mods.includes(id)));
+  const apartFirst: readonly (readonly ModPair[])[] = [[...base, ...own], ...(narrowed ? [[...base.filter(meets), ...own]] : [])];
+  return { ...content, packRanks: { ...content.packRanks, apartFirst } };
 }
 
 export function filledBy(content: Content, rng: Rng, shaping: RunShaping | null, base: MonsterDef): MonsterDef {

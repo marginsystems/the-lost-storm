@@ -23,9 +23,8 @@ export function veiled(content: Content, item: ItemInstance): ItemInstance {
 }
 
 export function revealed(item: ItemInstance): ItemInstance {
-  if (!isUnidentified(item)) return item;
-  const { uid, base, rarity, level, affixes, ledger, count } = item;
-  return count === undefined ? { uid, base, rarity, level, affixes, ledger } : { uid, base, rarity, level, affixes, ledger, count };
+  const { unidentified: _hidden, ...known } = item;
+  return isUnidentified(item) ? known : item;
 }
 
 export function identifyCost(content: Content, item: ItemInstance): number {

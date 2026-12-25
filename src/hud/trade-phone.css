@@ -35,10 +35,16 @@ body.touch .stash-search-clear {
   font-size: 20px;
 }
 
+body.touch .vendor-panel > .trade-sale {
+  margin-top: 6px;
+}
+
 body.touch .trade-sale-text {
   font-size: 13.5px;
-  white-space: normal;
-  text-wrap: balance;
+}
+
+body.touch .trade-sale-limit {
+  font-size: 13px;
 }
 
 body.touch .trade-sale-side {

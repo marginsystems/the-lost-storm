@@ -42,17 +42,18 @@ export function toughestLife(bases: readonly MonsterDef[]): number {
 }
 
 export function rollMods(content: Content, rng: Rng, count: number, leader: boolean, held: readonly MonsterModDef[], level: number, toughest: number = 0): MonsterModDef[] {
-  const apart: readonly ModPair[] = content.packRanks.apart;
-  const fits = (entry: RankModChoice, chosen: readonly MonsterModDef[]): boolean => modAvailable(entry, leader, level, toughest) && chosen.every((mod: MonsterModDef): boolean => mod.id !== entry.mod && !keptApart(apart, mod.id, entry.mod));
+  const { apart, apartFirst = [], pool } = content.packRanks;
   const chosen: MonsterModDef[] = [...held];
   const wanted: number = held.length + count;
-  while (chosen.length < wanted) {
-    const left: RankModChoice[] = content.packRanks.pool.filter((entry: RankModChoice): boolean => fits(entry, chosen));
-    const picked: RankModChoice | null = pickWeighted(rng, left);
-    if (picked === null) break;
-    const mod: MonsterModDef | undefined = content.monsterMods.get(picked.mod);
-    if (mod === undefined) break;
-    chosen.push(mod);
+  for (const pairs of [...apartFirst, apart]) {
+    while (chosen.length < wanted) {
+      const left: RankModChoice[] = pool.filter((entry: RankModChoice): boolean => modAvailable(entry, leader, level, toughest) && chosen.every((mod: MonsterModDef): boolean => mod.id !== entry.mod && !keptApart(pairs, mod.id, entry.mod)));
+      const picked: RankModChoice | null = pickWeighted(rng, left);
+      if (picked === null) break;
+      const mod: MonsterModDef | undefined = content.monsterMods.get(picked.mod);
+      if (mod === undefined) break;
+      chosen.push(mod);
+    }
   }
   return chosen.slice(held.length);
 }

@@ -47,7 +47,7 @@ void test('no Warden holds two powers the Descent keeps apart, with or without t
 void test('a power a Warden never has keeps no other power away from it', (): void => {
   const shaping = shapingOf(content, { zone: ZONE, depth: 50, pins: [] });
   for (const kind of kinds) {
-    const pairs: readonly ModPair[] = rankContent(content, shaping, kind.without).packRanks.apart;
+    const pairs: readonly ModPair[] = must(rankContent(content, shaping, kind.without).packRanks.apartFirst?.[0], 'the pairs tried first');
     for (const pair of own) assert.equal(pairs.includes(pair), !pair.some((id: string): boolean => kind.without.includes(id)), `${kind.id} ${pair.join(' ')}`);
   }
 });

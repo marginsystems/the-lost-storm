@@ -59,20 +59,21 @@ function drinkLeft(player: PlayerState): boolean {
 
 function hoardAtRisk(world: World): boolean {
   const hoard: Hoard | undefined = world.run.hoard;
-  return hoard !== undefined && hoardHolds(hoard);
+  return hoard !== undefined && hoardHolds(hoard) && (world.run.active !== null || world.zone.kind !== 'town');
 }
 
 function runLesson(world: World, player: PlayerState, blow: Blow, source: MonsterState | undefined): RunLesson | null {
   const setup: RunSetup | null = shapedHere(world);
-  if (setup === null) return null;
   const own: boolean = player === world.player;
+  const hoardLost: boolean = own && hoardAtRisk(world);
+  if (setup === null && !hoardLost) return null;
   return {
     powers: source?.def.mods ?? [],
-    law: lawAt(world.content, setup.depth)?.id ?? null,
+    law: setup === null ? null : (lawAt(world.content, setup.depth)?.id ?? null),
     share: blow.amount / Math.max(1, player.maxLife),
-    cost: own ? LADDER.death : 0,
+    cost: own && world.run.active !== null ? LADDER.death : 0,
     late: runElapsed(world.run) >= LADDER.limit,
-    hoardLost: own && hoardAtRisk(world),
+    hoardLost,
   };
 }
 

@@ -61,9 +61,8 @@ function lawLines(content: Content, run: RunLesson): AdviceLine[] {
 }
 
 function tollLines(run: RunLesson): AdviceLine[] {
-  if (run.cost <= 0) return [];
-  const toll: AdviceLine = { kind: 'toll', text: run.late ? t('The clock has run out. No new depth opens.') : t('This fall took {seconds} s from the clock.', { seconds: run.cost }) };
-  return run.hoardLost ? [toll, { kind: 'hoard', text: t('The hoard is lost.') }] : [toll];
+  const toll: AdviceLine[] = run.cost <= 0 ? [] : [{ kind: 'toll', text: run.late ? t('The clock has run out. No new depth opens.') : t('This fall took {seconds} s from the clock.', { seconds: run.cost }) }];
+  return run.hoardLost ? [...toll, { kind: 'hoard', text: t('The hoard is lost.') }] : toll;
 }
 
 function nextTry(content: Content, lesson: DeathLesson, run: RunLesson): AdviceLine[] {

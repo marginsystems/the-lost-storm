@@ -177,9 +177,13 @@ body:not(.touch) .inv-head {
 
 .trade-quick-row {
   display: flex;
-  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-left: auto;
+}
+
+.trade-quick-row > .trade-quick {
+  flex: 1 1 auto;
 }
 
 .trade-quick {

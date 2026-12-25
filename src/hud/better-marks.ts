@@ -1,14 +1,15 @@
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
 import { isUnidentified } from '../../sim/identify.ts';
 import type { VerdictKind } from '../../sim/item-verdict.ts';
-import type { HudApi } from './hud-api.ts';
+import type { Weigher } from './gear-focus.ts';
 import { focusOf } from './gear-focus.ts';
-import { wearVerdict } from './item-tooltip.ts';
+import { everyVerdict, wearVerdict } from './item-tooltip.ts';
 
 export interface BetterMarks {
   ask(items: readonly (ItemInstance | null)[]): void;
   has(uid: number): boolean;
   knows(uid: number): boolean;
+  forget(): void;
   stop(): void;
 }
 
@@ -17,7 +18,7 @@ export interface FrameClock {
   cancel(id: number): void;
 }
 
-export function wornKey(api: HudApi): string {
+export function wornKey(api: Weigher): string {
   const player: PlayerState = api.world.player;
   const worn: string = Object.values(player.equipped).map((item: ItemInstance | null): string => String(item?.uid ?? 0)).join(',');
   const { priority, attack } = focusOf(api);
@@ -48,6 +49,7 @@ export function createBetterMarks(clock: FrameClock, state: () => string, better
     },
     has: (uid: number): boolean => known.get(uid) === true,
     knows: (uid: number): boolean => known.has(uid),
+    forget: (): void => known.clear(),
     stop(): void {
       waiting = [];
       if (frame !== null) clock.cancel(frame);
@@ -56,11 +58,11 @@ export function createBetterMarks(clock: FrameClock, state: () => string, better
   };
 }
 
-export function betterThanWorn(api: HudApi, item: ItemInstance): boolean {
+export function betterThanWorn(api: Weigher, item: ItemInstance): boolean {
   return wearVerdict(api, item) === 'better';
 }
 
-export function noBetterThanWorn(api: HudApi, item: ItemInstance): boolean {
-  const kind: VerdictKind | null = wearVerdict(api, item);
-  return kind === 'worse' || kind === 'same';
+export function noBetterThanWorn(api: Weigher, item: ItemInstance): boolean {
+  const kinds: readonly VerdictKind[] = everyVerdict(api, item);
+  return kinds.length > 0 && kinds.every((kind: VerdictKind): boolean => kind === 'worse' || kind === 'same');
 }

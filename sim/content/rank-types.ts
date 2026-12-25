@@ -62,6 +62,7 @@ export interface PackRanks {
   readonly ranks: readonly PackRankDef[];
   readonly pool: readonly RankModChoice[];
   readonly apart: readonly ModPair[];
+  readonly apartFirst?: readonly (readonly ModPair[])[];
   readonly stretch: number;
   readonly stretchFrom: number;
   readonly names: RankNames;

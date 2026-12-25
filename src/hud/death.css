@@ -205,6 +205,10 @@ body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate
   color: var(--storm);
 }
 
+.death-lesson:not([data-kind='toll']) + .death-lesson[data-kind='hoard'] {
+  margin-top: 8px;
+}
+
 .death-cost {
   max-height: 0;
   font-size: 15px;

@@ -15,9 +15,11 @@ interface Focus {
   attack: number | null;
 }
 
-const choices: WeakMap<HudApi, Focus> = new WeakMap();
+export type Weigher = Pick<HudApi, 'world'>;
 
-export function focusOf(api: HudApi): Focus {
+const choices: WeakMap<Weigher, Focus> = new WeakMap();
+
+export function focusOf(api: Weigher): Focus {
   const known: Focus | undefined = choices.get(api);
   if (known !== undefined) return known;
   const focus: Focus = { priority: 'balanced', attack: null };
@@ -73,9 +75,8 @@ export function focusControls(head: HTMLElement, api: HudApi, hide: () => void):
   return refresh;
 }
 
-export function subjectOf(api: HudApi): VerdictSubject {
+export function subjectOf(api: Weigher, slot: number | null = focusOf(api).attack): VerdictSubject {
   const world: World = api.world;
-  const slot: number | null = focusOf(api).attack;
   return { ...world.player, ...(world.setAside === null ? { temper: world.run.temper } : {}), ...(slot === null ? {} : { attackSlot: slot }) };
 }
 

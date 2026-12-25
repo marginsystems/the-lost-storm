@@ -2,9 +2,10 @@ import type { ArmourMaterial, Content, ItemBaseDef, ItemSlot, ItemUse, RarityDef
 import { isUnidentified } from '../../sim/identify.ts';
 import { readItem, readingLines } from '../../sim/item-reading.ts';
 import type { Headline, ItemReading, ReadingRow } from '../../sim/item-reading.ts';
+import type { Weigher } from './gear-focus.ts';
 import { focusName, focusOf, subjectOf, trialThreat } from './gear-focus.ts';
 import { VERDICT, prioritized, itemVerdict, verdictChanges, verdictNote } from '../../sim/item-verdict.ts';
-import type { Priority, Verdict, VerdictChange, VerdictKind } from '../../sim/item-verdict.ts';
+import type { Priority, Verdict, VerdictChange, VerdictKind, VerdictSubject } from '../../sim/item-verdict.ts';
 import { baseOf, itemName, rarityOf, slotName, slotOf } from '../../sim/items.ts';
 import { familyReading } from '../../sim/powers.ts';
 import type { FamilyPiece, FamilyReading } from '../../sim/powers.ts';
@@ -121,16 +122,25 @@ interface Weighed {
   readonly target: string | null;
 }
 
-function weigh(api: HudApi, item: ItemInstance): Weighed | null {
+function weigh(api: Weigher, item: ItemInstance, subject: VerdictSubject = subjectOf(api)): Weighed | null {
   const { content, player, zone } = api.world;
   const trial: Threat | null = trialThreat(api.world);
-  const verdict: Verdict | null = itemVerdict(content, subjectOf(api), trial ?? threatFor(content, player.visited, zone, player.level), item);
+  const verdict: Verdict | null = itemVerdict(content, subject, trial ?? threatFor(content, player.visited, zone, player.level), item);
   return verdict === null ? null : { verdict, target: trial?.zones[0]?.name ?? null };
 }
 
-export function wearVerdict(api: HudApi, item: ItemInstance): VerdictKind | null {
+export function wearVerdict(api: Weigher, item: ItemInstance): VerdictKind | null {
   const weighed: Weighed | null = weigh(api, item);
   return weighed === null ? null : prioritized(weighed.verdict, focusOf(api).priority);
+}
+
+export function everyVerdict(api: Weigher, item: ItemInstance): readonly VerdictKind[] {
+  const { priority, attack } = focusOf(api);
+  const subjects: readonly VerdictSubject[] = attack === null ? [subjectOf(api)] : [subjectOf(api), subjectOf(api, null)];
+  return subjects.flatMap((subject: VerdictSubject): VerdictKind[] => {
+    const weighed: Weighed | null = weigh(api, item, subject);
+    return weighed === null ? [] : [weighed.verdict.kind, prioritized(weighed.verdict, priority)];
+  });
 }
 
 function appendVerdict(parent: HTMLElement, verdict: Verdict, api: HudApi, target: string | null): void {

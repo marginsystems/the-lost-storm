@@ -4,6 +4,7 @@
 }
 
 .bag-identify {
+  contain: inline-size;
   display: grid;
   flex: 1 1 100%;
   grid-template-rows: 0fr;

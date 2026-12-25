@@ -123,8 +123,10 @@ function spawnDepthWarden(world: World, active: RunSetup, near: Vec2): MonsterSt
   const shaping: RunShaping = shapingOf(world.content, active);
   const floor = floorOf(world.zone);
   const without: readonly string[] = wardenKind(world.content, active)?.without ?? [];
+  const given: ReadonlySet<string> = new Set<string>([...shaping.mods, ...pathPowers(world.zone, active)]);
+  const absent: readonly string[] = without.filter((id: string): boolean => !given.has(id));
   const excludedFromRandomRolls = modsNamed(world.content.monsterMods, [...shaping.mods, ...without, ...(floor?.forks.map((fork): string => fork.power) ?? [])]);
-  const ranked: MonsterDef = rankPack(rankContent(world.content, shaping, without), world.rng, wardenRank(world), [base], level, excludedFromRandomRolls)[0] ?? base;
+  const ranked: MonsterDef = rankPack(rankContent(world.content, shaping, absent), world.rng, wardenRank(world), [base], level, excludedFromRandomRolls)[0] ?? base;
   const empowered = withMods(ranked, modsNamed(world.content.monsterMods, pathPowers(world.zone, active)));
   const shaped: MonsterDef = shapeDefs(world.content, shaping, [empowered])[0] ?? empowered;
   const wardenDef: MonsterDef = forgeWarden(world, active, { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife / shieldOf(shaped.guard) });

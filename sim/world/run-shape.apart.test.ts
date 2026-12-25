@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must, worldIn } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
-import type { ModPair, PackRankDef } from '../content/rank-types.ts';
+import type { ModPair, PackRankDef, PackRanks } from '../content/rank-types.ts';
 import type { DepthLaw } from '../content/run-table-types.ts';
 import type { Content, MonsterDef } from '../content/types.ts';
 import { createRng } from '../rng.ts';
@@ -74,7 +74,9 @@ void test('the packs that stand on a floor of the Descent keep the pairs apart',
 });
 
 void test('the pairs of the Descent add to the pairs of every pack and replace none', (): void => {
-  const joined: readonly ModPair[] = rankContent(content, shapingAt(50)).packRanks.apart;
+  const ranks: PackRanks = rankContent(content, shapingAt(50)).packRanks;
+  assert.equal(ranks.apart, content.packRanks.apart);
+  const joined: readonly ModPair[] = must(ranks.apartFirst?.[0], 'the pairs tried first');
   for (const [first, second] of [...content.packRanks.apart, ...own]) assert.ok(keptApart(joined, first, second));
   for (const [first, second] of own) assert.ok(!keptApart(content.packRanks.apart, first, second));
 });

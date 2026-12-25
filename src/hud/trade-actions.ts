@@ -7,7 +7,7 @@ import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
 import type { Prompt } from './prompts.ts';
 import { TAP_TO_SELL, alternate, promptText, use } from './prompts.ts';
-import { key, t, tn } from '../../sim/text/translate.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export type InventoryClick = 'click' | 'ctrl' | 'right';
 
@@ -41,7 +41,6 @@ export const IDENTIFY_WORDS = {
 export const SALE_WORDS = {
   offer: (price: number): string => t('offer for {price} gold', { price }),
   button: (price: number): string => t('Sell · {price} gold', { price }),
-  spares: (count: number, gold: number): string => tn('Sell {count} spare piece · {gold} gold', 'Sell {count} spare pieces · {gold} gold', count, { gold }),
 } as const;
 
 export function saleEmptyText(touch: boolean): string {
@@ -115,7 +114,9 @@ export function offeredItem(world: World, uid: number | null): ItemInstance | nu
 }
 
 export function saleCommand(world: World, selected: readonly number[]): Command | null {
-  const uids = selected.filter((uid: number): boolean => offeredItem(world, uid) !== null);
+  const price = (item: ItemInstance): number => sellPrice(world.content, item);
+  const offered: readonly ItemInstance[] = selected.map((uid: number): ItemInstance | null => offeredItem(world, uid)).filter((item: ItemInstance | null): item is ItemInstance => item !== null);
+  const uids: readonly number[] = offered.toSorted((a: ItemInstance, b: ItemInstance): number => price(a) - price(b)).map((item: ItemInstance): number => item.uid);
   return uids.length === 0 ? null : { type: 'trade', action: { type: 'sell_many', uids } };
 }
 

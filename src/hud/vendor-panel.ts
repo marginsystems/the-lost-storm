@@ -26,10 +26,8 @@ import type { PurseCount } from './purse-count.ts';
 import { createPurseCount } from './purse-count.ts';
 import type { ShelfCard } from './shelf-card.ts';
 import { createShelfCard } from './shelf-card.ts';
-import type { JunkRarity } from './trade-actions.ts';
 import { junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
-import type { SpareSale } from './spare-sale.ts';
-import { createSpareSale } from './spare-sale.ts';
+import { worseCandidates, worseUids } from './worse-than-worn.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 
 const SALE_HINT: string = key('take back');
@@ -135,10 +133,39 @@ function showFlaskRow(row: FlaskRow, world: World): void {
   row.buy.setAttribute('aria-label', view.price === null ? t('{flask} fully upgraded', { flask: base.name }) : t('Upgrade {flask} for {price} gold', { flask: base.name, price: view.price }));
 }
 
+interface QuickPick {
+  readonly button: HTMLButtonElement;
+  readonly uids: (world: World) => readonly number[];
+}
+
+function quickPick(context: HudContext, row: HTMLElement, className: string, name: string, uids: (world: World) => readonly number[]): QuickPick {
+  const button: HTMLButtonElement = el('button', `trade-quick ${className}`, row);
+  button.type = 'button';
+  button.textContent = name;
+  button.addEventListener('click', (event: MouseEvent): void => {
+    event.stopPropagation();
+    const found: readonly number[] = uids(context.api.world);
+    if (found.length === 0) {
+      retrigger(button, 'deny');
+      return;
+    }
+    const current: readonly number[] = context.sale.uids();
+    const missing: readonly number[] = found.filter((uid: number): boolean => !current.includes(uid));
+    for (const uid of missing.length > 0 ? missing : found) context.sale.toggle(uid);
+  });
+  return { button, uids };
+}
+
+function showQuickPick(pick: QuickPick, world: World, selected: readonly number[]): void {
+  const uids: readonly number[] = pick.uids(world);
+  setClass(pick.button, 'empty', uids.length === 0);
+  setClass(pick.button, 'active', uids.length > 0 && uids.every((uid: number): boolean => selected.includes(uid)));
+}
+
 const FLASK_STATES: readonly FlaskOfferState[] = ['top', 'locked', 'short', 'ready'];
 
 export function createVendorPanel(parent: HTMLElement, context: HudContext): PanelView {
-  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel', parent);
+  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel vendor-panel', parent);
   element.dataset['tab'] = t('Shop');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
@@ -153,35 +180,25 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const sellHead: HTMLDivElement = el('div', 'trade-sell-head', element);
   label('panel-subtitle', t('Sell'), sellHead);
   const quickRow: HTMLDivElement = el('div', 'trade-quick-row', sellHead);
-  const quickCommon: HTMLButtonElement = el('button', 'trade-quick common', quickRow);
-  quickCommon.type = 'button';
-  quickCommon.textContent = t('All common');
-  const quickMagic: HTMLButtonElement = el('button', 'trade-quick magic', quickRow);
-  quickMagic.type = 'button';
-  quickMagic.textContent = t('All magic');
-  const toggleJunk = (rarity: JunkRarity, button: HTMLButtonElement): void => {
-    const uids: readonly number[] = junkUids(context.api.world, rarity);
-    if (uids.length === 0) {
-      retrigger(button, 'deny');
-      return;
-    }
-    const current: readonly number[] = context.sale.uids();
-    const missing: readonly number[] = uids.filter((uid: number): boolean => !current.includes(uid));
-    const toToggle: readonly number[] = missing.length > 0 ? missing : uids;
-    for (const uid of toToggle) context.sale.toggle(uid);
-  };
-  quickCommon.addEventListener('click', (event: MouseEvent): void => {
-    event.stopPropagation();
-    toggleJunk('common', quickCommon);
-  });
-  quickMagic.addEventListener('click', (event: MouseEvent): void => {
-    event.stopPropagation();
-    toggleJunk('magic', quickMagic);
-  });
+  const worse: BetterMarks = createBetterMarks(
+    {
+      next: (task: () => void): number => window.requestAnimationFrame(task),
+      cancel: (id: number): void => window.cancelAnimationFrame(id),
+    },
+    (): string => wornKey(context.api),
+    (item: ItemInstance): boolean => noBetterThanWorn(context.api, item),
+    (): void => undefined,
+  );
+  const quickPicks: readonly QuickPick[] = [
+    quickPick(context, quickRow, 'common', t('All common'), (world: World): readonly number[] => junkUids(world, 'common')),
+    quickPick(context, quickRow, 'magic', t('All magic'), (world: World): readonly number[] => junkUids(world, 'magic')),
+    quickPick(context, quickRow, 'worse', t('Worse than worn'), (world: World): readonly number[] => worseUids(world, worse)),
+  ];
   const sale: HTMLDivElement = el('div', 'trade-sale', element);
   const saleCell: ItemCell = createItemCell(context, sale, (): string => promptText(context.api.touch, use(t(SALE_HINT))));
   const saleSide: HTMLDivElement = el('div', 'trade-sale-side', sale);
   const saleText: HTMLDivElement = label('trade-sale-text', '', saleSide);
+  const saleLimit: HTMLDivElement = label('trade-sale-limit', t('Only {count} can be bought back', { count: context.api.world.content.trade.buybackSize }), saleSide);
   const sellButton: HTMLButtonElement = el('button', 'trade-sell', saleSide);
   sellButton.type = 'button';
   saleCell.cell.addEventListener('click', (): void => {
@@ -203,19 +220,6 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
     context.api.send(command);
   });
 
-  const spares: SpareSale = createSpareSale(
-    element,
-    context,
-    createBetterMarks(
-      {
-        next: (task: () => void): number => window.requestAnimationFrame(task),
-        cancel: (id: number): void => window.cancelAnimationFrame(id),
-      },
-      (): string => wornKey(context.api),
-      (item: ItemInstance): boolean => noBetterThanWorn(context.api, item),
-      (): void => undefined,
-    ),
-  );
   label('panel-subtitle', t('Flasks'), element);
   const flaskList: HTMLDivElement = el('div', 'flask-offers', element);
   const flaskRows: FlaskRow[] = context.api.world.content.flasks.map((base: FlaskDef): FlaskRow => flaskRow(context, flaskList, base, (): void => gold.refuse()));
@@ -308,7 +312,6 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       const unsold: boolean = stock === null || stock.buyback.length === 0;
       setClass(backEmpty, 'shown', unsold);
       setClass(backGrid, 'bare', unsold);
-      spares.show(world);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
         const item = offeredItem(world, uid);
@@ -316,12 +319,12 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         else selected.push(item);
       }
       const selectedUids: readonly number[] = context.sale.uids();
-      const commonJunk: readonly number[] = junkUids(world, 'common');
-      const magicJunk: readonly number[] = junkUids(world, 'magic');
-      quickCommon.classList.toggle('empty', commonJunk.length === 0);
-      quickCommon.classList.toggle('active', commonJunk.length > 0 && commonJunk.every((uid: number): boolean => selectedUids.includes(uid)));
-      quickMagic.classList.toggle('empty', magicJunk.length === 0);
-      quickMagic.classList.toggle('active', magicJunk.length > 0 && magicJunk.every((uid: number): boolean => selectedUids.includes(uid)));
+      if (!element.classList.contains('open')) worse.forget();
+      worse.ask(worseCandidates(world));
+      for (const pick of quickPicks) showQuickPick(pick, world, selectedUids);
+      const overflowing: boolean = selected.length > content.trade.buybackSize;
+      setClass(saleLimit, 'shown', overflowing);
+      setAttr(saleLimit, 'aria-hidden', String(!overflowing));
       const offered: ItemInstance | null = selected.at(-1) ?? null;
       if (showItem(context, saleCell, offered)) changed = true;
       const total: string = SALE_WORDS.button(selected.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0));
