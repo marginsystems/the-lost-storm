@@ -6,7 +6,7 @@ import type { HazardState, ProjectileState } from './delivery-types.ts';
 import type { GlitchEvent, PathAct } from './glitch-types.ts';
 import type { GroundItem } from './item-state.ts';
 import type { PortalStage } from './portal-types.ts';
-import type { RunEnd, RunPin } from './run-types.ts';
+import type { HoardLoss, RunEnd, RunPin } from './run-types.ts';
 import type { ItemPlace } from './service-types.ts';
 import type { TailwindEnd } from './tailwind-types.ts';
 import type { AreaState, MomentOutcome, MomentState, WakeBeat } from './types.ts';
@@ -106,5 +106,8 @@ export type WorldEvent =
   | { readonly type: 'cache_opened'; readonly note?: string; readonly prop: number; readonly pos: Vec2; readonly gold: number }
   | { readonly type: 'run_set'; readonly zone: string; readonly depth: number; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
   | { readonly type: 'descent_warden'; readonly zone: string; readonly depth: number; readonly monsterId: number; readonly name: string }
-  | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly elapsed?: number; readonly unlockedDepth: number | null; readonly marksGained: number; readonly vowOpened?: boolean }
+  | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly elapsed?: number; readonly unlockedDepth: number | null; readonly marksGained: number; readonly vowOpened?: boolean; readonly gold?: number }
+  | { readonly type: 'stair_opened'; readonly zone: string; readonly depth: number; readonly row: number; readonly record: boolean }
+  | { readonly type: 'hoard_lost'; readonly row: number; readonly why: HoardLoss }
+  | { readonly type: 'hoard_won'; readonly row: number; readonly gold: number; readonly items: number }
   | { readonly type: 'stood_again'; readonly hero: number; readonly pos: Vec2 };

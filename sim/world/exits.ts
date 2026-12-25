@@ -2,6 +2,7 @@ import type { ZoneDef, ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { partyMembers } from './party.ts';
+import { isStair } from './stair-exit.ts';
 import type { PlayerState, World } from './types.ts';
 
 export function moveExit(world: World, exitId: string, pos: Vec2): void {
@@ -19,6 +20,7 @@ export function exitShown(world: World, exit: ZoneExit): boolean {
 }
 
 export function exitAllowed(world: World, exit: ZoneExit): boolean {
+  if (isStair(exit)) return world.run.way !== undefined;
   const crossing: readonly PlayerState[] = exit.sets === undefined ? [world.player] : partyMembers(world);
   return crossing.every((hero: PlayerState): boolean => allHold(world, exit.requires, hero));
 }

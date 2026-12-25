@@ -23,7 +23,7 @@ export const PRIVATE_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEven
   'notice',
 ]);
 
-export const FIRST_HERO_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['item_identified', 'flask_upgraded', 'armed', 'run_set', 'descent_warden', 'run_ended', 'path_marked']);
+export const FIRST_HERO_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['item_identified', 'flask_upgraded', 'armed', 'run_set', 'descent_warden', 'run_ended', 'stair_opened', 'hoard_lost', 'hoard_won', 'path_marked']);
 
 export function seenBy(event: WorldEvent, heroId: number, firstHero: number): boolean {
   if (FIRST_HERO_EVENTS.has(event.type)) return heroId === firstHero;

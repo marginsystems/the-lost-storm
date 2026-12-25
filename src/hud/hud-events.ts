@@ -8,6 +8,7 @@ import type { BagFull } from './bag-full.ts';
 import type { Banners } from './banners.ts';
 import type { BarkStrip } from './bark-strip.ts';
 import { plateTitle } from './boss-bar.ts';
+import { hoardLostText, hoardText, longestRowText } from './descent-hoard.ts';
 import { descentClearSubtitle, descentResult, descentWardenSubtitle } from './descent-status.ts';
 import type { DialogueBox } from './dialogue-box.ts';
 import type { FlaskBelt } from './flask-belt.ts';
@@ -198,6 +199,15 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
           case 'run_ended':
             if (event.end === 'cleared') banners.show(descentResult(event.elapsed ?? 0), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained, event.vowOpened), 'level');
+            break;
+          case 'stair_opened':
+            if (event.record && event.row > 1) banners.show(t('NEW RECORD'), longestRowText({ row: event.row, depth: api.world.run.longest?.depth ?? event.depth }), 'level');
+            break;
+          case 'hoard_won':
+            banners.show(t('HOARD WON'), hoardText(event), 'level');
+            break;
+          case 'hoard_lost':
+            notices.say(hoardLostText(event.why));
             break;
           case 'stood_again':
             notices.say(t('Your vow holds. You stand again.'));

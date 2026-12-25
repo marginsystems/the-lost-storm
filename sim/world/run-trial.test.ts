@@ -70,12 +70,15 @@ void test('clearing trial progress spawns a rare-leader Depth Warden from the zo
   assert.equal(trial.cleared, true);
   assert.ok(groundGold(world) > goldBefore);
   const ended = world.events.find((event: WorldEvent): event is Extract<WorldEvent, { readonly type: 'run_ended' }> => event.type === 'run_ended');
+  const gold: number = must(ended?.gold, 'the gold of the victory');
+  assert.ok(world.ground.some((ground): boolean => ground.content.kind === 'gold' && ground.content.amount === gold));
   assert.deepEqual(ended, {
     type: 'run_ended',
     zone: CAVE,
     depth: 1,
     end: 'cleared',
     elapsed: 0,
+    gold,
     unlockedDepth: 6,
     marksGained: earnedMarks(content.runTable.temper, 1, 1),
   });

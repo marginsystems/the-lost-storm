@@ -9,6 +9,7 @@ import { t } from '../text/translate.ts';
 import { PLAYER_SIDE } from '../content/combat-types.ts';
 import { regardOf } from './factions.ts';
 import { levelMonsters } from './run-picks.ts';
+import { stairAt } from './stair-exit.ts';
 import type { RunSetup } from './run-types.ts';
 
 export const PATH = {
@@ -83,11 +84,11 @@ export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | 
   const ambience = { ...host.ambience, background: host.ambience.abyss, haze: { ...host.ambience.haze, color: host.ambience.background } };
   if (setup.route.layout === 2) {
     const { monsters, companions } = descentCrowd(content, host, enemies);
-    const { floor, tiles, floors, outside, props, playerStart, packs } = composeFloor(host.id, monsters, rng, forkCount(setup.depth), PATH);
+    const { floor, tiles, floors, outside, props, playerStart, stair, packs } = composeFloor(host.id, monsters, rng, forkCount(setup.depth), PATH);
     const composed: Ground = {
       ...host, ambience, [descent]: floor, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
       tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs: mixPacks(host, monsters, packs, content.skills, setup.route.seed, companions), packReturn: null, surge: null,
-      exits: [], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
+      exits: content.runTable.stair === undefined ? [] : [stairAt(stair)], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
       npcs: [], voices: [], scenes: [], flash: null, drifts: [], triggers: [], moments: null, tunnels: [], falls: [],
     };
     return composed;

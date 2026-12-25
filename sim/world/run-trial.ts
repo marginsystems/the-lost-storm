@@ -159,7 +159,7 @@ function completeDescent(world: World, active: RunSetup, at: Vec2, killer: Playe
   const gold: number = Math.round(clearGoldOf(world, active, killer) * bankForge(world, active, at) * (1 + pathPowers(world.zone, active).length * PATH.gold));
   if (gold > 0) dropOnGround(world, at, { kind: 'gold', amount: gold }, lootOwner(world, killer));
   if (world.runTrial !== null) world.runTrial.cleared = true;
-  endRun(world, 'cleared', unlockedDepth, marksGained, vowOpened);
+  endRun(world, 'cleared', unlockedDepth, marksGained, vowOpened, gold);
 }
 
 function zoneExhausted(world: World): boolean {

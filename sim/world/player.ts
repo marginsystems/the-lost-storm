@@ -39,6 +39,8 @@ import { chooseGait } from '../gait.ts';
 import type { GaitChoice } from '../gait.ts';
 import { chooseHero, HERO, heroRig } from '../hero.ts';
 import { stepWaypoints, teleport, teleportSpot } from './waypoints.ts';
+import { takeStair } from './run-stair.ts';
+import { isStair } from './stair-exit.ts';
 import { findExit, stepCheckpoints, travelThrough } from './zones.ts';
 import { exitWaits } from './scene.ts';
 import type { PortalEnd } from './portal-types.ts';
@@ -477,7 +479,8 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
           player.moving = false;
           player.intent = { type: 'idle' };
           player.path = [];
-        } else travelThrough(world, exit);
+        } else if (isStair(exit)) takeStair(world);
+        else travelThrough(world, exit);
         return;
       }
       pursue(world, player, exit, dt);

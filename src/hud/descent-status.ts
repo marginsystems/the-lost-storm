@@ -6,6 +6,8 @@ import { LADDER, clockSeconds, depthAdvance, depthLevel, maxUnlockedDepth, paceT
 import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { t, tn } from '../../sim/text/translate.ts';
+import { createDescentHoard } from './descent-hoard.ts';
+import type { DescentHoardModel, DescentHoardView } from './descent-hoard.ts';
 import { clamp01, el, label, setClass, setText } from './dom.ts';
 import { setParts } from './line-parts.ts';
 import { depthRoman, duration } from './run-table-model.ts';
@@ -38,9 +40,14 @@ function progressText(world: World, active: RunSetup, depth: string, percent: nu
   return pay === '' ? t('Depth {depth} · {percent}% cleared', { depth, percent }) : t('Depth {depth} · {percent}% · {pay}', { depth, percent, pay });
 }
 
+function stairChoice(world: World): boolean {
+  return world.run.active === null && world.run.way !== undefined && floorOf(world.zone) !== undefined;
+}
+
 export function descentBarModel(world: World): DescentBarModel {
   const active: RunSetup | null = shapedHere(world);
   const trial: RunTrialState | null = world.runTrial;
+  if (stairChoice(world)) return { shown: true, warden: false, heading: tn('The Long Stair is open · {count} Warden', 'The Long Stair is open · {count} Wardens in a row', world.run.hoard?.row ?? 1), sub: '', fraction: 1 };
   if (active === null || trial === null || trial.zone !== world.zone.id || trial.cleared) {
     return { shown: false, warden: false, heading: '', sub: '', fraction: 0 };
   }
@@ -139,6 +146,7 @@ export function createDescentStatus(parent: HTMLElement): WorldStatus {
   const track: HTMLDivElement = el('div', 'descent-track', element);
   const fill: HTMLDivElement = el('div', 'descent-fill', track);
   const sub: HTMLDivElement = label('descent-sub', '', element);
+  const hoard: DescentHoardView = createDescentHoard(element);
   let shown: boolean | null = null;
   let lastFraction: number = -1;
 
@@ -150,7 +158,10 @@ export function createDescentStatus(parent: HTMLElement): WorldStatus {
         setClass(element, 'visible', model.shown);
       }
       if (!model.shown) return;
+      const held: DescentHoardModel = hoard.update(world);
       setClass(element, 'warden', model.warden);
+      setClass(element, 'hoarding', held.line !== '');
+      setClass(element, 'choosing', held.down !== null);
       setParts(heading, model.heading);
       setParts(clock, descentClock(world));
       setClass(clock, 'urgent', runElapsed(world.run) >= LADDER.limit - 60);

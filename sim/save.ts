@@ -40,6 +40,7 @@ import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
 import { floorOf } from './world/descent-path.ts';
 import { copyRun } from './world/run-state.ts';
+import { leftBehind } from './world/run-hoard.ts';
 import { readRun } from './world/run-save.ts';
 
 export const SAVE_VERSION: number = 7;
@@ -150,7 +151,7 @@ export function toSave(world: World): SaveData {
     purse: world.purse,
     tally: tallyToSave(player.tally),
     portal: portalToSave(world),
-    run: copyRun(world.portal?.floor !== undefined && world.zone.kind === 'town' ? { ...world.run, active: null } : world.run),
+    run: copyRun(world.portal?.floor !== undefined && world.zone.kind === 'town' && world.run.active !== null ? leftBehind(world.run) : world.run),
   };
 }
 

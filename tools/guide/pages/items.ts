@@ -1,7 +1,7 @@
 import { rareGear } from './rare-gear.ts';
 import { PATH, powerName } from '../../../sim/world/descent-path.ts';
 import { LADDER } from '../../../sim/world/run-state.ts';
-import type { BannerPay, DepthLaw } from '../../../sim/content/run-table-types.ts';
+import type { BannerPay, DepthLaw, StairDef } from '../../../sim/content/run-table-types.ts';
 import type { AffixDef, DropLean, MonsterDef, FamilyDef, ItemBaseDef, ItemSlot, RarityDef, SkillDef, StatId, WeaponGroup, ZoneDef } from '../../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
 import { statLabel } from '../../../sim/stat-text.ts';
@@ -64,6 +64,12 @@ function redPay(data: GuideData): string {
     ? `${banner.leaderItems} more ${banner.leaderItems === 1 ? 'item' : 'items'} from the Warden and every pack leader for ${esc(powerName(banner.power))}`
     : `${percent(banner.gold)} more gold from every kill for ${esc(powerName(banner.power))}`));
   return `From that banner on you get ${pays.join(', ')}. Each red path also adds ${percent(PATH.gold)} to the victory gold.`;
+}
+
+function stairRule(data: GuideData): string[] {
+  const stair: StairDef | undefined = data.content.runTable.stair;
+  if (stair === undefined) return [];
+  return [`Beat the Warden in time and the Long Stair opens at the back of the arena. It leads to another ground you have reached, as many depths down as your pace earned, free and with full life. From the second Warden in a row each one adds to your hoard: ${stair.items} items first, then ${stair.itemsMore} more each time for ${stair.mostSteps} Wardens, and the gold of a victory, more of it each time. Wardens from Depth ${stair.deepFrom} add ${stair.deepTimes} times as much. The hoard holds up to ${stair.mostItems} items. Take the portal home to win it. Fall, run out of time or leave a floor unfinished and it is lost. The Descent Table shows your longest row.`];
 }
 
 function lawRows(data: GuideData): string[][] {
@@ -196,11 +202,12 @@ export function itemsPage(data: GuideData): PageBody {
         'descent',
         'Your first Descent',
         para(
-          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Choose Start Descent for a free generated floor. Walk through blue banners for safety or red for another Warden power. ${redPay(data)} The first crossing locks your choice. Fill the bar by fighting packs, then enter the lamp-lit arena. Beat the Warden and collect your drops before taking the portal home. Help replays the walkthrough. Customize offers familiar grounds and optional conditions.`,
+          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Choose Start Descent for a free generated floor. Walk through blue banners for safety or red for another Warden power. ${redPay(data)} The first crossing locks your choice. Fill the bar by fighting packs, then enter the lamp-lit arena. Beat the Warden and collect your drops, then take the portal home or the Long Stair down. Help replays the walkthrough. Customize offers familiar grounds and optional conditions.`,
           `Beat the Warden in under ${LADDER.fast / 60}, ${LADDER.quick / 60}, ${LADDER.steady / 60} or ${LADDER.limit / 60} minutes to advance up to ${LADDER.maxSkip}, ${LADDER.quickSkip}, ${LADDER.steadySkip} or 1 depths from the one you entered. Each death costs ${LADDER.death} seconds. Time in town counts. In overtime you can still finish and keep your loot, but you cannot advance.`,
           'If you saved inside a Descent before timers arrived, your first resume starts with a full clock. Your time after resuming decides how far you advance. Later saves keep the time you have used.',
           `The ladder ends at Depth ${data.content.runTable.depths.max}. Beyond Depth ${LADDER.initial}, monster life and damage compound even once monster level reaches ${LADDER.levelCap}. Your character level cap stays at ${data.content.player.xp.maxLevel}.`,
           'Every ten depths from Depth 10 a new law holds for the whole floor. It changes how the monsters fight and pays for it: the Warden and every pack leader drop more items, and every kill pays more. The table names the law before you set out, so pick the depth whose law suits your build.',
+          ...stairRule(data),
           'Your first clear earns two Storm Marks, one for the clear and one for your best depth. Spend them on Edge for damage and critical chance, Ward for life and resistances, Pace for attack and movement speed, or Fortune for gold and recovery.',
           'Change one thing on the next attempt. Push deeper if you finished comfortably. If you struggled, repeat the same depth with one gear change. To hunt a particular legendary, check its family and the areas that favour it below.',
         ) + table({ head: ['From', 'Law', 'What it does', 'Items from each leader', 'Every kill pays'], rows: lawRows(data), className: 'wide' }),

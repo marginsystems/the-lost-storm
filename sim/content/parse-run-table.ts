@@ -2,6 +2,7 @@ import type { MonsterModDef } from './combat-types.ts';
 import { bossAffinity } from './parse-boss.ts';
 import { companionProblems, companions } from './parse-companions.ts';
 import { statMod } from './parse-mods.ts';
+import { stairProblems, stairRules } from './parse-stair.ts';
 import { vowProblems, vowTiers } from './parse-vows.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
@@ -214,6 +215,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     banners: source['banners'] === undefined ? [] : each(source['banners'], `${where}.banners`, bannerPay),
     companions: companions(source['companions'], `${where}.companions`),
     wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
+    ...(source['stair'] === undefined ? {} : { stair: stairRules(source['stair'], `${where}.stair`) }),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
     familyLeast: positive(source, 'familyLeast', where),
   };
@@ -310,6 +312,7 @@ export function runTableProblems(content: Content): string[] {
   bannerProblems(content, need);
   companionProblems(content, need);
   wardenProblems(content, need);
+  stairProblems(content, need);
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {
     const owner: string = `run condition ${entry.id}`;

@@ -6,9 +6,12 @@ import { PATH, forkCount } from './descent-path.ts';
 import { LADDER, clampDepth, clashIn, emptyRun } from './run-state.ts';
 import { readVows } from './vow-rules.ts';
 import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
-import type { ForgeClear, RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
+import { hoardHolds } from './run-hoard.ts';
+import type { ForgeClear, Hoard, LongestRow, OwedSpoils, RunPin, RunSetup, RunState, Spoils, TemperRanks } from './run-types.ts';
 
 const MAX_CLEARS: number = 1_000_000;
+const MAX_GOLD: number = 1_000_000_000;
+const MAX_OWED_ITEMS: number = 10_000;
 
 function readPin(content: Content, value: unknown): RunPin | null {
   if (!isFields(value)) return null;
@@ -94,6 +97,31 @@ function readForge(content: Content, raw: unknown, clears: number, best: number)
   return result;
 }
 
+function readSpoils(content: Content, value: unknown, most: number): Spoils | null {
+  if (!isFields(value) || content.runTable.stair === undefined) return null;
+  const { monster, rank, zone } = value;
+  if (typeof monster !== 'string' || !content.monsters.has(monster) || typeof zone !== 'string' || !content.runTable.levels.includes(zone)) return null;
+  if (typeof rank !== 'string' || !content.packRanks.ranks.some((entry): boolean => entry.id === rank && entry.leader !== null)) return null;
+  const spoils: Spoils = { gold: readWhole(value['gold'], 0, MAX_GOLD), items: readWhole(value['items'], 0, most), level: readWhole(value['level'], 1, content.player.xp.maxLevel), monster, rank, zone };
+  return spoils;
+}
+
+function readHoard(content: Content, value: unknown, clears: number): Hoard | null {
+  const spoils: Spoils | null = readSpoils(content, value, content.runTable.stair?.mostItems ?? 0);
+  if (spoils === null || !isFields(value) || clears === 0) return null;
+  return { ...spoils, row: readWhole(value['row'], 1, clears) };
+}
+
+function readOwed(content: Content, value: unknown): OwedSpoils | null {
+  const spoils: Spoils | null = readSpoils(content, value, MAX_OWED_ITEMS);
+  return spoils === null || !hoardHolds(spoils) ? null : spoils;
+}
+
+function readLongest(content: Content, value: unknown, clears: number, best: number): LongestRow | null {
+  if (!isFields(value) || content.runTable.stair === undefined || clears === 0 || best === 0) return null;
+  return { row: readWhole(value['row'], 1, clears), depth: readWhole(value['depth'], 1, best) };
+}
+
 export function readRun(content: Content, value: unknown): RunState {
   if (!isFields(value)) return emptyRun();
   const bestDepth: number = readWhole(value['bestDepth'], 0, content.runTable.depths.max);
@@ -105,6 +133,10 @@ export function readRun(content: Content, value: unknown): RunState {
   const elapsed = value['elapsed'];
   const forge: ForgeClear[] = readForge(content, value['forge'], clears, bestDepth);
   const vows: string[] = readVows(content, value['vows'], bestDepth);
+  const broken: boolean = active === null && value['active'] !== null && value['active'] !== undefined;
+  const hoard: Hoard | null = broken ? null : readHoard(content, value['hoard'], clears);
+  const owed: OwedSpoils | null = readOwed(content, value['owed']);
+  const longest: LongestRow | null = readLongest(content, value['longest'], clears, bestDepth);
   const budget: number = earnedMarks(content.runTable.temper, bestDepth, clears);
   const temper: TemperRanks = clampTemper(content.runTable.temper, readTemper(value['temper']), budget);
   return {
@@ -115,6 +147,9 @@ export function readRun(content: Content, value: unknown): RunState {
     ...(forge.length === 0 ? {} : { forge }),
     ...(vows.length === 0 ? {} : { vows }),
     ...(active !== null && value['stood'] === true ? { stood: true } : {}),
+    ...(hoard === null ? {} : { hoard }),
+    ...(owed === null ? {} : { owed }),
+    ...(longest === null ? {} : { longest }),
     bestDepth,
     clears,
     temper,

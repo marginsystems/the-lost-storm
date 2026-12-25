@@ -227,6 +227,11 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent, g
     case 'waypoint_unlocked':
       if (event.hero === world.player.id) found = worldCues(audio, 'waypoint_unlocked', null);
       break;
+    case 'stair_opened':
+    case 'hoard_won':
+    case 'hoard_lost':
+      found = worldCues(audio, event.type, null);
+      break;
     case 'item_identified':
       found = worldCues(audio, 'item_identified', null);
       break;

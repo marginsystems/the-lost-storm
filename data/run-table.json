@@ -149,6 +149,7 @@
     { "power": "swift", "gold": 1, "leaderItems": 0 },
     { "power": "smouldering", "gold": 0.8, "leaderItems": 0 }
   ],
+  "stair": { "goldShare": 1, "items": 4, "itemsMore": 2, "mostSteps": 5, "mostItems": 48, "deepFrom": 80, "deepTimes": 2 },
   "companions": [
     { "ground": "first_margin", "monsters": [{ "monster": "uncounted_drifter", "together": 3, "weight": 16 }, { "monster": "tally_runner", "together": 4, "weight": 20 }] },
     { "ground": "dam_of_hours", "monsters": [{ "monster": "uncounted_drifter", "together": 3, "weight": 16 }, { "monster": "tally_runner", "together": 4, "weight": 20 }] }

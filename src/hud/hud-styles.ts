@@ -50,6 +50,7 @@ import descentStartCss from './descent-start.css?inline';
 import runTemperCss from './run-temper.css?inline';
 import runVowsCss from './run-vows.css?inline';
 import descentStatusCss from './descent-status.css?inline';
+import descentHoardCss from './descent-hoard.css?inline';
 import auctionCss from './auction.css?inline';
 import auctionPhoneCss from './auction-phone.css?inline';
 import playerTradeCss from './player-trade.css?inline';
@@ -125,6 +126,7 @@ const SHEETS: readonly string[] = [
   runTemperCss,
   runVowsCss,
   descentStatusCss,
+  descentHoardCss,
   auctionCss,
   auctionPhoneCss,
   playerTradeCss,

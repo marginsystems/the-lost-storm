@@ -74,7 +74,7 @@ export interface DescentRun {
   readonly wardenSkills: readonly string[];
 }
 
-interface Watched {
+export interface Watched {
   gold: number;
   items: number;
   good: number;
@@ -83,6 +83,10 @@ interface Watched {
   wardenAt: number | null;
   wardenDeaths: number;
   warden: MonsterState | null;
+}
+
+export function freshWatched(): Watched {
+  return { gold: 0, items: 0, good: 0, seen: new Set<number>(), skills: new Set<string>(), wardenAt: null, wardenDeaths: 0, warden: null };
 }
 
 function watch(world: World, seen: Watched, events: readonly WorldEvent[]): void {
@@ -143,7 +147,7 @@ export function descentHero(content: Content, policies: Policies, job: DescentJo
   return bot;
 }
 
-function walk(bot: Bot, to: Vec2, radius: number, over: () => boolean): void {
+export function walk(bot: Bot, to: Vec2, radius: number, over: () => boolean): void {
   const world: World = bot.world;
   const zone: string = world.zone.id;
   for (let leg: number = 0; leg < DESCENT_BAND.legs && !over() && world.zone.id === zone; leg += 1) {
@@ -153,21 +157,37 @@ function walk(bot: Bot, to: Vec2, radius: number, over: () => boolean): void {
 }
 
 export function runDescent(content: Content, policies: Policies, job: DescentJob, also: DescentWatch | null = null): DescentRun {
-  const seen: Watched = { gold: 0, items: 0, good: 0, seen: new Set<number>(), skills: new Set<string>(), wardenAt: null, wardenDeaths: 0, warden: null };
+  const seen: Watched = freshWatched();
   const bot: Bot = descentHero(content, policies, job, seen, also);
   const world: World = bot.world;
+  setOutFor(world, job);
+  const start: number = world.time;
+  const outcome: DescentOutcome = walkFloor(bot, job.red);
+  return {
+    job, outcome, seconds: world.time - start, wardenSeconds: seen.wardenAt === null ? 0 : world.time - seen.wardenAt, deaths: bot.deaths, wardenDeaths: seen.wardenDeaths,
+    gold: seen.gold, items: seen.items, good: seen.good, warden: seen.warden?.def.id ?? '-', wardenMods: seen.warden?.def.mods ?? [], wardenSkills: [...seen.skills].toSorted(),
+  };
+}
+
+export function setOutFor(world: World, job: DescentJob): void {
   world.player.waypoints.push(job.zone);
   world.run.bestDepth = job.depth;
   world.run.vows = job.vows ?? [];
   world.run.unlocked = job.depth;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   setOut(world, { zone: job.zone, depth: job.depth, pins: [], route: { seed: 0, choices: [] } });
+}
+
+export function walkFloor(bot: Bot, red: boolean): DescentOutcome {
+  const world: World = bot.world;
   const floor: Floor | undefined = floorOf(world.zone);
-  if (floor === undefined) throw new Error(`no floor for ${job.zone}`);
+  if (floor === undefined) throw new Error(`no floor for ${world.zone.id}`);
   const start: number = world.time;
-  const over = (): boolean => world.run.active === null || bot.deaths >= DESCENT_BAND.deaths || world.time - start >= DESCENT_BAND.limit;
+  const fallen: number = bot.deaths;
+  const lost = (): boolean => bot.deaths - fallen >= DESCENT_BAND.deaths;
+  const over = (): boolean => world.run.active === null || lost() || world.time - start >= DESCENT_BAND.limit;
   floor.forks.forEach((fork, index: number): void => {
-    const left: boolean = fork.redLeft === job.red;
+    const left: boolean = fork.redLeft === red;
     walk(bot, { x: left ? fork.left : fork.right, z: fork.cut }, DESCENT_BAND.gate, over);
     const next: number = floor.forks[index + 1]?.cut ?? floor.arena;
     const split: number = fork.split ?? floor.middle;
@@ -188,11 +208,7 @@ export function runDescent(content: Content, policies: Policies, job: DescentJob
     walk(bot, { x: floor.middle, z: floor.arena - 1 }, DESCENT_BAND.gate, over);
     if (!over()) botFight(bot, over, null);
   }
-  const outcome: DescentOutcome = world.run.active === null ? 'cleared' : bot.deaths >= DESCENT_BAND.deaths ? 'deaths' : 'timeout';
-  return {
-    job, outcome, seconds: world.time - start, wardenSeconds: seen.wardenAt === null ? 0 : world.time - seen.wardenAt, deaths: bot.deaths, wardenDeaths: seen.wardenDeaths,
-    gold: seen.gold, items: seen.items, good: seen.good, warden: seen.warden?.def.id ?? '-', wardenMods: seen.warden?.def.mods ?? [], wardenSkills: [...seen.skills].toSorted(),
-  };
+  return world.run.active === null ? 'cleared' : lost() ? 'deaths' : 'timeout';
 }
 
 export function descentJobs(depth: number, builds: readonly string[], zones: readonly string[], seeds: readonly number[], rest: Pick<DescentJob, 'red' | 'gear' | 'skill' | 'vows'>): DescentJob[] {

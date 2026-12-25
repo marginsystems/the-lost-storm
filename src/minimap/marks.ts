@@ -1,7 +1,6 @@
 import type { RarityDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
-import { allHold } from '../../sim/world/conditions.ts';
-import { exitShown } from '../../sim/world/exits.ts';
+import { exitAllowed, exitShown } from '../../sim/world/exits.ts';
 import { isExplored } from '../../sim/world/exploration.ts';
 import type { EncounterMark, QuestMark } from '../../sim/world/map-marks.ts';
 import { encounterMarks, questMarks } from '../../sim/world/map-marks.ts';
@@ -271,7 +270,7 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
     if (foundExits.has(exit.id)) continue;
     if (!isExplored(world, exit.x, exit.z)) continue;
     if (!exitShown(world, exit)) continue;
-    const open: boolean = allHold(world, exit.requires);
+    const open: boolean = exitAllowed(world, exit);
     const at: MapPoint = toMap(matrix, exit.x, exit.z);
     if (!placeShown(at, options, MARKS.exit * unit)) {
       if (options.labels) pointTo(context, at, options, open ? MARKS.exitColour : MARKS.lockedExitColour);

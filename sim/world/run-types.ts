@@ -22,6 +22,35 @@ export interface ForgeClear {
   readonly total: number;
 }
 
+export interface Spoils {
+  readonly gold: number;
+  readonly items: number;
+  readonly level: number;
+  readonly monster: string;
+  readonly rank: string;
+  readonly zone: string;
+}
+
+export interface Hoard extends Spoils {
+  readonly row: number;
+}
+
+export interface OwedSpoils extends Spoils {
+  readonly from?: number;
+}
+
+export interface StairWay {
+  readonly zone: string;
+  readonly depth: number;
+}
+
+export interface LongestRow {
+  readonly row: number;
+  readonly depth: number;
+}
+
+export type HoardLoss = 'fell' | 'late' | 'left';
+
 export interface RunState {
   forge?: readonly ForgeClear[];
   active: RunSetup | null;
@@ -30,6 +59,10 @@ export interface RunState {
   unlocked?: number;
   vows?: readonly string[];
   stood?: boolean;
+  hoard?: Hoard;
+  way?: StairWay;
+  owed?: OwedSpoils;
+  longest?: LongestRow;
   bestDepth: number;
   clears: number;
   temper: TemperRanks;

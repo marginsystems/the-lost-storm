@@ -151,6 +151,16 @@ export interface BannerPay extends BannerWage {
   readonly power: string;
 }
 
+export interface StairDef {
+  readonly goldShare: number;
+  readonly items: number;
+  readonly itemsMore: number;
+  readonly mostSteps: number;
+  readonly mostItems: number;
+  readonly deepFrom: number;
+  readonly deepTimes: number;
+}
+
 export interface CompanionKind {
   readonly monster: string;
   readonly together: number;
@@ -175,6 +185,7 @@ export interface RunTableDef {
   readonly vows?: readonly VowTier[];
   readonly banners?: readonly BannerPay[];
   readonly wardens?: readonly WardenKind[];
+  readonly stair?: StairDef;
   readonly companions?: readonly RunCompanions[];
   readonly families: readonly RunFamily[];
   readonly familyLeast: number;

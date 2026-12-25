@@ -4,12 +4,15 @@ import { key, t } from '../../sim/text/translate.ts';
 import { exitAllowed } from '../../sim/world/exits.ts';
 import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
+import { isStair } from '../../sim/world/stair-exit.ts';
 import { stationAt } from '../../sim/world/trade.ts';
 import type { World } from '../../sim/world/types.ts';
 import { townZone } from '../../sim/world/zones.ts';
 import { createGlide } from './label-glide.ts';
 import type { ExitLabel } from './overlay-labels.ts';
 import { PLACE_LABEL } from './place-label.ts';
+import { createStairLabel } from './stair-label.ts';
+import type { StairLabel } from './stair-label.ts';
 
 export const EXIT_LABELS = {
   pinGlyph: '!',
@@ -43,18 +46,21 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
   let exits: ExitLabel[] = [];
   let exitsOf: ZoneDef | null = null;
   let aimed: string | null = null;
+  let stair: StairLabel | null = null;
 
   const showExits = (world: World): void => {
     for (const label of exits) label.element.remove();
     exitsOf = world.zone;
     aimed = null;
+    stair = null;
     const lifts: Map<string, number> = new Map<string, number>();
     for (const marked of zonePlaces(world.content, world.zone)) if (marked.kind.label > 0) lifts.set(placeKey(marked.ref), marked.kind.label);
     exits = world.zone.exits.map((exit): ExitLabel => {
       const element: HTMLDivElement = document.createElement('div');
       element.className = world.zone.kind === 'void' ? 'exit-label distant' : 'exit-label';
       const inner: HTMLSpanElement = document.createElement('span');
-      inner.textContent = exit.label ?? world.content.zones.get(exit.to)?.name ?? exit.to;
+      if (isStair(exit)) stair = createStairLabel(inner);
+      else inner.textContent = exit.label ?? world.content.zones.get(exit.to)?.name ?? exit.to;
       const pin: HTMLElement = document.createElement('i');
       pin.textContent = EXIT_LABELS.pinGlyph;
       inner.append(pin);
@@ -127,6 +133,7 @@ export function createExitLabels(layer: HTMLElement, hooks: ExitLabelHooks): Exi
     },
     sync(world: World): void {
       if (exitsOf !== world.zone) showExits(world);
+      stair?.show(world);
     },
     addWayHome: labelWayHome,
     aim(exit: string | null): void {

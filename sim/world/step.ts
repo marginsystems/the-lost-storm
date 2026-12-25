@@ -8,6 +8,7 @@ import { stepWardenKind } from './warden-attack.ts';
 import { stepVows } from './vows.ts';
 import { stepDescent } from './run-trial.ts';
 import { stepBossPortals } from './portal.ts';
+import { stepStair } from './run-stair.ts';
 import { stepDeath } from './death.ts';
 import { stepAreas, timeScaleOf } from './areas.ts';
 import { stepBurns } from './burn.ts';
@@ -132,6 +133,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepWardenMark(world);
   stepWardenKind(world);
   stepBossPortals(world);
+  stepStair(world);
   stepVoices(world);
   stepTriggers(world);
   stepQuests(world);

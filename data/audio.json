@@ -862,6 +862,9 @@
     "moment_strike": [{"sound":"thunder_crack","volume":0.55,"maxVoices":2,"cooldown":0.6,"reach":90},{"sound":"ground_boom","volume":0.4,"maxVoices":2,"cooldown":0.6,"reach":70},{"sound":"bubble_calm","volume":0.6,"maxVoices":2,"cooldown":0.6,"reach":70}],
     "boss_phase": [{"sound":"ground_boom","volume":0.52,"pitch":[0.78,0.85],"reach":42,"maxVoices":1,"cooldown":1.8},{"sound":"ghost_horn","volume":0.42,"pitch":[0.82,0.88],"reach":42,"maxVoices":1,"cooldown":2.4}],
     "boss_defeated": [{"sound":"bell_chime","volume":0.62,"pitch":[0.72,0.74],"maxVoices":1,"cooldown":2},{"sound":"swell_slow","volume":0.48,"maxVoices":1,"cooldown":2}],
+    "stair_opened": [{"sound":"door_stone","volume":0.75,"maxVoices":1,"pitch":[0.78,0.86]}],
+    "hoard_won": [{"sound":"item_drop_stormtouched","volume":0.85,"maxVoices":1}],
+    "hoard_lost": [{"sound":"swell_slow","volume":0.6,"maxVoices":1,"pitch":[0.7,0.76]}],
     "monster_stunned": [{"sound":"shimmer_faint","volume":0.55,"maxVoices":2,"cooldown":0.25,"reach":40}],
     "moment_strike_soft": [{"sound":"thunder_crack","volume":0.25,"maxVoices":2,"cooldown":0.6,"reach":60},{"sound":"ground_boom","volume":0.18,"maxVoices":2,"cooldown":0.6,"reach":50},{"sound":"bubble_calm","volume":0.35,"maxVoices":2,"cooldown":0.6,"reach":50}],
     "tailwind_faded": [{"sound":"swell_slow","volume":0.22,"maxVoices":1,"cooldown":2.5,"pitch":[0.78,0.82]}]

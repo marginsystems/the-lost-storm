@@ -1,6 +1,8 @@
 import { LADDER } from '../sim/world/run-state.ts';
 import type { DescentGear, DescentJob, DescentRow, DescentRun } from './descent-band.ts';
 import { DESCENT_BAND, descentJobs, descentRow, descentTable, runDescent } from './descent-band.ts';
+import type { DescentRowRun, RowStand } from './descent-row.ts';
+import { DESCENT_ROW, rowStand, rowTable, runRow } from './descent-row.ts';
 import { POLICIES } from './simulate-policies.ts';
 import { CONTENT } from './simulate-run.ts';
 
@@ -17,13 +19,23 @@ const red: boolean = option('banner', 'blue') === 'red';
 const gear: DescentGear = option('gear', 'fresh') === 'farmed' ? 'farmed' : 'fresh';
 const skill: string = option('skill', DESCENT_BAND.skill);
 const vows: string[] = option('vows', '').split(',').filter((id: string): boolean => id !== '');
-const rows: DescentRow[] = [];
-for (const depth of depths) {
-  const runs: DescentRun[] = descentJobs(depth, builds, zones, seeds, { red, gear, skill, vows }).map((job: DescentJob): DescentRun => {
-    const run: DescentRun = runDescent(CONTENT, POLICIES, job);
-    process.stderr.write(`${JSON.stringify(run)}\n`);
-    return run;
+const row: boolean = process.argv.includes('--row');
+
+function each<T>(depth: number, run: (job: DescentJob) => T): T[] {
+  return descentJobs(depth, builds, zones, seeds, { red, gear, skill, vows }).map((job: DescentJob): T => {
+    const done: T = run(job);
+    process.stderr.write(`${JSON.stringify(done)}\n`);
+    return done;
   });
-  rows.push(descentRow(depth, runs, LADDER.limit));
 }
-process.stdout.write(`${descentTable(rows)}\n`);
+
+if (row) {
+  const stands: RowStand[] = depths.flatMap((depth: number): RowStand[] => {
+    const runs: DescentRowRun[] = each(depth, (job: DescentJob): DescentRowRun => runRow(CONTENT, POLICIES, job));
+    return DESCENT_ROW.stands.map((stand: number): RowStand => rowStand(depth, stand, runs));
+  });
+  process.stdout.write(`${rowTable(stands)}\n`);
+} else {
+  const rows: DescentRow[] = depths.map((depth: number): DescentRow => descentRow(depth, each(depth, (job: DescentJob): DescentRun => runDescent(CONTENT, POLICIES, job)), LADDER.limit));
+  process.stdout.write(`${descentTable(rows)}\n`);
+}

@@ -1,0 +1,110 @@
+.hoard-line, .hoard-ways {
+  grid-column: 1 / -1;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-height var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hoard-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f8e6b4;
+}
+
+.hoard-line > .line-part {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.hoard-line.shown {
+  max-height: 1lh;
+  opacity: 1;
+}
+
+.hoard-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 18px;
+}
+
+.hoard-ways.shown {
+  max-height: 132px;
+  opacity: 1;
+}
+
+.hoard-way {
+  text-align: right;
+}
+
+.hoard-way.down {
+  text-align: left;
+}
+
+.hoard-way-title {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.hoard-way-line {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hoard-way-note {
+  font-size: 12px;
+  color: var(--ember);
+}
+
+.hud-descent.choosing .descent-head {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.hud-descent.choosing > :is(.descent-clock, .descent-track, .descent-sub) {
+  display: none;
+}
+
+.hud-descent.hoarding ~ :is(.hud-target, .hud-boss).in-descent {
+  top: 86px;
+}
+
+.exit-label .stair-name {
+  font-weight: inherit;
+}
+
+@media (max-width: 960px) {
+  .hoard-line, .hoard-way-title, .hoard-way-note {
+    font-size: 11px;
+  }
+
+  .hoard-way-line {
+    font-size: 12.5px;
+  }
+}
+
+body.touch .hud-descent > :is(.hoard-line, .hoard-ways) {
+  line-height: 14px;
+}
+
+body.touch .hud-descent.hoarding ~ :is(.hud-target, .hud-boss).in-descent {
+  top: calc(var(--ph-target-y) + 15px);
+}
+
+@media (max-width: 560px) {
+  .hoard-line.shown {
+    max-height: 2lh;
+  }
+
+  body.touch .hud-descent.hoarding ~ :is(.hud-target, .hud-boss).in-descent {
+    top: calc(var(--ph-target-y) + 29px);
+  }
+}

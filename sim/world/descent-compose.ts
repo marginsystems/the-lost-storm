@@ -6,6 +6,7 @@ import { setting } from './descent-scene.ts';
 
 interface Composition extends Pick<ZoneDef, 'tiles' | 'floors' | 'outside' | 'playerStart' | 'props' | 'packs'> {
   readonly floor: Floor;
+  readonly stair: Site;
 }
 
 interface Site {
@@ -15,6 +16,7 @@ interface Site {
 
 const WIDTH = 85;
 const SUMMIT = 12;
+const STAIR_BACK = 5;
 const AXIS = 42;
 const COURTS = ['island', 'terrace', 'gallery', 'crossing', 'hollow'] as const;
 
@@ -230,6 +232,6 @@ export function composeFloor(id: string, enemies: readonly MonsterDef[], rng: Rn
     tiles: rows.map((row: string[]): string => row.join('')),
     floors: { r: scene.road, v: scene.verge, c: scene.court },
     outside: { surface: scene.bank, reach: 3, barrier: null, edge: { props: scene.rim, gap: 1.1, exitClear: 0 } },
-    playerStart: { x: at(origin), z: at(start) }, props, packs,
+    playerStart: { x: at(origin), z: at(start) }, stair: { x: at(middle), z: at(SUMMIT - STAIR_BACK) }, props, packs,
   };
 }

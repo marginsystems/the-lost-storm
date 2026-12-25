@@ -131,8 +131,13 @@ export function setOut(world: World, asked: RunSetup, again: boolean = false): v
   const kept: RunSetup = setup.route !== undefined && normalised.pins.length === 0
     ? { ...normalised, route: { layout: 2, seed: world.rng.int(1, PATH.seedMax), choices: [] } }
     : copySetup(normalised);
+  beginRun(world, zone, kept, price, again);
+}
+
+export function beginRun(world: World, zone: ZoneDef, kept: RunSetup, price: number, again: boolean): void {
   world.service = null;
   endRun(world, 'left');
+  delete world.run.way;
   if (world.portal?.floor !== undefined || world.portal?.zone === zone.id) closePortal(world);
   world.run.active = kept;
   world.run.elapsed = 0;

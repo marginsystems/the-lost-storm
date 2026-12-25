@@ -7,6 +7,7 @@ import type { PickChoice } from './run-picks.ts';
 import type { ModPair, RankModChoice } from '../content/rank-types.ts';
 import { copyTemper, emptyTemper } from './run-temper.ts';
 import type { RunEnd, RunPin, RunSetup, RunState } from './run-types.ts';
+import { loseHoard, withoutBeat } from './run-hoard.ts';
 import type { World } from './types.ts';
 
 export interface PinnedCondition {
@@ -123,6 +124,9 @@ export function copyRun(run: RunState): RunState {
     ...(run.unlocked === undefined ? {} : { unlocked: run.unlocked }),
     ...(run.vows === undefined ? {} : { vows: [...run.vows] }),
     ...(run.active !== null && run.stood === true ? { stood: true } : {}),
+    ...(run.hoard === undefined ? {} : { hoard: { ...run.hoard } }),
+    ...(run.owed === undefined ? {} : { owed: withoutBeat(run.owed) }),
+    ...(run.longest === undefined ? {} : { longest: { ...run.longest } }),
     bestDepth: run.bestDepth,
     clears: run.clears,
     ...(run.forge === undefined ? {} : { forge: run.forge.map((entry) => ({ ...entry })) }),
@@ -203,15 +207,18 @@ export function runReward(world: World): RunReward {
   return setup === null ? NO_REWARD : addReward(setupReward(world.content, setup), { ...NO_REWARD, gold: bannersPaid(world.content, world.zone, setup).gold });
 }
 
-export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0, vowOpened: boolean = false): void {
+export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0, vowOpened: boolean = false, gold: number = 0): void {
   const active: RunSetup | null = world.run.active;
   if (active === null) return;
   const elapsed = runElapsed(world.run);
   delete world.run.elapsed;
   delete world.run.stood;
   world.run.active = null;
-  if (end === 'left') world.runTrial = null;
-  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained, ...(end === 'cleared' ? { elapsed } : {}), ...(vowOpened ? { vowOpened } : {}) });
+  if (end === 'left') {
+    world.runTrial = null;
+    loseHoard(world, 'left');
+  }
+  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained, ...(end === 'cleared' ? { elapsed } : {}), ...(gold > 0 ? { gold } : {}), ...(vowOpened ? { vowOpened } : {}) });
 }
 
 export function settleRunZone(world: World, keepRun: boolean): void {
