@@ -59,43 +59,49 @@ function highPass(rate: number): Biquad {
   return { b0: 1, b1: -2, b2: 1, a1: (2 * (k * k - 1)) / a0, a2: (1 - k / LOUDNESS.passQ + k * k) / a0 };
 }
 
-function weightedSquares(samples: Float32Array, first: Biquad, second: Biquad): Float64Array {
-  const squares: Float64Array = new Float64Array(samples.length);
+function stepSums(samples: Float32Array, first: Biquad, second: Biquad, step: number): Float64Array {
+  const length: number = samples.length;
+  const sums: Float64Array = new Float64Array(Math.ceil(length / step));
   let x1: number = 0;
   let x2: number = 0;
   let y1: number = 0;
   let y2: number = 0;
   let z1: number = 0;
   let z2: number = 0;
-  for (let index: number = 0; index < samples.length; index += 1) {
-    const x: number = samples[index] ?? 0;
-    const y: number = first.b0 * x + first.b1 * x1 + first.b2 * x2 - first.a1 * y1 - first.a2 * y2;
-    const z: number = second.b0 * y + second.b1 * y1 + second.b2 * y2 - second.a1 * z1 - second.a2 * z2;
-    squares[index] = z ** 2;
-    x2 = x1;
-    x1 = x;
-    y2 = y1;
-    y1 = y;
-    z2 = z1;
-    z1 = z;
+  for (let at: number = 0; at < sums.length; at += 1) {
+    const end: number = Math.min(length, (at + 1) * step);
+    let sum: number = 0;
+    for (let index: number = at * step; index < end; index += 1) {
+      const x: number = samples[index] ?? 0;
+      const y: number = first.b0 * x + first.b1 * x1 + first.b2 * x2 - first.a1 * y1 - first.a2 * y2;
+      const z: number = second.b0 * y + second.b1 * y1 + second.b2 * y2 - second.a1 * z1 - second.a2 * z2;
+      sum += z * z;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      z2 = z1;
+      z1 = z;
+    }
+    sums[at] = sum;
   }
-  return squares;
+  return sums;
 }
 
-function blockPowers(squared: readonly Float64Array[], rate: number): number[] {
-  const length: number = squared[0]?.length ?? 0;
-  const block: number = Math.min(length, Math.round(LOUDNESS.blockSeconds * rate));
+function blockPowers(channels: readonly Float32Array[], rate: number): number[] {
+  const length: number = channels[0]?.length ?? 0;
   const step: number = Math.max(1, Math.round(LOUDNESS.stepSeconds * rate));
+  const stepsPerBlock: number = Math.round(LOUDNESS.blockSeconds / LOUDNESS.stepSeconds);
   const powers: number[] = [];
-  if (block === 0) return powers;
-  for (let start: number = 0; start + block <= length; start += step) {
-    let power: number = 0;
-    for (const channel of squared) {
-      let sum: number = 0;
-      for (let index: number = start; index < start + block; index += 1) sum += channel[index] ?? 0;
-      power += sum / block;
-    }
-    powers.push(power);
+  if (length === 0) return powers;
+  const first: Biquad = shelf(rate);
+  const second: Biquad = highPass(rate);
+  const summed: readonly Float64Array[] = channels.map((channel: Float32Array): Float64Array => stepSums(channel, first, second, step));
+  const block: number = Math.min(length, step * stepsPerBlock);
+  for (let start: number = 0; start * step + block <= length; start += 1) {
+    let sum: number = 0;
+    for (const sums of summed) for (let at: number = start; at < start + stepsPerBlock; at += 1) sum += sums[at] ?? 0;
+    powers.push(sum / block);
   }
   return powers;
 }
@@ -109,9 +115,7 @@ function mean(values: readonly number[]): number {
 }
 
 export function integratedLoudness(channels: readonly Float32Array[], rate: number): number {
-  const first: Biquad = shelf(rate);
-  const second: Biquad = highPass(rate);
-  const powers: number[] = blockPowers(channels.map((channel: Float32Array): Float64Array => weightedSquares(channel, first, second)), rate);
+  const powers: number[] = blockPowers(channels, rate);
   const loud: number[] = powers.filter((power: number): boolean => loudnessOf(power) > LOUDNESS.absoluteGate);
   if (loud.length === 0) return -Infinity;
   const gate: number = loudnessOf(mean(loud)) + LOUDNESS.relativeGate;

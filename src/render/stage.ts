@@ -21,6 +21,7 @@ import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
 import { leanBodyShadows } from './body-shadow.ts';
+import { castBodyShadows } from './caster-fit.ts';
 import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms } from './grade.ts';
@@ -327,6 +328,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     pixelRatioCap = preset.pixelRatioCap;
     renderer.shadowMap.enabled = shadows;
     storm.castShadow = shadows;
+    castBodyShadows(shadows);
     leanBodyShadows(shadows ? null : { x: STAGE.stormOffsetX, z: STAGE.stormOffsetZ });
     if (storm.shadow.mapSize.x !== shadowSize) {
       storm.shadow.map?.dispose();
