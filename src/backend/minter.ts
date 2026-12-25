@@ -5,6 +5,8 @@ import type { Clock, KeyValueStore, Timers } from './backend.ts';
 import type { LedgerApi, MintAnswer, ResumeClaim, TicketAnswer, TicketHand } from './ledger-api.ts';
 import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
+import { createTicketAges } from './ticket-ages.ts';
+import type { TicketAges } from './ticket-ages.ts';
 
 export interface Minter {
   prime(onReady?: () => void): void;
@@ -101,13 +103,7 @@ export function createMinter(options: MinterOptions): Minter {
   let handToken: string | null = null;
   let handAt: number = 0;
   let handLifeMs: number = Number.POSITIVE_INFINITY;
-  const seen: Map<number, number> = new Map<number, number>();
-
-  const note = (received: readonly LootTicket[], at: number): void => {
-    const ids: ReadonlySet<number> = new Set<number>(received.map((ticket: LootTicket): number => ticket.id));
-    for (const [id, first] of seen) if (!ids.has(id) && at - first >= handLifeMs) seen.delete(id);
-    for (const ticket of received) if (!seen.has(ticket.id)) seen.set(ticket.id, at);
-  };
+  const ages: TicketAges = createTicketAges(options.store);
   let asking: boolean = false;
   let askedAt: number = Number.NEGATIVE_INFINITY;
   let gapMs: number = MINTER.refillGapMs;
@@ -141,7 +137,7 @@ export function createMinter(options: MinterOptions): Minter {
       handToken = held;
       handAt = askedAt;
       handLifeMs = answer.hand.lifeMs;
-      note(answer.hand.tickets, handAt);
+      ages.note(answer.hand.tickets, handAt, handLifeMs);
       if (onReady !== undefined && held === token() && clock() - handAt < handLifeMs) onReady();
     };
     void receive();
@@ -149,7 +145,7 @@ export function createMinter(options: MinterOptions): Minter {
 
   const deadline = (claim: Claim): number => {
     if ('resume' in claim) return Number.POSITIVE_INFINITY;
-    const first: number | undefined = seen.get(claim.ticket);
+    const first: number | undefined = ages.firstSeen(claim.ticket);
     return first === undefined ? 0 : first + handLifeMs;
   };
 
@@ -248,7 +244,7 @@ export function createMinter(options: MinterOptions): Minter {
       }
       const now: number = clock();
       keepTickets(world, (ticket: LootTicket): boolean => {
-        const first: number | undefined = seen.get(ticket.id);
+        const first: number | undefined = ages.firstSeen(ticket.id);
         return first !== undefined && now - first < handLifeMs;
       });
       const held: string | null = token();
@@ -312,7 +308,6 @@ export function createMinter(options: MinterOptions): Minter {
       handAt = 0;
       handToken = null;
       handLifeMs = Number.POSITIVE_INFINITY;
-      seen.clear();
       asking = false;
       askedAt = Number.NEGATIVE_INFINITY;
       gapMs = MINTER.refillGapMs;
