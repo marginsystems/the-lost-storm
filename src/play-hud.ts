@@ -51,6 +51,7 @@ import type { TurnGate } from './render/paced-work.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { cameraSight } from './render/sight.ts';
 import type { Stage } from './render/stage.ts';
+import { bodyPreparer } from './render/visitor-bodies.ts';
 import type { WayLight } from './render/way-light.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { SettingsSection } from './settings/settings.ts';
@@ -217,6 +218,7 @@ function hideoutFor(parts: PlayHudParts, hud: Hud, hudApi: HudApi, pauseMenu: Pa
     loader: parts.loader,
     dresser: parts.dresser,
     gate: parts.loadGate,
+    prepareBody: bodyPreparer(stage),
     sight: cameraSight(stage.camera),
     screen: hud,
     send: parts.send,

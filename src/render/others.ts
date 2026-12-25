@@ -2,6 +2,7 @@ import type { AnimationClip, Scene } from 'three';
 import { Color, Vector2 } from 'three';
 import type { Content } from '../../sim/content/types.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
+import { warnInConsole } from '../backend/console-log.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { LiveAct, LiveMove, LivePlayer, Worn } from '../backend/live-protocol.ts';
 import type { SupporterCrest } from '../hideout/supporter-crest.ts';
@@ -37,8 +38,10 @@ import { spinStyleFrom } from './spin-style.ts';
 import type { SpinPose, SpinView } from './spin-view.ts';
 import { createSpinView } from './spin-view.ts';
 import { PLATE_LABEL, createPlateLabel, renamePlate } from './others-label.ts';
-import { RIG_REQUESTS, createRigRequests, dressedFor } from './others-rigs.ts';
-import type { Dressed, LoadNeeds, RigRequests } from './others-rigs.ts';
+import { RIG_REQUESTS, createRigRequests } from './others-rigs.ts';
+import type { Dressed, LoadNeeds } from './others-rigs.ts';
+import type { BodyPreparer, VisitorBodies } from './visitor-bodies.ts';
+import { createVisitorBodies } from './visitor-bodies.ts';
 
 export const OTHERS = {
   hiddenBelow: 0.01,
@@ -94,6 +97,7 @@ export interface OthersOptions {
   readonly camera: IsoCamera;
   readonly labels: HTMLElement;
   readonly load: LoadNeeds;
+  readonly prepare?: BodyPreparer;
   readonly clock: () => number;
   readonly sight?: Sight;
   readonly gestures?: GestureClips;
@@ -225,7 +229,6 @@ export function createOthers(options: OthersOptions): Others {
   const { content, library, scene, camera } = options;
   const sight: Sight = options.sight ?? SEES_ALL;
   const others: Map<string, Other> = new Map<string, Other>();
-  const rigs: RigRequests = createRigRequests({ content, library, load: options.load, clock: options.clock });
   const point: Vector2 = new Vector2();
   const foot: Vector2 = new Vector2();
   let lit: string | null = null;
@@ -239,37 +242,33 @@ export function createOthers(options: OthersOptions): Others {
     return measured;
   };
 
-  const makeFigure = (other: Other, dressed: Dressed, facing: number): Figure | null => {
-    const loaded: LoadedRig | null = rigs.ready(dressed);
-    if (loaded === null) return null;
+  const makeFigure = (other: Other, dressed: Dressed, loaded: LoadedRig): Figure => {
     const ghost: GhostUniforms = createGhostUniforms(WHITE, 0);
     ghost.rim.value = 0;
     ghost.dissolve.value = 1;
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, facing, ACTOR.friendlyHover);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover);
     view.rig.setGear(dressed.look.held);
     view.rig.setWear(dressed.look.wearables, dressed.look.hidden);
     view.setShadowOpacity(0);
-    scene.add(view.rig.root);
-    const presence: Fade = { value: 0, target: other.here ? 1 : 0 };
     const blink: Blink | null = other.resident && other.called === 'Wayfarer' ? createWayfarerBlink(view.rig.root) : null;
-    return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, actionCued: 0, bare: true };
+    return { view, ghost, blink, key: dressed.key, presence: { value: 0, target: 1 }, loaded, cued: -1, actionCued: 0, bare: true };
   };
 
+  const bodies: VisitorBodies<Other, Figure> = createVisitorBodies<Other, LoadedRig, Figure>({
+    content,
+    rigs: createRigRequests({ content, library, load: options.load, clock: options.clock }),
+    rigLoaded: (rig: string): boolean => library.rigs.has(rig),
+    make: makeFigure,
+    discard: disposeFigure,
+    prepare: options.prepare ?? null,
+    warn: warnInConsole,
+  });
+
   const redress = (other: Other, facing: number): void => {
-    const dressed: Dressed = dressedFor(content, other.hero, other.worn);
-    if (other.figure?.key === dressed.key) return;
-    let made: Figure | null = makeFigure(other, dressed, facing);
-    if (made === null) {
-      rigs.request(dressed);
-      if (other.figure !== null || !library.rigs.has(dressed.rig)) return;
-      const base: Dressed = dressedFor(content, other.hero, {});
-      if (base.key === dressed.key) return;
-      made = makeFigure(other, base, facing);
-      if (made === null) {
-        rigs.request(base);
-        return;
-      }
-    }
+    const made: Figure | null = bodies.next(other, other.figure?.key ?? null);
+    if (made === null) return;
+    made.view.face(facing);
+    scene.add(made.view.rig.root);
     if (other.figure !== null) {
       other.figure.presence.target = 0;
       other.old.push(other.figure);
@@ -306,6 +305,7 @@ export function createOthers(options: OthersOptions): Others {
     other.shown.target = 0;
     resetOtherAction(other.action);
     stopSpin(other);
+    bodies.leave(other.id);
     options.fx?.forget(other.id, lastWorld);
     if (other.figure !== null) other.figure.presence.target = 0;
   };
@@ -351,6 +351,7 @@ export function createOthers(options: OthersOptions): Others {
     if (lit === other.id) lit = null;
     resetOtherAction(other.action);
     stopSpin(other);
+    bodies.leave(other.id);
     options.fx?.forget(other.id, lastWorld);
     if (other.figure !== null) disposeFigure(other.figure);
     for (const figure of other.old.splice(0, other.old.length)) disposeFigure(figure);

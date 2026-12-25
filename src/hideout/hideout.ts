@@ -95,6 +95,7 @@ import { inParty, partyStanding } from '../party/party-model.ts';
 import type { OtherTarget } from '../render/others.ts';
 import type { MapCharacter } from '../minimap/marks.ts';
 import type { WorldTag } from '../render/world-tag.ts';
+import type { BodyPreparer } from '../render/visitor-bodies.ts';
 import type { Mutes } from './mute.ts';
 import { createMutes } from './mute.ts';
 import type { SpeechHeard } from '../audio/speech-mix.ts';
@@ -130,6 +131,7 @@ export interface HideoutParts {
   readonly loader: GLTFLoader;
   readonly dresser: Dresser;
   readonly gate: TurnGate;
+  readonly prepareBody: BodyPreparer;
   readonly sight: Sight;
   readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem' | 'showPlaces' | 'showItem'>;
   readonly send: (command: Command) => void;
@@ -308,6 +310,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     camera: parts.camera,
     labels: parts.labels,
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(parts.loader, parts.content, parts.dresser, parts.library, needs, parts.gate),
+    prepare: parts.prepareBody,
     clock: (): number => performance.now(),
     sight: parts.sight,
     gestures,
