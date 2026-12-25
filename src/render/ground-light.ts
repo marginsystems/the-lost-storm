@@ -76,6 +76,7 @@ export interface GroundLightLook {
   readonly taper?: number;
   readonly arms?: number;
   readonly pitch?: number;
+  readonly point?: number;
   readonly fine?: boolean;
   readonly seed?: number;
 }
@@ -115,6 +116,7 @@ interface GroundUniforms extends GroundDecalUniforms {
   readonly uTaper: IUniform<number>;
   readonly uArms: IUniform<number>;
   readonly uPitch: IUniform<number>;
+  readonly uPoint: IUniform<number>;
 }
 
 const glsl = (value: number): string => value.toFixed(4);
@@ -169,6 +171,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform float uGrain;',
   'uniform float uTaper;',
   'uniform float uArms;',
+  'uniform float uPoint;',
   ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -190,7 +193,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '  float around = atan(vSpot.x, vSpot.y);',
   `  float slice = ${glsl(Math.PI * 2)} / max(uArms, 1.0);`,
   '  float turned = uArms > 1.0 ? mod(around + slice * 0.5, slice) - slice * 0.5 : around;',
-  '  float reach = uRadius * uFront * (1.0 + uPitch * turned);',
+  '  float reach = uRadius * uFront * (1.0 + uPitch * turned - uPoint * abs(turned));',
   `  float meander = groundFbm(vSpot * ${glsl(GROUND_LIGHT.meanderScale)} + vec2(uSeed * 0.7, uTime * ${glsl(GROUND_LIGHT.meanderSpeed)})) - 0.5;`,
   `  float wobble = (outline + meander * ${glsl(GROUND_LIGHT.meanderShare)}) * uWobble * ${glsl(GROUND_LIGHT.wobbleBoost)};`,
   '  float at = r + wobble;',
@@ -271,6 +274,7 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uTaper: { value: look.taper ?? 0 },
     uArms: { value: look.arms ?? 1 },
     uPitch: { value: look.pitch ?? 0 },
+    uPoint: { value: look.point ?? 0 },
   };
   return new ShaderMaterial({ uniforms, vertexShader: GROUND_LIGHT_VERTEX, fragmentShader: GROUND_LIGHT_FRAGMENT, transparent: true, depthWrite: false, blending: tone === 'shade' ? NormalBlending : CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: BackSide, depthTest: false, forceSinglePass: true });
 }
