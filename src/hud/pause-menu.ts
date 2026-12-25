@@ -11,6 +11,7 @@ import { buildInviteUrl, copyToClipboard, INVITE_LINK } from '../party/invite-li
 import { createBrowserStore } from '../storage.ts';
 import { el, label, setText, setVar } from './dom.ts';
 import { watchScrollFade } from './scroll-fade.ts';
+import { settingsLayout } from './settings-layout.ts';
 import { mountControls } from './settings-controls.ts';
 import type { ControlsPage } from './settings-controls.ts';
 import type { RarityDef } from '../../sim/content/types.ts';
@@ -151,13 +152,6 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     }
     if (fit > 0) setVar(card, '--set-fit', `${fit + folded}px`);
   };
-  const contents: ResizeObserver = new ResizeObserver(fitCard);
-  const watchPage = (page: HTMLDivElement): void => {
-    for (const child of page.children) contents.observe(child);
-    watchScrollFade(page);
-  };
-  for (const [id, page] of pages) if (id !== 'privacy') watchPage(page);
-
   const layoutMarker = (): void => {
     const active: HTMLButtonElement | undefined = tabButtons.get(section);
     if (active === undefined) return;
@@ -165,6 +159,17 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     marker.style.setProperty('--w', `${active.offsetWidth}px`);
     tabs.scrollTo({ left: active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
   };
+
+  const resize = settingsLayout(requestAnimationFrame, (): boolean => isOpen && view === 'settings', fitCard, layoutMarker);
+  const header: ResizeObserver = new ResizeObserver((): void => resize(true));
+  header.observe(tabs);
+  for (const tab of tabButtons.values()) header.observe(tab, { box: 'border-box' });
+  const contents: ResizeObserver = new ResizeObserver((): void => resize(false));
+  const watchPage = (page: HTMLDivElement): void => {
+    for (const child of page.children) contents.observe(child);
+    watchScrollFade(page);
+  };
+  for (const [id, page] of pages) if (id !== 'privacy') watchPage(page);
 
   function showSection(next: SettingsSection): void {
     controls.cancel();

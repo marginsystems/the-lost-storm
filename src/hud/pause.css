@@ -205,13 +205,24 @@ a.pause-btn {
   height: 30px;
 }
 
+.set-head > .set-text-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .set-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   position: relative;
   display: flex;
   gap: 2px;
 }
 
 .set-tab {
+  flex: none;
+  white-space: nowrap;
   height: 30px;
   padding: 0 12px;
   cursor: var(--pointer-act, pointer);
@@ -222,6 +233,12 @@ a.pause-btn {
   outline: none;
   background: transparent;
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+@media (max-width: 440px) {
+  .set-tab {
+    padding-inline: 6px;
+  }
 }
 
 .set-tab.absent {
