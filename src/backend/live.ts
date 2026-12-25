@@ -230,7 +230,7 @@ export function createLive(options: LiveOptions): Live {
     failures += 1;
   };
 
-  const encoder: TextEncoder = new TextEncoder();
+  const encoder = new TextEncoder();
   const receive = (frame: ServerFrame, wire: unknown): void => {
     switch (frame.type) {
       case 'radio':
