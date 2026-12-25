@@ -115,6 +115,10 @@ export interface MomentState {
   away: number;
   entered: boolean;
   strayed: number | null;
+  loose?: boolean;
+  stood?: number;
+  beside?: number;
+  closest?: number;
   bounty: number;
   full: number;
   reduced: XpReduction | null;

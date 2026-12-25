@@ -8,6 +8,7 @@ import { heldIn } from './bubble.ts';
 import { applyHit, kill } from './combat.ts';
 import { allHold } from './conditions.ts';
 import { npcAt } from './dialogue.ts';
+import { isLoose } from './moment-comes.ts';
 import { echoMonsters, forceStrike, wakeMoment } from './moments.ts';
 import type { Escort, SceneState } from './scene-state.ts';
 import { setFlags } from './story.ts';
@@ -73,7 +74,7 @@ function adopt(scene: SceneState, moment: MomentState): void {
 }
 
 function fighting(world: World): MomentState | null {
-  const held: MomentState | null = heldIn(world, world.player.pos);
+  const held: MomentState | null = heldIn(world, world.player.pos) ?? world.moments.find((moment: MomentState): boolean => moment.phase === 'awake' && isLoose(moment)) ?? null;
   return held !== null && held.combat && living(world, held).length > 0 ? held : null;
 }
 

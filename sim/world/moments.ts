@@ -11,6 +11,7 @@ import { allHold } from './conditions.ts';
 import { bountyReduction, grantXp, killReduction, killXp } from './character.ts';
 import { dropOnGround } from './ground.ts';
 import { goldScale } from './moment-chest.ts';
+import { comesOut, isLoose, leftBehind, looseReach, noteReach, noteWait } from './moment-comes.ts';
 import { joinChance } from './moment-joining.ts';
 import type { TransitObstacle, TransitRules, TransitState } from './moment-transit.ts';
 import { createTransit, momentObstacles, stepTransit, TRANSIT_RULES, transitSeed } from './moment-transit.ts';
@@ -25,6 +26,9 @@ export const MOMENTS = {
   placementTries: 100,
   aimedTries: 60,
   firstAreaTries: 400,
+  nearRings: 4,
+  ringTries: 400,
+  nearWiden: 1.25,
   retry: 2,
   startLifeMin: 0.35,
   startLifeMax: 1,
@@ -66,6 +70,7 @@ function begin(world: World, def: MomentDef, pos: Vec2, combat: boolean, mark: b
     timeLeft: mark ? library.telegraph : def.lifetime * world.rng.range(MOMENTS.startLifeMin, MOMENTS.startLifeMax),
     phaseTime: 0,
     armed: distance(world.player.pos, pos) >= def.radius,
+    closest: distance(world.player.pos, pos),
     away: 0,
     entered: false,
     strayed: null,
@@ -145,6 +150,21 @@ function clearNear(world: World, field: MomentField, def: MomentDef, pos: Vec2):
   return roomFor(world, field, def, pos) && lineWalkable(world.grid, world.player.pos, pos) && inSight(world, world.player.pos, pos);
 }
 
+export function nearRing(near: StrikeNear, ring: number): StrikeNear {
+  return ring === 0 ? near : { ...near, min: near.max * MOMENTS.nearWiden ** (ring - 1), max: near.max * MOMENTS.nearWiden ** ring };
+}
+
+function spotBeside(world: World, field: MomentField, def: MomentDef, near: StrikeNear): Vec2 | null {
+  for (let ring: number = 0; ring < MOMENTS.nearRings; ring += 1) {
+    const around: StrikeNear = nearRing(near, ring);
+    for (let attempt: number = 0; attempt < MOMENTS.ringTries; attempt += 1) {
+      const pos: Vec2 = pointNear(world, around, ring === 0 && attempt < MOMENTS.aimedTries);
+      if (clearNear(world, field, def, pos)) return pos;
+    }
+  }
+  return null;
+}
+
 function reachableInSight(world: World, pos: Vec2): boolean {
   return inSight(world, world.player.pos, pos) && findPath(world.grid, world.player.pos, pos).length > 0;
 }
@@ -172,12 +192,8 @@ function place(world: World, field: MomentField, mark: boolean): MomentState | n
   const def: MomentDef | null = pickDef(world, field);
   if (def === null) return null;
   const near: StrikeNear | null = sureHolds(world, field) && world.player.alive ? field.near : null;
-  if (near !== null) {
-    for (let attempt: number = 0; attempt < MOMENTS.placementTries; attempt += 1) {
-      const pos: Vec2 = pointNear(world, near, attempt < MOMENTS.aimedTries);
-      if (clearNear(world, field, def, pos)) return begin(world, def, pos, field.combat, mark);
-    }
-  }
+  const beside: Vec2 | null = near === null ? null : spotBeside(world, field, def, near);
+  if (beside !== null) return begin(world, def, beside, field.combat, mark);
   const areaTries: number = near === null ? MOMENTS.placementTries : MOMENTS.firstAreaTries;
   for (let attempt: number = 0; attempt < areaTries; attempt += 1) {
     const area: StrikeArea | null = pickArea(world, field.areas);
@@ -259,11 +275,12 @@ function startTransit(world: World, moment: MomentState): TransitState | null {
 export function wakeMoment(world: World, moment: MomentState, sure: boolean): void {
   moment.phase = 'awake';
   moment.entered = true;
+  moment.stood = 0;
   moment.timeLeft = moment.def.awake;
   moment.phaseTime = 0;
   const turned: number[] = turn(world, moment, sure);
   const player = world.player;
-  if (sure && turned.length > 0 && !staged(world, moment) && player.intent.type === 'move' && distance(player.intent.dest, moment.pos) > moment.def.radius) {
+  if (sure && turned.length > 0 && !staged(world, moment) && !isLoose(moment) && player.intent.type === 'move' && distance(player.intent.dest, moment.pos) > moment.def.radius) {
     player.intent = { type: 'idle' };
     player.path = [];
   }
@@ -314,7 +331,7 @@ function end(world: World, moment: MomentState, outcome: MomentOutcome): void {
     if (earned > 0) grantXp(world, earned, bountyReduction(earned, moment.full, moment.reduced));
     setFlags(world, world.content.moments.cleared);
   }
-  if (outcome === 'left' && sureHolds(world, fieldOf(world))) world.strikeTimer = world.content.moments.comeback;
+  if ((outcome === 'left' || outcome === 'faded') && sureHolds(world, fieldOf(world))) world.strikeTimer = world.content.moments.comeback;
   removeEchoes(world, moment, true);
   moment.phase = 'fading';
   moment.outcome = outcome;
@@ -353,6 +370,36 @@ export function strayedFromFight(world: World): boolean {
   return world.player.alive && world.moments.some((moment: MomentState): boolean => moment.phase === 'awake' && moment.strayed !== null);
 }
 
+function followsAgain(world: World, moment: MomentState, reach: number, dt: number): void {
+  if (moment.entered || moment.strayed !== null || reach <= moment.def.radius || !sureHolds(world, fieldOf(world))) return;
+  noteWait(world, moment, dt);
+  if (!comesOut(world, moment)) return;
+  moment.loose = true;
+  moment.closest = reach;
+}
+
+function stepDormant(world: World, moment: MomentState, inside: boolean, deep: boolean, dt: number): void {
+  const sure: boolean = sureHolds(world, fieldOf(world));
+  if (!inside) moment.armed = true;
+  if (deep && (moment.armed || moment.phaseTime >= MOMENTS.settle)) {
+    wakeMoment(world, moment, sure);
+    return;
+  }
+  if (sure && world.player.alive && !staged(world, moment)) {
+    noteWait(world, moment, dt);
+    if (comesOut(world, moment)) {
+      moment.loose = !inside;
+      wakeMoment(world, moment, sure);
+      return;
+    }
+    if (leftBehind(world, moment)) {
+      end(world, moment, 'faded');
+      return;
+    }
+  }
+  if (moment.timeLeft <= 0) end(world, moment, 'faded');
+}
+
 function stepAwake(world: World, moment: MomentState, dt: number): void {
   if (moment.chest === 'closed' || moment.chest === 'opening') {
     stepChest(world, moment);
@@ -366,7 +413,8 @@ function stepAwake(world: World, moment: MomentState, dt: number): void {
   }
   if (world.player.alive) {
     const reach: number = distance(world.player.pos, moment.pos);
-    noteStray(world, moment, reach <= moment.def.radius, dt);
+    if (fighting) followsAgain(world, moment, reach, dt);
+    noteStray(world, moment, reach <= (isLoose(moment) ? looseReach(moment) : moment.def.radius), dt);
     if (moment.strayed !== null && !(fighting && waitsFor(world, moment, moment.strayed, reach))) {
       end(world, moment, 'left');
       return;
@@ -387,6 +435,7 @@ function stepMoment(world: World, moment: MomentState, dt: number): boolean {
   const deep: boolean = reach < moment.def.radius * MOMENTS.wakeDepth;
   switch (moment.phase) {
     case 'mark':
+      noteReach(world, moment);
       if (moment.timeLeft > 0) return true;
       moment.phase = 'dormant';
       moment.timeLeft = moment.def.lifetime;
@@ -396,9 +445,7 @@ function stepMoment(world: World, moment: MomentState, dt: number): boolean {
       world.events.push({ type: 'moment_strike', moment });
       return true;
     case 'dormant':
-      if (!inside) moment.armed = true;
-      if (deep && (moment.armed || moment.phaseTime >= MOMENTS.settle)) wakeMoment(world, moment, sureHolds(world, fieldOf(world)));
-      else if (moment.timeLeft <= 0) end(world, moment, 'faded');
+      stepDormant(world, moment, inside, deep, dt);
       return true;
     case 'awake':
       stepAwake(world, moment, dt);
@@ -427,7 +474,7 @@ export function stepMoments(world: World, dt: number): void {
 
 function awakeAround(world: World): MomentState[] {
   if (!world.player.alive) return [];
-  return world.moments.filter((moment: MomentState): boolean => moment.phase === 'awake' && distance(world.player.pos, moment.pos) < moment.def.radius);
+  return world.moments.filter((moment: MomentState): boolean => moment.phase === 'awake' && !isLoose(moment) && distance(world.player.pos, moment.pos) < moment.def.radius);
 }
 
 export function insideAwakeMoment(world: World): boolean {
@@ -467,6 +514,8 @@ export function restEchoes(world: World): void {
   for (const moment of world.moments) {
     moment.entered = false;
     moment.strayed = null;
+    moment.loose = false;
+    moment.stood = 0;
     echoMonsters(world, moment).forEach((monster: MonsterState, order: number): void => {
       monster.restTime = world.content.moments.rouse + order * world.content.moments.stagger;
     });

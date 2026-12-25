@@ -183,7 +183,7 @@ void test('surges only run where the zone has surge rules', (): void => {
   const inOutpost: WorldEvent[] = run(world, must(outpost.surge, 'surge rules').delay + 1);
   assert.equal(ofType(inOutpost, 'surge').length, 1);
   assert.equal(world.surge, 2);
-  const quiet: ZoneDef = { ...outpost, id: 'quiet', surge: null };
+  const quiet: ZoneDef = { ...outpost, id: 'quiet', surge: null, moments: null };
   const content: Content = { ...shipped, zones: new Map<string, ZoneDef>([...shipped.zones, [quiet.id, quiet]]) };
   const calm: World = armed(worldIn(content, quiet.id, 6));
   assert.ok(calm.monsters.every((monster: MonsterState): boolean => monster.level === quiet.level));

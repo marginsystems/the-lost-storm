@@ -1,6 +1,7 @@
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { isWalkable } from '../nav/grid.ts';
+import { isLoose } from './moment-comes.ts';
 import { echoMonsters } from './moments.ts';
 import { shellLimit } from './shell.ts';
 import type { ActorState, MomentState, MonsterState, World } from './types.ts';
@@ -26,7 +27,7 @@ function inward(actor: ActorState, centre: Vec2, limit: number): void {
 }
 
 export function heldIn(world: World, start: Vec2): MomentState | null {
-  return world.moments.find((moment: MomentState): boolean => moment.phase === 'awake' && moment.entered && distance(start, moment.pos) <= moment.def.radius) ?? null;
+  return world.moments.find((moment: MomentState): boolean => moment.phase === 'awake' && moment.entered && !isLoose(moment) && distance(start, moment.pos) <= moment.def.radius) ?? null;
 }
 
 export function bindEchoes(world: World, dt: number, starts: ReadonlyMap<ActorState, Vec2>): void {

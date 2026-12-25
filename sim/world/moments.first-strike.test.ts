@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import { DT, run, standAt } from '../../test/moment-support.ts';
 import { must, worldIn } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
-import type { MomentField, StrikeArea } from '../content/moment-types.ts';
+import type { MomentField, StrikeArea, StrikeNear } from '../content/moment-types.ts';
 import type { Content } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { findPath } from '../nav/path.ts';
 import { inSight } from './moment-ground.ts';
-import { MOMENTS, nearestFight } from './moments.ts';
+import { MOMENTS, nearestFight, nearRing } from './moments.ts';
 import type { MomentState, World } from './types.ts';
 
 const CONTENT: Content = loadContent();
@@ -23,8 +23,10 @@ void test('the first moment falls on visible, reachable open ground when no clea
     run(world, field.grace + MOMENTS.retry + DT * 2);
     const moment: MomentState = must(nearestFight(world), `strike from (${spot.x}, ${spot.z})`);
     assert.equal(moment.def.id, 'first_fire');
-    assert.ok(distance(moment.pos, spot) > must(field.near, 'nearby strike settings').max);
-    assert.ok(field.areas.some((area: StrikeArea): boolean => distance(moment.pos, area) < area.radius));
+    const near: StrikeNear = must(field.near, 'nearby strike settings');
+    const reach: number = distance(moment.pos, spot);
+    assert.ok(reach > near.max);
+    assert.ok(reach <= nearRing(near, MOMENTS.nearRings - 1).max || field.areas.some((area: StrikeArea): boolean => distance(moment.pos, area) < area.radius));
     assert.ok(inSight(world, spot, moment.pos));
     assert.ok(findPath(world.grid, spot, moment.pos).length > 0);
   }

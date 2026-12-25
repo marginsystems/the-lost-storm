@@ -1,9 +1,10 @@
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
+import { isLoose, looseReach } from './moment-comes.ts';
 import type { MomentFigure, MomentState, MonsterState, World } from './types.ts';
 
 export function shellLimit(moment: MomentState, radius: number): number {
-  return Math.max(0, moment.def.radius - radius);
+  return Math.max(0, (isLoose(moment) ? looseReach(moment) : moment.def.radius) - radius);
 }
 
 export function insideShell(world: World, monster: MonsterState, point: Vec2): boolean {
