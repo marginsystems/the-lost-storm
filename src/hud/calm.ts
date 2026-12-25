@@ -4,6 +4,8 @@ import type { World } from '../../sim/world/types.ts';
 export const CALM = {
   range: 18,
   restSeconds: 1.1,
+  stillMs: 1000,
+  unseenMs: 250,
   underFireClass: 'under-fire',
 } as const;
 
@@ -18,6 +20,19 @@ export function fighting(world: World): boolean {
 
 export function standingStill(world: World): boolean {
   return world.wake === null && world.player.gait === 0 && !fighting(world);
+}
+
+export function createStillWatch(still: () => boolean, now: () => number): (ms: number) => boolean {
+  let since: number | null = null;
+  let seen: number = 0;
+  return (ms: number): boolean => {
+    const at: number = now();
+    if (!still() || at - seen > CALM.unseenMs) since = null;
+    seen = at;
+    if (!still()) return false;
+    since ??= at;
+    return at - since >= ms;
+  };
 }
 
 export function pressed(world: World): boolean {

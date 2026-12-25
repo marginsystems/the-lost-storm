@@ -2,9 +2,10 @@ import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
+import { followAreas } from './areas-ahead.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { fighting, standingStill } from './hud/calm.ts';
+import { CALM, createStillWatch, fighting, standingStill } from './hud/calm.ts';
 import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
@@ -22,10 +23,11 @@ import { lastShaders } from './render/shader-share.ts';
 import type { AheadPace, ShadersAhead } from './render/shaders-ahead.ts';
 import { createShadersAhead } from './render/shaders-ahead.ts';
 import type { Stage } from './render/stage.ts';
-import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
+import { primePaced, primeUnderCover, WARM_UP, warmOnTitle } from './render/warm-up.ts';
 import type { SettingsStore } from './settings/store.ts';
 import { whenIdle } from './when-idle.ts';
 import { compilePasses } from './zone-show.ts';
+import { nextAreaOf } from './render/zone-assets.ts';
 import type { ZoneStage } from './zone-stage.ts';
 
 export interface TitleWorkDeps {
@@ -77,11 +79,22 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   const ahead: ShadersAhead = createShadersAhead({ stage, zones, standIns, loot, settings });
   const retries: KeepLoadingDeps = { timers: createBrowserTimers(), warn: warnInConsole };
   const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+  const inMist = (): boolean => world.zone.kind === 'void';
+  const stoodStill: (ms: number) => boolean = createStillWatch((): boolean => standingStill(world), (): number => performance.now());
   const paceOf = (onTitle: OnTitle): AheadPace => ({
     build: heldWhile(calm(), (): boolean => fighting(world)),
-    draw: heldWhile(calm(), (): boolean => !onTitle() && !standingStill(world)),
+    draw: heldWhile(calm(), (): boolean => !onTitle() && !stoodStill(inMist() ? 0 : CALM.stillMs)),
+    links: inMist() ? WARM_UP.linksAhead : WARM_UP.linksInView,
   });
   const held = (): boolean => deps.steered() || fighting(world);
+  const prepareNext = async (pace: AheadPace): Promise<void> => {
+    const zone: ZoneDef | null = await ahead.nextArea(pace, held);
+    if (zone === null) return;
+    await ahead.standIns(zone, pace);
+    await ahead.carried(pace);
+    await ahead.drops(pace);
+    await ahead.drawn();
+  };
   const heroDrops: HeroDrops = createHeroDrops({
     rig: deps.rig,
     load: async (rig: string): Promise<void> => {
@@ -120,6 +133,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       const standInsOf = (zone: ZoneDef | null): Promise<void> => (zone === null ? Promise.resolve() : ahead.standIns(zone, pace));
       await Promise.all([area.then(standInsOf), heroDrops.begin(onTitle)]);
       await ahead.drawn();
+      followAreas({ here: (): ZoneDef => world.zone, next: (): ZoneDef | null => nextAreaOf(world), prepare: (): Promise<void> => prepareNext(paceOf(onTitle)), timers: createBrowserTimers(), warn: warnInConsole });
     },
     followHero: (onTitle: OnTitle): Promise<void> => heroDrops.follow(onTitle),
     warmHud: (): void => deps.hud.warm(),

@@ -13,7 +13,9 @@ import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import type { CaveWallLook } from '../../sim/content/cave-walls.ts';
 import { zoneMarkerModels, zoneMarkerSurfaces } from '../../sim/content/markers.ts';
+import { exitAllowed } from '../../sim/world/exits.ts';
 import { waitingFlash } from '../../sim/world/flash.ts';
+import { isStair } from '../../sim/world/stair-exit.ts';
 import type { World } from '../../sim/world/types.ts';
 import { shoreGroundSurfaces } from '../../sim/content/shore-surfaces.ts';
 
@@ -153,8 +155,12 @@ export function nearZonesOf(world: World): ZoneDef[] {
 }
 
 export function nextAreaOf(world: World): ZoneDef | null {
-  if (world.zone.kind !== 'void') return null;
-  return nearZonesOf(world).find((zone: ZoneDef): boolean => zone.kind !== 'void') ?? null;
+  if (world.zone.kind === 'void') return nearZonesOf(world).find((zone: ZoneDef): boolean => zone.kind !== 'void') ?? null;
+  const open: ZoneDef[] = world.zone.exits
+    .filter((exit: ZoneExit): boolean => !isStair(exit) && !world.player.visited.includes(exit.to) && exitAllowed(world, exit))
+    .map((exit: ZoneExit): ZoneDef | undefined => world.content.zones.get(exit.to))
+    .filter((zone: ZoneDef | undefined): zone is ZoneDef => zone !== undefined && zone.kind !== 'void');
+  return open.find((zone: ZoneDef): boolean => zone.level >= world.zone.level) ?? open[0] ?? null;
 }
 
 export function keptZonesOf(world: World, releaseOthers: boolean): Set<ZoneDef> {

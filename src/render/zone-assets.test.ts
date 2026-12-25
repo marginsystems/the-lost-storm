@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
+import type { World } from '../../sim/world/types.ts';
 import { worldIn } from '../../test/support.ts';
 import { momentSurfaces, neighbourZones, nextAreaOf, zoneModels, zoneProps, zoneSurfaces } from './zone-assets.ts';
 
@@ -43,9 +44,32 @@ void test('the zones next to a zone are the ones its exits and its flash lead to
   }
 });
 
-void test('from the mist the Hall of Time comes next, and from any other area nothing is known to', (): void => {
-  assert.equal(nextAreaOf(worldIn(content, 'between', 1))?.id, 'hall_of_time');
-  assert.equal(nextAreaOf(worldIn(content, 'hall_of_time', 1)), null);
+function nextFrom(zone: string, visited: readonly string[], prepare: (world: World) => void = (): void => undefined): string | null {
+  const world: World = worldIn(content, zone, 1);
+  world.player.visited = [zone, ...visited];
+  prepare(world);
+  return nextAreaOf(world)?.id ?? null;
+}
+
+void test('from the mist the Hall of Time comes next, also while its way is still shut', (): void => {
+  assert.equal(nextFrom('between', []), 'hall_of_time');
+});
+
+void test('elsewhere the first open way the hero has not walked yet comes next, never the mist', (): void => {
+  assert.equal(nextFrom('hall_of_time', []), 'hideout');
+  assert.equal(nextFrom('hideout', ['hall_of_time']), 'proving_ground');
+  assert.equal(nextFrom('under_hall', ['keepers_gate']), 'under_hall_2');
+  assert.equal(nextFrom('under_hall', ['keepers_gate', 'under_hall_2']), null);
+});
+
+void test('a way that is shut does not count until it opens', (): void => {
+  assert.equal(nextFrom('keepers_gate', ['hall_of_time']), null);
+  assert.equal(nextFrom('keepers_gate', ['hall_of_time'], (world: World): void => void (world.player.flags['keeper_defeated'] = 'defeated')), 'under_hall');
+});
+
+void test('a hero who skipped a level is taken to go deeper, not back to it', (): void => {
+  assert.equal(nextFrom('under_hall_3', ['under_hall']), 'lava_depths');
+  assert.equal(nextFrom('under_hall_3', ['under_hall', 'lava_depths']), 'under_hall_2');
 });
 
 void test('every moment ground and every surface its props are dressed in is kept through a zone release', (): void => {

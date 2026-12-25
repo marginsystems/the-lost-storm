@@ -15,7 +15,7 @@ import { carriedOver, createShadersAhead } from './shaders-ahead.ts';
 import { zoneLamps } from './zone-light-slots.ts';
 
 const PACER: FramePacer = { now: (): number => 0, next: (): Promise<void> => Promise.resolve() };
-const PACE: AheadPace = { build: PACER, draw: PACER };
+const PACE: AheadPace = { build: PACER, draw: PACER, links: 1 };
 const HALL: ZoneDef = zoneOf(loadContent(), 'hall_of_time');
 const free = (): boolean => false;
 
@@ -126,7 +126,7 @@ void test('drawing waits for its own pace while building goes on, and stops once
   const { ahead, area, wall, built, drawn, leave } = bench();
   area.add(new SpotLight(), new SpotLight());
   const { promise: still, open: rest }: Gate = gate();
-  await ahead.nextArea({ build: PACER, draw: { now: (): number => 0, next: (): Promise<void> => still } }, free);
+  await ahead.nextArea({ build: PACER, draw: { now: (): number => 0, next: (): Promise<void> => still }, links: 1 }, free);
   assert.deepEqual(built, [wall]);
   assert.deepEqual(drawn, []);
   leave();

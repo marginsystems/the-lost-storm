@@ -5,7 +5,7 @@ import type { Content } from '../../sim/content/types.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { must, worldIn } from '../../test/support.ts';
-import { CALM, createCalmWatch, pressed, standingStill } from './calm.ts';
+import { CALM, createCalmWatch, createStillWatch, pressed, standingStill } from './calm.ts';
 import type { CalmWatch } from './calm.ts';
 
 const content: Content = loadContent();
@@ -42,6 +42,21 @@ void test('a hero stands still when nothing hunts them, their feet rest and they
   assert.equal(standingStill(world), false);
   const waking: World = createWorld(content, { seed: 1, save: null });
   assert.equal(waking.wake === null, standingStill(waking));
+});
+
+void test('standing still counts from the moment the hero stopped, and not across a time nobody looked', (): void => {
+  let at: number = 0;
+  let still: boolean = true;
+  const stood: (ms: number) => boolean = createStillWatch((): boolean => still, (): number => at);
+  const lookAt = (time: number, resting: boolean): boolean => {
+    at = time;
+    still = resting;
+    return stood(300);
+  };
+  assert.equal(stood(0), true);
+  assert.deepEqual([lookAt(100, true), lookAt(200, true), lookAt(300, true)], [false, false, true]);
+  assert.deepEqual([lookAt(400, false), lookAt(500, true), lookAt(700, true), lookAt(800, true)], [false, false, false, true]);
+  assert.equal(lookAt(800 + CALM.unseenMs + 1, true), false);
 });
 
 void test('calm comes back only after the fight has been over for a moment', (): void => {

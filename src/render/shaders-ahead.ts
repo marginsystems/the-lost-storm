@@ -7,7 +7,7 @@ import type { LootView } from './loot-view.ts';
 import { lightsOfNextArea, shownLights } from './next-lights.ts';
 import type { FramePacer } from './paced-work.ts';
 import type { ShaderCompiler } from './warm-up.ts';
-import { compileAhead, drawablesOf, drawAhead, lightingOf, WARM_UP } from './warm-up.ts';
+import { compileAhead, drawablesOf, drawAhead, lightingOf } from './warm-up.ts';
 import { zoneLamps } from './zone-light-slots.ts';
 import type { RaisedView, ZoneView } from './zone-view-types.ts';
 
@@ -29,6 +29,7 @@ export interface AheadDeps {
 export interface AheadPace {
   readonly build: FramePacer;
   readonly draw: FramePacer;
+  readonly links: number;
 }
 
 export interface ShadersAhead {
@@ -65,7 +66,7 @@ export function createShadersAhead({ stage, zones, standIns, loot, settings }: A
     const area: Group = zones.view.group;
     const lights: readonly Light[] = lightsFrom(area);
     const objects: readonly Object3D[] = wanted(area, lights);
-    await warned(compileAhead(stage, stage.scene, lights, objects, stage.camera, pace.build, (): boolean => zones.view.group === area, raisedFrom === area ? WARM_UP.linksAhead : WARM_UP.linksInView), 'Building');
+    await warned(compileAhead(stage, stage.scene, lights, objects, stage.camera, pace.build, (): boolean => zones.view.group === area, pace.links), 'Building');
     drawLater(area, objects, pace.draw);
   };
   return {
