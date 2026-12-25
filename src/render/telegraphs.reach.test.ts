@@ -4,7 +4,7 @@ import type { Object3D } from 'three';
 import { Color, Group, Mesh, ShaderMaterial } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import { MONSTER_FINISHES } from '../../sim/content/encounter-looks.ts';
-import type { BossDef, Content, SkillDef } from '../../sim/content/types.ts';
+import type { BossDef, Content, MonsterDef, SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { facingOf } from '../../sim/math.ts';
 import { startSkill, stepAction, stepEchoes } from '../../sim/world/skills.ts';
@@ -21,8 +21,9 @@ const LONGEST: number = 10;
 const AHEAD: Vec2 = { x: 1, z: 0 };
 const LEAP_AIM: Vec2 = { x: 6, z: 0 };
 const LEAPT: number = 3;
-const FIRST_BOSSES: readonly string[] = ['timekeeper_gatekeeper', 'unfinished_colossus', 'stormcaller_rival', 'sundercoil', 'timekeeper_reclaimer', 'ledger_keeper'];
 const content: Content = loadContent();
+const BOSSES: readonly string[] = [...content.monsters.values()].filter((monster: MonsterDef): boolean => monster.boss !== null).map((monster: MonsterDef): string => monster.id);
+const ONE_BLOW: ReadonlySet<string> = new Set<string>(['the_loom', 'remnant_stitcher']);
 
 function reachOf({ delivery }: SkillDef): number | null {
   if (delivery.type === 'nova') return delivery.radius;
@@ -96,14 +97,15 @@ function cast(id: string, skill: SkillDef, beyond: number): Seen {
   return { drawn, front, hit, echoFront };
 }
 
-void test('every boss a player meets up to level 30 has a warning of its own', (): void => {
-  for (const id of FIRST_BOSSES) {
+void test('every boss has a warning of its own', (): void => {
+  assert.ok(BOSSES.length >= 19, `${BOSSES.length}`);
+  for (const id of BOSSES) {
     assert.ok(MONSTER_FINISHES.has(id), id);
-    assert.ok(blowsOf(id).length >= 2, id);
+    assert.ok(ONE_BLOW.has(id) ? blowsOf(id).length === 1 : blowsOf(id).length >= 2, `${id}: ${blowsOf(id).length} rings and fans`);
   }
 });
 
-for (const id of FIRST_BOSSES) {
+for (const id of BOSSES) {
   void test(`${id}: the drawn edge of every ring and fan is the reach of the hit, and the front arrives with the blow`, (): void => {
     for (const skill of blowsOf(id)) {
       const inside: Seen = cast(id, skill, -HAIR);
@@ -128,5 +130,7 @@ void test('the shots of the other bosses keep their warning, and the timekeepers
   assert.equal(widthOf('unfinished_colossus', 'colossus_stone'), 0.7);
   assert.equal(widthOf('stormcaller_rival', 'rival_bolt'), 0.45);
   assert.equal(widthOf('ledger_keeper', 'ledger_line'), 0.6);
+  assert.equal(widthOf('the_loom', 'loom_needles'), 0.4);
+  assert.equal(widthOf('seam_auditor', 'keeper_bind'), 0.4);
   assert.equal(widthOf('timekeeper_gatekeeper', 'keeper_bind'), 0.9);
 });
