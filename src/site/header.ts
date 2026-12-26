@@ -28,57 +28,11 @@ export interface MountedSiteHeader {
   openSignIn(): void;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg' as const;
-
-function createBrandMark(): SVGSVGElement {
-  const svg: SVGSVGElement = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 64 64');
-  svg.setAttribute('width', '28');
-  svg.setAttribute('height', '28');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'site-nav-mark');
-  const defs: SVGDefsElement = document.createElementNS(SVG_NS, 'defs');
-  const radial: SVGRadialGradientElement = document.createElementNS(SVG_NS, 'radialGradient');
-  radial.setAttribute('id', 'tls-mark-bg');
-  radial.setAttribute('cx', '50%');
-  radial.setAttribute('cy', '38%');
-  radial.setAttribute('r', '60%');
-  const stop1: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  stop1.setAttribute('offset', '0');
-  stop1.setAttribute('stop-color', '#3c2414');
-  const stop2: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  stop2.setAttribute('offset', '1');
-  stop2.setAttribute('stop-color', '#120d0a');
-  radial.append(stop1, stop2);
-  const linear: SVGLinearGradientElement = document.createElementNS(SVG_NS, 'linearGradient');
-  linear.setAttribute('id', 'tls-mark-bolt');
-  linear.setAttribute('x1', '0');
-  linear.setAttribute('y1', '0');
-  linear.setAttribute('x2', '0');
-  linear.setAttribute('y2', '1');
-  const b1: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  b1.setAttribute('offset', '0');
-  b1.setAttribute('stop-color', '#fff6e5');
-  const b2: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  b2.setAttribute('offset', '0.52');
-  b2.setAttribute('stop-color', '#ffb85c');
-  const b3: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  b3.setAttribute('offset', '1');
-  b3.setAttribute('stop-color', '#f59e3d');
-  linear.append(b1, b2, b3);
-  defs.append(radial, linear);
-  const bg: SVGRectElement = document.createElementNS(SVG_NS, 'rect');
-  bg.setAttribute('width', '64');
-  bg.setAttribute('height', '64');
-  bg.setAttribute('rx', '8');
-  bg.setAttribute('fill', 'url(#tls-mark-bg)');
-  bg.setAttribute('stroke', 'rgba(245,158,61,0.34)');
-  bg.setAttribute('stroke-width', '2');
-  const bolt: SVGPathElement = document.createElementNS(SVG_NS, 'path');
-  bolt.setAttribute('d', 'M39 6 17 35h12l-6 23 25-32H36l7-20z');
-  bolt.setAttribute('fill', 'url(#tls-mark-bolt)');
-  svg.append(defs, bg, bolt);
-  return svg;
+function createBrandMark(): HTMLSpanElement {
+  const mark: HTMLSpanElement = document.createElement('span');
+  mark.className = 'site-nav-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  return mark;
 }
 
 export function isNavCurrent(link: SiteNavLink, pathname: string): boolean {

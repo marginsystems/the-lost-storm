@@ -24,6 +24,7 @@ import type { ClimbUniforms, WakePiece, WakePose, WakeState } from './marker-awa
 import { advanceWake, climbHeight, climbingGlow, landedBetween, MARKER_AWAKEN, posePiece, pulseFlare, startWake, wakePieces, wakePose, wakeShare } from './marker-awaken.ts';
 import type { PlaceVeil } from './place-veil.ts';
 import { CARVED_GLOW, layCarving } from './place-carving.ts';
+import { SOCKETED_CRYSTAL } from './waypoint-crystal.ts';
 import { createPlaceVeil, fitVeil } from './place-veil.ts';
 import { propDressing, dressedProp } from './surfaces.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -165,7 +166,7 @@ function glowMaterial(name: string, colour: Color, climb: ClimbUniforms): MeshSt
   const crystal: boolean = name === 'crystal';
   const material: MeshStandardMaterial = new MeshStandardMaterial({ color: crystal ? PLACE_MARKERS.crystalBase : PLACE_MARKERS.glyphBase, roughness: crystal ? PLACE_MARKERS.crystalRoughness : PLACE_MARKERS.glyphRoughness, metalness: crystal ? PLACE_MARKERS.crystalMetalness : 0, emissive: colour, emissiveIntensity: 0, flatShading: crystal });
   material.name = name;
-  climbingGlow(material, climb, crystal ? null : CARVED_GLOW);
+  climbingGlow(material, climb, crystal ? SOCKETED_CRYSTAL : CARVED_GLOW);
   return material;
 }
 
@@ -221,7 +222,7 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
     if (kind.glow.includes(source.name)) {
       const glow: MeshStandardMaterial = glowMaterial(source.name, colour, climb);
       glows.push(glow);
-      carved.push(child);
+      if (source.name !== 'crystal') carved.push(child);
       child.material = glow;
       child.castShadow = true;
       return;

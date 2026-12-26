@@ -6,8 +6,8 @@
 * { box-sizing: border-box; }
 
 .gear {
-  --line: #ffffff12;
-  --lift: #ffffff0b;
+  --line: var(--site-border);
+  --lift: #abdcda12;
   --brass: #efc181;
   --dim: #aba79e;
   --control: 30px;
@@ -27,7 +27,7 @@
 
 body.site-interior {
   margin: 0;
-  background: linear-gradient(#11111080, #111110 100px), url("/landing/dawn.webp") center -60px / max(100%, 900px) auto no-repeat #111110;
+  background: linear-gradient(#090e1080, var(--site-bg) 120px), url("/landing/foundry.webp") center -60px / max(100%, 900px) auto no-repeat var(--site-bg);
 }
 
 .unseen {
@@ -42,7 +42,7 @@ body.site-interior {
 .gear :is(h2, h3, p, dl, dd) { margin: 0; }
 .gear small { font-size: 12px; color: var(--dim); }
 .gear p { color: var(--dim); }
-.gear h2 { font: 600 19px/1.2 var(--ui-sans); letter-spacing: -0.02em; }
+.gear h2 { font: 700 19px/1.2 var(--ui-heading); letter-spacing: -0.02em; }
 .gear h3 { font: 500 12px/1.4 var(--ui-sans); color: var(--dim); }
 .gear a { color: var(--brass); font-weight: 500; text-decoration: none; transition: color var(--spring-ios-interactive-ms) var(--spring-ios-interactive); }
 .gear a:hover { color: var(--site-accent-hi); }
@@ -70,7 +70,8 @@ body.site-interior .gear h1 { margin: 0; font-size: 19px; letter-spacing: -0.03e
   height: var(--control);
   border-radius: var(--r-md);
   font-size: 13px;
-  background: #ffffff12;
+  background: linear-gradient(#202120, #16191a);
+  box-shadow: inset 0 0 0 1px #ba844b4f, inset 0 2px 6px #090e10;
 }
 .gear .dropdown-button { padding-inline: 10px; }
 .gear .dropdown-list { border: 0; border-radius: var(--r-lg); background: #201f1c; }
@@ -98,7 +99,8 @@ body.site-interior .gear h1 { margin: 0; font-size: 19px; letter-spacing: -0.03e
   left: 2px;
   width: calc((100% - 4px) / var(--count));
   border-radius: var(--r-sm);
-  background: #ffffff1f;
+  background: linear-gradient(#624426, #382a20);
+  box-shadow: inset 0 1px #dfb98294, inset 0 0 0 1px #b4824e73, 0 1px 5px #0006;
   transform: translateX(calc(var(--at) * 100%));
   transition: transform var(--spring-ios-smooth-ms) var(--spring-ios-smooth);
 }
@@ -122,13 +124,13 @@ body.site-interior .gear h1 { margin: 0; font-size: 19px; letter-spacing: -0.03e
 .stage { position: relative; transition: opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive); }
 .gear[data-busy] .stage { opacity: 0.45; }
 .leaving { position: absolute; inset-inline: 0; pointer-events: none; }
-.split article { position: relative; container: detail / inline-size; border-radius: var(--r-lg); background: #1b1a18; transition: opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive), visibility var(--spring-ios-interactive-ms); }
+.split article { position: relative; container: detail / inline-size; border-radius: var(--r-lg); background: var(--forge-face); border-image: var(--forge-rim) 32 / 22px / 2px round; transition: opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive), visibility var(--spring-ios-interactive-ms); }
 .gear[data-bare] .split article { opacity: 0; visibility: hidden; }
 
 .catalog button { width: 100%; text-align: left; border-radius: var(--r-md); transition: background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive); }
 .gear .stage button:hover { background: var(--lift); }
-.gear .stage button[aria-pressed=true] { background: #efc1811f; }
-.glyph { flex: none; width: 34px; aspect-ratio: 1; background: url("./gear.webp") no-repeat 0 0 / 1100% 1100%; }
+.gear .stage button[aria-pressed=true] { background: linear-gradient(90deg, #efc18129, #92623210); box-shadow: inset 2px 0 #d9a66e; }
+.glyph { flex: none; width: 34px; aspect-ratio: 1; background: url("./gear.webp") no-repeat 0 0 / 1100% 1100%, radial-gradient(ellipse at 50% 90%, #bd844525, #080b0cf0); box-shadow: inset 0 0 0 1px #c2915c46, inset 0 1px #e6c38338; }
 .name { font-weight: 550; }
 .gold { color: var(--brass); font-weight: 600; white-space: nowrap; }
 .gold::before {
@@ -149,7 +151,7 @@ body.site-interior .gear h1 { margin: 0; font-size: 19px; letter-spacing: -0.03e
 .live > .card { padding: 0; }
 .live { position: relative; }
 .identity { display: flex; align-items: center; gap: 14px; }
-.identity .glyph { width: 72px; }
+.identity .glyph { width: 72px; border-image: var(--forge-rim) 32 / 12px / 2px round; }
 .identity small { display: block; margin-top: 4px; }
 .deal { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .deal .gold { font-size: 18px; }
@@ -255,7 +257,7 @@ body.site-interior .gear h1 { margin: 0; font-size: 19px; letter-spacing: -0.03e
   .catalog { height: auto; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles button { padding-inline: 0; }
-  .gear .stage button[aria-pressed=true] { background: transparent; }
+  .gear .stage button[aria-pressed=true] { background: transparent; box-shadow: none; }
   .split article, .inspecting :is(.bar, .catalog) { display: none; }
   .inspecting article { display: block; animation: gear-slide var(--spring-ios-smooth-ms) var(--spring-ios-smooth); }
   .gear.inspecting .return { display: block; align-self: start; height: 44px; padding-right: 16px; color: var(--brass); animation: gear-in var(--spring-ios-interactive-ms) var(--spring-ios-interactive); }

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="10" viewBox="0 0 64 10">
+  <defs>
+    <linearGradient id="rail" x2="0" y2="1">
+      <stop stop-color="#170f0b"/>
+      <stop offset=".16" stop-color="#b69370"/>
+      <stop offset=".36" stop-color="#694c3a"/>
+      <stop offset=".46" stop-color="#423229"/>
+      <stop offset=".66" stop-color="#201916"/>
+      <stop offset=".9" stop-color="#42312a"/>
+      <stop offset="1" stop-color="#130c09"/>
+    </linearGradient>
+    <radialGradient id="bolt" cx=".32" cy=".25" r=".76">
+      <stop stop-color="#ffe5b7"/>
+      <stop offset=".36" stop-color="#a8835f"/>
+      <stop offset=".77" stop-color="#39251e"/>
+      <stop offset="1" stop-color="#100e0d"/>
+    </radialGradient>
+  </defs>
+  <path d="M0 1H64V9H0Z" fill="url(#rail)"/>
+  <path d="M0 5H64" fill="none" stroke="#24130e" stroke-dasharray="1 1.5"/>
+  <path d="M0 6H64" fill="none" stroke="#bd8962" stroke-width=".6" opacity=".5"/>
+  <path d="M27 0H37V10H27Z" fill="#130f0d"/>
+  <path d="M28 .5H36V9.5H28Z" fill="url(#rail)" stroke="#8a6549" stroke-width=".65"/>
+  <circle cx="32" cy="5" r="3.1" fill="url(#bolt)"/>
+</svg>

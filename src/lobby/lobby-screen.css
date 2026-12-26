@@ -2,10 +2,10 @@
 @import "./lobby-ladder.css";
 
 .lobby-screen {
-  --sheet-bg: linear-gradient(125deg, #172331e8, #080e17de 70%);
-  --sheet-dim: rgba(239, 230, 214, 0.67);
-  --sheet-soft: rgba(249, 238, 219, 0.9);
-  --sheet-edge: linear-gradient(90deg, transparent, #bf92597a 24%, #f2d399ab, #bf92597a 76%, transparent);
+  --sheet-bg: radial-gradient(ellipse at 0 0, #78452635, transparent 75%), var(--forge-face);
+  --sheet-dim: #c9c6bb;
+  --sheet-soft: #f7ead5;
+  --sheet-edge: var(--forge-line);
   --sheet-padding: clamp(16px, 2.3vw, 40px);
   --lobby-top: clamp(0px, (100vh - 800px) * 0.5, 14vh);
   position: absolute;
@@ -47,6 +47,21 @@
   border-radius: 4px;
   background: var(--sheet-edge) center top / 94% 1px no-repeat, var(--sheet-bg);
   box-shadow: inset 0 0 0 1px #dfc8a11c, 0 10px 28px #0005;
+}
+
+.lobby-screen :is(.lobby-sheet, .lobby-ladder.offline, .lobby-panel, .lobby-emotes:not([hidden]), .strip-new.open) {
+  border-radius: 2px;
+  border-image: var(--forge-rim) 32 / 21px round;
+  box-shadow: var(--forge-depth);
+}
+
+.lobby-screen :is(.creator-heading, .lobby-ladder-title) {
+  color: #f7d49d;
+  text-shadow: 0 1px 3px #000;
+}
+
+.lobby-screen .lobby-stat:nth-child(odd) {
+  background: linear-gradient(90deg, #cba5700d, transparent 80%);
 }
 
 .lobby-name {
@@ -94,7 +109,7 @@
 
 .lobby-stat-value {
   font-variant-numeric: tabular-nums;
-  color: var(--sheet-soft);
+  color: #b4e5e2;
 }
 
 .lobby-facts {
@@ -102,7 +117,7 @@
   gap: 2px;
   margin-top: 14px;
   padding-top: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--sheet-edge) center top / 100% 1px no-repeat;
   font-size: 13px;
   color: var(--sheet-dim);
 }
@@ -365,7 +380,8 @@ body[data-lobby] #vignette {
 }
 
 .strip-card.lit {
-  background: var(--sheet-edge) center top / 100% 1px no-repeat, linear-gradient(115deg, #463527ed, #141923ed);
+  background: var(--sheet-edge) center top / 100% 1px no-repeat, linear-gradient(115deg, #563518ed, #1d1915f5);
+  border-image: var(--forge-rim) 32 / 16px round;
   box-shadow: inset 2px 0 #d6a55b, inset 0 0 0 1px #deb47938, 0 6px 20px #0004;
   color: var(--text);
   cursor: var(--pointer-calm, default);

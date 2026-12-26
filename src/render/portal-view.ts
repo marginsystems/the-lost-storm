@@ -13,6 +13,7 @@ import { CAMERA } from './iso-camera.ts';
 import type { ParticleSystem } from './particles.ts';
 import type { PortalLook } from './portal-look.ts';
 import { PORTAL_LOOKS } from './portal-look.ts';
+import { PORTAL_TRACERY } from './portal-tracery.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
 
@@ -23,6 +24,8 @@ export const PORTAL_VIEW = {
   centre: 1.95,
   radiusX: 0.95,
   radiusY: 1.7,
+  spring: 0.63,
+  least: 0.00001,
   slit: 0.07,
   lean: 22,
   dressRate: 3,
@@ -57,7 +60,7 @@ export const PORTAL_VIEW = {
 
 const PANE_VERTEX: string = ['varying vec2 vUv;', 'void main() {', '  vUv = uv;', '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '}'].join('\n');
 
-const PANE_FRAGMENT: string = [
+export const PANE_FRAGMENT: string = [
   'uniform float uTime;',
   'uniform float uStrength;',
   'uniform float uOpenX;',
@@ -73,6 +76,7 @@ const PANE_FRAGMENT: string = [
   'uniform vec3 uStorm;',
   'uniform vec3 uTint;',
   'varying vec2 vUv;',
+  PORTAL_TRACERY,
   'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }',
   'vec2 onCircle(float angle) { return vec2(cos(angle), sin(angle)); }',
@@ -81,7 +85,7 @@ const PANE_FRAGMENT: string = [
   `  vec2 metres = (vUv - vec2(0.5, 0.0)) * vec2(${glsl(PORTAL_VIEW.paneWidth)}, ${glsl(PORTAL_VIEW.paneHeight)}) - vec2(0.0, ${glsl(PORTAL_VIEW.centre)});`,
   `  vec2 q = metres / vec2(${glsl(PORTAL_VIEW.radiusX)} * uOpenX, ${glsl(PORTAL_VIEW.radiusY)} * uOpenY);`,
   '  float r = length(q);',
-  '  float a = atan(q.y, q.x);',
+  `  float a = atan(q.y, q.x == 0.0 ? ${glsl(PORTAL_VIEW.least)} : q.x);`,
   '  float t = uTime;',
   '  float wob = (noise(onCircle(a) * 1.4 + vec2(uSeed + t * 0.7, uSeed)) - 0.5) * 0.11 + sin(a * 7.0 - t * 2.3 + uSeed) * 0.018;',
   '  float d = r / (1.0 + wob);',
@@ -98,16 +102,19 @@ const PANE_FRAGMENT: string = [
   '  vec3 seen = vec3(texture2D(uGlimpse, out1).r, texture2D(uGlimpse, out2).g, texture2D(uGlimpse, out3).b);',
   '  seen = mix(seen, seen * uTint, 0.15) * (2.6 - 1.1 * d * d);',
   '  float cloud = fbm(onCircle(a + twist * 2.4) * (0.6 + d * 2.2) + vec2(uSeed, -t * 0.45));',
-  '  float vein = pow(1.0 - abs(fbm(onCircle(a - twist * 3.0) * (1.0 + d * 3.0) + vec2(t * 0.3, uSeed)) * 2.0 - 1.0), 8.0);',
+  '  float vein = pow(max(1.0 - abs(fbm(onCircle(a - twist * 3.0) * (1.0 + d * 3.0) + vec2(t * 0.3, uSeed)) * 2.0 - 1.0), 0.0), 8.0);',
   '  vec3 storm = mix(uDeep, uStorm, cloud) + uEdge * vein * uVein * (0.6 + 0.4 * noise(vec2(t * 2.0, uSeed)));',
   '  vec3 inner = mix(storm, seen, uMirror);',
   '  inner += uEdge * smoothstep(0.7, 1.0, d) * 0.4;',
   '  inner += uCore * uFlash * (1.0 - d * 0.6) * 1.4;',
+  `  vec2 windowPoint = vec2(q.x, q.y * ${glsl(PORTAL_VIEW.radiusY / PORTAL_VIEW.radiusX)} - ${glsl(PORTAL_VIEW.spring)});`,
+  '  inner = tracery(inner, uCore, windowPoint, t);',
   '  float streak = noise(onCircle(a + t * 0.4 - d * 1.75) * 2.6 + vec2(d * 3.0, uSeed));',
-  '  float rim = exp(-pow((d - 1.0) / 0.06, 2.0)) * (0.55 + 0.75 * streak);',
+  '  float gap = (d - 1.0) / 0.06;',
+  '  float rim = exp(-gap * gap) * (0.55 + 0.75 * streak);',
   '  float halo = exp(-max(d - 1.0, 0.0) * 4.2) * (1.0 - inside) * 0.28;',
-  '  float arms = pow(noise(onCircle(a - t * 0.45 + d * 2.25) * 1.6 + vec2(t * 0.25, uSeed)), 3.0) * smoothstep(1.45, 1.0, d) * smoothstep(0.9, 1.02, d) * 1.6;',
-  '  float frameFade = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x) * smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.9, vUv.y);',
+  '  float arms = pow(noise(onCircle(a - t * 0.45 + d * 2.25) * 1.6 + vec2(t * 0.25, uSeed)), 3.0) * (1.0 - smoothstep(1.0, 1.45, d)) * smoothstep(0.9, 1.02, d) * 1.6;',
+  '  float frameFade = smoothstep(0.0, 0.1, vUv.x) * (1.0 - smoothstep(0.9, 1.0, vUv.x)) * smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));',
   '  float alpha = inside * uStrength * 0.97;',
   `  vec3 light = (rim * mix(uEdge, uCore, rim) * ${glsl(PORTAL_VIEW.glow)} + (halo + arms) * uEdge + rim * uCore * uFlash) * uStrength * frameFade;`,
   '  gl_FragColor = vec4(inner * alpha + light, alpha);',

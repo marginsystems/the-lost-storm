@@ -167,15 +167,9 @@ blockquote {
   width: 100%;
   height: auto;
   border-radius: var(--r-lg);
-  background: var(--site-surface);
-}
-
-.gap-band {
-  fill: rgba(245, 232, 214, 0.035);
-}
-
-.gap-band.faint {
-  fill: rgba(245, 232, 214, 0.02);
+  border-image: var(--forge-rim) 32 / 24px round;
+  background: radial-gradient(circle at 50% 63%, #c0641e45, transparent 21%), radial-gradient(circle at 50% 30%, #16445090, transparent 41%), var(--forge-face);
+  box-shadow: var(--forge-depth);
 }
 
 .gap-line {
@@ -196,11 +190,11 @@ blockquote {
 }
 
 .bolt {
-  fill: none;
-  stroke: #fff4e6;
-  stroke-width: 3;
+  fill: url(#clock-metal);
+  stroke: #ffdeb1;
+  stroke-width: 1.5;
   stroke-linejoin: round;
-  opacity: 0.85;
+  filter: drop-shadow(0 0 7px #feae365c);
 }
 
 .lamp-glow {
@@ -225,9 +219,9 @@ blockquote {
 }
 
 .gap-label {
-  fill: var(--site-faint);
-  font-family: var(--ui-sans);
-  font-size: 15px;
+  fill: #cecec3;
+  font-family: var(--ui-heading);
+  font-size: 22px;
   text-anchor: middle;
 }
 

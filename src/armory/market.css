@@ -17,11 +17,11 @@
   z-index: 1;
   height: 28px;
   font-size: 12px;
-  background: #111110;
+  background: var(--site-bg);
   transition: opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 .gear[data-bare] .heads { opacity: 0; }
-.late { position: sticky; top: 28px; z-index: 1; background: #111110; }
+.late { position: sticky; top: 28px; z-index: 1; background: var(--site-bg); }
 .late p { padding: 6px 8px; color: #ffb385; }
 [data-page=auction] .split { grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 480px); }
 .heads .item { grid-column: 1 / 3; }

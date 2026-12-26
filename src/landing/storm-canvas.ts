@@ -34,10 +34,10 @@ export const STORM_CANVAS = {
 } as const;
 
 const HUE_RGB: Readonly<Record<EmberParticle['hue'], readonly [number, number, number]>> = {
-  storm: [245, 226, 200],
+  storm: [152, 213, 222],
   gold: [255, 214, 170],
-  ember: [232, 171, 127],
-  spark: [255, 193, 146],
+  ember: [255, 116, 42],
+  spark: [255, 206, 124],
 };
 
 function pickHue(rng: () => number): EmberParticle['hue'] {
@@ -176,9 +176,9 @@ function measureOrbit(host: HTMLElement): Orbit | null {
   const bounds: DOMRect = host.getBoundingClientRect();
   const mobile: boolean = bounds.width <= 860;
   return {
-    x: box.left - bounds.left + box.width * (mobile ? 0.5 : 0.32),
+    x: box.left - bounds.left + box.width * 0.5,
     y: box.top - bounds.top + box.height * 0.5,
-    rx: box.width * (mobile ? 0.63 : 0.7),
+    rx: box.width * (mobile ? 0.63 : 0.57),
     ry: box.height * 0.68,
   };
 }

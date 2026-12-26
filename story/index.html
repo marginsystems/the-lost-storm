@@ -44,8 +44,36 @@
         </div>
       </div>
       <svg class="story-gap" viewBox="0 0 640 400" role="img" aria-label="A line of lit moments with an empty stretch between them, where a small lantern stands under a bolt of lightning.">
-        <rect class="gap-band" x="0" y="196" width="640" height="64" />
-        <rect class="gap-band faint" x="0" y="120" width="640" height="36" />
+        <defs>
+          <linearGradient id="clock-metal" x2="0" y2="1">
+            <stop stop-color="#ecc792" />
+            <stop offset=".3" stop-color="#724e36" />
+            <stop offset=".46" stop-color="#ecad64" />
+            <stop offset=".6" stop-color="#936034" />
+            <stop offset="1" stop-color="#ffcf9a" />
+          </linearGradient>
+          <g id="clock-arc" stroke="url(#clock-metal)" fill="none">
+            <path d="M32 268V162Q32 83 120 48Q208 83 208 162V220L260 272M47 268V162Q47 93 120 58Q193 93 193 162V223L236 266" />
+            <path d="M38 267V162Q38 88 120 52Q202 88 202 162V222L249 269" stroke-width="3" stroke-dasharray="2 6" />
+            <circle cx="120" cy="155" r="64" />
+            <circle cx="120" cy="155" r="59" stroke-dasharray="1.8 3.35" stroke-width="5" />
+            <circle cx="120" cy="155" r="53" />
+            <circle cx="120" cy="155" r="43" stroke-width="2" stroke-dasharray="15 7.52" />
+            <path d="M120 69V239M55 155H185M85 120L155 190M85 190L155 120M120 104L126 149L171 155L126 161L120 206L114 161L69 155L114 149Z" />
+            <path d="M109 155L120 144L131 155L120 166Z" fill="#dfaa67" />
+          </g>
+        </defs>
+        <g opacity=".65">
+          <use href="#clock-arc" />
+          <use href="#clock-arc" transform="translate(640) scale(-1 1)" />
+        </g>
+        <g stroke="url(#clock-metal)" fill="none">
+          <circle cx="320" cy="128" r="107" />
+          <circle cx="320" cy="128" r="101" stroke-dasharray="2 8.576" stroke-width="7" />
+          <circle cx="320" cy="128" r="93" stroke-width="2" />
+          <path d="M232 128L320 40L408 128L320 216Z M220 128H420M320 33V227" opacity=".45" />
+          <path d="M237 356H403M256 361H384M312 356L320 348L328 356L320 364Z" />
+        </g>
         <line class="gap-line" x1="24" y1="280" x2="224" y2="280" />
         <line class="gap-line" x1="416" y1="280" x2="616" y2="280" />
         <line class="gap-line dashed" x1="224" y1="280" x2="416" y2="280" />
@@ -55,7 +83,7 @@
         <circle class="moment-halo" cx="440" cy="280" r="12" /><circle class="moment" cx="440" cy="280" r="5" />
         <circle class="moment-halo" cx="512" cy="280" r="12" /><circle class="moment" cx="512" cy="280" r="5" />
         <circle class="moment-halo" cx="584" cy="280" r="12" /><circle class="moment" cx="584" cy="280" r="5" />
-        <polyline class="bolt" points="356,24 326,110 352,116 306,218" />
+        <path class="bolt" d="M357 46L281 136L321 130L293 211L366 110L329 116Z" />
         <circle class="lamp-glow wide" cx="320" cy="258" r="62" />
         <circle class="lamp-glow" cx="320" cy="258" r="30" />
         <rect class="lamp-cap" x="309" y="236" width="22" height="5" rx="1" />

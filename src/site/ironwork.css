@@ -1,0 +1,98 @@
+body.site-interior :is(.story-cast-list article, .hero-profile-card, .heroes-roster-guest, .updates > .update:first-child, .forum-composer-card, .link-card, .support-packs-grid, .tree-controls) {
+  background: var(--forge-face);
+  border-image: var(--forge-rim) 32 / 23px / 1px round;
+  box-shadow: var(--forge-depth);
+}
+
+.site-interior .guide-showcase-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-image: var(--forge-rim) 32 / 27px round;
+}
+
+.site-interior :is(.tree-stage-wrap, .guide-showcase-stage) {
+  background: url("../forge/dial.svg") center / contain no-repeat, #091115;
+  background-blend-mode: soft-light;
+  box-shadow: inset 0 0 36px #000a, 0 0 0 1px var(--site-border-strong);
+}
+
+.site-interior :is(.story-act, .update-pick, .forum-post, .hero-skill-chip, .hero-stat-card, .guide-stat, .cards a) {
+  background-image: var(--forge-line), linear-gradient(120deg, #99765210, #0002);
+  background-position: center top, center;
+  background-size: 100% 1px, 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px #d5b78519, 0 4px 12px #0003;
+}
+
+.site-interior .cards a:is(:hover, :focus-visible) {
+  background-color: var(--site-surface-hi);
+}
+
+.site-interior :is(.card-name, .hero-section-title, .update-pick-title, .forum-thread-title) {
+  font: 700 18px/1.2 var(--ui-heading);
+  color: #f4e7cf;
+}
+
+.site-interior :is(.story-act-name, .update-version, .guide-stat strong, .guide-stat dt) {
+  color: var(--site-accent-hi);
+}
+
+.site-interior :is(.update-heading, .hero-stat-label, .forum-flag, .story-chapter-tag, .card-kind) {
+  color: #a3cecd;
+  font-variant-numeric: lining-nums;
+}
+
+.site-interior :is(.forum-controls, .heroes-toolbar, .gear .bar) {
+  background: var(--forge-line) center bottom / 100% 1px no-repeat;
+}
+
+.site-interior :is(.update-date, .story-act-name, .guide-stat strong, .hero-stat-value) {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.site-interior :is(.forum-search-form, .heroes-search-form) input {
+  color: var(--site-text);
+  box-shadow: inset 0 0 0 1px var(--site-border), inset 0 2px 6px #0204046e;
+}
+
+.site-interior :is(.forum-thread-row, .hero-roster-card, .hero-gear-card) {
+  border-radius: 2px;
+  box-shadow: inset 2px 0 #b9946944, inset 0 -1px #9cbabb12;
+}
+
+.site-interior .story-places li::before {
+  background: #bba072;
+  box-shadow: 0 0 5px #af613144;
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+.site-interior .pages a[aria-current="page"],
+.site-interior .forum-tab.active {
+  color: var(--site-accent-hi);
+  background: linear-gradient(transparent, #ac744432);
+  box-shadow: inset 0 -1px #d4a062;
+}
+
+.site-nav .site-nav-label::after {
+  background: var(--forge-line);
+}
+
+.site-nav-link[aria-current="page"] .site-nav-label::before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #ffd394;
+  inset: auto auto -8px 50%;
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 0 0 7px #ff8538;
+}
+
+@media (min-width: 861px) and (max-width: 1110px) {
+  .site-nav-row .site-nav-brand > span:not(.site-nav-mark) {
+    display: none;
+  }
+}

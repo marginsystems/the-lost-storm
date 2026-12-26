@@ -1,5 +1,5 @@
 :root {
-  --name-metal: linear-gradient(180deg, #e4f0ff 6%, #fbf6ea 34%, #d9cdb8 55%, #f3ddb2 74%, #c79a5f 96%);
+  --name-metal: var(--forge-metal);
   --title-ink: rgba(244, 238, 226, 0.86);
   --title-ink-quiet: rgba(236, 230, 218, 0.68);
   --title-ink-lit: #fbf4e6;
@@ -21,7 +21,7 @@ body #title {
   letter-spacing: 0;
   text-indent: 0;
   text-shadow: none;
-  filter: drop-shadow(0 2px 2px rgba(2, 5, 10, 0.7)) drop-shadow(0 0 26px rgba(120, 176, 240, 0.26));
+  filter: drop-shadow(0 2px 1px #261608) drop-shadow(0 4px 12px #000d);
 }
 
 .title-name-small {
@@ -34,19 +34,19 @@ body #title {
   letter-spacing: 0.42em;
   text-indent: 0.42em;
   text-transform: uppercase;
-  color: #dfeafa;
+  color: #ffdfa4;
 }
 
 .title-name-small::before,
 .title-name-small::after {
   content: '';
   width: 4.6em;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(214, 230, 250, 0.72));
+  height: .8em;
+  background: var(--forge-wing);
 }
 
 .title-name-small::after {
-  background: linear-gradient(270deg, transparent, rgba(214, 230, 250, 0.72));
+  scale: -1 1;
 }
 
 .title-name-large {
@@ -68,10 +68,6 @@ body #title {
 
   .title-name-small::before {
     transform-origin: right;
-  }
-
-  .title-name-small::after {
-    transform-origin: left;
   }
 
   html:not(.fonts-wait) .title-name-large {

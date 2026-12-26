@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="112" height="112" viewBox="0 0 112 112" fill="none">
+  <defs>
+    <linearGradient id="shaft" x2="0" y2="1">
+      <stop stop-color="#211712"/><stop offset=".15" stop-color="#925f40"/><stop offset=".26" stop-color="#bd9369"/><stop offset=".43" stop-color="#795b45"/><stop offset=".56" stop-color="#4f392b"/><stop offset=".84" stop-color="#271c17"/><stop offset="1" stop-color="#080808"/>
+    </linearGradient>
+    <linearGradient id="plate" x2=".7" y2="1">
+      <stop stop-color="#947960"/><stop offset=".2" stop-color="#584a40"/><stop offset=".43" stop-color="#463529"/><stop offset=".48" stop-color="#231e1a"/><stop offset=".68" stop-color="#372c23"/><stop offset="1" stop-color="#806441"/>
+    </linearGradient>
+    <radialGradient id="stud" cx=".35" cy=".22" r=".81">
+      <stop stop-color="#f9dfbc"/><stop offset=".28" stop-color="#bc8b62"/><stop offset=".65" stop-color="#634024"/><stop offset=".95" stop-color="#0b0a09"/>
+    </radialGradient>
+    <g id="bar">
+      <path fill="url(#shaft)" d="M12 1h88v6H12z"/>
+      <path d="M14 7.5h84" stroke="#a68c6d" stroke-opacity=".62"/>
+      <path d="M14 4.5h84" stroke="#0f0c09" stroke-dasharray="1 2" stroke-opacity=".5"/>
+      <path d="M56 .5 61 4l-5 4-5-4Z" fill="url(#plate)" stroke="#32261e"/>
+      <circle cx="56" cy="4" r="2.4" fill="url(#stud)"/>
+    </g>
+    <g id="corner">
+      <path fill="url(#plate)" stroke="#110f0e" d="M.5 7 7 .5h20l5 4-5 4h-7L8.5 20v7l-4 5-4-5Z"/>
+      <path stroke="#bf9064" stroke-width=".8" d="M2 27V7L7 2h20M10 17l7-7 10-2M5 30l3-4"/>
+      <path fill="#1e1815" stroke="#916542" stroke-width=".8" d="M11 19l8-8-4 6zm7-14 6-2 5 2-5 2zM5 18l2 6-2 5-2-5Z"/>
+      <circle cx="8" cy="8" r="5.8" stroke="#977556" fill="#0d0d0c"/>
+      <circle cx="8" cy="8" r="4.1" fill="url(#stud)"/>
+      <path d="m6 10 4-4" stroke="#3b271b"/>
+    </g>
+  </defs>
+  <g id="side">
+    <use xlink:href="#bar"/>
+    <use xlink:href="#corner"/>
+  </g>
+  <use xlink:href="#side" transform="rotate(90 56 56)"/>
+  <use xlink:href="#side" transform="rotate(180 56 56)"/>
+  <use xlink:href="#side" transform="rotate(270 56 56)"/>
+</svg>

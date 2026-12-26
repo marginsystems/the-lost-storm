@@ -17,10 +17,11 @@
   opacity: var(--name-seen, 1);
   transform: translate(-50%, -100%);
   padding: 4px 12px 5px;
-  color: #cfe6ff;
-  font-family: var(--serif);
-  font-size: 15px;
-  letter-spacing: 0.08em;
+  color: #cef1f5;
+  font-family: var(--ui-heading);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.045em;
   text-shadow: var(--legible-shadow);
   white-space: nowrap;
   animation: label-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
@@ -45,22 +46,30 @@
 
 :is(.exit-label, .npc-label) span::before {
   z-index: -1;
-  inset: -10px -16px;
-  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.68), rgba(4, 7, 12, 0.54) 44%, rgba(4, 7, 12, 0.18) 78%, rgba(4, 7, 12, 0));
+  inset: -2px -7px;
+  background:
+    linear-gradient(90deg, transparent 4%, #0b1011cb 31% 69%, transparent 96%),
+    radial-gradient(ellipse at center, #030708f5 34%, #0608078c 62%, transparent 74%);
+  mask-image: linear-gradient(transparent, #000 24% 76%, transparent);
 }
 
 :is(.exit-label, .npc-label) span::after {
   left: 6px;
   right: 6px;
-  bottom: 1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, currentColor 30%, currentColor 70%, transparent);
-  opacity: 0.8;
-  transform: scaleX(0);
-  transition: transform var(--spring-smooth-ms) var(--spring-bouncy);
+  bottom: -2px;
+  height: 7px;
+  background:
+    radial-gradient(closest-side, #ffebbb 12%, #d58849 38%, #4e2e1c 60%, #140d08 86%, transparent) center / 7px 7px no-repeat,
+    linear-gradient(90deg, transparent, currentColor 34% 66%, transparent) center / 100% 1px no-repeat;
+  opacity: 0.57;
+  transform: scaleX(0.78);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-smooth-ms) var(--spring-bouncy);
 }
 
-:is(.exit-label, .npc-label):is(:hover, .aimed) span::after {
+:is(.exit-label, .npc-label):is(:hover, .aimed, .pinned) span::after {
+  opacity: 1;
   transform: scaleX(1);
 }
 
@@ -137,7 +146,7 @@ div.zone-banner .exit-label {
   align-items: center;
   transform: translate(-50%, -100%);
   padding: 3px 10px 4px;
-  color: #f3d9a4;
+  color: #ffe2b0;
   text-shadow: var(--legible-shadow);
   white-space: nowrap;
   animation: label-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
@@ -166,13 +175,10 @@ div.zone-banner .exit-label {
 }
 
 .npc-label b {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-}
-
-.npc-label b {
+  font-family: var(--ui-heading);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.035em;
   position: relative;
 }
 
@@ -218,7 +224,7 @@ div.zone-banner .exit-label {
   font-family: var(--sans);
   font-size: 12.5px;
   font-style: italic;
-  color: rgba(239, 230, 214, 0.74);
+  color: #efe6d6e0;
 }
 
 .npc-label i,
@@ -229,13 +235,14 @@ div.zone-banner .exit-label {
   font-family: var(--serif);
   font-style: normal;
   font-weight: 700;
-  font-size: 32px;
-  line-height: 1;
-  color: #ffdf9a;
-  text-shadow:
-    0 0 6px rgba(255, 214, 140, 0.95),
-    0 0 16px rgba(232, 160, 70, 0.75),
-    0 0 30px rgba(232, 140, 50, 0.4);
+  font-size: 23px;
+  width: 28px;
+  text-align: center;
+  line-height: 38px;
+  color: #ffe1a1;
+  text-shadow: 0 1px 2px #100900, 0 0 7px #ff8125;
+  background: var(--forge-metal);
+  clip-path: polygon(50% 0, 97% 30%, 97% 68%, 50% 100%, 3% 68%, 3% 30%);
   pointer-events: none;
   translate: -50% 0;
   transform-origin: 50% 100%;
@@ -245,6 +252,15 @@ div.zone-banner .exit-label {
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     scale var(--spring-bouncy-ms) var(--spring-bouncy);
   animation: quest-pin-bob calc(var(--drift-ms) / 4) var(--drift-ease) infinite alternate;
+}
+
+:is(.npc-label, .exit-label) i::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  clip-path: inherit;
+  background: radial-gradient(circle at center, #8f3813, #251311 47%, #070b0e 65%);
 }
 
 .npc-label.pinned i,

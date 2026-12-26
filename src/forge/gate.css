@@ -1,0 +1,77 @@
+.title-gate .gate-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #020609ae, transparent 26% 74%, #020609ae), linear-gradient(#02101485, transparent 32% 58%, #020607d9);
+  border-image: var(--forge-rim) 32 / clamp(21px, 3.5vw, 41px) round;
+}
+
+.title-gate .gate-shade::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: url("./dial.svg") 50% 42% / min(104vw, 129dvh) auto no-repeat;
+  opacity: .39;
+  mask-image: linear-gradient(transparent, #000 28% 65%, transparent 94%);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+#title.opening .gate-shade::after {
+  opacity: 0;
+}
+
+#title .title-card #title-enter,
+.lobby-screen .threshold-button.lobby-primary {
+  --threshold-label: #ffe6b2;
+  --threshold-glow-lit: 0 0 20px #ffc77a9e;
+  background: url("../hud/forge/hammered.svg"), linear-gradient(90deg, #190e08a6, transparent 32% 68%, #190e08a6), linear-gradient(#773610, #461c0c 49%, #301308 52%, #672405);
+  border-image: var(--forge-rim) 32 / 26px / 1px round;
+  box-shadow: inset 0 0 9px #000c, 0 2px 9px #000c, 0 0 34px #e4741e40;
+}
+
+#title .title-loader {
+  z-index: 1;
+  pointer-events: none;
+}
+
+#title .title-loader i {
+  background: linear-gradient(90deg, transparent, #e76c1c 12%, #ffedb5, #e76c1c 88%, transparent);
+  box-shadow: 0 1px 12px #ff7b16b3;
+}
+
+#title .title-card .name-step-field {
+  background-color: #0c1012db;
+  box-shadow: inset 0 0 13px #0009;
+  border-image: var(--forge-rim) 32 / 19px / 1px round;
+}
+
+#title .title-foot {
+  background: linear-gradient(transparent, #0206089e);
+}
+
+#title .title-foot .title-maker,
+#title .title-where .title-sub {
+  color: #e7d2ae;
+}
+
+#title .title-foot :is(.title-icon-link, .title-disclose):is(:hover, :focus-visible) {
+  color: #ffcf8a;
+}
+
+#title .lobby-panel {
+  --lobby-edge: #cd935563;
+  --lobby-soft: #e5d9c4;
+  --lobby-dim: #b3aca1;
+  --lobby-live: #8eead5;
+}
+
+@media (max-height: 520px), (max-width: 600px) {
+  .title-gate .gate-shade::after { opacity: .22; }
+  #title .title-card #title-enter { border-image-width: 18px; }
+}
+
+@media (forced-colors: active) {
+  #title .title-name-large { color: CanvasText; }
+}

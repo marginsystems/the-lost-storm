@@ -9,7 +9,15 @@ import { glsl } from './glsl.ts';
 export const GRADE = {
   luma: [0.2126, 0.7152, 0.0722],
   pivot: 0.18,
-  floor: 0.0048,
+  floor: 0.0016,
+  steel: '#91c9c9',
+  copper: '#ffc187',
+  steelMix: 0.82,
+  copperMix: 0.72,
+  blueShift: 0.7,
+  protectFrom: 0.65,
+  protectTo: 0.93,
+  emberRecovery: 0.77,
   warmFrom: 0.12,
   warmTo: 0.55,
   least: 0.00001,
@@ -34,6 +42,9 @@ export function tintOf(hex: string, out: Color): Color {
   return out.multiplyScalar(1 / Math.max(GRADE.least, luma(out)));
 }
 
+const STEEL: Color = tintOf(GRADE.steel, new Color());
+const COPPER: Color = tintOf(GRADE.copper, new Color());
+
 export function createGradeUniforms(grade: ZoneGrade = DEFAULT_GRADE): GradeUniforms {
   const uniforms: GradeUniforms = { gradeCurve: { value: new Vector4() }, gradeShadow: { value: new Color() }, gradeHighlight: { value: new Color() }, gradeSplit: { value: new Vector2() } };
   applyGrade(uniforms, grade);
@@ -42,8 +53,8 @@ export function createGradeUniforms(grade: ZoneGrade = DEFAULT_GRADE): GradeUnif
 
 export function applyGrade(uniforms: GradeUniforms, grade: ZoneGrade): void {
   uniforms.gradeCurve.value.set(grade.contrast, grade.saturation, grade.warmSaturation, Math.max(GRADE.least, grade.balance));
-  tintOf(grade.shadowTint, uniforms.gradeShadow.value);
-  tintOf(grade.highlightTint, uniforms.gradeHighlight.value);
+  tintOf(grade.shadowTint, uniforms.gradeShadow.value).lerp(STEEL, GRADE.steelMix);
+  tintOf(grade.highlightTint, uniforms.gradeHighlight.value).lerp(COPPER, GRADE.copperMix);
   uniforms.gradeSplit.value.set(grade.shadowAmount, grade.highlightAmount);
 }
 
@@ -63,13 +74,17 @@ export function gradeChunk(): string {
     '  float bent = stops < 0.0 ? stops * gradeCurve.x : ( stops < headroom ? headroom * ( 1.0 - pow( 1.0 - stops / headroom, gradeCurve.x ) ) : stops );',
     `  float graded = ${glsl(GRADE.pivot)} * exp2( bent );`,
     `  c *= graded / max( lum, ${least} );`,
-    '  float peak = max( c.r, max( c.g, c.b ) );',
-    `  float warmth = smoothstep( ${glsl(GRADE.warmFrom)}, ${glsl(GRADE.warmTo)}, ( c.r - c.b ) / max( peak, ${least} ) );`,
+    `  float peak = max( max( c.r, max( c.g, c.b ) ), ${least} );`,
+    `  float warmth = smoothstep( ${glsl(GRADE.warmFrom)}, ${glsl(GRADE.warmTo)}, ( c.r - c.b ) / peak );`,
+    '  float chroma = ( peak - min( c.r, min( c.g, c.b ) ) ) / peak;',
+    `  float patina = 1.0 - smoothstep( ${glsl(GRADE.protectFrom)}, ${glsl(GRADE.protectTo)}, chroma );`,
+    `  float shift = max( c.b - max( c.r, c.g ), 0.0 ) * patina * ${glsl(GRADE.blueShift)};`,
+    `  c.gb += vec2( ${glsl(b / g)}, -1.0 ) * shift;`,
     '  c = max( mix( vec3( graded ), c, mix( gradeCurve.y, gradeCurve.z, warmth ) ), vec3( 0.0 ) );',
     '  float shade = 1.0 - smoothstep( 0.0, gradeCurve.w, graded );',
     '  float light = smoothstep( gradeCurve.w, 1.0, graded );',
-    '  c *= mix( vec3( 1.0 ), gradeShadow, shade * gradeSplit.x );',
-    '  c *= mix( vec3( 1.0 ), gradeHighlight, light * gradeSplit.y );',
+    `  c *= mix( vec3( 1.0 ), gradeShadow, shade * gradeSplit.x * ( 1.0 - warmth * ${glsl(GRADE.emberRecovery)} ) );`,
+    '  c *= mix( vec3( 1.0 ), gradeHighlight, light * gradeSplit.y * warmth );',
     `  return clamp( c + ${glsl(GRADE.floor)} * shade * gradeShadow, 0.0, 1.0 );`,
     '}',
   ].join('\n');

@@ -2,6 +2,7 @@ import type { BufferGeometry, IUniform } from 'three';
 import { Box3, Color, DoubleSide, Float32BufferAttribute, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import type { MarkerVeil, VeilFlow } from '../../sim/content/marker-types.ts';
 import { PLACE_WELL, WELL_VERTEX, wellFragment } from './place-well.ts';
+import { PORTAL_TRACERY } from './portal-tracery.ts';
 
 export const PLACE_VEIL = {
   archSwirl: 1.6,
@@ -37,6 +38,7 @@ const ARCH_FRAGMENT: string = [
   'uniform vec3 uCore;',
   'varying vec2 vUv;',
   ...NOISE,
+  PORTAL_TRACERY,
   'void main() {',
   '  float x = (vUv.x - 0.5) * 2.0;',
   '  float y = (1.0 - vUv.y) * uAspect * 2.0;',
@@ -50,6 +52,7 @@ const ARCH_FRAGMENT: string = [
   '  float level = clamp(uStrength, 0.0, 2.0);',
   `  vec3 body = mix(uEdge * ${PLACE_VEIL.archDeep.toFixed(3)}, uEdge * ${PLACE_VEIL.archLift.toFixed(3)}, swirl);`,
   `  vec3 colour = body + uCore * (rim * ${PLACE_VEIL.archRim.toFixed(3)} + floorLight * ${PLACE_VEIL.archFloor.toFixed(3)} + curl * curl * curl * ${PLACE_VEIL.archStreak.toFixed(3)});`,
+  '  colour = tracery(colour, uCore, vec2(x, y - spring), uTime * uFlow);',
   `  float alpha = inside * clamp(${PLACE_VEIL.archBody.toFixed(3)} + 0.14 * rim, 0.0, 1.0) * clamp(level, 0.0, 1.0);`,
   `  gl_FragColor = vec4(colour * (${PLACE_VEIL.archBase.toFixed(3)} + ${PLACE_VEIL.archGain.toFixed(3)} * min(level, ${PLACE_VEIL.archCap.toFixed(3)})), alpha);`,
   '}',

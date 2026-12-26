@@ -1,9 +1,10 @@
 @import "./auth-modal.css";
 @import "./supporter-badge.css";
 @import "./motion.css";
+@import "./ironwork.css";
 
 :root {
-  --site-header-h: 52px;
+  --site-header-h: 60px;
   --text: var(--site-text);
 }
 
@@ -48,10 +49,10 @@
   flex-shrink: 0;
   min-height: 36px;
   color: var(--site-text);
-  font-family: var(--ui-sans);
-  font-size: 16px;
+  font-family: var(--serif);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: 0.025em;
   text-decoration: none;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
   pointer-events: auto;
@@ -65,11 +66,11 @@
 
 .site-nav-mark {
   display: block;
-  width: 23px;
-  height: 23px;
+  width: 34px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: var(--r-md, 4px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  background: url("../forge/bolt.svg") center / contain no-repeat;
+  filter: drop-shadow(0 2px 4px #000c);
 }
 
 .site-nav-links {
@@ -230,7 +231,8 @@
   overflow-y: auto;
   border-radius: var(--r-lg, 6px);
   border: 0;
-  background: #191917ed;
+  background: var(--forge-face);
+  border-image: var(--forge-rim) 32 / 19px / 2px round;
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.45);
@@ -454,24 +456,8 @@
 }
 
 html:root {
-  --ui-sans: -apple-system, BlinkMacSystemFont, system-ui, "Alegreya Sans", sans-serif;
-  --sans: var(--ui-sans);
-  --ui-heading: var(--ui-sans);
-  --serif: var(--ui-sans);
-  --site-bg: #111110;
-  --site-bg-deep: #0b0b0a;
-  --site-surface: #1c1b19;
-  --site-surface-hi: #282723;
-  --site-text: #faf9f6;
-  --site-muted: #c6c4be;
-  --site-faint: #aaa7a0;
-  --site-accent: #ffb96b;
-  --site-accent-hi: #ffd097;
-  --site-accent-fg: #211509;
-  --site-accent-soft: #ffb96b19;
-  --site-accent-line: #ffb96b63;
   --site-gold: var(--site-accent);
-  --glass: rgb(35 33 29 / 68%);
+  --glass: rgb(19 26 28 / 82%);
   --r-lg: 2px;
   --r-md: 2px;
   --r-sm: 2px;
@@ -487,9 +473,9 @@ body.site-interior {
   min-height: 100svh;
   background-color: var(--site-bg);
   background-image:
-    linear-gradient(90deg, #111110fa 6%, #111110e6 31%, #111110bf 53%, #11111042 78%),
+    linear-gradient(90deg, #090e10f7 5%, #090e10dc 29%, #090e1099 53%, #090e1022 78%),
     linear-gradient(transparent calc(var(--sky) * 0.28), var(--site-bg) var(--sky)),
-    url("/landing/dawn.webp");
+    url("/landing/foundry.webp");
   background-position: center top, center top, 72% min(0px, 72px - 11vw);
   background-size: 100% var(--sky), 100% 100%, max(100%, 1100px) auto;
   background-repeat: no-repeat;
@@ -497,11 +483,11 @@ body.site-interior {
 }
 
 body.site-interior h1 {
-  font: 530 clamp(28px, 2.5vw, 40px)/1.12 var(--ui-heading);
+  font: 700 clamp(28px, 2.5vw, 40px)/1.12 var(--serif);
   color: var(--site-text);
   text-wrap: balance;
   overflow-wrap: anywhere;
-  letter-spacing: -0.043em;
+  letter-spacing: 0.012em;
   text-shadow: 0 2px 18px #0006;
 }
 
@@ -528,10 +514,11 @@ body.site-interior h1 {
 }
 
 .site-interior :is(.heroes-btn, .forum-btn, .story-button, .support-btn, .guide-cta, .link-action):not(.quiet) {
-  background: var(--site-gold);
+  background: var(--forge-fire);
   color: var(--site-accent-fg);
-  text-shadow: none;
-  box-shadow: none;
+  text-shadow: 0 1px #fff3dc5e;
+  border-image: var(--forge-rim) 32 / 13px / 1px round;
+  box-shadow: inset 0 0 0 1px #f2bc6d80, inset 0 0 0 2px #5c2c0d70, 0 3px 8px #0008;
 }
 
 .site-interior :is(.heroes-btn, .forum-btn, .story-button, .support-btn, .guide-cta, .link-action):not(.quiet):hover {
@@ -553,7 +540,7 @@ body.site-interior h1 {
 @media (max-width: 860px) {
   body.site-interior {
     --sky: clamp(208px, 44vw, 282px);
-    background-image: linear-gradient(transparent calc(var(--sky) * 0.34), var(--site-bg) var(--sky)), url("/landing/dawn.webp");
+    background-image: linear-gradient(transparent calc(var(--sky) * 0.34), var(--site-bg) var(--sky)), url("/landing/foundry.webp");
     background-size: 100% 100%, max(100%, 540px) auto;
     background-position: center top, 88% top;
   }
@@ -599,15 +586,16 @@ body.site-interior h1 {
   position: absolute;
   inset: 0 0 -22px;
   z-index: -1;
-  background: linear-gradient(#0b0a09cc, #0b0a0980);
+  background: linear-gradient(#06090af2, #090e107a);
   backdrop-filter: blur(16px) saturate(120%);
   mask-image: linear-gradient(black 42%, transparent);
 }
 
 .site-nav-links .site-nav-link {
-  font-size: 13px;
-  color: #f6f4ef;
-  letter-spacing: 0;
+  font-family: var(--ui-heading);
+  font-size: clamp(14px, 1.28vw, 17px);
+  color: #f6eee0;
+  letter-spacing: .018em;
 }
 
 .site-nav-links .site-nav-link:is(:hover, [aria-current="page"]) {

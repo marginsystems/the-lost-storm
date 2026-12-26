@@ -1,3 +1,10 @@
+@media (min-width: 861px) {
+  body.site-interior {
+    background-position: center top, center top, 21% 0;
+    background-size: 100% var(--sky), 100% 100%, max(150%, 1500px) auto;
+  }
+}
+
 .guide-showcase {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
@@ -32,7 +39,7 @@
 .guide-stat {
   display: grid;
   gap: 2px;
-  padding: 0 12px 0 0;
+  padding: 6px 12px;
   border-radius: var(--r-md);
   border: 0;
   background: transparent;

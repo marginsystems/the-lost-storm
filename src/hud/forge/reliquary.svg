@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -80 160 160" fill="none">
+  <defs>
+    <linearGradient id="lip" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fff0ca"/>
+      <stop offset=".13" stop-color="#987456"/>
+      <stop offset=".35" stop-color="#412820"/>
+      <stop offset=".52" stop-color="#936a4b"/>
+      <stop offset=".66" stop-color="#35221e"/>
+      <stop offset=".85" stop-color="#684334"/>
+      <stop offset=".97" stop-color="#c09565"/>
+      <stop offset="1" stop-color="#4a3021"/>
+    </linearGradient>
+    <linearGradient id="iron" x1=".1" y1="0" x2=".7" y2="1">
+      <stop stop-color="#8f918e"/>
+      <stop offset=".23" stop-color="#383b3d"/>
+      <stop offset=".41" stop-color="#171b1c"/>
+      <stop offset=".64" stop-color="#554e49"/>
+      <stop offset=".86" stop-color="#25201f"/>
+      <stop offset="1" stop-color="#131214"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#372923"/>
+      <stop offset=".24" stop-color="#d8b585"/>
+      <stop offset=".4" stop-color="#987455"/>
+      <stop offset=".54" stop-color="#4d3c30"/>
+      <stop offset=".79" stop-color="#211617"/>
+      <stop offset="1" stop-color="#805338"/>
+    </linearGradient>
+    <radialGradient id="cap" cx=".32" cy=".22" r=".74">
+      <stop stop-color="#fff6d6"/>
+      <stop offset=".22" stop-color="#d0b590"/>
+      <stop offset=".44" stop-color="#92765a"/>
+      <stop offset=".83" stop-color="#281d1a"/>
+      <stop offset="1" stop-color="#554134"/>
+    </radialGradient>
+    <radialGradient id="ember" cx=".36" cy=".23" r=".78">
+      <stop stop-color="#fffade"/>
+      <stop offset=".25" stop-color="#ffc45f"/>
+      <stop offset=".6" stop-color="#d7580e"/>
+      <stop offset=".91" stop-color="#672312"/>
+      <stop offset="1" stop-color="#ffa952"/>
+    </radialGradient>
+    <filter id="hammer" x="0" y="0" width="1" height="1">
+      <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="12" stitchTiles="stitch"/>
+      <feColorMatrix values="1 0 0 0 .18 1 0 0 0 .12 1 0 0 0 .06 2 0 0 0 -.86"/>
+    </filter>
+    <pattern id="pits" width="31" height="31" patternUnits="userSpaceOnUse">
+      <rect width="31" height="31" filter="url(#hammer)" opacity=".58"/>
+      <path d="m4 20 6-5m-1 3 3-3m8 11 1-9m7-8-9 4" stroke="#f4ddbc" stroke-width=".45" opacity=".38"/>
+    </pattern>
+    <g id="bolt">
+      <circle r="3.7" fill="#100f10" stroke="#b59a75" stroke-width=".5"/>
+      <circle r="2.75" fill="url(#cap)"/>
+    </g>
+    <g id="clasp">
+      <path d="m-7-68 3-3h8l3 3-2 7-5 6-5-6Z" fill="url(#edge)" stroke="#0f0d0c"/>
+      <path d="M-5-66Q0-68 5-66M-4-62Q0-64 4-62" stroke="#160f0d" stroke-width="1.7"/>
+      <path d="M-5-67Q0-69 5-67M-4-63Q0-65 4-63" stroke="#f9cf94" stroke-width=".65"/>
+      <path d="m-3-61 3 4v-5Z" fill="#dcbb8d"/>
+    </g>
+    <g id="band">
+      <use href="#clasp"/>
+      <use href="#bolt" x="25" y="-60"/>
+      <use href="#clasp" transform="rotate(45)"/>
+      <use href="#bolt" x="60" y="-25"/>
+    </g>
+    <g id="spire">
+      <path d="M0-32-3-16-6-11-4-8-5 13H5L4-8 6-11 3-16Z" fill="url(#edge)" stroke="#100f10" stroke-linejoin="round"/>
+      <path d="M0-30-2-13H0ZM-3-8H0V10H-3Z" fill="#f9e0bc" opacity=".44"/>
+      <path d="M-5-11H5M-5-7H5M-6 3H6M-6 7H6" stroke="#110d0c" stroke-width="2.5"/>
+      <path d="M-5-11H5M-5-7H5M-6 3H6M-6 7H6" stroke="url(#edge)" stroke-width="1.75"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M-77 14C-78-25-63-52-34-69L-31-47Q-56-27-55 11Z" fill="#0b0b0b" stroke="#443a30"/>
+    <path d="M-74-8Q-65-54-28-68L-16-59Q-51-47-65-5Z" fill="url(#iron)" stroke="url(#lip)" stroke-width="1.5"/>
+    <path d="M-69-13Q-64-51-26-64Q-58-47-61-13Z" fill="#101012" stroke="#a79275"/>
+    <use href="#spire" x="-41" y="-47"/>
+    <use href="#spire" x="-61" y="-29"/>
+    <use href="#spire" x="-73" y="1"/>
+    <path d="M-72-10Q-66-37-33-60L-24-43-62 10-75 23Z" fill="url(#iron)" stroke="url(#lip)"/>
+    <path d="M-75 18Q-63-23-67-39Q-55-25-64 8ZM-59-41Q-42-47-28-68Q-26-49-42-30Z" fill="url(#iron)" stroke="url(#lip)"/>
+    <path d="M-75 18Q-67-5-67-35M-54-39Q-38-47-28-66" stroke="#c1ab89" stroke-width=".8"/>
+    <path d="M-73 11Q-68-18-31-56" stroke="url(#pits)" stroke-width="10"/>
+  </g>
+  <circle r="65" stroke="#0f0e0e" stroke-width="14"/>
+  <circle r="65.5" stroke="url(#iron)" stroke-width="11"/>
+  <circle r="70.6" stroke="url(#lip)" stroke-width="1.6"/>
+  <circle r="68.3" stroke="#120c0a"/>
+  <circle r="65" stroke="url(#lip)" stroke-width="5.4" opacity=".5"/>
+  <circle r="65" stroke="#140c0b" stroke-dasharray="1.2 3.054" stroke-width="3"/>
+  <circle r="64.5" stroke="#e2cbb0" stroke-dasharray=".65 3.57" stroke-dashoffset="1" stroke-width="2.4" opacity=".4"/>
+  <circle r="61" stroke="#100c09" stroke-width="3.8"/>
+  <circle r="60.5" stroke="url(#lip)" stroke-width="2.3"/>
+  <circle r="59" stroke="#ffe2be" stroke-width=".55" opacity=".85"/>
+  <circle r="65" stroke="url(#pits)" stroke-width="12"/>
+  <use href="#band"/>
+  <use href="#band" transform="rotate(90)"/>
+  <use href="#band" transform="rotate(180)"/>
+  <use href="#band" transform="rotate(270)"/>
+  <path d="M-62-47-52-53-45-65-41-55-23-58-36-47-42-42-48-29-50-40Z" fill="url(#iron)" stroke="#211713" stroke-width="1.5"/>
+  <path d="m-59-47 14-15 3 10 15-5-18 14-3 10-2-10Z" fill="url(#lip)" stroke="#af906b" stroke-width=".8"/>
+  <path d="m-48-50 3-11v12l15-7-12 11-5-2-1 11-2-11-8 1Z" fill="#1c1615"/>
+  <circle cx="-46" cy="-46" r="8" fill="url(#lip)" stroke="#170e0c"/>
+  <circle cx="-46" cy="-46" r="6" fill="#211718" stroke="#d1ad7d" stroke-width=".7"/>
+  <circle cx="-46" cy="-46" r="4.3" fill="url(#ember)"/>
+  <use href="#bolt" x="-65" y="-26"/>
+  <use href="#bolt" x="-25" y="-60"/>
+</svg>

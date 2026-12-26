@@ -78,6 +78,7 @@ import menuQuietCss from './menu-quiet.css?inline';
 import rewardFlightCss from './reward-flight.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
 import clusterCss from './hud-cluster.css?inline';
+import combatForgeCss from './combat-forge.css?inline';
 import hudArrivalCss from './hud-arrival.css?inline';
 
 const SHEETS: readonly string[] = [
@@ -162,6 +163,7 @@ const SHEETS: readonly string[] = [
   weaponHudCss,
   clusterCss,
   hudArrivalCss,
+  combatForgeCss,
 ];
 
 export const HUD_STYLES: string = SHEETS.join('\n');

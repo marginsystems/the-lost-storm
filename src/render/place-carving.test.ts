@@ -81,7 +81,7 @@ void test('the carving is written into the standard shader where three.js still 
   assert.deepEqual(unsafeGlsl(shader.fragmentShader), []);
 });
 
-void test('a crystal keeps the plain climbing light', (): void => {
+void test('the plain climbing light has a separate shader cache key', (): void => {
   const material: MeshStandardMaterial = new MeshStandardMaterial();
   climbingGlow(material, { uClimb: { value: 1 }, uClimbFeather: { value: 1 } }, null);
   assert.equal(material.customProgramCacheKey(), 'marker-climb');

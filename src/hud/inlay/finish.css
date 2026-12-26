@@ -1,48 +1,54 @@
 :root {
-  --inlay-edge: linear-gradient(90deg, transparent, #836545 17%, #dfbd82 50%, #836545 83%, transparent);
+  --inlay-edge: var(--forge-line);
   --inlay-wash: linear-gradient(115deg, #a9dfff0d, transparent 42%, #05080d1f), linear-gradient(#fff5da0c, transparent 55%, #01030833);
-  --inlay-surface:
-    var(--inlay-edge) center top / 100% 1px no-repeat,
-    var(--inlay-edge) center bottom / 72% 1px no-repeat,
-    radial-gradient(ellipse 105% 140px at 30% 0%, #34516b59, transparent),
-    linear-gradient(122deg, #111b27f5, #090f18ed 58%, #0e141bee);
-  --inlay-depth: inset 0 0 0 1px #b99a6733, inset 0 0 0 4px #060a104d, inset 0 0 0 5px #d6bf920a, 0 16px 40px #0009;
+  --inlay-surface: radial-gradient(ellipse 115% 115px at 50% 0%, #a8713833, transparent), var(--forge-face);
+  --inlay-depth: var(--forge-depth);
   --inlay-jewel: url('./crest.svg') center / contain no-repeat;
   --inlay-azure: linear-gradient(90deg, #306685, #62b9db 75%, #cefbff);
 }
 
 body .hud {
-  --panel-bg: #0b121ded;
-  --row-bg: #101c29bc;
+  --panel-bg: #0e1112ed;
+  --row-bg: #191d1ebc;
   --panel-edge: #bc996441;
   --text: #f6efdf;
   --text-dim: #c0bdb6;
-  --storm: #9bdfff;
-  --ember: #efc580;
+  --storm: #9ce1df;
+  --ember: #f4bf7f;
 }
 
 #title .title-card #title-enter,
 body .threshold-button {
   --threshold-label: #f5dbab;
-  --threshold-light-lit: #98e0fc2b;
-  --threshold-glow: 0 0 16px #6dcbff30;
+  --threshold-light-lit: #ffc4782b;
+  --threshold-glow: 0 0 16px #ffa75338;
 }
 
-body:not(.touch) .hud .hud-panel:not(.tree-panel),
+body .hud .hud-panel:not(.tree-panel),
+body .hud .lobby-panel,
+#title .lobby-panel,
+body .lobby-present,
+body .title-fold-inner,
+body:not(.touch) .hud .hud-dialogue,
 body .pause .pause-card,
 body .whats-new .whats-new-panel,
 body .hud .emote-tray {
   background: var(--inlay-surface);
   box-shadow: var(--inlay-depth);
-  border-radius: 4px;
+  border-radius: 3px;
+  border-image: var(--forge-rim) 32 / 27px / 2px round;
 }
 
 body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
-  background: var(--inlay-edge) top center / 92% 1px no-repeat, linear-gradient(145deg, #152332fa, #080e16fa 66%);
-  box-shadow: inset 0 0 0 1px #d0a46340, 0 9px 24px #0009;
+  background: var(--inlay-edge) top center / 92% 1px no-repeat, linear-gradient(145deg, #252726fa, #0a0d0efa 66%);
+  box-shadow: inset 0 0 0 1px #d0a46370, 0 9px 24px #0009;
 }
 
-.hud .chart-card,
+.hud .chart-card {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--tint) 12%, transparent), transparent 76%), var(--forge-face);
+  border-image: var(--forge-rim) 32 / 21px / 3px round;
+}
+
 .hud .tip-power {
   background-image: linear-gradient(105deg, #ffdf9620, transparent 76%);
 }
@@ -74,22 +80,22 @@ body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
 }
 
 .hud .hud-panel .equip-row {
-  background: url('./meridian.svg') center / contain no-repeat, radial-gradient(ellipse, #31547433, transparent 73%);
+  background: url('./meridian.svg') center / contain no-repeat, radial-gradient(ellipse, #75583833, transparent 73%);
 }
 
 .hud .hud-panel .cell {
-  border-color: #afc6df20;
+  border-color: #d4b08535;
   border-radius: 3px;
 }
 
 .hud .equip-row .equip .cell.big {
-  background-color: #0d1721;
+  background-color: #101313;
   border-color: #ba965a65;
   box-shadow: inset 0 0 0 2px #070e16, inset 0 0 0 3px #bc965427, 0 3px 7px #0007;
 }
 
 .hud .equip-row .equip .cell.big:hover {
-  background-color: #293f52;
+  background-color: #493625;
 }
 
 .hud .equip .equip-name {
@@ -115,53 +121,7 @@ body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
 }
 
 .hud .character-panel :is(.cs-row, .cs-skill):hover {
-  background-color: #78caff18;
-}
-
-.hud .hud-globe::after {
-  content: '';
-  position: absolute;
-  inset: -8%;
-  background: url('./bezel.svg') center / contain no-repeat;
-  pointer-events: none;
-}
-
-.hud .hud-globe .globe-readout {
-  color: #fff5df;
-  font-weight: 700;
-  text-shadow: 0 1px 3px #000, 0 0 7px #000;
-}
-
-.hud .hud-globe.life .globe-body {
-  background: radial-gradient(ellipse at 48% 24%, #b6333d, #6b111f 50%, #290913 85%);
-}
-
-.hud .hud-globe.mana .globe-body {
-  background: radial-gradient(ellipse at 48% 24%, #397fb1, #173e70 50%, #091933 85%);
-}
-
-.hud .hud-cluster .hud-skillbar {
-  background: var(--inlay-edge) top center / 100% 1px no-repeat, linear-gradient(#132232e6, #050a12d9);
-  box-shadow: 0 4px 10px #0007, inset 0 0 0 1px #c2a37733;
-}
-
-.hud .hud-cluster .slot:not(.empty) {
-  border-color: #c9ae7857;
-}
-
-.hud .hud-cluster .slot::before {
-  background: radial-gradient(ellipse at 50% 65%, #274059, #101b2a 76%);
-  box-shadow: inset 0 1px #e3d0a82b, inset 0 -4px 7px #02040894;
-}
-
-.hud .hud-cluster .slot-key {
-  background: #080e17db;
-  box-shadow: 0 1px #80674080;
-}
-
-.hud .hud-cluster .slot-cost {
-  color: #acdcff;
-  text-shadow: 0 1px 3px #000;
+  background-color: #ffd19015;
 }
 
 .hud .hud-cluster :is(.xp-track, .hud-momentum),
@@ -186,7 +146,7 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .hud-menu .hud-menu-btn.open {
-  background-color: #3159748f;
+  background-color: #814e238f;
   color: #fff2d4;
 }
 
@@ -194,19 +154,15 @@ body.touch .tc .tc-menu-btn {
   color: #e6c38d;
 }
 
-.hud .hud-quests .quest {
-  background: radial-gradient(closest-side, #050a11c4, #050a11a8 46%, #050a1145 80%, #050a1100);
-}
-
 .hud .hud-panel.tree-panel {
-  --tree-lit: #a9ecff;
+  --tree-lit: #acf4e6;
   --tree-open: #f2d198;
-  --tree-rim: #92b3cd63;
-  --tree-well: #081423;
+  --tree-rim: #c095688a;
+  --tree-well: #0f1313;
 }
 
 .hud .tree-panel .tree-head {
-  background: var(--inlay-edge) center bottom / 100% 1px no-repeat, linear-gradient(100deg, #17293a, #08101b 72%);
+  background: var(--inlay-edge) center bottom / 100% 1px no-repeat, linear-gradient(100deg, #2a2e2d, #0a1011 72%);
 }
 
 .hud .tree-panel .tree-flow.lit {
@@ -218,11 +174,11 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .atlas {
-  --atlas-sea: #0a1c28;
-  --atlas-land: #4b3c2b;
+  --atlas-sea: #092123;
+  --atlas-land: #534031;
   --atlas-ink: #dcbc80;
   --atlas-ink-dim: #d6b67a8c;
-  --atlas-water: #5f9cb4;
+  --atlas-water: #6ca6a5;
   --atlas-label: #efdaab;
   --atlas-unseen: #c1a675ce;
   --atlas-travel: #90deee;
@@ -263,40 +219,4 @@ body.touch .tc .tc-menu-btn {
   .hud .atlas-vignette::after {
     bottom: 0;
   }
-}
-
-.hud .hud-cluster > .hud-globe-group > :is(.hud-gold, .hud-tailwind) {
-  bottom: calc(100% + 14px);
-}
-
-.hud .minimap .minimap-frame {
-  background: radial-gradient(circle at 50% 42%, #14293ab8, #060c15e8 72%);
-  box-shadow: 0 8px 20px #0008;
-}
-
-.hud .minimap .minimap-frame::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--minimap-rim) * -1);
-  pointer-events: none;
-  background: url('./bezel.svg') center / contain no-repeat;
-}
-
-.hud .minimap .minimap-frame::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  background: linear-gradient(160deg, #cfe6ff14, transparent 34%);
-  box-shadow: inset 0 0 0 1px #0009, inset 0 4px 18px #000a;
-}
-
-.hud .minimap .minimap-zone {
-  color: #f5dbab;
-}
-
-.hud .minimap .minimap-overlay {
-  background: radial-gradient(ellipse 62% 66% at 50% 46%, rgba(5, 7, 11, 0.6), rgba(4, 7, 13, 0.48) 60%, rgba(2, 6, 14, 0.44));
 }

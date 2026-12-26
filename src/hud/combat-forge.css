@@ -1,0 +1,398 @@
+.hud .hud-globe::after {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  background: url('./forge/reliquary.svg?inline') center / contain no-repeat;
+  pointer-events: none;
+}
+
+.hud .hud-globe.mana::after {
+  transform: scaleX(-1);
+}
+
+.hud .hud-globe .globe-glass {
+  inset: 8px;
+}
+
+.hud .hud-globe .globe-gloss {
+  background:
+    radial-gradient(ellipse 35% 18% at 32% 14%, #fff3e929, transparent),
+    radial-gradient(ellipse 18% 12% at 36% 84%, #ffc49729, transparent),
+    radial-gradient(circle, transparent 43%, #03040726 63%, #000a 73%);
+  box-shadow: inset 0 10px 18px #010306b0, inset 0 -1px 3px #fff3da88;
+}
+
+.hud .hud-globe .globe-gloss::before {
+  content: '';
+  position: absolute;
+  inset: 16% 25% 60% 10%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(68deg, #ffecd774 0 4%, transparent 5% 8%);
+  transform: rotate(-35deg);
+  mask-image: radial-gradient(ellipse at center, #0008, transparent 69%);
+}
+
+.hud .hud-globe .globe-readout {
+  color: #fff6e0;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 10px #000;
+}
+
+.hud .hud-globe.life .globe-body {
+  background:
+    radial-gradient(ellipse 26% 24% at 46% 61%, #fb512f9e, transparent),
+    radial-gradient(ellipse at 54% 37%, #b71014, #790814 43%, #280410 73%);
+}
+
+.hud .hud-globe.mana .globe-body {
+  background:
+    radial-gradient(ellipse 25% 22% at 48% 61%, #54e3ea73, transparent),
+    radial-gradient(ellipse at 54% 37%, #187ea0, #0c546f 43%, #04172d 73%);
+}
+
+.hud .hud-globe.life .globe-wave {
+  color: #ec5035;
+}
+
+.hud .hud-globe.mana .globe-wave {
+  color: #69d3e5;
+}
+
+.hud .hud-cluster > .hud-globe-group > :is(.hud-gold, .hud-tailwind) {
+  bottom: calc(100% + 14px);
+}
+
+.hud .hud-gold {
+  text-shadow: var(--legible-shadow);
+}
+
+.hud .hud-cluster {
+  --cast-iron: url('./forge/hammered.svg?inline');
+  --rail: url('./forge/rail.svg?inline');
+  --brass-stud: radial-gradient(circle at 40% 32%, #f8ce91, #866149 24%, #261918 53%, #0b0a0a 63%, transparent 73%);
+  --socket-key: linear-gradient(#352a24, #100f0e 63%, #211a16);
+  --key-edge: 0 0 0 1px #100d0b, inset 0 1px #efc38a59, inset 0 -1px #b18a6954, 0 2px 3px #0007;
+}
+
+.hud .hud-cluster .hud-plate {
+  background: linear-gradient(#0a0a0a14, #070707b3 56%, #080807eb);
+}
+
+.hud .hud-cluster .hud-plate::before {
+  background: var(--rail) center / 64px 10px repeat-x;
+  top: auto;
+  height: 10px;
+  bottom: 6px;
+  left: calc(var(--cl-bleed) + var(--cl-globe-r));
+  right: calc(var(--cl-globe-r) - var(--cl-end));
+}
+
+.hud .hud-cluster .hud-plate::after {
+  content: none;
+}
+
+.hud .globe-flask .fv-key {
+  background: var(--socket-key);
+  box-shadow: var(--key-edge);
+  border-radius: 2px;
+  color: #f5dec0;
+  min-width: 17px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.hud .hud-cluster .hud-skillbar {
+  border-radius: 2px;
+  border-color: #714e32 #453326 #271d15;
+  background:
+    var(--rail) center top -2px / 64px 8px repeat-x,
+    var(--rail) center bottom -2px / 64px 8px repeat-x,
+    var(--cast-iron),
+    linear-gradient(#504134, #221b18 24%, #171515 62%, #31251f);
+  box-shadow: 0 0 0 1px #0e0c0b, 0 4px 9px #000a, inset 0 0 4px #030202;
+}
+
+.hud .hud-cluster .slot {
+  border-radius: 2px;
+  border-color: #171311 #241b16 #79563d;
+  background: #151415;
+  box-shadow: inset 0 2px 6px #000b, 0 0 0 1px #97705266;
+}
+
+.hud .hud-cluster .slot::before {
+  background: radial-gradient(ellipse at center, #5b4932, #182023 76%);
+  box-shadow: inset 0 1px #e3d0a82b, inset 0 -4px 7px #02040894;
+}
+
+.hud .hud-cluster .slot.empty {
+  background:
+    radial-gradient(ellipse, #0d0d0c6b, #090808df),
+    var(--cast-iron),
+    #1b1c1c;
+}
+
+.hud .hud-cluster .slot-icon:has(> .skill-art) {
+  inset: 2px;
+}
+
+.hud .hud-cluster .slot-icon .skill-art {
+  border-radius: 1px;
+}
+
+.hud .hud-cluster .slot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  background:
+    var(--brass-stud) top left / 5px 5px,
+    var(--brass-stud) top right / 5px 5px,
+    var(--brass-stud) bottom left / 5px 5px,
+    var(--brass-stud) bottom right / 5px 5px;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px #d3a97130;
+  transition: box-shadow var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.hud .hud-cluster .slot:hover::after {
+  box-shadow: inset 0 0 0 1px #d69b5b8c, inset 0 0 13px #ffb24c40;
+}
+
+.hud .hud-cluster .slot .slot-key {
+  top: auto;
+  bottom: 2px;
+  left: 2px;
+  max-width: calc(100% - 4px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 2px;
+  background: var(--socket-key);
+  box-shadow: var(--key-edge);
+  color: #fff0d7;
+}
+
+.hud .hud-cluster .slot-key:empty {
+  background: none;
+  box-shadow: none;
+}
+
+.hud .hud-cluster .slot-families {
+  flex-direction: row;
+}
+
+.hud .hud-cluster .slot-cost {
+  top: 1px;
+  bottom: auto;
+  color: #a7f0f5;
+  text-shadow: 0 1px 3px #000, 0 0 4px #000;
+}
+
+.hud .hud-cluster .slot-changes {
+  top: 17px;
+  background: #120b08bb;
+  border-radius: 2px;
+}
+.hud .hud-cluster .hud-menu-btn {
+  border-radius: 2px;
+  background-image: var(--cast-iron), linear-gradient(#ac8d701e, #63472e07 48%, #0405046b);
+  background-color: #181615e6;
+  border-color: #95715380 #80644d54 #251a14;
+  color: #ebdbbf;
+  box-shadow: inset 0 1px #ebcfa31a, 0 1px 3px #0007;
+  text-shadow: 0 1px 2px #000;
+}
+
+.hud .hud-cluster .hud-menu-btn:hover,
+.hud .hud-cluster .hud-menu-btn:focus-visible {
+  background-color: #533821;
+  color: #ffefce;
+}
+
+.hud .hud-cluster .hud-menu-btn.open,
+.hud.got-item .hud-cluster .hud-menu-btn[data-hud-part~='inventory'] {
+  background-color: #214447;
+  color: #b4f8f6;
+}
+
+.hud .hud-cluster .menu-key {
+  background: #09090891;
+  box-shadow: 0 1px #c4aa7966;
+  color: #f5cf9c;
+  border-radius: 2px;
+}
+
+.hud .hud-cluster .menu-badge {
+  border-radius: 50%;
+  color: #261109;
+  background: radial-gradient(at 45% 32%, #fff6bd, #ffbd60 56%, #ad461a 80%);
+  box-shadow: 0 0 0 1px #573725, 0 0 7px #e39142b0;
+}
+
+.hud .hud-xp .xp-level {
+  color: #ffe2af;
+  text-shadow: var(--legible-shadow);
+}
+
+.hud .hud-xp .xp-track,
+.hud .hud-cluster .hud-momentum {
+  border-radius: 1px;
+  background: #100f0fe0;
+  box-shadow: 0 -1px #1c1612, 0 1px #b88c5cb8, 0 0 0 2px #332a24, 0 2px 5px #0009;
+}
+
+.hud .hud-xp .xp-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #160f0975 calc(10% - 1px) 10%);
+  pointer-events: none;
+}
+
+.hud .hud-xp .xp-fill {
+  border-radius: 0;
+  background: linear-gradient(90deg, #965029, #f9a448 72%, #ffedbb);
+}
+
+.hud .hud-xp .xp-gain {
+  background: #ffdf9cb8;
+}
+
+.hud .minimap .minimap-frame {
+  background: radial-gradient(circle at 50% 42%, #162126c2, #080d0ceb 72%);
+  box-shadow: 0 6px 22px #000a;
+}
+
+.hud .minimap .minimap-frame::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--minimap-rim) * -1);
+  background: url('./forge/astrolabe.svg?inline') center / contain no-repeat;
+  pointer-events: none;
+}
+
+.hud .minimap .minimap-frame::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: linear-gradient(150deg, #cfecf816, transparent 38%);
+  box-shadow: inset 0 0 4px #ee842f59, inset 0 5px 16px #0009;
+}
+
+.hud .minimap .minimap-zone {
+  color: #ffe8c2;
+  text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px #000;
+}
+
+.hud .minimap .minimap-overlay {
+  background: radial-gradient(ellipse 62% 66% at 50% 46%, #05070b99, #04070b7a 60%, #02060e70);
+}
+
+.hud .hud-quests .quest {
+  position: relative;
+  background: radial-gradient(ellipse farthest-side at right center, #0c0c0bf0 8%, #0a0e0dc4 58%, #090e0f00);
+}
+
+.hud .hud-quests .quest-name {
+  color: #efc288;
+  text-shadow: 0 1px 2px #000, 0 0 8px #000;
+}
+
+.hud .hud-quests .quest::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: calc(var(--quest-edge) + 14px);
+  width: min(146px, 70%);
+  height: 8px;
+  background:
+    radial-gradient(circle at center, #ffe3b3 4%, #ef973f 21%, #893812 35%, #241716 45%, #a47b4c 61%, transparent 70%) right center / 8px 8px no-repeat,
+    linear-gradient(90deg, transparent, #a68457 78%, #fdb86c 98%) right 4px center / 94% 1px no-repeat;
+  pointer-events: none;
+}
+
+.hud .hud-quests .quest-road-near {
+  background: linear-gradient(90deg, #357575, #97e2db);
+}
+
+.hud .hud-boss .boss-track,
+.hud .hud-target .target-track {
+  overflow: visible;
+  background: #120a09e0;
+  box-shadow: 0 0 0 1px #281613, 0 -2px #bba381ab, 0 2px #986946, 0 3px 6px #000b;
+}
+
+.hud .hud-boss .boss-fill,
+.hud .hud-target .target-fill {
+  background: linear-gradient(#e6794a, #ac241b 33%, #871911 64%, #521110 87%, #a3402b);
+}
+
+.hud .boss-track .boss-mark {
+  background: linear-gradient(#fff4cf, #9b6a45 50%, #d8b186);
+  box-shadow: 1px 0 #290e0b, -1px 0 #290e0b;
+}
+
+.hud .boss-track {
+  --tip-width: 30px;
+}
+
+.hud .target-track {
+  --tip-width: 23px;
+}
+
+.hud :is(.boss-track, .target-track)::before,
+.hud :is(.boss-track, .target-track)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: var(--tip-width);
+  aspect-ratio: 36 / 28;
+  background: url('./forge/lance.svg?inline') center / contain no-repeat;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hud :is(.boss-track, .target-track)::before {
+  left: 0;
+  transform: translate(-77%, -50%);
+}
+
+.hud :is(.boss-track, .target-track)::after {
+  right: 0;
+  transform: translate(77%, -50%) scaleX(-1);
+}
+
+body.touch .hud .quest::after {
+  right: 6px;
+  height: 4px;
+  top: 0;
+  background-size: 4px 4px, 94% 1px;
+}
+
+body.touch .hud :is(.target-track, .boss-track) {
+  --tip-width: 10px;
+}
+
+body.touch .tc-btn,
+body.touch .tc-stick {
+  background-image: radial-gradient(ellipse at 50% 32%, #242a2b52, #12100fc7);
+  box-shadow: inset 0 0 0 1px #100d09, inset 0 0 0 2px #bb895cb5, inset 0 0 0 4px #261914a1, 0 2px 6px #0006;
+}
+
+body.touch .tc-btn.attack {
+  background-image: radial-gradient(ellipse at 50% 32%, #92654636, #481508a8);
+}
+
+body.touch .tc-knob {
+  background: radial-gradient(ellipse at 47% 20%, #b1977c, #51453c 52%, #271e1d 80%, #886442);
+}
+
+body.touch .tc-menu .tc-menu-btn svg,
+body.touch .minimap .minimap-close svg {
+  border-radius: 2px;
+  box-shadow: inset 0 1px #ad825c96, 0 1px 3px #0006;
+  background: linear-gradient(#282624ca, #12100fb8);
+}

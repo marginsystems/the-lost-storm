@@ -34,7 +34,7 @@
   --faint: var(--site-faint);
   --line: var(--site-border);
   --gutter: clamp(18px, 4vw, 56px);
-  --shell: 100%;
+  --shell: 1580px;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
 }
 
@@ -510,14 +510,6 @@ h1 {
 
 .hero-body {
   text-shadow: 0 2px 16px #0009;
-}
-
-.hero-body h1 {
-  font-family: "Times New Roman", Times, serif;
-  font-weight: 400;
-  max-width: 4.9em;
-  line-height: 0.87;
-  letter-spacing: -0.058em;
 }
 
 .kicker {

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 28">
+  <defs>
+    <linearGradient id="steel" x2=".16" y2="1">
+      <stop stop-color="#f6e6cf"/>
+      <stop offset=".24" stop-color="#706457"/>
+      <stop offset=".48" stop-color="#e8bc8a"/>
+      <stop offset=".55" stop-color="#4a3a33"/>
+      <stop offset=".83" stop-color="#17181b"/>
+      <stop offset="1" stop-color="#b7a78f"/>
+    </linearGradient>
+    <radialGradient id="eye" cx=".4" cy=".28" r=".73">
+      <stop stop-color="#fff3cd"/>
+      <stop offset=".37" stop-color="#d77838"/>
+      <stop offset=".83" stop-color="#6c2113"/>
+      <stop offset="1" stop-color="#130e0d"/>
+    </radialGradient>
+  </defs>
+  <path d="M1 14 18 9 14 5 23 7 26 1 29 8 35 9 31 14 35 19 29 20 26 27 23 21 14 23 18 19Z" fill="url(#steel)" stroke="#140c0a" stroke-linejoin="round"/>
+  <path d="M4 14 19 11 24 12 26 4 27 14Z" fill="#f4cd97"/>
+  <path d="M4 14 19 17 24 16 26 24 27 14Z" fill="#35241d"/>
+  <circle cx="26" cy="14" r="5" fill="#100d0b" stroke="url(#steel)"/>
+  <circle cx="26" cy="14" r="3.4" fill="url(#eye)"/>
+</svg>

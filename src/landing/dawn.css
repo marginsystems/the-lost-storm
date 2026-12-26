@@ -13,12 +13,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 70% center;
+  object-position: 74% center;
 }
 
 .dawn::after {
   content: "";
-  background: linear-gradient(0deg, var(--ink), transparent 30%), linear-gradient(90deg, #0d0c0aec, #11100db0 32%, transparent 69%);
+  background: linear-gradient(0deg, var(--ink), transparent 19%), linear-gradient(90deg, #03070b80, #060a0dc4 26%, transparent 65%);
 }
 
 .dawn:not(.ready)::before,
@@ -185,11 +185,11 @@
   }
 
   .dawn img {
-    object-position: 85% center;
+    object-position: 86% center;
   }
 
   .dawn::after {
-    background: linear-gradient(transparent 36%, var(--ink) 98%);
+    background: linear-gradient(transparent 32%, var(--ink) 97%);
   }
 
   .hero-inner {

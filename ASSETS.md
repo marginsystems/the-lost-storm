@@ -6,7 +6,7 @@ Shipped models are CC0 (public domain), CC BY 4.0 with the credit below, or made
 
 ## Homepage media
 
-The Lost Storm team recorded both gameplay clips in `public/landing`. The `echo` video and poster come from the launch recording. The `fire` video and poster come from the December 17 playthrough, with the developer’s fire build introduction over the combat excerpt. Both use the original 30 fps cadence. The sunrise illustration in `dawn.webp` was generated for this site with OpenAI image generation using the existing storm landscape.
+The Lost Storm team recorded both gameplay clips in `public/landing`. The `echo` video and poster come from the launch recording. The `fire` video and poster come from the December 17 playthrough, with the developer’s fire build introduction over the combat excerpt. Both use the original 30 fps cadence. The illustration in `foundry.webp` was generated for this site with OpenAI image generation from our earlier `dawn.webp` artwork. It depicts the broken clock and the traveler above a city of cathedral foundries. The steel and bronze ornaments in `src/forge/` are original vector artwork for The Lost Storm.
 
 ## Sources
 
