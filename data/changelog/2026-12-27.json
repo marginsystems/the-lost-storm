@@ -12,6 +12,14 @@
         "src": "/changelog/beta-1-10/lampbreak-road.webp",
         "alt": "A golden lantern and its wooden post reflected in a puddle between the wet cobbles of Lampbreak Road."
       }
+    },
+    {
+      "title": "A new face for the storm",
+      "text": "A brass dial frames the gate as you enter. Look for its lightning crest on the home page and in the Guide, Armory and Heroes.",
+      "image": {
+        "src": "/changelog/beta-1-10/broken-clock.webp",
+        "alt": "A traveler in a red scarf looks out over a stormlit city beneath a broken clock."
+      }
     }
   ],
   "sections": [
@@ -30,9 +38,18 @@
         "Enemy blades gleam as they draw back and leave a short trail as they sweep past.",
         "As you back away from a boss, the camera eases out to show more of the fight."
       ]
+    },
+    {
+      "heading": "In the field",
+      "lines": [
+        "Red life and blue mana globes sit in engraved metal housings beside your skills and flasks.",
+        "Your inventory, conversations and Skill Tree now have dark iron panels with brass trim.",
+        "Look for fine metal tracery inside portals and around waypoint crystals."
+      ]
     }
   ],
   "tech": [
-    "Water reflections now match the resolution of the game view and use the same antialiasing settings."
+    "Water reflections now match the resolution of the game view and use the same antialiasing settings.",
+    "Cooler shadows and warmer firelight keep the glow of spells distinct against wet stone."
   ]
 }
