@@ -1,14 +1,17 @@
 import type { ChartPath, SkillTreeNodeDef, TreeNodeKind } from '../../../sim/content/types.ts';
 import { isStartingPlace } from '../../../sim/progression.ts';
+import type { Question } from '../../site/answers.ts';
 import type { GuideData } from '../data.ts';
 import { pointsAtLevel, respecCost, skill } from '../data.ts';
-import { esc, kbd, link, list, para, section, table } from '../html.ts';
+import { esc, kbd, link, list, para, questionsSection, section, table } from '../html.ts';
 import type { PageBody } from '../layout.ts';
-import { treePicture } from '../tree-picture.ts';
+import { treePictureTag, WHOLE_TREE_ID } from '../tree-picture.ts';
 
 export const TREE_PAGE = {
   pointLevels: [2, 5, 8, 10, 15, 20],
   respecLevels: [5, 10, 15, 20],
+  faqSampleLevel: 10,
+  faqHighLevel: 20,
 } as const;
 
 function count(data: GuideData, kind: TreeNodeKind): number {
@@ -47,6 +50,37 @@ function variantCount(data: GuideData): number {
   return data.content.skillTree.filter((node: SkillTreeNodeDef): boolean => node.variants.length > 0).length;
 }
 
+function treeQuestions(data: GuideData): readonly Question[] {
+  const per: number = data.content.chart.pointsPerLevel;
+  const grants: number = data.content.chart.grants.reduce((sum: number, grant): number => sum + grant.points, 0);
+  const respec = data.content.chart.respec;
+  const minors: number = count(data, 'minor');
+  const notables: number = count(data, 'notable');
+  const keystones: number = count(data, 'keystone');
+  const total: number = minors + notables + keystones;
+  const pathList: string = list(data.content.chart.paths.map((entry: ChartPath): string => entry.name));
+  const sampleLevel: number = TREE_PAGE.faqSampleLevel;
+  const highLevel: number = TREE_PAGE.faqHighLevel;
+  return [
+    {
+      question: 'How many places are on The Lost Storm Skill Tree?',
+      answer: `There are ${total.toLocaleString('en-US')} places across ${data.content.chart.paths.length} paths (${pathList}): ${minors} small places, ${notables} notables that teach or change skills, and ${keystones} keystones.`,
+    },
+    {
+      question: 'How many Skill Tree points do you get per level?',
+      answer: `You earn ${per} Skill Tree points per level plus ${grants} early grant points, giving ${pointsAtLevel(data.content, sampleLevel)} points by level ${sampleLevel} and ${pointsAtLevel(data.content, highLevel)} points by level ${highLevel}.`,
+    },
+    {
+      question: 'Can you respec the Skill Tree in The Lost Storm?',
+      answer: `Yes. You can refund any single connected place or clear the entire tree for gold: ${respec.goldPerPoint} gold per point plus ${respec.goldPerLevel} gold per point per level (${respecCost(data, sampleLevel, 1)} gold for one place at level ${sampleLevel}).`,
+    },
+    {
+      question: 'How many skill-changing notables can apply to one skill?',
+      answer: `${variantCount(data)} notables change how a skill works, and each skill can use one such notable at a time. To switch to another form for the same skill, refund the current one or pick between forms where a build holds more than one.`,
+    },
+  ];
+}
+
 export function treePage(data: GuideData): PageBody {
   const per: number = data.content.chart.pointsPerLevel;
   const grants: number = data.content.chart.grants.reduce((sum: number, grant): number => sum + grant.points, 0);
@@ -54,17 +88,19 @@ export function treePage(data: GuideData): PageBody {
   const minors: number = count(data, 'minor');
   const notables: number = count(data, 'notable');
   const keystones: number = count(data, 'keystone');
+  const answers: readonly Question[] = treeQuestions(data);
   return {
     kicker: 'Guide',
     title: 'The Skill Tree',
     lede: 'Where your points go, how the five paths fit together, and what it costs to change your mind.',
     description: 'How the Skill Tree in The Lost Storm works: points per level, the five paths, notables and keystones, the one rule about changing a skill, and what a respec costs.',
+    answers,
     body: [
       section(
         'whole',
         'The whole tree',
         [
-          `<figure class="tree">${treePicture(data.content, [], 'The whole Skill Tree')}<figcaption>Every place on the tree. Big circles are notables, the biggest are keystones.</figcaption></figure>`,
+          `<figure class="tree">${treePictureTag(data.content, WHOLE_TREE_ID, 'The whole Skill Tree')}<figcaption>Every place on the tree. Big circles are notables, the biggest are keystones. Plan a route interactively on ${link('/heroes/', 'Heroes &amp; Skill Tree')}.</figcaption></figure>`,
           para(`Press ${kbd('T')} to open it in the game. There are ${minors + notables + keystones} places: ${minors} small ones that add a little, ${notables} notables that teach a skill or change one, and ${keystones} keystones that change how you play and always cost you something for it.`),
         ].join('\n'),
       ),
@@ -110,6 +146,7 @@ export function treePage(data: GuideData): PageBody {
           }),
         ].join('\n'),
       ),
+      questionsSection(answers),
     ].join('\n'),
   };
 }

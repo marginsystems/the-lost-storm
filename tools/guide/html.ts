@@ -1,3 +1,5 @@
+import type { Question } from '../site/answers.ts';
+
 const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 export function esc(text: string): string {
@@ -79,4 +81,8 @@ export function link(href: string, text: string): string {
 
 export function kbd(key: string): string {
   return `<kbd>${esc(key)}</kbd>`;
+}
+
+export function questionsSection(entries: readonly Question[]): string {
+  return section('questions', 'Questions', `<div class="guide-questions">${entries.map((entry: Question): string => `<div>${subsection(entry.question, para(esc(entry.answer)))}</div>`).join('\n')}</div>`);
 }

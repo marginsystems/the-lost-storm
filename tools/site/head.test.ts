@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { GuidePage } from '../guide/site.ts';
 import { fillShell, GUIDE_PAGES, guideCrumbs, shellHtml } from '../guide/site.ts';
-import { HIDDEN_PAGES, indexedPages } from './crawl.ts';
+import { HIDDEN_PAGES, indexedPages, NOINDEX_APP_PAGES } from './crawl.ts';
 import type { SitePicture } from './head.ts';
-import { absolute, fillHome, HOME_LD_MARK, SITE } from './head.ts';
+import { absolute, fillHome, fillSitePage, HOME_LD_MARK, SITE } from './head.ts';
 
 interface CrawledPage {
   readonly path: string;
@@ -45,14 +45,14 @@ function list(fields: Fields, key: string): readonly unknown[] {
 
 function crawledPages(): readonly CrawledPage[] {
   return [
-    { path: '/', html: fillHome(readFileSync('index.html', 'utf8')) },
-    { path: '/play/', html: readFileSync('play/index.html', 'utf8') },
+    { path: '/', html: fillSitePage(readFileSync('index.html', 'utf8')) },
+    { path: '/play/', html: fillSitePage(readFileSync('play/index.html', 'utf8')) },
     { path: '/armory/', html: readFileSync('armory/index.html', 'utf8') },
     { path: '/auction/', html: readFileSync('auction/index.html', 'utf8') },
-    { path: '/heroes/', html: readFileSync('heroes/index.html', 'utf8') },
-    { path: '/forums/', html: readFileSync('forums/index.html', 'utf8') },
-    { path: '/support/', html: readFileSync('support/index.html', 'utf8') },
-    { path: '/story/', html: readFileSync('story/index.html', 'utf8') },
+    { path: '/heroes/', html: fillSitePage(readFileSync('heroes/index.html', 'utf8')) },
+    { path: '/forums/', html: fillSitePage(readFileSync('forums/index.html', 'utf8')) },
+    { path: '/support/', html: fillSitePage(readFileSync('support/index.html', 'utf8')) },
+    { path: '/story/', html: fillSitePage(readFileSync('story/index.html', 'utf8')) },
     ...GUIDE_PAGES.map((page: GuidePage): CrawledPage => ({ path: page.href, html: fillShell(shellHtml(page.key)) })),
     ...HIDDEN_PAGES.map((path: string): CrawledPage => ({ path, html: readFileSync(`public${path}`, 'utf8') })),
   ];
@@ -126,7 +126,12 @@ void test('every indexed page names one canonical address and shares itself with
     const top: string = head(page.html);
     const canonical: string = one(top, /<link rel="canonical" href="([^"]*)"/g, `${page.path} canonical`);
     assert.equal(canonical, absolute(page.path));
-    assert.equal(all(top, /<meta name="robots" content="([^"]*)"/g).length, 0, `${page.path} tells robots something`);
+    if (NOINDEX_APP_PAGES.includes(page.path)) {
+      assert.equal(one(top, /<meta name="robots" content="([^"]*)"/g, `${page.path} robots`), 'noindex,follow');
+      assert.ok(!indexedPages().includes(page.path), page.path);
+    } else {
+      assert.equal(all(top, /<meta name="robots" content="([^"]*)"/g).length, 0, `${page.path} tells robots something`);
+    }
     assert.equal(one(top, metaPattern('property', 'og:url'), 'og:url'), canonical);
     assert.equal(one(top, metaPattern('property', 'og:title'), 'og:title'), one(top, /<title>([\s\S]*?)<\/title>/g, 'title'));
     assert.equal(one(top, metaPattern('property', 'og:description'), 'og:description'), one(top, metaPattern('name', 'description'), 'description'));

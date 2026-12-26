@@ -1,9 +1,10 @@
 import links from '../../data/links.json' with { type: 'json' };
+import skillTree from '../../data/skill-tree.json' with { type: 'json' };
 import { esc } from '../guide/html.ts';
 import type { Links, OutboundLink } from '../../src/launch/links.ts';
 import { outboundLinks, readLinks } from '../../src/launch/links.ts';
 import type { Answer } from './answers.ts';
-import { answersFor, answersHtml, FAQ_MARK, faqPage } from './answers.ts';
+import { answersFor, answersHtml, FAQ_MARK, faqPage, SUPPORT_ANSWERS, SUPPORT_FAQ_MARK, supportAnswersHtml } from './answers.ts';
 
 export type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 
@@ -123,7 +124,64 @@ export interface ArticlePage {
   readonly description: string;
 }
 
+export interface WebPageSpec {
+  readonly path: string;
+  readonly name: string;
+  readonly description: string;
+}
+
+export interface SitePageMeta {
+  readonly path: string;
+  readonly crumb: string;
+  readonly title: string;
+  readonly description: string;
+}
+
+export const SITE_PAGES: {
+  readonly play: SitePageMeta;
+  readonly story: SitePageMeta;
+  readonly support: SitePageMeta;
+  readonly forums: SitePageMeta;
+  readonly heroes: SitePageMeta;
+} = {
+  play: {
+    path: '/play/',
+    crumb: 'Play',
+    title: 'Play The Lost Storm · Free in your browser',
+    description: 'Play The Lost Storm, a free hack-and-slash action RPG, right in your browser. Pick a hero, wake in a white mist and fight under a night storm. No download.',
+  },
+  story: {
+    path: '/story/',
+    crumb: 'The Story',
+    title: 'The Story · The Lost Storm',
+    description: 'The story of The Lost Storm: a life made of moments, the gap between them, the Timekeepers who count them, and the storm you carry. Spoilers stay folded.',
+  },
+  support: {
+    path: '/support/',
+    crumb: 'Support',
+    title: 'Support & Supporter Packs · The Lost Storm',
+    description: 'Free to play, no pay-to-win. One-time Supporter Packs add a crest, an emote, a storm portal and an aura, and keep the servers running.',
+  },
+  forums: {
+    path: '/forums/',
+    crumb: 'Forums',
+    title: 'Community Forums · The Lost Storm',
+    description: 'Discuss The Lost Storm with other players: share Skill Tree builds, trade stories from the Hideout, leave feedback, and report bugs.',
+  },
+  heroes: {
+    path: '/heroes/',
+    crumb: 'Heroes & Skill Tree',
+    title: 'Heroes & Skill Tree · The Lost Storm',
+    description: "Inspect your characters, equipped gear, lifetime stats, and plan builds across The Lost Storm's 1,293-place interactive Skill Tree right in your browser.",
+  },
+};
+
 export const HOME_LD_MARK: string = '<script type="application/ld+json" data-ld="home"></script>';
+export const PLAY_LD_MARK: string = '<script type="application/ld+json" data-ld="play" data-outside></script>';
+export const STORY_LD_MARK: string = '<script type="application/ld+json" data-ld="story"></script>';
+export const SUPPORT_LD_MARK: string = '<script type="application/ld+json" data-ld="support"></script>';
+export const FORUMS_LD_MARK: string = '<script type="application/ld+json" data-ld="forums"></script>';
+export const HEROES_LD_MARK: string = '<script type="application/ld+json" data-ld="heroes"></script>';
 
 export function absolute(path: string): string {
   return `${SITE.origin}${path}`;
@@ -154,6 +212,7 @@ export function shareTags(page: SharePage): readonly string[] {
 }
 
 const SITE_LINKS: Links = readLinks(links);
+const SKILL_TREE_PLACES: string = skillTree.length.toLocaleString('en-US');
 
 export function socialProfiles(): readonly string[] {
   return outboundLinks(SITE_LINKS).map((link: OutboundLink): string => link.href);
@@ -287,6 +346,47 @@ export function article(page: ArticlePage): JsonObject {
   };
 }
 
+export function webPage(page: WebPageSpec): JsonObject {
+  const url: string = absolute(page.path);
+  return {
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    name: page.name,
+    description: page.description,
+    url,
+    inLanguage: SITE.language,
+    isPartOf: siteRef(),
+    about: gameRef(),
+    publisher: organization(),
+  };
+}
+
+export function webApplication(hasServer: boolean = false): JsonObject {
+  const url: string = absolute(SITE_PAGES.play.path);
+  return {
+    '@type': 'WebApplication',
+    '@id': `${url}#app`,
+    name: SITE.name,
+    description: SITE_PAGES.play.description,
+    url,
+    applicationCategory: SITE.category,
+    operatingSystem: SITE.operatingSystem,
+    browserRequirements: 'Requires JavaScript and WebGL 2',
+    availableOnDevice: [...SITE.devices],
+    inLanguage: SITE.language,
+    isAccessibleForFree: true,
+    license: SITE.license,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: SITE.currency, url },
+    publisher: organization(),
+    about: { '@id': absolute('/#game') },
+    featureList: hasServer ? `Four voiced acts, ${SKILL_TREE_PLACES}-place Skill Tree, live co-op, shared Hideout, cloud sync` : `Four voiced acts, ${SKILL_TREE_PLACES}-place Skill Tree, offline browser saves`,
+  };
+}
+
+function pageCrumbs(page: SitePageMeta): JsonObject {
+  return breadcrumbList([{ name: SITE.name, path: '/' }, { name: page.crumb, path: page.path }]);
+}
+
 export function ldScript(nodes: readonly JsonObject[]): string {
   const text: string = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }).replace(/</g, '\\u003c');
   return `<script type="application/ld+json">${text}</script>`;
@@ -294,5 +394,30 @@ export function ldScript(nodes: readonly JsonObject[]): string {
 
 export function fillHome(html: string, hasServer: boolean = false): string {
   const answers: readonly Answer[] = answersFor(hasServer);
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), sourceCode(), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
+  return html
+    .replace(HOME_LD_MARK, (): string => ldScript([webSite(), brand(), videoGame(hasServer), sourceCode(), faqPage(answers, absolute('/'))]))
+    .replace(FAQ_MARK, (): string => answersHtml(answers));
+}
+
+export function fillSitePage(html: string, hasServer: boolean = false): string {
+  let out: string = fillHome(html, hasServer);
+  if (out.includes(PLAY_LD_MARK)) {
+    out = out.replace(PLAY_LD_MARK, (): string => ldScript([pageCrumbs(SITE_PAGES.play), videoGame(hasServer), webApplication(hasServer)]));
+  }
+  if (out.includes(STORY_LD_MARK)) {
+    out = out.replace(STORY_LD_MARK, (): string => ldScript([pageCrumbs(SITE_PAGES.story), article({ path: SITE_PAGES.story.path, headline: SITE_PAGES.story.title, description: SITE_PAGES.story.description })]));
+  }
+  if (out.includes(SUPPORT_LD_MARK)) {
+    out = out.replace(SUPPORT_LD_MARK, (): string => ldScript([pageCrumbs(SITE_PAGES.support), webPage({ path: SITE_PAGES.support.path, name: SITE_PAGES.support.title, description: SITE_PAGES.support.description }), faqPage(SUPPORT_ANSWERS, absolute(SITE_PAGES.support.path))]));
+  }
+  if (out.includes(SUPPORT_FAQ_MARK)) {
+    out = out.replace(SUPPORT_FAQ_MARK, (): string => supportAnswersHtml(SUPPORT_ANSWERS));
+  }
+  if (out.includes(FORUMS_LD_MARK)) {
+    out = out.replace(FORUMS_LD_MARK, (): string => ldScript([pageCrumbs(SITE_PAGES.forums), webPage({ path: SITE_PAGES.forums.path, name: SITE_PAGES.forums.title, description: SITE_PAGES.forums.description })]));
+  }
+  if (out.includes(HEROES_LD_MARK)) {
+    out = out.replace(HEROES_LD_MARK, (): string => ldScript([pageCrumbs(SITE_PAGES.heroes), webPage({ path: SITE_PAGES.heroes.path, name: SITE_PAGES.heroes.title, description: SITE_PAGES.heroes.description })]));
+  }
+  return out;
 }

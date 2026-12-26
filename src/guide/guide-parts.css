@@ -290,6 +290,22 @@
   margin-bottom: 8px;
 }
 
+.guide-questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 56px;
+}
+
+.guide-questions h3 {
+  margin-top: 8px;
+}
+
+@media (max-width: 960px) {
+  .guide-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .guide-showcase {
     grid-template-columns: minmax(0, 1fr);

@@ -33,13 +33,13 @@
     { "kind": "importers", "paths": ["src/three-kit/**"], "alsoRun": ["src/three-kit/**/*.test.ts"] },
     { "kind": "importers", "paths": ["src/title-page.css", "src/title-account.css", "src/whats-new/whats-new.css"], "alsoRun": ["src/title-account.lines.test.ts"] },
     { "kind": "importers", "paths": ["src/title-page.css", "src/whats-new/whats-new.css"], "alsoRun": ["src/whats-new/whats-new.layout.test.ts"] },
-    { "kind": "only", "paths": ["index.html", "play/**", "armory/**", "auction/**", "heroes/**", "forums/**", "support/**", "story/**", "link/**"], "run": ["src/launch/data.test.ts", "src/title-static.test.ts", "src/site/header.polish.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts", "src/title-gate/frame.poster.test.ts", "tools/first-frame.test.ts"] },
-    { "kind": "only", "paths": ["changelog/**", "data/changelog/**"], "run": ["src/site/header.polish.test.ts", "tools/changelog/read.test.ts", "tools/changelog/read.versions.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts"] },
+    { "kind": "only", "paths": ["index.html", "play/**", "armory/**", "auction/**", "heroes/**", "forums/**", "support/**", "story/**", "link/**"], "run": ["src/launch/data.test.ts", "src/title-static.test.ts", "src/site/header.polish.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts", "tools/site/head.pages.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts", "src/title-gate/frame.poster.test.ts", "tools/first-frame.test.ts"] },
+    { "kind": "only", "paths": ["changelog/**", "data/changelog/**"], "run": ["src/site/header.polish.test.ts", "tools/changelog/read.test.ts", "tools/changelog/read.versions.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts", "tools/site/crawl.test.ts"] },
     { "kind": "only", "paths": ["public/**"], "run": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "sim/content/bodies.coats.test.ts", "sim/content/bodies.chains.test.ts", "tools/portal.crazygames.test.ts", "src/render/zone-bake-scene.files.test.ts"] },
     { "kind": "only", "paths": ["public/*.html", "public/landing/**"], "run": ["tools/site/head.test.ts"] },
     { "kind": "only", "paths": ["public/*.txt"], "run": ["tools/site/indexnow.test.ts"] },
     { "kind": "only", "paths": ["index.html", "play/index.html", "heroes/index.html", "forums/index.html", "support/index.html", "public/*.webmanifest", "public/*.png", "public/*.svg", "public/*.ico", "public/landing/**"], "run": ["tools/site/head.manifest.test.ts"] },
-    { "kind": "only", "paths": ["guide/**"], "run": ["src/site/header.polish.test.ts", "tools/guide/site.test.ts", "tools/site/head.test.ts"] },
+    { "kind": "only", "paths": ["guide/**"], "run": ["src/site/header.polish.test.ts", "tools/guide/site.test.ts", "tools/site/head.test.ts", "tools/site/head.pages.test.ts"] },
     { "kind": "only", "paths": ["public/models/animations/universal/**"], "run": ["sim/content/gestures.clips.test.ts"] },
     { "kind": "only", "paths": ["public/models/characters/man.glb", "public/models/characters/woman.glb", "public/models/wear/man/**", "public/models/wear/woman/**"], "run": ["tools/fit-over.test.ts"] },
     { "kind": "only", "paths": ["public/models/**"], "run": ["tools/phone-models.files.test.ts", "tools/phone-models.start.test.ts"] },
@@ -47,6 +47,7 @@
     { "kind": "only", "paths": ["spec/**"], "run": ["src/hud/overlay-core.test.ts"] },
     { "kind": "only", "paths": ["public/models/rl/**", "sim/rl/policy-net.fixture.json"], "run": ["sim/rl/policy-file.test.ts", "sim/rl/policy-net.test.ts", "sim/rl/rival.model.test.ts", "sim/rl/rival.corner.test.ts", "src/rival/rival-model.test.ts", "src/shade/shade-model.shipped.test.ts", "src/shade/shade-model.test.ts", "sim/world/porter.dungeon.test.ts"] },
     { "kind": "only", "paths": ["rl/builds/**"], "run": ["sim/rl/build.examples.test.ts", "sim/rl/observe.levels.test.ts"] },
-    { "kind": "only", "paths": ["**/*.md", "docs/**", "licenses/**", "blender/**", "rl/**", "LICENSE", ".gitignore", ".claude/**", "Dockerfile", ".dockerignore", "compose.yaml", "tools/docker/**", ".devcontainer/**"], "run": [] }
+    { "kind": "only", "paths": ["tools/docker/**"], "run": ["tools/site/head.pages.test.ts"] },
+    { "kind": "only", "paths": ["**/*.md", "docs/**", "licenses/**", "blender/**", "rl/**", "LICENSE", ".gitignore", ".claude/**", "Dockerfile", ".dockerignore", "compose.yaml", ".devcontainer/**"], "run": [] }
   ]
 }

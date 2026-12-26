@@ -16,9 +16,43 @@ export const PICTURE = {
   fallback: '#c9d3df',
 } as const;
 
+export const TREE_PICTURE_DIR: string = 'guide/trees';
+export const WHOLE_TREE_ID: string = 'whole';
+
+const TREE_STYLE: string = [
+  '.link{stroke:rgba(245,240,233,0.16);stroke-width:1}',
+  '.route-link{stroke-width:2.4;stroke-linecap:round}',
+  '.place{stroke-width:0.9;stroke-opacity:0.45}',
+  '.place.taken{stroke-opacity:1}',
+  '.number{fill:#171411;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600;text-anchor:middle}',
+  '.path-label{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;text-anchor:middle;letter-spacing:0.04em}',
+].join('');
+
 export interface PicturePoint {
   readonly x: number;
   readonly y: number;
+}
+
+export interface PictureBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface GuideTreeAsset {
+  readonly id: string;
+  readonly fileName: string;
+  readonly href: string;
+  readonly svg: string;
+}
+
+export function treePictureFileName(id: string): string {
+  return `${TREE_PICTURE_DIR}/${id}.svg`;
+}
+
+export function treePicturePath(id: string): string {
+  return `/${treePictureFileName(id)}`;
 }
 
 function at(node: SkillTreeNodeDef): PicturePoint {
@@ -56,7 +90,7 @@ function labelsOf(content: Content): Label[] {
   });
 }
 
-function bounds(content: Content, labels: readonly Label[]): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
+function bounds(content: Content, labels: readonly Label[]): PictureBox {
   const points: PicturePoint[] = content.skillTree.map(at);
   for (const label of labels) {
     const half: number = (label.text.length * PICTURE.labelSize * PICTURE.labelWidth) / 2;
@@ -67,6 +101,15 @@ function bounds(content: Content, labels: readonly Label[]): { readonly left: nu
   const left: number = Math.min(...xs) - PICTURE.margin;
   const top: number = Math.min(...ys) - PICTURE.margin;
   return { left: round(left), top: round(top), width: round(Math.max(...xs) + PICTURE.margin - left), height: round(Math.max(...ys) + PICTURE.margin - top) };
+}
+
+export function treePictureBox(content: Content): PictureBox {
+  return bounds(content, labelsOf(content));
+}
+
+export function treePictureTag(content: Content, id: string, title: string): string {
+  const box: PictureBox = treePictureBox(content);
+  return `<img class="tree-picture" src="${esc(treePicturePath(id))}" alt="${esc(title)}" width="${Math.round(box.width)}" height="${Math.round(box.height)}" loading="lazy" decoding="async" />`;
 }
 
 function linkKey(a: string, b: string): string {
@@ -87,7 +130,7 @@ function routeLinks(content: Content, order: readonly string[]): ReadonlySet<str
 
 export function treePicture(content: Content, order: readonly string[], title: string): string {
   const named: readonly Label[] = labelsOf(content);
-  const box = bounds(content, named);
+  const box: PictureBox = bounds(content, named);
   const nodes: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(content.skillTree.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
   const taken: ReadonlyMap<string, number> = new Map<string, number>(order.map((id: string, index: number): [string, number] => [id, index + 1]));
   const used: ReadonlySet<string> = routeLinks(content, order);
@@ -113,7 +156,7 @@ export function treePicture(content: Content, order: readonly string[], title: s
     const index: number | undefined = taken.get(node.id);
     const onRoute: boolean = index !== undefined;
     const fill: string = onRoute ? tintOf(content, node) : 'none';
-    return `<circle class="place ${node.kind}${onRoute ? ' taken' : ''}" cx="${round(point.x)}" cy="${round(point.y)}" r="${radiusOf(node.kind, onRoute)}" fill="${esc(fill)}" stroke="${esc(tintOf(content, node))}"><title>${esc(node.name)}</title></circle>`;
+    return `<circle class="place ${node.kind}${onRoute ? ' taken' : ''}" cx="${round(point.x)}" cy="${round(point.y)}" r="${radiusOf(node.kind, onRoute)}" fill="${esc(fill)}" stroke="${esc(tintOf(content, node))}" />`;
   });
   const numbers: string[] = order.flatMap((id: string, index: number): string[] => {
     const node: SkillTreeNodeDef | undefined = nodes.get(id);
@@ -122,7 +165,8 @@ export function treePicture(content: Content, order: readonly string[], title: s
     return [`<text class="number" x="${round(point.x)}" y="${round(point.y + PICTURE.numberSize * 0.36)}" font-size="${PICTURE.numberSize}">${index + 1}</text>`];
   });
   const labels: string[] = named.map((label: Label): string => `<text class="path-label" x="${label.x}" y="${label.y}" font-size="${PICTURE.labelSize}" fill="${esc(label.tint)}">${esc(label.text)}</text>`);
-  return `<svg class="tree-picture" viewBox="${box.left} ${box.top} ${box.width} ${box.height}" role="img" aria-label="${esc(title)}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg class="tree-picture" viewBox="${box.left} ${box.top} ${box.width} ${box.height}" width="${Math.round(box.width)}" height="${Math.round(box.height)}" role="img" aria-label="${esc(title)}" xmlns="http://www.w3.org/2000/svg">
+<style>${TREE_STYLE}</style>
 <g class="links">${lines.join('')}</g>
 <g class="route-links">${routeLines.join('')}</g>
 <g class="places">${dots.join('')}</g>

@@ -1,0 +1,111 @@
+.support-faq {
+  padding-top: 28px;
+}
+
+.support-faq h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.support-faq-list {
+  display: grid;
+}
+
+.support-faq-item {
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.support-faq-item:is(:hover, [open]) .support-faq-trigger h3 {
+  color: var(--site-accent-hi);
+}
+
+.support-faq-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.support-faq-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.support-faq-trigger:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+
+.support-faq-trigger h3 {
+  margin: 0;
+  font-family: var(--ui-heading);
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.38;
+  color: var(--site-text);
+}
+
+.support-faq-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--site-accent-hi);
+  transition: transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.support-faq-icon::before,
+.support-faq-icon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  transition:
+    transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.support-faq-icon::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.support-faq-item[open] .support-faq-icon::after {
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+}
+
+.support-faq-body {
+  padding: 0 0 14px;
+}
+
+.support-faq-body p {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (pointer: coarse) {
+  .support-faq-trigger {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-faq-icon,
+  .support-faq-icon::before,
+  .support-faq-icon::after {
+    transition: none;
+  }
+}

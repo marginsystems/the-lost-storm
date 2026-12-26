@@ -3,15 +3,16 @@ import { computeStats } from '../../../sim/stats.ts';
 import { ANY_WEAPON } from '../../../sim/weapons.ts';
 import type { DropLean, ItemBaseDef, RarityDef, SkillTreeNodeDef, StatBlock } from '../../../sim/content/types.ts';
 import type { SkillPolicy } from '../../simulate-policies.ts';
+import type { Question } from '../../site/answers.ts';
 import { namedSkill } from '../builds.ts';
 import type { GuideData } from '../data.ts';
 import { buildMeasure, focusSkill, levelForPlace, measuredNow, path, place, route, topLevel } from '../data.ts';
 import { SLOT_NAMES } from '../facts.ts';
-import { bullets, decimal, esc, list, minutes, note, para, percent, section, signedPercent, table } from '../html.ts';
+import { bullets, decimal, esc, list, minutes, note, para, percent, questionsSection, section, signedPercent, table } from '../html.ts';
 import type { LegendaryPlaces } from '../legendaries.ts';
 import { legendary, legendaryShare, placesFor } from '../legendaries.ts';
 import { signatureSection } from '../signature.ts';
-import { treePicture } from '../tree-picture.ts';
+import { treePictureTag } from '../tree-picture.ts';
 import type { NamedMeasure } from './measured-view.ts';
 import { barChart, bossAt, levelMinutes, measuredTable } from './measured-view.ts';
 
@@ -220,6 +221,42 @@ export function mainSkillName(data: GuideData, notes: BuildNotes): string {
   return notes.mainSkill ?? focusSkill(data, notes.id).name;
 }
 
+function stripTrailingPeriod(text: string): string {
+  return text.replace(/\.+$/, '');
+}
+
+export function buildQuestions(data: GuideData, notes: BuildNotes): readonly Question[] {
+  const order: readonly string[] = route(data, notes.id);
+  const top: number = topLevel(data.spec);
+  const skillLabel: string = mainSkillName(data, notes);
+  const keystones: readonly SkillTreeNodeDef[] = order.map((id: string): SkillTreeNodeDef => place(data, id)).filter((node: SkillTreeNodeDef): boolean => node.kind === 'keystone');
+  const keystoneLine: string =
+    keystones.length === 0
+      ? 'This route does not take a keystone.'
+      : `Its keystone is ${list(keystones.map((node: SkillTreeNodeDef): string => `${node.name} (${stripTrailingPeriod(node.description)})`))}.`;
+  const first: LegendaryNote | undefined = notes.legendaries[0];
+  const firstBase: ItemBaseDef | undefined = first === undefined ? undefined : legendary(data.content, first.item);
+  const firstSlot: string = firstBase !== undefined && firstBase.slot !== null ? SLOT_NAMES[firstBase.slot] : 'gear';
+  const legendaryAnswer: string =
+    firstBase === undefined
+      ? 'This build works with any rare gear that matches its weapon and stat priorities.'
+      : `Chase ${withArticle(firstBase.name)} (${firstSlot}) first: ${stripTrailingPeriod(firstBase.power?.text ?? 'its signature legendary power')}. Every area can drop it. Most likely drop areas: ${whereLikely(placesFor(data.content, firstBase))}.`;
+  return [
+    {
+      question: `What weapon and Skill Tree paths does ${notes.name} use?`,
+      answer: `${notes.name} focuses on ${notes.kind.toLowerCase()}. Its level ${top} route allocates ${order.length} places across ${list(pathsOf(data, order))}.`,
+    },
+    {
+      question: `What is the main skill and keystone for ${notes.name}?`,
+      answer: `The build leans on ${skillLabel}. ${keystoneLine}`,
+    },
+    {
+      question: `Which legendary should ${notes.name} chase first?`,
+      answer: legendaryAnswer,
+    },
+  ];
+}
+
 export function buildPage(data: GuideData, notes: BuildNotes): string {
   const order: readonly string[] = route(data, notes.id);
   const top: number = topLevel(data.spec);
@@ -232,7 +269,7 @@ export function buildPage(data: GuideData, notes: BuildNotes): string {
       'The route',
       [
         para(`Take the places in this order. Two points come with every level after the first, and the first two come early in the Hall of Time, so the list says the level at which you can afford each place. It runs to level ${top}, where the Hall of Time stops growing harder.`),
-        `<figure class="tree">${treePicture(data.content, order, `The ${notes.name} route on the Skill Tree`)}<figcaption>Filled places are on the route. The numbers mark the notables and keystones in the order you reach them.</figcaption></figure>`,
+        `<figure class="tree">${treePictureTag(data.content, notes.id, `The ${notes.name} route on the Skill Tree`)}<figcaption>Filled places are on the route. The numbers mark the notables and keystones in the order you reach them.</figcaption></figure>`,
         routeList(data, order, notes),
         para(notes.afterRoute),
       ].join('\n'),
@@ -252,5 +289,6 @@ export function buildPage(data: GuideData, notes: BuildNotes): string {
         measuredMethod(data),
       ].join('\n'),
     ),
+    questionsSection(buildQuestions(data, notes)),
   ].join('\n');
 }

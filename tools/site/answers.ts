@@ -17,6 +17,26 @@ export interface Answer extends Question {
 }
 
 export const FAQ_MARK: string = '<div class="faq-list" data-faq></div>';
+export const SUPPORT_FAQ_MARK: string = '<div class="support-faq-list" data-support-faq></div>';
+
+export const SUPPORT_ANSWERS: readonly Question[] = [
+  {
+    question: 'Are Supporter Packs pay-to-win?',
+    answer: 'No. The whole game is free and open source, and nothing that affects combat, stats, drops or progression is for sale. Supporter Packs only change how you look to other players.',
+  },
+  {
+    question: 'What is included in each Supporter Pack tier?',
+    answer: "There are three one-time cosmetic tiers: Wayfarer ($5) adds a crest in the Hideout, chat, hero profile and forums plus an optional Supporter Wall entry; Stormkeeper ($15) adds the Call the Storm lightning emote and a storm-blue town portal; Warden Patron ($35) adds a storm aura in the Hideout and a gilded name at the top of the Patrons' Stone.",
+  },
+  {
+    question: 'Is a Supporter Pack a subscription, and can I upgrade later?',
+    answer: 'No, every Supporter Pack is a one-time payment processed via Stripe under Mergestorm, and it applies to every hero on your account. If you upgrade to a higher tier later, your previous pack counts toward it so you only pay the difference.',
+  },
+  {
+    question: 'Can I hide or change my name on the Supporter Wall?',
+    answer: 'Yes. Signed-in supporters can toggle their Supporter Wall visibility and update the display name shown on the wall at any time from this page.',
+  },
+];
 
 export const ANSWERS: readonly Answer[] = [
   {
@@ -81,6 +101,16 @@ export function answersHtml(entries: readonly Answer[]): string {
     )
     .join('');
   return `<div class="faq-list">${items}</div>`;
+}
+
+export function supportAnswersHtml(entries: readonly Question[] = SUPPORT_ANSWERS): string {
+  const items: string = entries
+    .map(
+      (entry: Question): string =>
+        `<details class="support-faq-item"><summary class="support-faq-trigger"><h3>${esc(entry.question)}</h3><span class="support-faq-icon" aria-hidden="true"></span></summary><div class="support-faq-body"><p>${esc(entry.answer)}</p></div></details>`,
+    )
+    .join('');
+  return `<div class="support-faq-list">${items}</div>`;
 }
 
 export function faqPage(entries: readonly Question[], url: string): JsonObject {

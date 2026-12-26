@@ -1,11 +1,11 @@
 import { resolve } from 'node:path';
 import type { GuideData } from './data.ts';
-import { guideData } from './data.ts';
+import { guideData, route } from './data.ts';
 import { esc } from './html.ts';
 import type { NavEntry, PageBody } from './layout.ts';
 import { frame } from './layout.ts';
 import type { BuildNotes } from './pages/build-page.ts';
-import { buildHref, buildPage, staleNotice } from './pages/build-page.ts';
+import { buildHref, buildPage, buildQuestions, staleNotice } from './pages/build-page.ts';
 import type { AnswerPage } from './pages/answers.ts';
 import { ANSWER_PAGES } from './pages/answers.ts';
 import { BUILD_NOTES } from './pages/build-notes.ts';
@@ -16,6 +16,8 @@ import { itemsPage } from './pages/items.ts';
 import { skillsPage } from './pages/skills.ts';
 import { startPage } from './pages/start.ts';
 import { treePage } from './pages/tree.ts';
+import type { GuideTreeAsset } from './tree-picture.ts';
+import { treePicture, treePictureFileName, treePicturePath, WHOLE_TREE_ID } from './tree-picture.ts';
 import { faqPage } from '../site/answers.ts';
 import type { Crumb, JsonObject } from '../site/head.ts';
 import { article, breadcrumbList, ldScript, shareTags, SITE } from '../site/head.ts';
@@ -38,7 +40,14 @@ function buildEntry(notes: BuildNotes): GuidePage {
     href: buildHref(notes.id),
     label: notes.name,
     measured: true,
-    render: (data: GuideData): PageBody => ({ kicker: `Build · ${notes.kind}`, title: notes.name, lede: notes.forWho, description: `${notes.name}, ${indefinite(notes.kind)} ${notes.kind.toLowerCase()} build for The Lost Storm: the route through the Skill Tree, the skill to lean on, gear and measured numbers.`, body: buildPage(data, notes) }),
+    render: (data: GuideData): PageBody => ({
+      kicker: `Build · ${notes.kind}`,
+      title: notes.name,
+      lede: notes.forWho,
+      description: `${notes.name}, ${indefinite(notes.kind)} ${notes.kind.toLowerCase()} build for The Lost Storm: the route through the Skill Tree, the skill to lean on, gear and measured numbers.`,
+      answers: buildQuestions(data, notes),
+      body: buildPage(data, notes),
+    }),
   };
 }
 
@@ -147,6 +156,23 @@ export function guideCrumbs(page: GuidePage): readonly Crumb[] {
 export function guideTitle(page: GuidePage, heading: string): string {
   if (page.key === 'home') return `${SITE.name} · Player’s guide`;
   return `${heading}${isBuild(page) ? ' build' : ''} · ${SITE.name} guide`;
+}
+
+export function guideTreeAssets(data: GuideData = guideData()): readonly GuideTreeAsset[] {
+  return [
+    {
+      id: WHOLE_TREE_ID,
+      fileName: treePictureFileName(WHOLE_TREE_ID),
+      href: treePicturePath(WHOLE_TREE_ID),
+      svg: treePicture(data.content, [], 'The whole Skill Tree'),
+    },
+    ...BUILD_NOTES.map((notes: BuildNotes): GuideTreeAsset => ({
+      id: notes.id,
+      fileName: treePictureFileName(notes.id),
+      href: treePicturePath(notes.id),
+      svg: treePicture(data.content, route(data, notes.id), `The ${notes.name} route on the Skill Tree`),
+    })),
+  ];
 }
 
 export function fillShell(html: string, data: GuideData = guideData()): string {

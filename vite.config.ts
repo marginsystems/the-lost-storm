@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import type { ConfigEnv, Plugin, ResolvedConfig, ServerOptions, UserConfig } from 'vite';
+import type { ConfigEnv, Plugin, ResolvedConfig, ServerOptions, UserConfig, ViteDevServer } from 'vite';
 import { PORTAL, portalPage, portalTarget, swapModules } from './tools/portal.ts';
 import type { PortalTarget } from './tools/portal.ts';
 import { assetVersionDefine } from './tools/asset-versions.ts';
@@ -14,15 +15,17 @@ import { buildPage } from './src/launch/page-html.ts';
 import { defaultBar } from './sim/skill-book.ts';
 import { defaultKeys, titleKeyRows, titleKeysHtml, titleNames } from './src/title-keys.ts';
 import { firstFrame } from './tools/first-frame.ts';
-import { fillShell, guideInputs } from './tools/guide/site.ts';
-import { fillHome } from './tools/site/head.ts';
-import { robotsTxt, sitemapXml } from './tools/site/crawl.ts';
+import { fillShell, guideInputs, guideTreeAssets } from './tools/guide/site.ts';
+import type { GuideTreeAsset } from './tools/guide/tree-picture.ts';
+import { TREE_PICTURE_DIR } from './tools/guide/tree-picture.ts';
+import { fillSitePage } from './tools/site/head.ts';
+import { indexedPages, robotsTxt, sitemapXml } from './tools/site/crawl.ts';
 import { LLMS_PATH, llmsTxt } from './tools/site/llms.ts';
 import { loadChangelog } from './tools/changelog/read.ts';
 import { fillChangelog } from './tools/changelog/page.ts';
 import { fillPlayPage } from './tools/changelog/play.ts';
 import type { PlayNotes } from './tools/changelog/play.ts';
-import { CHANGELOG } from './src/changelog/entry.ts';
+import { CHANGELOG, latestEntry } from './src/changelog/entry.ts';
 import type { ChangelogEntry } from './src/changelog/entry.ts';
 
 const ROOT: string = import.meta.dirname;
@@ -48,6 +51,30 @@ function guidePages(): Plugin {
     transformIndexHtml(html: string): string {
       return fillShell(html);
     },
+    configureServer(server: ViteDevServer): void {
+      const prefix: string = `/${TREE_PICTURE_DIR}/`;
+      server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void): void => {
+        const pathname: string = (req.url ?? '').split('?')[0] ?? '';
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || !pathname.startsWith(prefix) || !pathname.endsWith('.svg')) {
+          next();
+          return;
+        }
+        const asset: GuideTreeAsset | undefined = guideTreeAssets().find((entry: GuideTreeAsset): boolean => entry.href === pathname);
+        if (asset === undefined) {
+          next();
+          return;
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.end(req.method === 'HEAD' ? undefined : asset.svg);
+      });
+    },
+    generateBundle(): void {
+      for (const asset of guideTreeAssets()) {
+        this.emitFile({ type: 'asset', fileName: asset.fileName, source: asset.svg });
+      }
+    },
   };
 }
 
@@ -70,10 +97,11 @@ function siteFiles(): Plugin {
       hasServer = readServerUrl(typeof raw === 'string' ? raw : undefined).kind === 'ok';
     },
     transformIndexHtml(html: string): string {
-      return fillHome(html, hasServer);
+      return fillSitePage(html, hasServer);
     },
     generateBundle(): void {
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml() });
+      const entries: readonly ChangelogEntry[] = loadChangelog(resolve(ROOT, CHANGELOG.dir), resolve(ROOT, 'public'));
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(indexedPages(), latestEntry(entries).date) });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt() });
       this.emitFile({ type: 'asset', fileName: LLMS_PATH.slice(1), source: llmsTxt(hasServer) });
     },
