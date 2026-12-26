@@ -11,10 +11,13 @@ import {
   setBounceStrength,
   setBounceWetness,
 } from '../three-kit/bounce-light/three-adapter.ts';
-import type { BounceScene, BounceStats } from '../three-kit/bounce-light/types.ts';
+import type { BounceScene, BounceStats, BounceVolumeData } from '../three-kit/bounce-light/types.ts';
 import type { BounceBakeAsyncOptions, BounceWorkerLike } from '../three-kit/bounce-light/worker-client.ts';
 import { bakeBounceLightAsync } from '../three-kit/bounce-light/worker-client.ts';
+import { assetUrl } from './asset-url.ts';
 import { buildZoneBounceScene } from './zone-bounce-scene.ts';
+import { ZONE_LIGHT_BAKES } from './zone-light-bake.ts';
+import { readZoneProbes, zoneProbePath } from './zone-probes.ts';
 
 export const ZONE_BOUNCE = {
   arrivalSeconds: 0.65,
@@ -40,6 +43,15 @@ export const ZONE_BOUNCE_UNIFORMS: BounceUniforms = createBounceUniforms({
 export interface ZoneBounceOptions {
   readonly useWorker?: boolean;
   readonly createWorker?: () => BounceWorkerLike | null;
+  readonly loadProbes?: ProbeLoader;
+}
+
+type ProbeLoader = (path: string, signal: AbortSignal) => Promise<Uint8Array>;
+
+async function fetchProbes(path: string, signal: AbortSignal): Promise<Uint8Array> {
+  const response: Response = await fetch(assetUrl(path), { signal });
+  if (!response.ok) throw new Error(`Probe request failed (${response.status})`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export interface ZoneBounce {
@@ -114,7 +126,15 @@ export function createZoneBounce(content: Content, zone: ZoneDef, options?: Zone
     ...(options?.createWorker === undefined ? {} : { createWorker: options.createWorker }),
   };
 
-  const ready: Promise<BounceStats | null> = bakeBounceLightAsync(scene, bakeOptions)
+  const stamp: string | undefined = ZONE_LIGHT_BAKES.zones[zone.id]?.probes;
+  const load: ProbeLoader | undefined = options?.loadProbes ?? (typeof window === 'undefined' ? undefined : fetchProbes);
+  const volumeReady: Promise<BounceVolumeData | null> = stamp === undefined || load === undefined
+    ? bakeBounceLightAsync(scene, bakeOptions)
+    : load(zoneProbePath(zone.id), abort.signal)
+      .then((bytes: Uint8Array): BounceVolumeData | null => disposed || activeOwner !== owner ? null : readZoneProbes(zone, stamp, bytes, scene.lights.length))
+      .catch((): Promise<BounceVolumeData | null> => bakeBounceLightAsync(scene, bakeOptions));
+
+  const ready: Promise<BounceStats | null> = volumeReady
     .then((volume): BounceStats | null => {
       if (disposed || activeOwner !== owner || volume === null) return null;
       activeGpu = installBounceVolume(ZONE_BOUNCE_UNIFORMS, volume, activeGpu);

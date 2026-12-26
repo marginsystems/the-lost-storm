@@ -984,8 +984,9 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/first_margin.webp` | first_margin | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hall_of_time-direction.webp` | hall_of_time | 160 x 120 | 18 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hideout-direction.webp` | hideout | 112 x 88 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hideout.webp` | hideout | 112 x 88 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hideout-direction.webp` | hideout | 112 x 96 | 11 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hideout.webp` | hideout | 112 x 96 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hideout-probes.bin` | hideout | 76 x 76 x 4 | 181 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone hideout --probes` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate-direction.webp` | keepers_gate | 96 x 88 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |

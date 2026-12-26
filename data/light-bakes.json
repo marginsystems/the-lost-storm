@@ -46,10 +46,11 @@
       "x": 0,
       "z": 0,
       "width": 56,
-      "depth": 44,
+      "depth": 48,
       "texel": 0.5,
-      "fingerprint": "4c0e4aed213c7f9b",
-      "directions": true
+      "fingerprint": "a7ae5d81ed951637",
+      "directions": true,
+      "probes": "c7f5f6b819617c6a"
     },
     "holding_vault": {
       "x": 0,

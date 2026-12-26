@@ -20,6 +20,7 @@ import type { LightBakeEntry, LightBakes } from '../src/render/zone-light-bakes.
 import { LIGHT_BAKES_FILE, readLightBakes } from '../src/render/zone-light-bakes.ts';
 import type { LightDirections } from '../src/render/zone-light-direction.ts';
 import { lightDirections, zoneDirectionPath } from '../src/render/zone-light-direction.ts';
+import { readZoneProbes, zoneProbePath, zoneProbeScene } from '../src/render/zone-probes.ts';
 
 type RGB = readonly [number, number, number];
 
@@ -196,22 +197,33 @@ async function directionsOnly(content: Content, zone: ZoneDef): Promise<void> {
   console.log(`${zone.id}: light directions, ${Math.round(statSync(output).size / BAKE_TOOL.kilobyte)} KB`);
 }
 
-async function bakeZone(content: Content, zone: ZoneDef): Promise<void> {
+async function bakeZone(content: Content, zone: ZoneDef, capture: boolean = false): Promise<void> {
   const scene: ZoneBakeScene = zoneBakeScene(content, zone);
   const folder: string = mkdtempSync(join(tmpdir(), `storm-zone-bake-${zone.id}-`));
   try {
     const manifest: string = join(folder, 'scene.json');
-    writeFileSync(manifest, JSON.stringify(await exportZone(content, scene, folder)));
+    const bakes: LightBakes = readBakes();
+    const probes = capture || bakes.zones[zone.id]?.probes !== undefined ? zoneProbeScene(content, zone, scene) : undefined;
+    writeFileSync(manifest, JSON.stringify({ ...await exportZone(content, scene, folder), probes }));
     const pixels: string = join(folder, 'bake.png');
     const started: number = Date.now();
     runBlender(manifest, pixels, zone.id);
     const output: string = resolve('public', zoneBakePath(zone.id));
     mkdirSync(dirname(output), { recursive: true });
     encode(pixels, output, false, zone.id);
-    const bakes: LightBakes = readBakes();
     const directions: boolean = bakes.zones[zone.id]?.directions === true;
     if (directions) await bakeDirections(scene);
-    const entry: LightBakeEntry = { x: scene.x, z: scene.z, width: scene.width, depth: scene.depth, texel: scene.texel, fingerprint: bakeFingerprint(scene), ...(directions ? { directions } : {}) };
+    const stamp: string | undefined = probes === undefined ? undefined : bakeFingerprint(scene, probes);
+    if (stamp !== undefined) {
+      const bytes: Buffer = Buffer.concat([Buffer.from(stamp), readFileSync(join(folder, 'probes.bin'))]);
+      const volume = readZoneProbes(zone, stamp, bytes, scene.lights.length);
+      writeFileSync(resolve('public', zoneProbePath(zone.id)), bytes);
+      console.log(`${zone.id}: ${volume.innerCells + 1} x ${volume.innerCells + 1} x ${volume.layerCount} probes, peak ${volume.maxIrradiance}, ${bytes.length} bytes`);
+    }
+    const entry: LightBakeEntry = {
+      x: scene.x, z: scene.z, width: scene.width, depth: scene.depth, texel: scene.texel, fingerprint: bakeFingerprint(scene),
+      ...(directions ? { directions } : {}), ...(stamp === undefined ? {} : { probes: stamp }),
+    };
     writeBakes({ zones: { ...bakes.zones, [zone.id]: entry } });
     console.log(`${zone.id}: ${scene.pixelsX} x ${scene.pixelsZ} px, ${Math.round(statSync(output).size / BAKE_TOOL.kilobyte)} KB, ${Math.round((Date.now() - started) / 1000)} s`);
   } finally {
@@ -220,7 +232,13 @@ async function bakeZone(content: Content, zone: ZoneDef): Promise<void> {
 }
 
 export function staleZones(content: Content, bakes: LightBakes): string[] {
-  return [...content.zones.values()].filter((zone: ZoneDef): boolean => bakesZone(zone) && bakes.zones[zone.id]?.fingerprint !== bakeFingerprint(zoneBakeScene(content, zone))).map((zone: ZoneDef): string => zone.id);
+  return [...content.zones.values()].filter((zone: ZoneDef): boolean => {
+    if (!bakesZone(zone)) return false;
+    const entry = bakes.zones[zone.id];
+    const scene = zoneBakeScene(content, zone);
+    if (entry?.fingerprint !== bakeFingerprint(scene)) return true;
+    return entry.probes !== undefined && entry.probes !== bakeFingerprint(scene, zoneProbeScene(content, zone, scene));
+  }).map((zone: ZoneDef): string => zone.id);
 }
 
 async function bakeWake(): Promise<void> {
@@ -249,7 +267,7 @@ async function main(): Promise<void> {
     case '--zone': {
       const zone: ZoneDef | undefined = zoneId === undefined ? undefined : content.zones.get(zoneId);
       if (zone === undefined || !bakesZone(zone)) throw new Error(`No tiled zone ${zoneId ?? ''} to bake`);
-      await bakeZone(content, zone);
+      await bakeZone(content, zone, process.argv.includes('--probes'));
       return;
     }
     case '--directions': {
@@ -266,7 +284,7 @@ async function main(): Promise<void> {
       return;
     case undefined:
     default:
-      throw new Error('Usage: node tools/bake-zone-light.ts --wake | --zone <id> | --directions <id> | --all | --stale');
+      throw new Error('Usage: node tools/bake-zone-light.ts --wake | --zone <id> [--probes] | --directions <id> | --all | --stale');
   }
 }
 

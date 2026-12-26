@@ -11,6 +11,7 @@ export interface LightBakeEntry {
   readonly texel: number;
   readonly fingerprint: string;
   readonly directions?: boolean;
+  readonly probes?: string;
 }
 
 export interface LightBakes {
@@ -27,6 +28,7 @@ function readEntry(value: unknown, where: string): LightBakeEntry {
     texel: positive(source, 'texel', where),
     fingerprint: text(source, 'fingerprint', where),
     ...(source['directions'] === undefined ? {} : { directions: flag(source, 'directions', where) }),
+    ...(source['probes'] === undefined ? {} : { probes: text(source, 'probes', where) }),
   };
 }
 

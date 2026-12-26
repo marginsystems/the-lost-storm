@@ -37,6 +37,12 @@ ZONE_BLUR_PASSES: int = 2
 ZONE_BLUR_RADIUS: int = 1
 ZONE_THREADS: int = 6
 ZONE_AO_CLEARANCE: float = 0.02
+PROBE_AXES: tuple[tuple[int, int, int], ...] = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0))
+PROBE_RADIUS: float = 0.001
+PROBE_COLUMNS: int = 256
+PROBE_FLOOR_REFLECTANCE: float = 0.3
+PROBE_SUN: tuple[int, int, int] = (-16, -10, 24)
+PROBE_LUMA: tuple[float, float, float] = (0.2126, 0.7152, 0.0722)
 
 
 def colour_product(first: list[float], second: list[float], scale: float) -> tuple[float, float, float, float]:
@@ -326,17 +332,143 @@ def bake_zone(scene: Scene, obj: Object, manifest: dict[str, Any]) -> np.ndarray
     return packed.reshape((-1, 4))
 
 
+def probe_lighting(scene: Scene, floor: Object, probes: dict[str, Any]) -> None:
+    scene.cycles.samples = probes["settings"]["samples"]
+    scene.cycles.max_bounces = probes["settings"]["bounces"]
+    scene.cycles.diffuse_bounces = scene.cycles.max_bounces
+    background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
+    background.inputs["Color"].default_value = (*probes["sky"], 1.0)
+    background.inputs["Strength"].default_value = probes["skyIntensity"] / math.pi
+    for lamp in scene.objects:
+        if lamp.type == "LIGHT":
+            lamp.data.energy /= math.pi
+    key = bpy.data.lights.new("Overcast key", "SUN")
+    key.energy = probes["keyIntensity"]
+    key.color = probes["key"]
+    key.angle = SUN_ANGLE
+    sun = bpy.data.objects.new(key.name, key)
+    scene.collection.objects.link(sun)
+    sun.rotation_euler = (-Vector(PROBE_SUN)).to_track_quat("-Z", "Y").to_euler()
+    waypoint = probes["waypoint"]
+    if waypoint is not None:
+        source = bpy.data.lights.new("Waypoint", "POINT")
+        source.energy = waypoint["intensity"] * 4 * math.pi
+        source.color = waypoint["color"]
+        source.shadow_soft_size = ZONE_LIGHT_RADIUS
+        lamp = bpy.data.objects.new(source.name, source)
+        scene.collection.objects.link(lamp)
+        lamp.location = (waypoint["x"], -waypoint["z"], waypoint["y"])
+    floor.data.materials.clear()
+    indices: dict[tuple[float, ...], int] = {}
+    for face, tint in zip(floor.data.polygons, probes["surfaces"], strict=True):
+        code = tuple(tint)
+        if code not in indices:
+            indices[code] = len(indices)
+            material = bpy.data.materials.new("Bounce floor")
+            material.use_nodes = True
+            shader = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+            shader.inputs["Base Color"].default_value = colour_product(tint, list(WHITE), PROBE_FLOOR_REFLECTANCE)
+            shader.inputs["Roughness"].default_value = 1.0
+            shader.inputs["Specular IOR Level"].default_value = 0.0
+            floor.data.materials.append(material)
+        face.material_index = indices[code]
+
+
+def probe_receivers(scene: Scene, probes: dict[str, Any]) -> tuple[Object, int, int]:
+    side: int = probes["side"]
+    spacing: float = probes["settings"]["spacing"]
+    heights = probes["settings"]["heights"]
+    corners = ((0, 0), (1, 0), (1, 1), (0, 1))
+    offsets: list[Vector] = []
+    for axis in PROBE_AXES:
+        normal = Vector(axis)
+        tangent = normal.orthogonal().normalized()
+        bitangent = normal.cross(tangent)
+        for u, v in corners:
+            offsets.append((normal + tangent * (2 * u - 1) + bitangent * (2 * v - 1)) * PROBE_RADIUS)
+    centres = np.array([(x * spacing, -z * spacing, probes["ground"][z * side + x] + y)
+                        for y in heights for z in range(side) for x in range(side)], dtype=np.float32)
+    vertices = (centres[:, None, :] + np.array(offsets, dtype=np.float32)[None, :, :]).reshape(-1, 3)
+    faces = np.arange(len(vertices), dtype=np.int32).reshape(-1, 4)
+    rows = math.ceil(len(faces) / PROBE_COLUMNS)
+    row, col = np.divmod(np.arange(len(faces)), PROBE_COLUMNS)
+    uv = (np.stack((col, row), axis=1)[:, None, :] + np.array(corners)) / (PROBE_COLUMNS, rows)
+    mesh = bpy.data.meshes.new("Six diffuse hemispheres")
+    mesh.from_pydata(vertices.tolist(), [], faces.tolist())
+    mesh.update()
+    mesh.uv_layers.new().data.foreach_set("uv", uv.astype(np.float32).ravel())
+    obj = bpy.data.objects.new(mesh.name, mesh)
+    scene.collection.objects.link(obj)
+    for ray in ("shadow", "diffuse", "glossy", "transmission", "volume_scatter"):
+        setattr(obj, "visible_" + ray, False)
+    return obj, rows, len(faces)
+
+
+def encode_probes(rgb: np.ndarray, output: Path) -> None:
+    if not np.isfinite(rgb).all() or rgb.max() <= 0:
+        raise ValueError("Empty or nonfinite indirect probe capture")
+    positive, negative = rgb[:, ::2], rgb[:, 1::2]
+    delta = positive - negative
+    vector = delta @ np.asarray(PROBE_LUMA)
+    amplitude = np.linalg.norm(vector, axis=1, keepdims=True)
+    unit = vector / np.maximum(amplitude, 1e-8)
+    ambient = np.minimum(positive, negative).mean(axis=1)
+    color = np.maximum((delta * unit[:, :, None]).sum(axis=1), 0)
+    energy = ambient + color
+    weight = amplitude / np.maximum(amplitude + ambient @ np.asarray(PROBE_LUMA)[:, None], 1e-8)
+    peak = float(energy.max())
+    if not math.isfinite(peak) or peak <= 0:
+        raise ValueError("Invalid irradiance scale")
+    irradiance = np.column_stack((np.sqrt(energy / peak), 1 - weight)) * 255
+    direction = np.column_stack((128 + 127 * unit * weight, np.full(len(unit), 255)))
+    with output.open("wb") as stream:
+        stream.write(np.asarray([peak], dtype="<f4").tobytes())
+        stream.write(np.rint(irradiance).astype(np.uint8).tobytes())
+        stream.write(np.rint(direction).astype(np.uint8).tobytes())
+    print("Indirect probes:", len(rgb), "ambient:", np.percentile(ambient, [0, 50, 99, 100]), "strength:", np.percentile(amplitude, [0, 50, 99, 100]))
+
+
+def bake_probes(scene: Scene, floor: Object, probes: dict[str, Any], output: Path) -> None:
+    probe_lighting(scene, floor, probes)
+    obj, rows, count = probe_receivers(scene, probes)
+    material = bpy.data.materials.new("Probe white")
+    material.use_nodes = True
+    tree = material.node_tree
+    diffuse = tree.nodes.new("ShaderNodeBsdfDiffuse")
+    diffuse.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    surface = next(node for node in tree.nodes if node.type == "OUTPUT_MATERIAL")
+    tree.links.new(diffuse.outputs[0], surface.inputs["Surface"])
+    texture = tree.nodes.new("ShaderNodeTexImage")
+    texture.image = zone_image("Probe faces", PROBE_COLUMNS * 2, rows * 2, True)
+    tree.nodes.active = texture
+    obj.data.materials.append(material)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    if "FINISHED" not in bpy.ops.object.bake(type="DIFFUSE", pass_filter={"INDIRECT"}, margin=0):
+        raise RuntimeError("Probe capture failed")
+    pixels = np.empty((rows, 2, PROBE_COLUMNS, 2, 4), dtype=np.float32)
+    texture.image.pixels.foreach_get(pixels.ravel())
+    taps = pixels.mean(axis=(1, 3)).reshape(-1, 4)[:count]
+    if np.any(taps[:, 3] <= 0):
+        raise ValueError("Incomplete probe capture")
+    encode_probes(taps[:, :3].reshape(-1, 6, 3), output)
+
+
 def main_zone(manifest: dict[str, Any], target: str) -> None:
     scene = configure_zone(manifest)
     place_scene(scene, manifest)
     meshes = [obj for obj in scene.objects if obj.type == "MESH"]
     print("Zone meshes:", len(meshes), "faces:", sum(len(obj.data.polygons) for obj in meshes), "lights:", len(manifest["lights"]))
-    pixels = bake_zone(scene, floor_receiver(scene, manifest), manifest)
+    floor = floor_receiver(scene, manifest)
+    pixels = bake_zone(scene, floor, manifest)
     image = zone_image("Packed zone light", manifest["pixelsX"], manifest["pixelsZ"], False)
     image.pixels.foreach_set(pixels.ravel())
     image.filepath_raw = target
     image.file_format = "PNG"
     image.save()
+    if "probes" in manifest:
+        bake_probes(scene, floor, manifest["probes"], Path(target).with_name("probes.bin"))
 
 
 def main_wake(manifest: dict[str, Any], target: str) -> None:

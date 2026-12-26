@@ -26,7 +26,7 @@ interface Pixel {
 }
 
 const PINNED: readonly Reads[] = [
-  { id: 'hideout', laid: 3.15, read: 2.11 },
+  { id: 'hideout', laid: 3.00, read: 2.01 },
   { id: 'under_hall', laid: 3.25, read: 2.11 },
   { id: 'under_hall_2', laid: 3.27, read: 2.1 },
   { id: 'under_hall_3', laid: 3.23, read: 2.07 },

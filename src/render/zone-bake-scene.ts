@@ -7,6 +7,7 @@ import { lightPoint } from './prop-lights.ts';
 import { liftAt, tileLift } from './terrain-lift.ts';
 import type { StaticPlacement } from './zone-placements.ts';
 import { appearance, staticPlacements } from './zone-placements.ts';
+import type { ZoneProbeScene } from './zone-probes.ts';
 
 export const ZONE_BAKE = {
   version: 1,
@@ -162,7 +163,7 @@ function fnv(text: string, seed: number): number {
   return hash;
 }
 
-export function bakeFingerprint(scene: ZoneBakeScene): string {
-  const text: string = JSON.stringify({ version: ZONE_BAKE.version, knee: ZONE_BAKE.poolKnee, barrierRows: QUALITY_TIERS.desktop.barrierRows, scene });
+export function bakeFingerprint(scene: ZoneBakeScene, probes?: ZoneProbeScene): string {
+  const text: string = JSON.stringify({ version: ZONE_BAKE.version, knee: ZONE_BAKE.poolKnee, barrierRows: QUALITY_TIERS.desktop.barrierRows, scene, probes });
   return [fnv(text, 0x811c9dc5), fnv(text, 0x050c5d1f)].map((part: number): string => part.toString(16).padStart(8, '0')).join('');
 }
