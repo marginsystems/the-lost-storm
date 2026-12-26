@@ -81,6 +81,7 @@ export interface ActorView {
   flinch(span: number): void;
   die(thrown?: boolean): void;
   landed(): Landing | null;
+  atRest(): boolean;
   standDown(): void;
   revive(): void;
   detach(): void;

@@ -1,6 +1,7 @@
 import { Vector2 } from 'three';
 import { piecesHolding } from '../../sim/world/count.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
+import { renderBudget } from '../mobile/quality.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
 import { browserTagMeasure, clientBox, createTagSizes } from './tag-sizes.ts';
@@ -33,6 +34,14 @@ export const HEALTH_BARS = {
   glowBlur: 5,
   ends: 0.24,
   sampleFill: 0.6,
+} as const;
+
+const BAR_CANVAS = {
+  widthStep: 256,
+  heightStep: 128,
+  sparePixels: 32,
+  shadowMargin: 3 * Math.max(HEALTH_BARS.glowBlur, NAME_PLATES.shadowBlur),
+  releaseAfter: 3,
 } as const;
 
 export interface BarTone {
@@ -120,12 +129,17 @@ interface BarState {
 
 type BarSize = Pick<BarState, 'width' | 'height' | 'fill' | 'trail'>;
 
-interface BarDraw {
+export interface BarPaint {
+  readonly state: BarSize;
+  readonly left: number;
+  readonly top: number;
+  readonly box: PlateBox | null;
+}
+
+interface BarDraw extends BarPaint {
   readonly id: number;
   readonly state: BarState;
   readonly look: BarLook;
-  readonly left: number;
-  readonly top: number;
   readonly x: number;
   readonly plate: NamePlate | null;
 }
@@ -150,10 +164,10 @@ function plateFont(plate: NamePlate): string {
   return plate.major ? NAME_PLATES.majorFont : NAME_PLATES.minorFont;
 }
 
-function plateBox(target: CanvasRenderingContext2D, draw: BarDraw, plate: NamePlate): PlateBox {
+function plateBox(target: CanvasRenderingContext2D, id: number, x: number, top: number, plate: NamePlate): PlateBox {
   target.font = plateFont(plate);
   const height: number = plate.major ? NAME_PLATES.majorHeight : NAME_PLATES.minorHeight;
-  return { id: draw.id, major: plate.major, x: draw.x, y: draw.top - NAME_PLATES.gap - height / 2, width: target.measureText(plate.name).width, height };
+  return { id, major: plate.major, x, y: top - NAME_PLATES.gap - height / 2, width: target.measureText(plate.name).width, height };
 }
 
 function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number, y: number): void {
@@ -197,6 +211,56 @@ export function canvasVisibility(drawn: boolean): string {
   return drawn ? '' : 'hidden';
 }
 
+export interface BarCanvasFrame extends TagSize {
+  readonly left: number;
+  readonly top: number;
+  readonly scale: number;
+  readonly mobile: boolean;
+}
+
+function canvasSpan(span: number, step: number, limit: number, held: number): number {
+  return Math.min(limit, Math.max(held, Math.ceil((span + BAR_CANVAS.sparePixels) / step) * step));
+}
+
+function canvasOrigin(start: number, end: number, span: number, limit: number, held: number): number {
+  if (held <= start && held + span >= end && held + span <= limit) return held;
+  return Math.max(0, Math.min(limit - span, Math.floor((start + end - span) / 2)));
+}
+
+export function barCanvasFrame(draws: readonly BarPaint[], view: TagSize, scale: number, mobile: boolean, previous: BarCanvasFrame | null): BarCanvasFrame | null {
+  if (draws.length === 0 || view.width <= 0 || view.height <= 0) return null;
+  if (!mobile) return { left: 0, top: 0, width: Math.round(view.width * scale), height: Math.round(view.height * scale), scale, mobile };
+  const fullWidth: number = Math.ceil(view.width * scale);
+  const fullHeight: number = Math.ceil(view.height * scale);
+  const margin: number = Math.ceil(BAR_CANVAS.shadowMargin * Math.max(1, scale));
+  let left: number = fullWidth;
+  let top: number = fullHeight;
+  let right: number = 0;
+  let bottom: number = 0;
+  for (const draw of draws) {
+    const { state, box } = draw;
+    const barEnd: number = draw.left + state.width * Math.max(1, state.fill, state.trail);
+    const x0: number = Math.floor((box === null ? draw.left : Math.min(draw.left, box.x - box.width / 2)) * scale) - margin;
+    const x1: number = Math.ceil((box === null ? barEnd : Math.max(barEnd, box.x + box.width / 2)) * scale) + margin;
+    const y0: number = Math.floor((box === null ? draw.top : box.y - box.height / 2) * scale) - margin;
+    const y1: number = Math.ceil((draw.top + state.height) * scale) + margin;
+    if (x0 >= fullWidth || x1 <= 0 || y0 >= fullHeight || y1 <= 0) continue;
+    left = Math.min(left, Math.max(0, x0));
+    top = Math.min(top, Math.max(0, y0));
+    right = Math.max(right, Math.min(fullWidth, x1));
+    bottom = Math.max(bottom, Math.min(fullHeight, y1));
+  }
+  if (left >= right || top >= bottom) return null;
+  const held: BarCanvasFrame | null = previous?.mobile === true && previous.scale === scale ? previous : null;
+  const width: number = canvasSpan(right - left, BAR_CANVAS.widthStep, fullWidth, held?.width ?? 0);
+  const height: number = canvasSpan(bottom - top, BAR_CANVAS.heightStep, fullHeight, held?.height ?? 0);
+  return {
+    left: canvasOrigin(left, right, width, fullWidth, held?.left ?? 0),
+    top: canvasOrigin(top, bottom, height, fullHeight, held?.top ?? 0),
+    width, height, scale, mobile,
+  };
+}
+
 export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBars {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.className = 'health-canvas';
@@ -205,36 +269,51 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
   const states: Map<number, BarState> = new Map<number, BarState>();
   const seen: Set<number> = new Set<number>();
-  let drawn: boolean = true;
   let shown: boolean = true;
   const point: Vector2 = new Vector2();
-  let width: number = 0;
-  let height: number = 0;
-  let scale: number = 0;
+  let frame: BarCanvasFrame | null = null;
+  let idle: number = 0;
 
-  const fit = (): void => {
-    const nextScale: number = window.devicePixelRatio;
-    const box: TagSize = rootSize.size(root);
-    if (box.width === width && box.height === height && nextScale === scale) return;
-    width = box.width;
-    height = box.height;
-    scale = nextScale;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    drawn = false;
+  const fit = (target: CanvasRenderingContext2D, draws: readonly BarDraw[], dt: number): boolean => {
+    const next: BarCanvasFrame | null = barCanvasFrame(draws, rootSize.size(root), window.devicePixelRatio, renderBudget().name === 'mobile', frame);
+    if (next === null) {
+      idle += dt;
+      if (frame?.mobile === true && idle >= BAR_CANVAS.releaseAfter) {
+        canvas.width = 1;
+        canvas.height = 1;
+        frame = null;
+      }
+      return false;
+    }
+    idle = 0;
+    const { width, height, scale, left, top, mobile } = next;
+    if (frame?.width !== width || frame.height !== height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    } else {
+      target.resetTransform();
+      target.clearRect(0, 0, width, height);
+    }
+    if (frame?.width !== width || frame.height !== height || frame.scale !== scale || frame.mobile !== mobile) {
+      canvas.style.width = mobile ? `${width / scale}px` : '';
+      canvas.style.height = mobile ? `${height / scale}px` : '';
+    }
+    if (frame?.left !== left || frame.top !== top || frame.scale !== scale || frame.mobile !== mobile) {
+      canvas.style.transform = mobile ? `translate(${left / scale}px, ${top / scale}px)` : '';
+    }
+    target.setTransform(scale, 0, 0, scale, -left, -top);
+    frame = next;
+    return true;
   };
 
   return {
     update(dt: number, world: World, heightOf: (actorId: number) => number): void {
       if (context === null) return;
-      fit();
-      context.setTransform(scale, 0, 0, scale, 0, 0);
-      if (drawn) context.clearRect(0, 0, width, height);
-      drawn = false;
       seen.clear();
       const pieces: Set<number> = holdingPieces(world);
       const ranks: readonly PackRankDef[] = world.content.packRanks.ranks;
       const draws: BarDraw[] = [];
+      const boxes: PlateBox[] = [];
       for (const monster of world.monsters) {
         const kind: BarKind = barKindOf(monster, pieces);
         const plate: NamePlate | null = plateOfMonster(monster, ranks);
@@ -267,17 +346,19 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         const plateWidth: number = plate === null ? 0 : plate.major ? NAME_PLATES.majorWidth : NAME_PLATES.minorWidth;
         state.width = approach(state.width, Math.max(look.width, plateWidth), dt, HEALTH_BARS.fillRate);
         state.height = approach(state.height, look.height, dt, HEALTH_BARS.fillRate);
-        draws.push({ id: monster.id, state, look, left: point.x - state.width / 2, top: point.y - state.height / 2, x: point.x, plate });
+        const top: number = point.y - state.height / 2;
+        const box: PlateBox | null = plate === null ? null : plateBox(context, monster.id, point.x, top, plate);
+        if (box !== null) boxes.push(box);
+        draws.push({ id: monster.id, state, look, left: point.x - state.width / 2, top, x: point.x, plate, box });
       }
-      const boxes: PlateBox[] = [];
-      for (const draw of draws) if (draw.plate !== null) boxes.push(plateBox(context, draw, draw.plate));
       const clear: ReadonlySet<number> = clearPlates(boxes);
+      const drawn: boolean = fit(context, draws, dt);
       for (const draw of draws) {
         const { state, look, left, top } = draw;
-        drawn = true;
+        state.name = approach(state.name, clear.has(draw.id) ? 1 : 0, dt, NAME_PLATES.fadeRate);
+        if (!drawn) continue;
         context.globalAlpha = state.alpha;
         drawBar(context, look, left, top, state);
-        state.name = approach(state.name, clear.has(draw.id) ? 1 : 0, dt, NAME_PLATES.fadeRate);
         if (draw.plate === null || state.name < HEALTH_BARS.gone) continue;
         context.globalAlpha = state.alpha * state.name;
         drawName(context, draw.plate, draw.x, top - NAME_PLATES.gap);

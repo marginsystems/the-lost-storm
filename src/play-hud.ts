@@ -305,6 +305,7 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
   return {
     pictures,
     wantCarried: (): void => {
+      if (boot.mobile.quality.tier.name === 'mobile') return;
       const rig: string = heroRig(content, parts.selection.pick.chosen);
       pictures.items.want([...carriedPictures(content, world.player, rig), ...goodsPictures(content, rig)]);
     },

@@ -49,6 +49,7 @@ export interface BodyFall {
   step(dt: number, action: AnimationAction): Tumble | null;
   meetFloor(dt: number, floor: number, settled: boolean): void;
   landed(): Landing | null;
+  resting(): boolean;
   reset(): void;
 }
 
@@ -179,6 +180,7 @@ export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], 
       if (!(settled && drop.resting())) drop.step(dt, floor);
     },
     landed: (): Landing | null => landing,
+    resting: (): boolean => drop.resting(),
     reset(): void {
       falling = null;
       landing = null;

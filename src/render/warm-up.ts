@@ -53,6 +53,11 @@ export interface LinkReporter {
   readonly primeNext?: () => boolean;
 }
 
+export interface UploadPace {
+  readonly pacer: FramePacer;
+  readonly bytesPerFrame: number;
+}
+
 export interface ShaderCompiler extends TextureUploader, LinkReporter {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
@@ -365,12 +370,12 @@ export function primeUnderCover(compiler: ShaderCompiler, { pacer, budget }: Cov
   return primePaced(compiler, pacer, (): boolean => pacer.now() < until, budget);
 }
 
-async function uploadFound(compiler: ShaderCompiler, found: WarmSurvey, pacer: FramePacer, active: Active, sent: () => void = (): void => undefined): Promise<void> {
+async function uploadFound(compiler: ShaderCompiler, found: WarmSurvey, pacer: FramePacer, active: Active, sent: () => void = (): void => undefined, bytesPerFrame: number = WARM_UP.textureBytesPerFrame): Promise<void> {
   const uploaded = (texture: Texture): void => {
     warmedTextures.set(texture, texture.version);
     sent();
   };
-  await uploadTextures(compiler, found.textures.filter(uploadable), uploaded, pacer, WARM_UP.textureBytesPerFrame, active);
+  await uploadTextures(compiler, found.textures.filter(uploadable), uploaded, pacer, bytesPerFrame, active);
   if (active()) await finishStrips(found.textures, pacer);
 }
 
@@ -398,10 +403,16 @@ function readySlice(ready: Object3D[], looks: WarmLooks, freshest: number = WARM
   return ready.splice(0, count);
 }
 
-async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active, looks: WarmLooks = createWarmLooks(undefined)): Promise<void> {
+async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active, looks: WarmLooks = createWarmLooks(undefined), uploads?: UploadPace): Promise<void> {
   if (!active()) return;
-  await uploadFound(compiler, found, pacer, active);
+  if (uploads !== undefined && found.textures.some(uploadable)) {
+    await uploads.pacer.next();
+    if (!active()) return;
+  }
+  await uploadFound(compiler, found, uploads?.pacer ?? pacer, active, undefined, uploads?.bytesPerFrame);
+  if (!active()) return;
   await pacer.next();
+  if (!active()) return;
   const fresh: Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
   const steps: (() => void)[] = [];
   while (fresh.length > 0) {
@@ -580,7 +591,7 @@ export async function compileAhead(compiler: ShaderCompiler, scene: Scene, light
   await Promise.all(Array.from({ length: atOnce }, build));
 }
 
-export async function drawAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
+export async function drawAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active, uploads?: UploadPace): Promise<void> {
   const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
   const ahead: ShaderCompiler = {
     ...compiler,
@@ -590,7 +601,7 @@ export async function drawAhead(compiler: ShaderCompiler, scene: Scene, lights: 
       target.traverseVisible(pickProgramAgain);
     },
   };
-  await drawInView(ahead, stage, camera, surveyOf(drawables), pacer, live, createWarmLooks(compiler.drawnWith));
+  await drawInView(ahead, stage, camera, surveyOf(drawables), pacer, live, createWarmLooks(compiler.drawnWith), uploads);
 }
 
 export interface NextLook {

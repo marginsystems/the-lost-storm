@@ -31,6 +31,7 @@ interface Piece extends Moved {
 
 export interface BoneHeap {
   undo(): void;
+  resting(): boolean;
   step(dt: number, floor: number, sink: number): void;
 }
 
@@ -104,6 +105,7 @@ export function createBoneHeap(root: Object3D, bones: readonly LooseBone[], held
   let done: boolean = false;
   let changed: boolean = false;
   return {
+    resting: (): boolean => done,
     undo(): void {
       if (changed) for (const { object, beneath } of all) copyPose(beneath, object);
       changed = false;
@@ -144,6 +146,7 @@ export function crumbling(view: ActorView, chance: Chance = Math.random): ActorV
   let falling: 'no' | 'struck' | 'long ago' = 'no';
   return {
     ...view,
+    atRest: (): boolean => view.atRest() && heap?.resting() === true,
     hit(color: Color, strength: number, stagger: boolean, by: Blow | null = null): void {
       if (by !== null) blow = by;
       view.hit(color, strength, stagger, by);

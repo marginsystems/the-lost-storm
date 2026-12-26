@@ -23,7 +23,7 @@ import type { MomentEffects } from './render/moment-effects.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
 import type { KeepLoadingDeps } from './render/keep-loading.ts';
 import type { LootView } from './render/loot-view.ts';
-import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
+import type { CoverPace, FramePacer, GpuWork, TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile, rested } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
@@ -80,6 +80,14 @@ export interface TitleWarm {
   readonly crossMist: () => Promise<void>;
 }
 
+export function mobileMistPace(world: World, frames: FramePacer, gpu: GpuWork, held: () => boolean): AheadPace {
+  const inMist = (): boolean => world.zone.kind === 'void';
+  const paused = (): boolean => inMist() && (world.wake !== null || held());
+  const yielding = (): boolean => inMist() && !standingStill(world);
+  const { pacer }: CoverPace = coverPace(frames, gpu, (): boolean => false, paused, yielding);
+  return { build: pacer, draw: rested(pacer, CROSSING.restMs, inMist), links: WARM_UP.linksInView, uploads: { pacer, bytesPerFrame: CROSSING.textureBytesPerFrame } };
+}
+
 export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot, zones, settings } = deps;
   const standIns = async (zone: ZoneDef, pacer: FramePacer): Promise<readonly Object3D[]> => {
@@ -91,16 +99,17 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
   const inMist = (): boolean => world.zone.kind === 'void';
   const stoodStill: (ms: number) => boolean = createStillWatch((): boolean => standingStill(world), (): number => performance.now());
+  const held = (): boolean => deps.steered() || fighting(world);
   const paceOf = (onTitle: OnTitle): AheadPace => {
     const { drawsAheadWalking }: QualityTier = deps.quality.tier;
     const walks = (): boolean => drawsAheadWalking && inMist() && !onTitle();
+    if (walks()) return mobileMistPace(world, browserPacer(), stage.gpu, held);
     return {
       build: heldWhile(calm(), (): boolean => fighting(world)),
       draw: heldWhile(rested(calm(), CROSSING.restMs, walks), (): boolean => !mayDrawAhead({ onTitle: onTitle(), inMist: inMist(), waking: world.wake !== null, drawsAheadWalking, stoodStill })),
       links: inMist() ? WARM_UP.linksAhead : WARM_UP.linksInView,
     };
   };
-  const held = (): boolean => deps.steered() || fighting(world);
   const prepareNext: AreaPrep = createAreaPrep({ ahead, files: zones.nextFiles, here: (): ZoneDef => world.zone, view: (): object => zones.view, held, warn: warnInConsole });
   const bodiesOf = (zone: ZoneDef): Promise<void> => {
     const { equipped, hero, appearance }: PlayerState = world.player;

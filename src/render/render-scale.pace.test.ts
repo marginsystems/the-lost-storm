@@ -37,3 +37,21 @@ void test('pacing an unpaced scale moves its budget', (): void => {
   scale.pace(null);
   assert.equal(feed(scale, PACED, RENDER_SCALE.settle + RENDER_SCALE.window), 1);
 });
+
+void test('a phone can miss presentation repeatedly even when the next frame finds a completed fence', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  const delayed: FrameSample = { intervalMs: 80, workMs: 27, gpuQueued: 0 };
+  assert.equal(feed(scale, delayed, RENDER_SCALE.window), 1);
+  assert.equal(scale.scale, 0.6);
+  feed(scale, PACED, RENDER_SCALE.raiseAfter * 8);
+  assert.equal(scale.scale, 1);
+});
+
+void test('a few missed callbacks or a busy game thread leave phone resolution alone', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  for (let index: number = 0; index < 600; index += 1) {
+    scale.observe(index % 5 === 0 ? { intervalMs: 125, workMs: 18, gpuQueued: 0 } : PACED);
+  }
+  assert.equal(feed(scale, { intervalMs: 80, workMs: 65, gpuQueued: 0 }, 600), 0);
+  assert.equal(scale.scale, 1);
+});

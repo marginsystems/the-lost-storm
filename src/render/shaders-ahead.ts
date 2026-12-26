@@ -6,7 +6,7 @@ import type { LootView } from './loot-view.ts';
 import { lightsOfNextArea, shownLights } from './next-lights.ts';
 import { safeToRebuild } from './next-look-objects.ts';
 import type { FramePacer } from './paced-work.ts';
-import type { ShaderCompiler } from './warm-up.ts';
+import type { ShaderCompiler, UploadPace } from './warm-up.ts';
 import { compileAhead, drawablesOf, drawAhead, lightingOf } from './warm-up.ts';
 import { zoneLamps } from './zone-light-slots.ts';
 import type { RaisedView, ZoneView } from './zone-view-types.ts';
@@ -30,6 +30,7 @@ export interface AheadPace {
   readonly build: FramePacer;
   readonly draw: FramePacer;
   readonly links: number;
+  readonly uploads?: UploadPace;
 }
 
 export interface ShadersAhead {
@@ -58,10 +59,10 @@ export function createShadersAhead({ stage, zones, standIns, loot, settings }: A
     }
   };
   const lightsFrom = (area: Group): readonly Light[] => lightsOfNextArea(stage.scene, area, zoneLamps(settings.preset().lights));
-  const drawLater = (area: Group, objects: readonly Object3D[], pacer: FramePacer): void => {
+  const drawLater = (area: Group, objects: readonly Object3D[], pace: AheadPace): void => {
     if (!raisedFrom.has(area) || objects.length === 0) return;
     const live = (): boolean => zones.view.group === area;
-    const draw = (): Promise<void> => (live() ? warned(drawAhead(stage, stage.scene, lightsFrom(area), objects, stage.camera, pacer, live), 'Drawing') : Promise.resolve());
+    const draw = (): Promise<void> => (live() ? warned(drawAhead(stage, stage.scene, lightsFrom(area), objects, stage.camera, pace.draw, live, pace.uploads), 'Drawing') : Promise.resolve());
     drawing = drawing.then(draw);
   };
   const build = async (pace: AheadPace, wanted: (area: Group, lights: readonly Light[]) => readonly Object3D[]): Promise<void> => {
@@ -69,7 +70,7 @@ export function createShadersAhead({ stage, zones, standIns, loot, settings }: A
     const lights: readonly Light[] = lightsFrom(area);
     const objects: readonly Object3D[] = wanted(area, lights).filter((object: Object3D): boolean => object.layers.test(stage.camera.layers));
     await warned(compileAhead(stage, stage.scene, lights, objects, stage.camera, pace.build, (): boolean => zones.view.group === area, pace.links), 'Building');
-    drawLater(area, objects, pace.draw);
+    drawLater(area, objects, pace);
   };
   return {
     async nextArea(pace: AheadPace, held: () => boolean): Promise<ZoneDef | null> {

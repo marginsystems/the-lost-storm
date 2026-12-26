@@ -1,7 +1,7 @@
 import { buildRim } from './ground-rim.ts';
 import { shoreKit, STONE_ONLY, weatheredBank } from './shore-kits.ts';
 import type { Material, WebGLRenderer } from 'three';
-import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Uint16BufferAttribute } from 'three';
 import type { ZoneDrift } from '../../sim/content/road-types.ts';
 import { driftShown } from '../../sim/nav/drift.ts';
 import type { Content, SurfaceDef, ZoneDef, ZoneProp } from '../../sim/content/types.ts';
@@ -413,11 +413,11 @@ function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: Sha
   const def: SurfaceDef | undefined = content.surfaces.get(surfaceId);
   if (def === undefined || batch.indices.length === 0) return null;
   const geometry: BufferGeometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(batch.positions, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(batch.uvs, 2));
-  geometry.setAttribute('color', new Float32BufferAttribute(batch.colors, 4));
-  geometry.setAttribute('normal', new Float32BufferAttribute(batch.normals, 3));
-  geometry.setIndex(batch.wideIndices ? new Uint32BufferAttribute(batch.indices, 1) : new Uint16BufferAttribute(batch.indices, 1));
+  geometry.setAttribute('position', new BufferAttribute(batch.positions, 3));
+  geometry.setAttribute('uv', new BufferAttribute(batch.uvs, 2));
+  geometry.setAttribute('color', new BufferAttribute(batch.colors, 4));
+  geometry.setAttribute('normal', new BufferAttribute(batch.normals, 3));
+  geometry.setIndex(batch.wideIndices ? new BufferAttribute(batch.indices, 1) : new Uint16BufferAttribute(batch.indices, 1));
   const mesh: Mesh = body(geometry, surfaceMaterial(def, use, wet));
   mesh.receiveShadow = true;
   mesh.renderOrder = order;

@@ -1,7 +1,7 @@
 import type { DeviceFacts } from './quality.ts';
 
 export const PAGE = {
-  scrollable: '.hud-panel, .target-info, .hud-dialogue, .chat-scroll, .chat-language-menu, .pause-card, .dropdown-list, .fb, .title-fold-inner, .lobby-column, .lobby-side',
+  scrollable: '.hud-panel, .target-info, .hud-dialogue, .chat-scroll, .chat-language-menu, .pause-card, .dropdown-list, .fb, .title-fold-inner, .lobby-column, .lobby-side, .lobby-dock',
 } as const;
 
 export function readDeviceFacts(): DeviceFacts {

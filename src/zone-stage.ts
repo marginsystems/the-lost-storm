@@ -45,7 +45,7 @@ export interface MarkersAhead {
 }
 
 export interface ZoneParts {
-  readonly build: () => Promise<ZoneView>;
+  readonly build: (replacing?: ZoneDef) => Promise<ZoneView>;
   readonly stand: (raised: RaisedView) => ZoneView;
   readonly next: NextArea;
   readonly place: () => PlaceMarkers;
@@ -86,9 +86,11 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
   const fetchAhead: FetchAhead = createFetchAhead({ keep: keepFile, thrifty: (): boolean => sparesData(navigator) });
   const filesOf = (zone: ZoneDef): AreaFiles => (): ReadonlySet<string> => areaFiles(content, zone, surfacePath);
   const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
+  const heldNow = (): Set<ZoneDef> => zonesToHold(world, quality.tier.releaseOtherZones, quality.tier.raisesNextFrom);
   const pictures = (zone: ZoneDef): Promise<boolean> => surfacesWhole(zoneSurfaces(content, zone));
   return {
-    build: (): Promise<ZoneView> => {
+    build: (replacing?: ZoneDef): Promise<ZoneView> => {
+      if (quality.tier.releaseOtherZones && replacing !== undefined && replacing !== world.zone) releaseOtherZones(content, heldNow(), [replacing]);
       void pictures(world.zone);
       return buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer);
     },
@@ -114,7 +116,7 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
     },
     keep: (): void => keepZones(world.zone, keptNow()),
     release: (): void => {
-      releaseOtherZones(content, zonesToHold(world, quality.tier.releaseOtherZones, quality.tier.raisesNextFrom));
+      releaseOtherZones(content, heldNow());
       keepZones(world.zone, keptNow());
     },
     preload: (live: () => boolean): void => {
@@ -137,17 +139,18 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
   let markers: PlaceMarkers = parts.place();
   let lit: number | null = null;
   let asked: number = 0;
+  let generation: number = 0;
   let ahead: MarkersAhead | null = null;
   let lending: MarkersAhead | null = null;
   const preloadNear = (): void => {
-    const origin: ZoneView = view;
-    parts.preload((): boolean => view === origin);
+    const origin: number = generation;
+    parts.preload((): boolean => generation === origin);
   };
   const preloadHere = (): void => {
-    const origin: ZoneView = view;
+    const origin: number = generation;
     asked += 1;
     const mine: number = asked;
-    parts.preloadHere((): boolean => view === origin && asked === mine);
+    parts.preloadHere((): boolean => generation === origin && asked === mine);
   };
   const wayLight = (world: World): WayLight | null => view.wayLight(world);
   return {
@@ -158,12 +161,14 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
       return markers;
     },
     clear: (): void => {
+      generation += 1;
       markers.dispose();
       view.dispose();
     },
     raise: async (): Promise<void> => {
       const raised: RaisedView | null = await parts.next.take();
-      view = raised === null ? await parts.build() : parts.stand(raised);
+      view = raised === null ? await parts.build(view.zone) : parts.stand(raised);
+      generation += 1;
       lit = null;
       parts.release();
       preloadNear();

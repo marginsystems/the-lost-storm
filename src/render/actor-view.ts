@@ -304,7 +304,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.rotation.order = 'YXZ';
   rig.root.rotation.y = yaw;
   const shadow: BodyShadow = createBodyShadow(rig.root);
-
   const letGo = (): void => {
     oneShot = flinchLeft = 0;
     resume = glance = acting = null;
@@ -625,6 +624,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     prime: (): void => primeClips(rig, fall),
     landed: (): Landing | null => fall.landed(),
+    atRest: (): boolean => settled && fall.resting() && rig.def.dynamics.chains.length === 0,
     setShadowOpacity: (amount: number): void => shadow.shade(amount),
     detach(): void {
       shadow.detach();

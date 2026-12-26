@@ -1,5 +1,5 @@
 import type { Mesh, WebGLRenderer } from 'three';
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferAttribute, BufferGeometry } from 'three';
 import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { FloorArrays, FloorSource } from './floor-arrays.ts';
@@ -33,15 +33,15 @@ function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): Floor
 
 export function floorGeometry(floor: ShapedFloor): BufferGeometry {
   const geometry: BufferGeometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(floor.positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(floor.normals, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(floor.uvs, 2));
-  geometry.setAttribute('floorShade', new Float32BufferAttribute(floor.shades, 1));
-  geometry.setAttribute('floorSolid', new Float32BufferAttribute(floor.solid, 1));
-  geometry.setAttribute('floorFringeLow', new Float32BufferAttribute(floor.fringeLow, 4));
-  geometry.setAttribute('floorFringeHigh', new Float32BufferAttribute(floor.fringeHigh, 4));
-  geometry.setAttribute('floorBlendLow', new Float32BufferAttribute(floor.blendLow, 4));
-  geometry.setAttribute('floorBlendHigh', new Float32BufferAttribute(floor.blendHigh, 4));
+  geometry.setAttribute('position', new BufferAttribute(floor.positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(floor.normals, 3));
+  geometry.setAttribute('uv', new BufferAttribute(floor.uvs, 2));
+  geometry.setAttribute('floorShade', new BufferAttribute(floor.shades, 1));
+  geometry.setAttribute('floorSolid', new BufferAttribute(floor.solid, 1));
+  geometry.setAttribute('floorFringeLow', new BufferAttribute(floor.fringeLow, 4));
+  geometry.setAttribute('floorFringeHigh', new BufferAttribute(floor.fringeHigh, 4));
+  geometry.setAttribute('floorBlendLow', new BufferAttribute(floor.blendLow, 4));
+  geometry.setAttribute('floorBlendHigh', new BufferAttribute(floor.blendHigh, 4));
   const wide: boolean = floor.positions.length / 3 > GROUND_INDEX.narrowLimit;
   geometry.setIndex(new BufferAttribute(wide ? floor.indices : Uint16Array.from(floor.indices), 1));
   return geometry;
@@ -53,6 +53,27 @@ export interface LayeredFloor {
   dispose(): void;
 }
 
+export function keepFloorArrays(canvas: EventTarget, bake: () => FloorArrays, show: (arrays: FloorArrays) => void, failed: (error: unknown) => void): () => void {
+  let current: FloorArrays | null = null;
+  const restore = (): void => {
+    current?.dispose();
+    current = null;
+    try {
+      current = bake();
+      show(current);
+    } catch (error: unknown) {
+      failed(error);
+    }
+  };
+  canvas.addEventListener('webglcontextrestored', restore);
+  restore();
+  return (): void => {
+    canvas.removeEventListener('webglcontextrestored', restore);
+    current?.dispose();
+    current = null;
+  };
+}
+
 export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor): LayeredFloor | null {
   const layout: FloorLayout | null = floorLayout(content, zone, floor);
   if (layout === null) return null;
@@ -60,8 +81,9 @@ export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor
   const mesh: Mesh = groundInView(floorGeometry(floor), floor.cells, look.material);
   mesh.receiveShadow = true;
   mesh.visible = false;
-  const state: { arrays: FloorArrays | null; gone: boolean } = { arrays: null, gone: false };
-  const settled = (): boolean => state.arrays !== null || state.gone;
+  let release: (() => void) | null = null;
+  let gone: boolean = false;
+  const settled = (): boolean => release !== null || gone;
   return {
     mesh,
     async prepare(renderer: WebGLRenderer): Promise<void> {
@@ -72,20 +94,21 @@ export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor
       });
       const sources: FloorSource[] = await floorSources(defs);
       if (settled()) return;
-      try {
-        const baked: FloorArrays = bakeFloorArrays(renderer, sources, floorArraySizeNow());
-        state.arrays = baked;
+      const bake = (): FloorArrays => bakeFloorArrays(renderer, sources, floorArraySizeNow());
+      release = keepFloorArrays(renderer.domElement, bake, (baked: FloorArrays): void => {
         look.useArrays(baked.colour, baked.detail, baked.size);
         mesh.visible = true;
-      } catch (error: unknown) {
+      }, (error: unknown): void => {
+        mesh.visible = false;
         warnInConsole(`The floor of ${zone.id} could not be drawn into its texture arrays: ${error instanceof Error ? error.message : String(error)}`);
-      }
+      });
     },
     dispose(): void {
-      state.gone = true;
+      gone = true;
       mesh.geometry.dispose();
       look.material.dispose();
-      state.arrays?.dispose();
+      release?.();
+      release = null;
     },
   };
 }

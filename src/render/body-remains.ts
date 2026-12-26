@@ -1,4 +1,5 @@
 import type { MonsterState, WorldEvent } from '../../sim/world/types.ts';
+import { renderBudget } from '../mobile/quality.ts';
 import type { ActorView } from './actor-pose.ts';
 import { poseOf } from './actor-pose.ts';
 import type { RestingBody } from './body-rest.ts';
@@ -24,6 +25,7 @@ interface Lying<T> {
   readonly monster: MonsterState;
   readonly rest: RestingBody;
   deadTime: number;
+  floor: number | null;
 }
 
 export function raisedFrom(events: readonly WorldEvent[], id: number): boolean {
@@ -50,10 +52,12 @@ export function createBodyRemains<T>(bury: (owner: T) => void): BodyRemains<T> {
       fallen.delete(id);
       if (monster === undefined || !leavesBody(monster, plain, view.rig.clips.death.length > 0) || raisedFrom(events, id)) return false;
       view.setHover(false);
-      lying.push({ owner, view, monster, rest: restBody(id), deadTime: monster.deadTime });
+      lying.push({ owner, view, monster, rest: restBody(id), deadTime: monster.deadTime, floor: null });
       return true;
     },
     step(dt: number, place: BodyPlace): void {
+      if (lying.length === 0) return;
+      const mobile: boolean = renderBudget().name === 'mobile';
       stepBodies(
         lying.map((body: Lying<T>): RestingBody => body.rest),
         dt,
@@ -70,7 +74,10 @@ export function createBodyRemains<T>(bury: (owner: T) => void): BodyRemains<T> {
         const at: MonsterState = body.monster;
         const floor: number = place.floorAt(at.pos.x, at.pos.z);
         place.draw(body.view, at.pos.x, floor, at.pos.z);
-        body.view.setShadowOpacity(1 - sinkProgress(body.rest));
+        const sinking: number = sinkProgress(body.rest);
+        body.view.setShadowOpacity(1 - sinking);
+        if (mobile && sinking === 0 && body.floor === floor && body.view.atRest()) continue;
+        body.floor = floor;
         body.view.sync(dt, { ...poseOf(at, null), deadTime: body.deadTime }, { rise: 1, floor, turnRate: place.turnRate, seen: place.seen(body.view, at.pos.x, floor, at.pos.z), sink: sinkDepth(body.rest, body.view.height) });
       }
     },

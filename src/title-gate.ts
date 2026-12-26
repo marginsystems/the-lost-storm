@@ -1,4 +1,5 @@
 import type { Timers } from './backend/backend.ts';
+import type { QualityName } from './mobile/quality.ts';
 import type { GateWindowName } from './title-gate/frame.ts';
 import { createGateHost } from './title-gate/host.ts';
 import type { GateHost, GateSize, GateWire } from './title-gate/host.ts';
@@ -47,6 +48,7 @@ export interface GatePass {
 export interface TitleGateParts {
   readonly live: () => boolean;
   readonly pending?: () => boolean;
+  readonly stop?: () => void;
   readonly send: (order: GateOrder) => void;
   readonly heard: (beat: GateBeat, withinMs: number) => Promise<boolean>;
   readonly mark: (mark: GateMark, on: boolean) => void;
@@ -73,7 +75,7 @@ export interface GateStageParts {
 }
 
 export interface GateStage {
-  left(): void;
+  left(clear?: boolean): void;
   returned(): void;
 }
 
@@ -123,11 +125,15 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
     if (!parts.live()) {
       if (parts.pending?.() !== true) return;
       const ready: boolean = await parts.heard('drawn', TITLE_GATE.firstFrameWithinMs);
+      if (!ready && passing === press && parts.pending()) parts.stop?.();
       if (!ready || passing !== press || parts.left() || !parts.live()) return;
     }
     press.drawn = true;
     parts.send({ kind: 'press', ending: way.ending, colour: way.colour });
-    await parts.heard('strained', TITLE_GATE.strainWithinMs);
+    if (!(await parts.heard('strained', TITLE_GATE.strainWithinMs)) && passing === press) {
+      press.drawn = false;
+      parts.stop?.();
+    }
   };
   const passFor = (press: GatePress, way: GateWay): GatePass => {
     return {
@@ -146,7 +152,12 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
         const passed: Promise<boolean> = parts.heard('passed', TITLE_GATE.passWithinMs);
         void parts.heard('passing', TITLE_GATE.passWithinMs).then(through);
         parts.send({ kind: 'part' });
-        await passed;
+        if (!(await passed) && passing === press) {
+          press.drawn = false;
+          parts.stop?.();
+          parts.mark('clear', false);
+          parts.mark('misty', false);
+        }
       },
       async clear(): Promise<void> {
         if (!press.drawn) return;
@@ -199,14 +210,16 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
 export function createGateStage(parts: GateStageParts): GateStage {
   let away: boolean = false;
   let cancel: (() => void) | null = null;
+  const putAway = (): void => {
+    cancel = null;
+    away = true;
+    parts.put(true);
+  };
   return {
-    left(): void {
+    left(clear: boolean = false): void {
       cancel?.();
-      cancel = parts.timers.after(TITLE_GATE.awayMs, (): void => {
-        cancel = null;
-        away = true;
-        parts.put(true);
-      });
+      if (clear) putAway();
+      else cancel = parts.timers.after(TITLE_GATE.awayMs, putAway);
     },
     returned(): void {
       cancel?.();
@@ -222,7 +235,11 @@ function still(): boolean {
   return window.matchMedia(TITLE_GATE.stillQuery).matches;
 }
 
-export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers): MountedGate {
+export function animateGate(tier: QualityName, reducedMotion: boolean): boolean {
+  return tier === 'desktop' && !reducedMotion;
+}
+
+export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers, tier: QualityName): MountedGate {
   const left = (): boolean => title.classList.contains(TITLE_GATE.goneClass);
   const host: GateHost = createGateHost({
     timers,
@@ -231,7 +248,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
     size: (): GateSize & { readonly ratio: number } => ({ width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio }),
   });
   const raise = (): void => {
-    if (!still()) host.start();
+    if (animateGate(tier, still())) host.start();
   };
   const heard: { play: (action: GateSoundAction) => void } = { play: (): void => undefined };
   const sound: GateSound = createGateSound({ timers, play: (action: GateSoundAction): void => heard.play(action) });
@@ -246,6 +263,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   const gate: TitleGate = createTitleGate({
     live: (): boolean => host.live() && !still(),
     pending: (): boolean => host.pending() && !still(),
+    stop: (): void => host.stop(),
     send(order: GateOrder): void {
       host.send(order);
       sound.follow(order);
@@ -254,6 +272,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
     mark: (mark: GateMark, on: boolean): void => void title.classList.toggle(TITLE_GATE.marks[mark], on),
     async stand(): Promise<void> {
       stage.returned();
+      raise();
       host.matchPlate();
       await host.heard('drawn', TITLE_GATE.standWithinMs);
     },
@@ -282,7 +301,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   }).observe(title, { attributes: true, attributeFilter: ['class'] });
   const finish = (): void => {
     if (gate.moving()) return;
-    if (left()) stage.left();
+    if (left()) stage.left(title.classList.contains(TITLE_GATE.marks.clear));
     else if (host.matchPlate()) gate.attend({});
   };
   return {

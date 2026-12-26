@@ -15,7 +15,7 @@ export function mayDrawAhead({ onTitle, inMist, waking, drawsAheadWalking, stood
   return stoodStill(CALM.stillMs);
 }
 
-export const CROSSING = { tries: 5, againMs: 4000, restMs: 150 } as const;
+export const CROSSING = { tries: 5, againMs: 4000, restMs: 150, textureBytesPerFrame: 2 * 1024 * 1024 } as const;
 
 export interface MistCrossingDeps {
   readonly calm: () => Promise<void>;

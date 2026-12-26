@@ -62,6 +62,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let settle: number = 0;
   let windowFrames: number = 0;
   let windowMisses: number = 0;
+  let latePresentations: number = 0;
   let windowMs: number = 0;
   let deepFrames: number = 0;
   let deepDelays: number = 0;
@@ -74,6 +75,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     settle = RENDER_SCALE.settle;
     windowFrames = 0;
     windowMisses = 0;
+    latePresentations = 0;
     windowMs = 0;
     deepFrames = 0;
     deepDelays = 0;
@@ -109,6 +111,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       const deep: boolean = sample.gpuQueued >= RENDER_SCALE.deepQueue;
       const delayed: boolean = deep && sample.intervalMs > budgetMs * RENDER_SCALE.queuedAfter;
       if (onGpu) windowMisses += 1;
+      else if (missed && budgetMs > RENDER_SCALE.budgetMs && sample.workMs < sample.intervalMs * RENDER_SCALE.gpuWorkShare) latePresentations += 1;
       if (deep) deepFrames += 1;
       if (delayed) deepDelays += 1;
       calmFrames += 1;
@@ -116,13 +119,14 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       if (windowFrames >= RENDER_SCALE.window) {
         const congested: boolean = deepFrames / windowFrames >= RENDER_SCALE.deepShare && deepDelays / windowFrames >= RENDER_SCALE.dropShare;
         const meanMs: number = windowMs / windowFrames;
-        const struggling: boolean = windowMisses / windowFrames >= RENDER_SCALE.rescueShare && meanMs > budgetMs * RENDER_SCALE.rescueOver;
+        const struggling: boolean = (windowMisses + latePresentations) / windowFrames >= RENDER_SCALE.rescueShare && meanMs > budgetMs * RENDER_SCALE.rescueOver;
         const lowest: number = struggling ? steps.length - 1 : sharpLevel(base);
-        const dropping: boolean = (windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
+        const dropping: boolean = (struggling || windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
         windowFrames = 0;
         windowMisses = 0;
+        latePresentations = 0;
         windowMs = 0;
         if (dropping) {
           const undone: boolean = frame - raisedAt <= RENDER_SCALE.undoneWithin;

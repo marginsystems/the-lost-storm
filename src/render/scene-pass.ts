@@ -3,6 +3,7 @@ import { DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { renderBudget } from '../mobile/quality.ts';
 import { frameGuardPass } from './frame-guard.ts';
 import type { GroundDecalPass } from './ground-decal.ts';
 import { groundDecalPass } from './ground-decal.ts';
@@ -41,7 +42,8 @@ export function scenePass(scene: Scene, camera: Camera, samples: number, guarded
   };
   pass.render = (renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, _readBuffer: WebGLRenderTarget, deltaTime: number, maskActive: boolean): void => {
     renderer.setRenderTarget(target);
-    mirror.draw(renderer, scene, camera, target);
+    const pace: boolean = renderBudget().name === 'mobile' && !renderer.shadowMap.enabled;
+    mirror.draw(renderer, scene, camera, target, pace ? deltaTime : 0);
     resolve(renderer, writeBuffer, target, deltaTime, maskActive);
     if (target.depthTexture !== null) decals.draw(renderer, scene, camera, writeBuffer, target.depthTexture);
   };

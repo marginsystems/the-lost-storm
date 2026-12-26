@@ -7,6 +7,9 @@ export const RAIN_MIRROR = {
   clip: 0.012,
   near: 0.05,
   parallel: 0.00001,
+  reuseSeconds: 0.1,
+  reuseDistance: 0.5,
+  reuseTurn: 0.99995,
 } as const;
 
 interface ReflectedFloor {
@@ -47,7 +50,7 @@ export interface RainMirror {
   readonly camera: PerspectiveCamera;
   readonly target: WebGLRenderTarget;
   aim(eye: PerspectiveCamera, level: number): boolean;
-  draw(renderer: MirrorRenderer, scene: Scene, viewer: Camera, into: WebGLRenderTarget): void;
+  draw(renderer: MirrorRenderer, scene: Scene, viewer: Camera, into: WebGLRenderTarget, mobileStep?: number): void;
   dispose(): void;
 }
 
@@ -71,6 +74,12 @@ export function createRainMirror(samples: number): RainMirror {
   const held: Color = new Color();
   const empty: Color = new Color(0);
   const hidden: Object3D[] = [];
+  const lens: Matrix4 = new Matrix4();
+  const from: Vector3 = new Vector3();
+  const turn = camera.quaternion.clone();
+  let reuseFor: number | null = null;
+  let reflectedHeight: number = 0;
+  let mask: number = 0;
   const aim = (eye: PerspectiveCamera, level: number): boolean => {
     eye.getWorldPosition(camera.position);
     if (camera.position.y <= level + RAIN_MIRROR.near) return false;
@@ -134,16 +143,29 @@ export function createRainMirror(samples: number): RainMirror {
     camera,
     target,
     aim,
-    draw(renderer: MirrorRenderer, scene: Scene, viewer: Camera, into: WebGLRenderTarget): void {
+    draw(renderer: MirrorRenderer, scene: Scene, viewer: Camera, into: WebGLRenderTarget, mobileStep: number = 0): void {
       reset();
       const floor: ReflectedFloor | undefined = floors.get(scene);
       if (floor === undefined) target.setSize(1, 1);
       if (floor === undefined || !floor.root.visible || floor.root.parent !== scene || !(viewer instanceof PerspectiveCamera) || isDryRun(renderer) || !aim(viewer, floor.height)) {
+        reuseFor = null;
         renderer.render(scene, viewer);
         return;
       }
-      reflect(renderer, scene, floor, into);
-      uniforms.uRainLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const reuse: boolean = mobileStep > 0 && mobileStep < RAIN_MIRROR.reuseSeconds && reuseFor === floor.root.id && reflectedHeight === floor.height
+        && target.width === into.width && target.height === into.height && mask === camera.layers.mask
+        && from.distanceToSquared(camera.position) <= RAIN_MIRROR.reuseDistance ** 2 && Math.abs(turn.dot(camera.quaternion)) >= RAIN_MIRROR.reuseTurn;
+      reuseFor = null;
+      if (!reuse) {
+        reflect(renderer, scene, floor, into);
+        lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        from.copy(camera.position);
+        turn.copy(camera.quaternion);
+        mask = camera.layers.mask;
+        reflectedHeight = floor.height;
+        if (mobileStep > 0) reuseFor = floor.root.id;
+      }
+      uniforms.uRainLens.value.copy(lens);
       uniforms.uRainLevel.value = floor.height;
       uniforms.uRainFall.value = floor.rain;
       uniforms.uRainMirror.value = target.texture;

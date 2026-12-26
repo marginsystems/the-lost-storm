@@ -49,6 +49,10 @@ export interface GateRenderer {
   draw(moment: GateMoment): void;
 }
 
+export function gateInSight(moment: GateMoment): boolean {
+  return moment.mistAlone === null && moment.pose.mist < 1 && moment.pose.clear < 1;
+}
+
 const PROGRAMS = {
   sky: [FULL_VERTEX, SKY_FRAGMENT],
   beyond: [FULL_VERTEX, BEYOND_FRAGMENT],
@@ -249,7 +253,7 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
       lens = gateLens(frame);
       const programFor = (name: ProgramName): GateProgram => begin(name, moment);
       inDepth(false);
-      if (moment.mistAlone === null) {
+      if (gateInSight(moment)) {
         programFor('sky');
         faces(full);
         programFor('beyond');

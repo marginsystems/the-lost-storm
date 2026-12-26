@@ -19,6 +19,7 @@ import { buildCaveWalls } from './cave-walls.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import { propCell } from './prop-cells.ts';
+import { cullStaticProps } from './prop-instances.ts';
 import { addStanding } from '../three-kit/still-group.ts';
 import type { StillCells } from './still-cells.ts';
 import { stillCellsIn } from './still-cells.ts';
@@ -188,11 +189,11 @@ export async function preloadZones(loader: GLTFLoader, content: Content, zones: 
   });
 }
 
-export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>): void {
+export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>, candidates: Iterable<ZoneDef> = content.zones.values()): void {
   const { models, surfaces } = zoneResources(content, kept);
   for (const surface of momentSurfaces(content)) surfaces.add(surface);
   releaseSurfaces(surfaces);
-  for (const zone of content.zones.values()) {
+  for (const zone of candidates) {
     if (kept.has(zone)) continue;
     for (const model of possibleZoneModels(content, zone)) if (!models.has(model)) forgetModel(model);
   }
@@ -423,6 +424,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
         floating.push(update);
       }
       if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
+      else if (quality === 'mobile' && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced);
       still.hold(instanced);
     });
   };

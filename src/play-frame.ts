@@ -24,6 +24,7 @@ import type { PlayHud } from './play-hud.ts';
 import type { PlayScene } from './play-scene.ts';
 import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
+import type { Actors } from './render/actors.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
 import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
@@ -93,6 +94,7 @@ export interface PlayFrame {
 
 interface FrameTime {
   readonly now: number;
+  readonly began: number;
   readonly seconds: number;
   readonly interval: number;
   readonly dt: number;
@@ -184,21 +186,39 @@ function cameBack(world: World, events: readonly WorldEvent[]): boolean {
   return world.zone.duel === null && !changedZone(events) && events.some((event: WorldEvent): boolean => event.type === 'player_respawn' && event.hero === world.player.id);
 }
 
-function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly WorldEvent[], fxWorld: World): void {
-  const { extras, scene, travel, world, stage, camera } = parts;
+export interface ActorFrame {
+  readonly dt: number;
+  readonly actorDt: number;
+  readonly aim: GroundSpot;
+  readonly hoveredId: number | null;
+  readonly fxWorld: World;
+}
+
+export function syncActorsInView(camera: IsoCamera, actors: Pick<Actors, 'sync'>, world: World, happened: readonly WorldEvent[], frame: ActorFrame): void {
+  const { dt, aim } = frame;
+  const { zone, player } = world;
+  const lift: number = standLift(zone, world.content.props, aim.x, aim.z);
+  const follow = cutsCamera(world, happened) ? 'step' : 'motion';
+  camera.fall(!player.alive && zone.duel === null);
+  if (cameBack(world, happened)) {
+    camera.snap(aim.x, aim.z, lift);
+    camera.arrive();
+  }
+  const room = aim === player.pos && player.alive && zone.duel === null ? encounterFrame(player.pos, world.monsters) : CENTRED;
+  camera.update(dt, aim.x, aim.z, lift, aim === player.pos ? follow : 'framing', horizons(zone).length > 0, room);
+  actors.sync(frame.actorDt, world, frame.hoveredId, frame.fxWorld);
+}
+
+function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly WorldEvent[], fxWorld: World, stepping: boolean): void {
+  const { extras, scene, travel, world, stage, camera, input, play } = parts;
   const { duelWatch, rivalPlay } = extras;
   const { dt, worldDt } = time;
   const { zone, player } = world;
   const lift = (x: number, z: number): number => standLift(zone, world.content.props, x, z);
   const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? player.pos;
-  const follow = cutsCamera(world, happened) ? 'step' : 'motion';
-  camera.fall(!player.alive && zone.duel === null);
-  if (cameBack(world, happened)) {
-    camera.snap(aim.x, aim.z, lift(aim.x, aim.z));
-    camera.arrive();
-  }
-  const room = aim === player.pos && player.alive && zone.duel === null ? encounterFrame(player.pos, world.monsters) : CENTRED;
-  camera.update(dt, aim.x, aim.z, lift(aim.x, aim.z), aim === player.pos ? follow : 'framing', horizons(zone).length > 0, room);
+  syncActorsInView(camera, scene.actors, world, happened, { dt, actorDt: stepping ? worldDt : 0, aim, hoveredId: input.hoveredId, fxWorld });
+  const tint: Color | null = play.hud.hidesHero() ? null : scene.effects.showWorn(scene.actors.takeWorn(world), world);
+  if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   duelWatch?.show();
   rivalPlay?.show(!travel.transition.blocking);
   scene.effects.update(worldDt, fxWorld);
@@ -239,15 +259,12 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const { hideout, hud, overlays } = play;
   const { opening } = extras;
   const fxWorld: World = hideout?.fxWorld(world) ?? world;
-  scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
   scene.effects.lootTouched(loot.sync(world, happened, hideout?.drops()));
   road.update(stepping && parts.watching === null && !hud.coversScene() ? time.worldDt : 0, world);
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
-  const tint: Color | null = hud.hidesHero() ? null : scene.effects.showWorn(scene.actors.takeWorn(world), world);
-  if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
-  aimCamera(parts, time, happened, fxWorld);
+  aimCamera(parts, time, happened, fxWorld, stepping);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops(), loot.tossAge);
   drawSurroundings(parts, time);
 }
@@ -285,8 +302,8 @@ function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, dr
   const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
   const moved: boolean = renderScale.fit(adaptive ? stage.pixelRatio : 1);
   if (!adaptive) return;
-  const work = { intervalMs: time.interval, workMs: performance.now() - time.now, gpuQueued: time.gpuQueued };
-  if ((!travel.transition.blocking && !firstFallback && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
+  const work = { intervalMs: time.interval, workMs: performance.now() - time.began, gpuQueued: time.gpuQueued };
+  if ((!travel.transition.blocking && !firstFallback && !document.hidden && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
 }
 
 export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
@@ -310,19 +327,19 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     pace.setRate(tier.frameRate);
     scene.renderScale.pace(tier.frameRate);
   });
-  const timeAt = (now: number): FrameTime => {
+  const timeAt = (now: number, began: number): FrameTime => {
     const interval: number = last > 0 ? now - last : 0;
     const seconds: number = now / 1000;
     const dt: number = Math.min(PLAY_FRAME.maxSeconds, Math.max(0, (now - last) / 1000));
     if (last > 0) travel.transition.frame(now - last);
     last = now;
-    return { now, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued() };
+    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued() };
   };
   return {
     frame(now: number, firstFallback: boolean): void {
       if (!pace.due(now)) return;
       const began: number = performance.now();
-      const time: FrameTime = timeAt(now);
+      const time: FrameTime = timeAt(now, began);
       const parting: boolean = leaving.step(parts.session.playing, parts.session.covering);
       const gate: FrameGate = gateFor(parts, time.gpuQueued, parting);
       if (gate.present && !play.hud.coversScene()) {

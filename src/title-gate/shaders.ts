@@ -252,8 +252,10 @@ void main() {
   float forward = REACH * cos(pitch) - height * sin(pitch);
   float up = REACH * sin(pitch) + height * cos(pitch);
   vec2 at = vec2(${GATE_LIGHT.sky.centre} + atan(plane.x, forward) / TURN, 0.5 + 2.0 * atan(up, length(vec2(plane.x, forward))) / TURN);
-  at.x += 0.006 * sin(0.098 * u_time);
-  vec3 light = unpack(texture(u_sky, at).rgb);
+  at.x += ${GATE_LIGHT.sky.drift} * sin(0.098 * u_time);
+  vec2 fullSize = vec2(${GATE_LIGHT.sky.width}.0, ${GATE_LIGHT.sky.height}.0);
+  vec2 crop = (at - 0.5) * fullSize / vec2(textureSize(u_sky, 0)) + 0.5;
+  vec3 light = unpack(texture(u_sky, crop).rgb);
   float flash = exp(-length((plane - vec2(5.2, 9.0)) * vec2(0.22, 0.32)));
   light += BOLT * u_bolt * (0.05 + flash * 0.75) * (0.35 + clouds(at * 1.7 + 0.2));
   light = mix(light, unpack(far.rgb) + BOLT * u_bolt * 0.02, far.a);

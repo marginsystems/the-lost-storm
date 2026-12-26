@@ -7,6 +7,7 @@ import type { Command, ItemInstance, World, WorldEvent } from '../../sim/world/t
 import { rowPress } from './row-press.ts';
 import { HINT_PANELS, loadHints } from '../../sim/content/hints.ts';
 import { createBrowserStore } from '../storage.ts';
+import { renderBudget } from '../mobile/quality.ts';
 import { createHintStore } from '../hints-store.ts';
 import type { HintPanel } from '../../sim/content/hints.ts';
 import { onWaypoint } from '../../sim/world/waypoints.ts';
@@ -383,6 +384,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     warm(): void {
       chartPanel.warm();
+      if (renderBudget().name === 'mobile') return;
       void warmPlates(api.world.content.rarities);
       void bakeSkillArt();
     },

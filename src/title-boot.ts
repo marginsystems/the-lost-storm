@@ -59,7 +59,7 @@ export function bootTitle(deps: TitleBootDeps): TitleBoot {
   restMaker(title, document.getElementById('title-maker'));
   const overlayManager: OverlayManager = createOverlayManager({ body: document.body, timers: createBrowserTimers(), motionMs: keptMotionMs((): string => getComputedStyle(document.documentElement).getPropertyValue(OVERLAY_MOTION.token)), inPlay: deps.inPlay });
   const launch: Launch = startLaunch({ serverUrl: deps.serverUrl, build: deps.build, device: mobile.touch ? 'phone' : 'desktop', hud: element('hud', HTMLDivElement), title: element('title', HTMLDivElement), onEnd: (): void => void overlayManager.send({ type: 'interrupt', cause: 'endcard' }), quiet: (): boolean => !overlayManager.hasTop() });
-  const gate: MountedGate = mountTitleGate(element('title-gate', HTMLDivElement), title, enter, createBrowserTimers());
+  const gate: MountedGate = mountTitleGate(element('title-gate', HTMLDivElement), title, enter, createBrowserTimers(), mobile.quality.tier.name);
   const progress: TitleProgress = createTitleProgress({ line: element('title-loader', HTMLDivElement), seal: (share: number): void => gate.fill(share), files: DefaultLoadingManager });
   return { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, gate, progress };
 }

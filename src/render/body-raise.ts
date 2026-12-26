@@ -2,6 +2,8 @@ import type { Object3D } from 'three';
 import { standHeight } from '../../sim/nav/climb.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
+import { renderBudget } from '../mobile/quality.ts';
+import { nearArrival } from './monster-range.ts';
 import type { FramePacer } from './paced-work.ts';
 import { workPaced } from './paced-work.ts';
 
@@ -34,7 +36,8 @@ export function raiseBodies(world: World, deps: RaiseDeps): Promise<void> {
     if (!deps.live()) return;
     deps.body(monster)?.position.set(monster.pos.x, standHeight(zone, content.props, monster.pos.x, monster.pos.z), monster.pos.z);
   };
-  return workPaced(raiseOrder(world.monsters, world.player.pos), raise, deps.pacer, BODY_RAISE.budgetMs).catch((error: unknown): void => {
+  const monsters: readonly MonsterState[] = renderBudget().name === 'mobile' ? world.monsters.filter((monster: MonsterState): boolean => nearArrival(world, monster)) : world.monsters;
+  return workPaced(raiseOrder(monsters, world.player.pos), raise, deps.pacer, BODY_RAISE.budgetMs, null, deps.live).catch((error: unknown): void => {
     warnInConsole(`Raising the bodies of ${zone.id} failed: ${String(error)}`);
   });
 }

@@ -75,7 +75,7 @@ export function rested(pacer: FramePacer, restMs: number, resting: () => boolean
       await pacer.next();
       if (!resting()) return;
       const since: number = pacer.now();
-      await heldWhile(pacer, (): boolean => resting() && pacer.now() - since < restMs).next();
+      await heldWhile(pacer.unheld ?? pacer, (): boolean => resting() && pacer.now() - since < restMs).next();
     },
   };
 }

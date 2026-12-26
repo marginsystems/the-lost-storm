@@ -32,6 +32,7 @@ import { createTreeRoute } from './tree-route.ts';
 import type { TreeRoute } from './tree-route.ts';
 import { buildTreeLinks, showLinks } from './tree-links.ts';
 import type { LinkView, TreeLinks } from './tree-links.ts';
+import { treeContents, type ChartContents } from './tree-contents.ts';
 import { wireTreeSearch } from './tree-search.ts';
 import type { PlaceAdvice, SearchPlace, TreeSearch } from './tree-search.ts';
 import { createTreeFar } from './tree-far.ts';
@@ -77,15 +78,16 @@ const CHART = {
   emptyLine: key('No points yet. Moments in the storm and each new level bring them.'),
 } as const;
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
-export interface ChartPanel extends PanelView {
-  update(dt: number): void;
-  warm(): void;
-  point(advice: PlaceAdvice): void;
-}
+export interface ChartPanel extends PanelView, ChartContents {}
 
 export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean = (): boolean => false): ChartPanel {
-  const content = context.api.world.content;
   const element: HTMLDivElement = el('div', 'hud-panel left tree-panel', parent);
+  const tier: QualityName = renderBudget().name;
+  return { element, ...treeContents(tier, (): ChartContents => buildTreePanel(parent, element, context, close, neverCast, tier)) };
+}
+
+function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean, tier: QualityName): ChartContents {
+  const content = context.api.world.content;
   const { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
 
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
@@ -104,7 +106,6 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const svg: SVGSVGElement = document.createElementNS(CHART.svgNamespace, 'svg');
   svg.setAttribute('class', 'tree-links');
   svg.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`);
-  const tier: QualityName = renderBudget().name;
   const detail: TreeDetail = createTreeDetail(content, art, TREE_PICTURE.sizes[tier]);
 
   const sky: ChartSky | null = createChartSky(viewport, {
@@ -411,7 +412,6 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   };
 
   return {
-    element,
     refresh(): void {
       sync();
     },

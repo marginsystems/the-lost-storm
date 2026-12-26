@@ -34,6 +34,7 @@ import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from '.
 import { warnInConsole } from '../backend/console-log.ts';
 import { createMonsterTints, type MonsterTints } from './monster-tints.ts';
 import { createMonsterRoster, standDown, type MonsterEntry, type MonsterRoster } from './monster-roster.ts';
+import { createMonsterRange, type MonsterRange } from './monster-range.ts';
 import { stirStorm, stormRise } from './ghost-storm.ts';
 import { createLeavingEchoes, type LeavingEchoes } from './leaving-echoes.ts';
 import { echoGone } from './slain-echo.ts';
@@ -162,6 +163,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     unloaded: (def: MonsterDef, rig: LoadedRig): string[] => unloadedPieces(content, library, def, rig),
     stillMissing: (monsterId: number, defId: string, pieces: string): void => guard.missing(monsterId, defId, pieces),
   });
+  const range: MonsterRange = createMonsterRange(roster, sight, tints);
   const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(roster.retire);
   const leaving: LeavingEchoes = createLeavingEchoes(roster.retire, particles);
 
@@ -236,6 +238,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       sight.refresh();
       const sameZone: boolean = shownZone === current.zone;
       const settingUp: boolean = !sameZone || dt <= 0;
+      range.begin(current, sameZone);
       shownZone = current.zone;
       const seen = (view: ActorView, x: number, floor: number, z: number): boolean => sight.sees(x, floor + view.height / 2, z, view.height);
       const draw = (view: ActorView, x: number, floor: number, z: number): void => {
@@ -266,7 +269,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       });
       rivals.sweep(current);
       for (const monster of current.monsters) {
-        const found: MonsterEntry | null = roster.entryFor(current, monster, settingUp);
+        const floor: number = floorAt(monster.pos.x, monster.pos.z);
+        const found: MonsterEntry | null = range.entryFor(current, monster, settingUp, floor);
         if (found === null) continue;
         const entry: MonsterEntry = roster.rebuilt(monster, found, current.time);
         remains.see(monster);
@@ -282,7 +286,6 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           innerLights.show(monster, entry.view.rig, dt);
         }
         entry.view.setHover(monster.id === hoveredId);
-        const floor: number = floorAt(monster.pos.x, monster.pos.z);
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
         if (monster.alive) guard.keep(monster.id, entry.view.rig.root, scene, monster.def.id);
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
