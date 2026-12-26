@@ -147,7 +147,12 @@ done
 node tools/build-wayfarer.ts scratch/man/man.glb "$FACE_MAPS"
 node tools/build-man-hair.ts scratch/man/hair.glb
 node tools/build-traveller.ts "$OUTFIT_MAPS" scratch/man
+node tools/repack-models.ts 90 public/models/characters/man.glb
+node tools/repack-models.ts 84 public/models/wear/man/hair.glb public/models/wear/man/peasant.glb public/models/wear/man/ranger.glb
+node tools/phone-models.ts
 ```
+
+The builders write their pictures at close to full quality, so the last three commands belong to the build: `tools/repack-models.ts` encodes each picture again at its own size and rounds the points to 0.015 mm, and `tools/phone-models.ts` makes the copies a phone loads.
 
 Build the wights' bodies from the man's and the woman's bodies, the skeleton monster's neck and the skull from Sketchfab (`skull_downloadable.glb`, the GLB with 2k textures, in `2026-11-18-sketchfab-skull/` under the sources folder):
 
@@ -393,6 +398,29 @@ In `imp.glb`, the Demon mesh goes from 6,200 to 4,892 triangles and the Trident 
 `characters/skeleton.glb` was thinned the same way (15,679 to 8,373 triangles, ratio 0.5). Textures that are large for how small a model is on screen are halved with `node tools/shrink-textures.ts 512 <files>`, which resizes every embedded image whose longer edge is over 512 and writes it back as WebP: `characters/skeleton.glb` (one 1024 texture) and `cave/{earth_roots_b,boulder_large,rock_face_a,rock_face_b,scree_shards,basket_lidded,rock_chunk_a,rock_chunk_b}.glb`. `cave/earth_roots_a.glb` keeps its 1024 textures.
 
 The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,398 triangles. Together they use 6,662 triangles, down from 7,560. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
+
+### Phone copies
+
+A phone shows no model picture larger than 256 pixels, so it loads a small copy of the models with the heaviest pictures: the same meshes, joints and expressions, with the pictures at 256 pixels. `src/mobile/phone-models.ts` lists them, and each copy carries a mark of the file it was made from. After changing one of these models, make its copy again:
+
+```bash
+node tools/phone-models.ts
+```
+
+`tools/phone-models.files.test.ts` fails while a copy is out of step and when another model holds more than 500 KB of pictures over 256 pixels. `tools/phone-models.start.test.ts` fails when the files a new hero waits for pass 14 MB on a computer or 5.5 MB on a phone.
+
+| File | What it is | Source | Licence |
+|---|---|---|---|
+| `public/models/phone/characters/dawn-mage.glb` | A phone's copy of the Mage's body and hair | `public/models/characters/dawn-mage.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
+| `public/models/phone/characters/man.glb` | A phone's copy of the man's head | `public/models/characters/man.glb`, listed above | CC0 1.0 |
+| `public/models/phone/characters/wight_man.glb` | A phone's copy of the wight's skull | `public/models/characters/wight_man.glb`, listed above | CC BY 4.0 |
+| `public/models/phone/wear/mage/crops.glb` | A phone's copy of the Mage's short outfits | `public/models/wear/mage/crops.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base outfit and CC0 1.0 for the original armour geometry and textures |
+| `public/models/phone/wear/mage/default.glb` | A phone's copy of the Mage's starting outfit | `public/models/wear/mage/default.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
+| `public/models/phone/wear/mage/ranger.glb` | A phone's copy of the legacy Ranger outfit on the Mage's skeleton | `public/models/wear/mage/ranger.glb`, listed above | CC0 1.0 |
+| `public/models/phone/wear/mage/uniforms.glb` | A phone's copy of the Mage's uniforms | `public/models/wear/mage/uniforms.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base body and CC0 1.0 for the original geometry and textures |
+| `public/models/phone/wear/man/hair.glb` | A phone's copy of the man's haircuts and beards | `public/models/wear/man/hair.glb`, listed above | CC0 1.0 |
+| `public/models/phone/wear/man/peasant.glb` | A phone's copy of the man's Peasant outfit | `public/models/wear/man/peasant.glb`, listed above | CC0 1.0 |
+| `public/models/phone/wear/man/ranger.glb` | A phone's copy of the man's Ranger outfit and Traveller coat | `public/models/wear/man/ranger.glb`, listed above | CC0 1.0 |
 
 ## Weapons
 

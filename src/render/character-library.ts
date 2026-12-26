@@ -13,6 +13,7 @@ import { droppedWear, wearFrames, wearKey, wearModel, wearsOnFrame } from '../..
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
+import { modelFile } from '../mobile/phone-models.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
 import { hangPanels } from './cloth-panels.ts';
@@ -162,6 +163,10 @@ export function wornOn(rig: Pick<LoadedRig, 'privateBody'>, wear: readonly strin
 
 const lanes: FetchLanes = createFetchLanes(FETCH_LANES.backgroundAtOnce);
 
+function fileFor(path: string): string {
+  return modelFile(path, renderBudget().maxModelTextureSize);
+}
+
 export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<LoadedModel> {
   const cached: Promise<LoadedModel> | undefined = pending.get(path);
   if (cached !== undefined) {
@@ -183,7 +188,7 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
 
 export function keepFile(path: string): Promise<void> {
   return lanes.run('background', path, async (): Promise<void> => {
-    const answer: Response = await fetch(assetUrl(path), { priority: 'low' });
+    const answer: Response = await fetch(assetUrl(fileFor(path)), { priority: 'low' });
     if (answer.ok) await answer.arrayBuffer();
   });
 }
@@ -191,7 +196,7 @@ export function keepFile(path: string): Promise<void> {
 function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void) | undefined): Promise<string | ArrayBuffer> {
   return withStallRetries((progress: () => void, attempt: number): LoadAttempt<string | ArrayBuffer> => {
     const files: FileLoader = new FileLoader(loader.manager).setResponseType('arraybuffer').setRequestHeader(loader.requestHeader).setWithCredentials(loader.withCredentials);
-    const done: Promise<string | ArrayBuffer> = files.loadAsync(assetUrl(path, attempt), (event: ProgressEvent): void => {
+    const done: Promise<string | ArrayBuffer> = files.loadAsync(assetUrl(fileFor(path), attempt), (event: ProgressEvent): void => {
       progress();
       if (event.loaded > 0) receiving?.();
     });

@@ -42,6 +42,7 @@
     { "kind": "only", "paths": ["guide/**"], "run": ["src/site/header.polish.test.ts", "tools/guide/site.test.ts", "tools/site/head.test.ts"] },
     { "kind": "only", "paths": ["public/models/animations/universal/**"], "run": ["sim/content/gestures.clips.test.ts"] },
     { "kind": "only", "paths": ["public/models/characters/man.glb", "public/models/characters/woman.glb", "public/models/wear/man/**", "public/models/wear/woman/**"], "run": ["tools/fit-over.test.ts"] },
+    { "kind": "only", "paths": ["public/models/**"], "run": ["tools/phone-models.files.test.ts", "tools/phone-models.start.test.ts"] },
     { "kind": "only", "paths": ["public/models/cave/stalagmite_cluster_*.glb"], "run": ["tools/dripstone.test.ts"] },
     { "kind": "only", "paths": ["spec/**"], "run": ["src/hud/overlay-core.test.ts"] },
     { "kind": "only", "paths": ["public/models/rl/**", "sim/rl/policy-net.fixture.json"], "run": ["sim/rl/policy-file.test.ts", "sim/rl/policy-net.test.ts", "sim/rl/rival.model.test.ts", "sim/rl/rival.corner.test.ts", "src/rival/rival-model.test.ts", "src/shade/shade-model.shipped.test.ts", "src/shade/shade-model.test.ts", "sim/world/porter.dungeon.test.ts"] },

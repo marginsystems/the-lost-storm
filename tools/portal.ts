@@ -5,6 +5,7 @@ import { BRIDGE } from '../src/playgama/bridge.ts';
 import { Y8_SDK } from '../src/portal-sdk-y8.ts';
 import { GD_SDK } from '../src/portal-sdk-gamedistribution.ts';
 import { CRAZYGAMES_MODE } from '../src/portal-content.ts';
+import { originalOf, PHONE_MODELS } from '../src/mobile/phone-models.ts';
 
 export const PORTAL = {
   mode: 'portal',
@@ -121,8 +122,9 @@ export const OFFLINE: PortalTarget = {
   outDir: 'dist-offline',
   zip: 'the-lost-storm-double-click.zip',
   sealed: false,
-  leftOut: ['landing/'],
+  leftOut: ['landing/', PHONE_MODELS.folder],
   swaps: {
+    'src/mobile/phone-models.ts': 'src/mobile/phone-models-offline.ts',
     'src/three-kit/bounce-light/worker-launch.ts': 'src/three-kit/bounce-light/worker-launch-offline.ts',
     'src/hideout/voice-launch.ts': 'src/hideout/voice-launch-offline.ts',
     'src/porter-worker-launch.ts': 'src/porter-worker-launch-offline.ts',
@@ -295,8 +297,9 @@ export function sealPage(html: string): string {
 
 export function shipsInPortal(path: string, leftOut: readonly string[] = [], keptIn: readonly string[] = []): boolean {
   if (PORTAL.privateFolders.some((folder: string): boolean => path.startsWith(folder))) return false;
+  const original: string = originalOf(path);
   const kept: boolean = keptIn.some((folder: string): boolean => path.startsWith(folder));
-  if (!kept && leftOut.some((folder: string): boolean => path.startsWith(folder))) return false;
+  if (!kept && leftOut.some((folder: string): boolean => path.startsWith(folder) || original.startsWith(folder))) return false;
   if (PORTAL.siteOnlyPage.test(path)) return false;
   return !PORTAL.siteOnly.some((file: string): boolean => path === file);
 }
