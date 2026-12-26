@@ -6,6 +6,18 @@
       {"main": "cave_slab_pile", "detail": "cave_shield_broken", "spacing": 1.61},
       {"main": "cave_ribcage", "detail": "cave_chain_coil", "spacing": 1.28}
     ]},
+    {"id": "stormworks", "pairs": [
+      {"main": "lava_slab_pile", "detail": "lava_pickaxe_heads", "spacing": 1.62},
+      {"main": "lava_sack_split", "detail": "lava_rubble_grit", "spacing": 1.1},
+      {"main": "lava_barrel_wreck", "detail": "lava_chain_coil", "spacing": 1.44},
+      {"main": "lava_chunk_cool", "detail": "cave_pickaxe", "spacing": 1.47}
+    ]},
+    {"id": "rearguard", "pairs": [
+      {"main": "lava_shield_broken", "detail": "lava_spear_down", "spacing": 1.65},
+      {"main": "ash_ribcage", "detail": "ash_skull", "spacing": 1.12},
+      {"main": "lava_plank_pile", "detail": "lava_rubble_shard", "spacing": 1.58},
+      {"main": "lava_roots_charred", "detail": "ash_skull", "spacing": 1.24}
+    ]},
     {"id": "woodland", "pairs": [
       {"main": "hideout_moss_a", "detail": "withered_sedge", "spacing": 1.12},
       {"main": "branches", "detail": "hideout_moss_b", "spacing": 1.53},
@@ -38,6 +50,12 @@
     {"id": "foundry", "rim": ["lava_spire_tall", "basalt_spires", "lava_charred_tree_near", "lava_rubble_heap"],
       "boundary": "crossing_works", "bank": "scorch_bed", "road": "basalt_causeway", "verge": "cooled_crust", "court": "scorched_stone",
       "landmark": "basalt_spire", "ruin": "basalt_column", "rubble": "lava_shards", "lamp": "brazier"},
+    {"id": "storm_quarry", "trail": "stormworks", "rim": ["cave_spire", "cave_column", "cave_crystal_big", "cave_rock_chunk_a"],
+      "boundary": "expedition_siftworks", "bank": "cave_bed", "road": "pale_flagstone", "verge": "cave_wet_rock", "court": "cave_stone",
+      "landmark": "cave_crystal_big", "ruin": "cave_column", "rubble": "cave_shards", "lamp": "cave_lantern"},
+    {"id": "storm_causeway", "trail": "rearguard", "rim": ["lava_spire_tall", "basalt_spires", "lava_charred_tree_near", "lava_rubble_heap"],
+      "boundary": "crossing_works", "bank": "scorch_bed", "road": "basalt_causeway", "verge": "cooled_crust", "court": "scorched_stone",
+      "landmark": "basalt_spire", "ruin": "basalt_column", "rubble": "lava_shards", "lamp": "brazier"},
     {"id": "reach_copse", "trail": "woodland", "rim": ["mended_dead_tree_near_small", "still_tree_tall_rim", "still_rock_chunk_a", "stump"],
       "boundary": "torn_hearth", "bank": "black_rock", "road": "cave_pebbles", "verge": "ground_moss", "court": "cave_rock",
       "landmark": "still_tree_tall", "ruin": "stump", "rubble": "still_scree", "lamp": "post_lantern_lit"},
@@ -53,7 +71,8 @@
   ],
   "hosts": [
     {"startsWith": ["under_hall"], "zones": [], "scene": "hourfall_cloister", "alternate": "hourfall_quarry"},
-    {"startsWith": ["lava_depths", "storm_"], "zones": [], "scene": "quarry", "alternate": "foundry"},
+    {"startsWith": ["lava_depths"], "zones": [], "scene": "quarry", "alternate": "foundry"},
+    {"startsWith": ["storm_"], "zones": [], "scene": "storm_quarry", "alternate": "storm_causeway"},
     {"startsWith": ["still_reach"], "zones": [], "scene": "reach_copse", "alternate": "reach_quay"},
     {"startsWith": [], "zones": ["open_crossing"], "scene": "copse", "alternate": "quay"},
     {"startsWith": ["mended_ways"], "zones": ["torn_hearth", "lampbreak_road"], "scene": "market", "alternate": "copse"},

@@ -36,6 +36,7 @@ function checkTrails(host: string, expected: readonly string[]): void {
 void test('the worn routes connect every gate, arena and stair without running up to a drop', (): void => {
   checkTrails('under_hall_3', ['pale_flagstone', 'hall_dust']);
   checkTrails('still_reach_3', ['cave_pebbles', 'flagstone']);
+  checkTrails('storm_eye', ['pale_flagstone', 'basalt_causeway']);
 });
 
 void test('wear around a court island preserves the hole and the far side of the court', (): void => {

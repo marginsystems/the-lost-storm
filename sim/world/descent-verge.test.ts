@@ -73,6 +73,15 @@ void test('the mine, woodland and wharf dress the shoulders without crowding any
   checkVerge('still_reach_3', reach);
 });
 
+void test('storm quarry tools and the fallen rearguard stay on clear stretches beside the road', (): void => {
+  checkVerge('storm_eye', new Set([
+    'lava_slab_pile', 'lava_pickaxe_heads', 'lava_sack_split', 'lava_rubble_grit',
+    'lava_barrel_wreck', 'lava_chain_coil', 'lava_chunk_cool', 'cave_pickaxe',
+    'lava_shield_broken', 'lava_spear_down', 'ash_ribcage', 'ash_skull',
+    'lava_plank_pile', 'lava_rubble_shard', 'lava_roots_charred',
+  ]));
+});
+
 void test('an isolated verge tile never spills a pair into the road or outside the floor', (): void => {
   const rows = Array.from({ length: 32 }, (): string[] => '    r    '.split(''));
   rows[14] = '    rv   '.split('');
