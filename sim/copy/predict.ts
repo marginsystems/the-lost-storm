@@ -1,5 +1,5 @@
 import type { Vec2 } from '../math.ts';
-import { clamp, distance } from '../math.ts';
+import { clamp, distance, lerp } from '../math.ts';
 import { heldIn, holdHero } from '../world/bubble.ts';
 import { keepOutOfWards } from '../world/wards.ts';
 import { holdBehindWalls } from '../world/walls.ts';
@@ -7,7 +7,7 @@ import type { Command } from '../world/command-types.ts';
 import { startMove, stepWalk } from '../world/hero-walk.ts';
 import { glide, glidesWith } from '../world/momentum.ts';
 import { tailwindPace } from '../world/tailwind.ts';
-import { beingKnocked, predictContacts, settleGaits } from '../world/movement.ts';
+import { beingKnocked, MOVEMENT, predictContacts, settleGaits, stepKnock } from '../world/movement.ts';
 import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
 
 export const PREDICT = {
@@ -15,12 +15,19 @@ export const PREDICT = {
   maxLeadMs: 125,
   maxSilentTicks: 5,
   clockBlend: 0.25,
+  maxClockRateChange: 0.15,
   oneWayShare: 0.5,
   maxReplayMs: 600,
   rttBlend: 0.25,
   forgetMs: 3000,
   pendingCap: 240,
   settlePerSecond: 10,
+  fastSettlePerSecond: 24,
+  fullSettleDistance: 0.5,
+  maxCorrectionSpeed: 12,
+  correctionStep: 0.2,
+  sustainedCorrectionSpeed: 6.4,
+  strideAllowance: 1.5,
   snapDistance: 3,
   rerouteDistance: 0.5,
 } as const;
@@ -54,6 +61,7 @@ interface Pending {
 
 interface Base {
   readonly footing: Footing;
+  readonly knock: Vec2 | null;
   readonly at: number;
   readonly walkAt: number;
   readonly simulationMs: number;
@@ -63,13 +71,32 @@ function walkStart(before: Base | null, simulationMs: number, at: number, lead: 
   const target: number = at - lead;
   if (before === null || simulationMs <= before.simulationMs) return target;
   const expected: number = before.walkAt + (simulationMs - before.simulationMs);
-  const drift: number = clamp(expected - target, -PREDICT.stepMs, PREDICT.stepMs);
-  return clamp(target + drift * (1 - PREDICT.clockBlend), at - PREDICT.maxLeadMs, at);
+  const limit: number = Math.max(0, at - before.at) * PREDICT.maxClockRateChange;
+  const adjustment: number = clamp((target - expected) * PREDICT.clockBlend, -limit, limit);
+  return clamp(expected + adjustment, at - PREDICT.maxLeadMs, at);
 }
 
 interface Projection {
   readonly pos: Vec2;
   readonly walking: boolean;
+  readonly at: number;
+}
+
+function limitStride(previous: Projection, replayed: Vec2, at: number, speed: number): Vec2 {
+  const reach: number = Math.max(0, at - previous.at) * speed * PREDICT.strideAllowance / 1000;
+  const stride: number = distance(previous.pos, replayed);
+  if (stride <= reach) return replayed;
+  const fraction: number = reach / stride;
+  return { x: lerp(previous.pos.x, replayed.x, fraction), z: lerp(previous.pos.z, replayed.z, fraction) };
+}
+
+function remaining(offset: Vec2, seconds: number): number {
+  const metres: number = Math.hypot(offset.x, offset.z);
+  if (metres === 0) return 0;
+  const rate: number = lerp(PREDICT.settlePerSecond, PREDICT.fastSettlePerSecond, Math.min(1, metres / PREDICT.fullSettleDistance));
+  const budget: number = Math.max(PREDICT.correctionStep, PREDICT.sustainedCorrectionSpeed * seconds);
+  const travel: number = Math.min(PREDICT.maxCorrectionSpeed * seconds, budget);
+  return Math.max(Math.exp(-rate * seconds), 1 - travel / metres);
 }
 
 export interface Predictor {
@@ -160,6 +187,20 @@ function follows(hero: PlayerState): boolean {
   return hero.alive && hero.action === null && hero.pivot === null && !beingKnocked(hero) && hero.root <= 0 && hero.tempo > 0 && (hero.intent.type === 'idle' || hero.intent.type === 'move');
 }
 
+function pushed(world: World, velocity: Vec2, elapsed: number): Vec2 {
+  if (elapsed <= 0) return { ...world.player.pos };
+  const hero: PlayerState = { ...world.player, pos: { ...world.player.pos }, walked: { x: 0, z: 0 }, knock: { ...velocity } };
+  const scene: World = { ...world, player: hero, heroes: [hero], monsters: [] };
+  const start: Vec2 = world.player.pos;
+  stepKnock(world.grid, hero, Math.min(elapsed, PREDICT.stepMs) / 1000);
+  hero.knock.x = 0;
+  hero.knock.z = 0;
+  keepOutOfWards(scene);
+  holdBehindWalls(scene, new Map([[hero, start]]));
+  holdHero(scene, start, heldIn(scene, start));
+  return hero.pos;
+}
+
 function advance(world: World, hero: PlayerState, ms: number): void {
   let left: number = ms;
   while (left > 1e-6) {
@@ -204,6 +245,7 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
   const replay = (world: World, from: Base, steps: readonly Pending[], at: number, lead: number = leadMs()): Vec2 => {
     const hero: PlayerState = world.player;
     putFooting(hero, from.footing);
+    if (from.knock !== null) return pushed(world, from.knock, at - from.at);
     if (hero.action !== null) predictChannel(world, hero, steps, from.at - lead, at);
     if (!follows(hero) || steps.some(blocksWalk)) return { x: hero.pos.x, z: hero.pos.z };
     const until: number = lead > 0 ? Math.min(at, from.at + PREDICT.maxSilentTicks * PREDICT.stepMs) : at;
@@ -275,14 +317,21 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
       if (answered !== undefined) rtt = rtt === null ? at - answered.at : rtt + (at - answered.at - rtt) * PREDICT.rttBlend;
       const simulationMs: number = world.time * 1000;
       const walkAt: number = walkStart(previousLead > 0 ? before : null, simulationMs, at, leadMs());
-      const fresh: Base = { footing: footingOf(world.player), at, walkAt, simulationMs };
+      const velocity: Vec2 = world.player.knock;
+      const knock: Vec2 | null = Math.hypot(velocity.x, velocity.z) >= MOVEMENT.knockRest ? { ...velocity } : null;
+      const fresh: Base = { footing: footingOf(world.player), knock, at, walkAt, simulationMs };
       pending = steps.filter((step: Pending): boolean => step.seq === null || step.seq > ack);
       forget(at);
       if (live && before !== null) {
-        const walking: boolean = follows(world.player);
-        const was: Vec2 = projected !== null && projected.walking !== walking ? projected.pos : replay(world, before, steps, at, previousLead);
+        const walking: boolean = knock === null && follows(world.player);
+        let was: Vec2;
+        if (projected !== null && (projected.walking !== walking || projected.at === at)) was = projected.pos;
+        else {
+          const prior: Vec2 = replay(world, before, steps, at, previousLead);
+          was = walking && projected !== null ? limitStride(projected, prior, at, world.player.stats.moveSpeed) : prior;
+        }
         const now: Vec2 = replay(world, fresh, pending, at);
-        projected = { pos: now, walking };
+        projected = { pos: now, walking, at };
         offset = { x: offset.x + was.x - now.x, z: offset.z + was.z - now.z };
         const correction: number = Math.hypot(offset.x, offset.z);
         if (correction > PREDICT.snapDistance) {
@@ -298,10 +347,10 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
       if (!live || base === null) return;
       const since: number = shownAt === null ? 0 : Math.max(0, at - shownAt);
       shownAt = at;
-      const keep: number = Math.exp((-PREDICT.settlePerSecond * since) / 1000);
+      const keep: number = remaining(offset, since / 1000);
       offset = { x: offset.x * keep, z: offset.z * keep };
       const shown: Vec2 = replay(world, base, pending, at);
-      projected = { pos: shown, walking: follows(world.player) };
+      projected = { pos: shown, walking: base.knock === null && follows(world.player), at };
       world.player.pos = { x: shown.x + offset.x, z: shown.z + offset.z };
     },
     reset(): void {
