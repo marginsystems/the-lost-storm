@@ -33,4 +33,7 @@ void test('a missing snapshot requests a fresh baseline and suppresses later del
   enter();
   step(1);
   assert.equal(flow.take().length, 2);
+  flow.correction?.(4.5);
+  flow.leave();
+  assert.match(sent.at(-1) ?? '', /"type":"copy_leave","quality":.*"correction":450/);
 });

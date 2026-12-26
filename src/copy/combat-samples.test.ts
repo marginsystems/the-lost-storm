@@ -31,3 +31,18 @@ void test('the report retains the last known drop total when a frame omits it', 
   assert.match(sent[0] ?? '', /"drops":3}/);
   assert.match(sent[1] ?? '', /"drops":1}/);
 });
+
+void test('leaving flushes a bounded partial interval exactly once after a regular report', (): void => {
+  const full: string[] = [];
+  const samples: CombatSamples = combatSamples((text: string): void => void full.push(text));
+  const frame: CopyServerFrame = { type: 'copy_frame', frame: { hero: 3, section: {}, self: {}, lists: {}, cells: null }, events: [], ack: 1, frameSeq: 1, dropped: 2 };
+  assert.equal(samples.finish(0), undefined);
+  samples.frame(frame, 5000);
+  assert.equal(samples.finish(5000), undefined);
+  samples.sent(2, 5010);
+  samples.frame({ ...frame, frameSeq: 2, ack: 2, dropped: 3 }, 5200, 600);
+  samples.correction(4.25);
+  assert.deepEqual(samples.finish(5250), { type: 'copy_quality', bytesPerSec: 2400, ages: [190], gap: 200, jitter: 0, correction: 425, recovery: null, drops: 1 });
+  assert.equal(samples.finish(5251), undefined);
+  assert.equal(full.length, 1);
+});

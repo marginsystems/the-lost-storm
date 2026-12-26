@@ -216,3 +216,23 @@ void test('a pending move replayed from a footing the server moved builds its ro
   predictor.show(client, SCENE.renderMs * 12);
   assert.ok(distance(client.player.pos, beside) < 1e-6, `the hero already stands at the target, moved ${distance(client.player.pos, beside)}`);
 });
+
+void test('the snapshot lead follows one-way delay, stays bounded and reports a hard correction before reset', (): void => {
+  const world = worldIn(content, SCENE.zone, SCENE.serverSeed);
+  const snaps: number[] = [];
+  const predictor = createPredictor((metres: number): void => void snaps.push(metres));
+  predictor.heard(world, 0, 0);
+  predictor.sent(world, 1, { type: 'stop' }, 10);
+  predictor.heard(world, 1, 230);
+  assert.equal(predictor.latency(), 220);
+  assert.equal(predictor.lead(), 110);
+  predictor.sent(world, 2, { type: 'stop' }, 250);
+  predictor.heard(world, 2, 900);
+  assert.equal(predictor.lead(), PREDICT.maxLeadMs);
+  world.player.pos = { x: world.player.pos.x + 6, z: world.player.pos.z };
+  predictor.heard(world, 2, 933);
+  assert.deepEqual(snaps, [6]);
+  assert.deepEqual(predictor.offset(), { x: 0, z: 0 });
+  predictor.reset();
+  assert.equal(predictor.lead(), 0);
+});

@@ -12,8 +12,9 @@ import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
 
 export const PREDICT = {
   stepMs: 1000 / 30,
-  maxLeadMs: 500,
-  snapshotGraceMs: 100,
+  maxLeadMs: 125,
+  oneWayShare: 0.5,
+  maxReplayMs: 600,
   rttBlend: 0.25,
   forgetMs: 3000,
   pendingCap: 240,
@@ -115,7 +116,7 @@ function predictChannel(world: World, hero: PlayerState, steps: readonly Pending
   if (action === null || action.phase === 'recovery' || action.skill.press?.type !== 'channel' || !glidesWith(action.skill.press)) return;
   if (!hero.alive || beingKnocked(hero) || hero.root > 0 || hero.pivot !== null) return;
   const projected: PlayerState = { ...hero, action: { ...action } };
-  let time: number = Math.max(start, at - PREDICT.maxLeadMs - PREDICT.snapshotGraceMs);
+  let time: number = Math.max(start, at - PREDICT.maxReplayMs);
   const advanceTo = (until: number): void => {
     while (until - time > 1e-6) {
       const ms: number = Math.min(PREDICT.stepMs, until - time);
@@ -172,7 +173,7 @@ function settled(outcome: Outcome, hero: PlayerState): void {
   if (outcome.turnedTo !== null) hero.facing = outcome.turnedTo;
 }
 
-export function createPredictor(): Predictor {
+export function createPredictor(onSnap?: (metres: number) => void): Predictor {
   let base: Base | null = null;
   let pending: Pending[] = [];
   let rtt: number | null = null;
@@ -180,14 +181,14 @@ export function createPredictor(): Predictor {
   let offset: Vec2 = { x: 0, z: 0 };
   let shownAt: number | null = null;
 
-  const leadMs = (): number => Math.min(rtt ?? 0, PREDICT.maxLeadMs);
+  const leadMs = (): number => Math.min((rtt ?? 0) * PREDICT.oneWayShare, PREDICT.maxLeadMs);
 
-  const replay = (world: World, from: Base, steps: readonly Pending[], at: number): Vec2 => {
+  const replay = (world: World, from: Base, steps: readonly Pending[], at: number, lead: number = leadMs()): Vec2 => {
     const hero: PlayerState = world.player;
     putFooting(hero, from.footing);
-    if (hero.action !== null) predictChannel(world, hero, steps, from.at - leadMs(), at);
+    if (hero.action !== null) predictChannel(world, hero, steps, from.at - lead, at);
     if (!follows(hero) || steps.some(blocksWalk)) return { x: hero.pos.x, z: hero.pos.z };
-    let time: number = Math.max(at - PREDICT.maxLeadMs - PREDICT.snapshotGraceMs, Math.min(from.at - leadMs(), steps[0]?.at ?? at));
+    let time: number = Math.max(at - PREDICT.maxReplayMs, Math.min(from.at - lead, steps[0]?.at ?? at));
     for (const step of steps) {
       if (step.outcome === null) continue;
       advance(world, hero, Math.max(0, step.at - time));
@@ -243,6 +244,7 @@ export function createPredictor(): Predictor {
         offset = { x: 0, z: 0 };
         return;
       }
+      const previousLead: number = leadMs();
       const before: Base | null = base;
       const steps: Pending[] = pending;
       const fresh: Base = { footing: footingOf(world.player), at };
@@ -251,10 +253,14 @@ export function createPredictor(): Predictor {
       pending = steps.filter((step: Pending): boolean => step.seq === null || step.seq > ack);
       forget(at);
       if (live && before !== null) {
-        const was: Vec2 = replay(world, before, steps, at);
+        const was: Vec2 = replay(world, before, steps, at, previousLead);
         const now: Vec2 = replay(world, fresh, pending, at);
         offset = { x: offset.x + was.x - now.x, z: offset.z + was.z - now.z };
-        if (Math.hypot(offset.x, offset.z) > PREDICT.snapDistance) offset = { x: 0, z: 0 };
+        const correction: number = Math.hypot(offset.x, offset.z);
+        if (correction > PREDICT.snapDistance) {
+          onSnap?.(correction);
+          offset = { x: 0, z: 0 };
+        }
       }
       putFooting(world.player, fresh.footing);
       base = fresh;

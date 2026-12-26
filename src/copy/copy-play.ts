@@ -27,11 +27,11 @@ function changedZone(events: readonly WorldEvent[]): boolean {
   return events.some((event: WorldEvent): boolean => event.type === 'zone_changed');
 }
 
-export function createCopyPlay(world: World): CopyPlay {
+export function createCopyPlay(world: World, onSnap?: (metres: number) => void): CopyPlay {
   let hero: number | null = null;
   const others: Companions = companions(world);
   let fresh: boolean = false;
-  const predictor: Predictor = createPredictor();
+  const predictor: Predictor = createPredictor(onSnap);
 
   const applyOne = (frame: Extract<CopyServerFrame, { readonly type: 'copy_frame' }>, id: number, into: WorldEvent[], at: number): void => {
     const was: ZoneDef = world.zone;

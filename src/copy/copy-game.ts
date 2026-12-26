@@ -87,7 +87,7 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
     drives: (): boolean => flow.drives(),
     step(world: World, queue: Command[]): WorldEvent[] {
       if (play?.world !== world) {
-        play = { world, copy: createCopyPlay(world) };
+        play = { world, copy: createCopyPlay(world, (metres: number): void => flow.correction?.(metres)) };
         latest = null;
         walk = null;
         pace.restart();

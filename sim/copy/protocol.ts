@@ -71,6 +71,17 @@ export function copyEnterFrame(): string {
   return JSON.stringify({ type: 'copy_enter' });
 }
 
-export function copyLeaveFrame(): string {
-  return JSON.stringify({ type: 'copy_leave' });
+export interface CopyQuality {
+  readonly type: 'copy_quality';
+  readonly ages: readonly number[];
+  readonly gap: number;
+  readonly jitter: number;
+  readonly correction: number;
+  readonly recovery: number | null;
+  readonly drops: number;
+  readonly bytesPerSec: number;
+}
+
+export function copyLeaveFrame(quality?: CopyQuality): string {
+  return JSON.stringify({ type: 'copy_leave', quality });
 }

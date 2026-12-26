@@ -117,7 +117,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
 
   const leaveInside = (): void => {
     cancelled = true;
-    if (!live.copy(copyLeaveFrame())) goHome();
+    if (!live.copy(copyLeaveFrame(samples.finish(performance.now())))) goHome();
   };
 
   const receive = (frame: CopyServerFrame, bytes: number): void => {
