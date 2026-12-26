@@ -98,7 +98,11 @@ function upload(buffer: BufferAttribute, first: number, limit: number): void {
   buffer.needsUpdate = true;
 }
 
-export function createParticles(scene: Scene): ParticleSystem {
+export interface OwnedParticles extends ParticleSystem {
+  dispose(): void;
+}
+
+export function createParticles(scene: Scene, floor: (x: number, z: number) => number = liftHere): OwnedParticles {
   const capacity: number = Math.max(1, Math.min(PARTICLES.capacity, renderBudget().particleCapacity));
   const positions: Float32Array = new Float32Array(capacity * 3);
   const tints: Float32Array = new Float32Array(capacity * 3);
@@ -151,7 +155,7 @@ export function createParticles(scene: Scene): ParticleSystem {
     burst(options: BurstOptions): void {
       const count: number = burstCount(options.count, density, Math.random());
       const baseAngle: number = Math.atan2(options.dirX, options.dirZ);
-      const lift: number = count > 0 ? liftHere(options.x, options.z) : 0;
+      const lift: number = count > 0 ? floor(options.x, options.z) : 0;
       if (count > 0) {
         const end: number = cursor + count;
         first = end > capacity ? 0 : Math.min(first, cursor);
@@ -236,6 +240,11 @@ export function createParticles(scene: Scene): ParticleSystem {
       first = capacity;
       limit = 0;
       points.visible = false;
+    },
+    dispose(): void {
+      points.removeFromParent();
+      geometry.dispose();
+      material.dispose();
     },
   };
 }

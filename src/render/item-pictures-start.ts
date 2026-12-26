@@ -39,6 +39,7 @@ export interface PortraitFigure {
 
 export interface Pictures {
   readonly items: ItemPictures;
+  readonly preview: ThumbnailStudio['preview'];
   turntable(figure: PortraitFigure): Promise<Turntable | null>;
   learnDrops(pacer: FramePacer): Promise<void>;
   primeShaders(): void;
@@ -84,6 +85,7 @@ export function startItemPictures(start: ItemPicturesStart): Pictures {
   });
   return {
     items,
+    preview: studio.preview,
     learnDrops: (pacer: FramePacer): Promise<void> => {
       const rigs: readonly string[] = [rig(), ...content.player.heroes.map((hero: HeroDef): string => hero.rig)];
       return learnPaced(dropsToLearn(content, rigs).filter(learnable), learn, heldWhile(pacer, start.busy));

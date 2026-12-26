@@ -71,6 +71,7 @@ export interface AudioSystem {
   warmVoicesFirst(ids: readonly string[]): void;
   stopVoice(): void;
   stopTalk(): void;
+  speechLevel(speaker: string, kind: VoiceKind): number | null;
   speaking(): readonly string[];
   startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void;
   stopAmbience(fadeOut: number): void;
@@ -433,6 +434,9 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     stopTalk(): void {
       lines.hushTalk();
       if (duckHold.releaseNow()) applySettings(controls.get());
+    },
+    speechLevel(speaker: string, kind: VoiceKind): number | null {
+      return lines.speechLevel(speaker, kind);
     },
     speaking(): readonly string[] {
       return echoes > 0 ? [...lines.speaking(), SYSTEM.echoSpeaker] : lines.speaking();

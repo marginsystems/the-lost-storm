@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Scene } from 'three';
+import { createSpinView, type SpinView } from './spin-view.ts';
+import { spinStyleFrom } from './spin-style.ts';
 import { arena, ARENA_CENTRE } from '../../test/arena-support.ts';
 import { must } from '../../test/support.ts';
 import { shapeSkill } from '../../test/shape-support.ts';
@@ -31,6 +34,26 @@ void test('the spin reads its turn rate, reach, momentum share and steadiness fr
   assert.ok(Math.abs(fast.reach - 3.6) < 1e-9);
   assert.equal(fast.share, 0.6);
   assert.ok(fast.steady);
+});
+
+void test('steering a circle does not reverse the weapon orbit or add a second turn', (): void => {
+  const world: World = arena(1);
+  spinning(world);
+  const view: SpinView = createSpinView(new Scene(), null, spinStyleFrom(''));
+  let previous: number = 0;
+  const start: number = 0.4;
+  for (let frame: number = 0; frame < 120; frame += 1) {
+    world.player.facing = Math.sin(frame / 8) * Math.PI;
+    const pose = view.step(DT, frame * DT, world.player, start + previous);
+    assert.equal(pose.bearing, start);
+    assert.ok(pose.turn > previous && pose.turn - previous < 0.28);
+    previous = pose.turn;
+  }
+  world.player.action = null;
+  assert.equal(view.step(DT, 2, world.player).bearing, null);
+  spinning(world);
+  assert.equal(view.step(DT, 2 + DT, world.player, -1).bearing, -1);
+  view.dispose();
 });
 
 void test('turn speed, reach and the momentum share ease toward the sim, never jumping in one frame', (): void => {

@@ -71,7 +71,7 @@ interface SlotHold {
 
 export interface SkillBar {
   readonly element: HTMLElement;
-  update(player: PlayerState): void;
+  update(player: PlayerState, dt: number): void;
   refreshKeys(): void;
   press(skillId: string): void;
   learned(slot: number): void;
@@ -221,7 +221,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     refreshKeys(): void {
       slots.forEach((view: SlotView, index: number): void => paintKey(view, index));
     },
-    update(player: PlayerState): void {
+    update(player: PlayerState, dt: number): void {
       if (slots.length !== player.skills.length) {
         for (const view of slots) view.root.remove();
         slots.length = 0;
@@ -229,7 +229,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
           slots.push(buildSlot(index));
         });
       }
-      picker.refresh(player);
+      picker.refresh(player, dt);
       const listed: string | null = changeList.shownFor();
       if (listed !== null) changeList.refresh(skillChanges(context.api.world.content, player, listed));
       meter.update(player);

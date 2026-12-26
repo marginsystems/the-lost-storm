@@ -86,7 +86,7 @@ void main() {
   vec3 hot = mix(uColor, vec3(1.0), ${BLADE_TRAIL.whiten.toFixed(2)});
   vec3 light = uColor * uColor * cloth * uGlow + hot * (core + second + front * ${BLADE_TRAIL.front.toFixed(2)}) * uHeat;
   float cover = clamp(cloth * 0.8 + core, 0.0, 1.0) * ${BLADE_TRAIL.cover.toFixed(2)};
-  gl_FragColor = vec4(light * shown, cover * shown);
+  gl_FragColor = vec4(light * shown, cover * shown * min(1.0, uGlow / ${BLADE_TRAIL.glow.toFixed(2)}));
 }
 `;
 
@@ -100,6 +100,7 @@ export interface BladeTrail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   start(strike: BladeStrike): void;
   trace(frames: readonly BladeFrame[]): void;
+  spin(path: BladePath, tint: Color, strength: number, reached: number): void;
   follow(place: Matrix4): void;
   step(dt: number, head: number): void;
   release(): void;
@@ -218,6 +219,18 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
       state.lag = mixed(BLADE_TRAIL.lag, BLADE_TRAIL.lagHeavy, strike.weight);
       state.drain = mixed(BLADE_TRAIL.drain, BLADE_TRAIL.drainHeavy, strike.weight);
       mesh.visible = false;
+    },
+    spin(path: BladePath, tint: Color, strength: number, reached: number): void {
+      layStrip(mesh.geometry, path.frames, BLADE_TRAIL.outer);
+      color.value.copy(tint);
+      edge.value = (1 - BLADE_TRAIL.inner) / (BLADE_TRAIL.outer - BLADE_TRAIL.inner);
+      glow.value = BLADE_TRAIL.glow * strength;
+      heat.value = BLADE_TRAIL.heat * strength;
+      head.value = state.head = reached;
+      tail.value = drained.value = parted.value = state.since = 0;
+      state.span = reached;
+      state.parted = false;
+      state.live = mesh.visible = true;
     },
     follow(place: Matrix4): void {
       mesh.matrix.copy(place);

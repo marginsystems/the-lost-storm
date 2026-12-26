@@ -442,6 +442,7 @@ node tools/phone-models.ts
 | `public/models/phone/props/table.glb` | Phone copy of table | `public/models/props/table.glb` | CC0 1.0 |
 | `public/models/phone/world/descent.glb` | Phone copy of descent | `public/models/world/descent.glb` | MIT |
 | `public/models/phone/characters/wight_man.glb` | A phone's copy of the wight's skull | `public/models/characters/wight_man.glb`, listed above | CC BY 4.0 |
+| `public/models/phone/weapons/millwheel.glb` | A phone's copy of The Millwheel | `public/models/weapons/millwheel.glb`, listed below | CC0 1.0 |
 | `public/models/phone/wear/mage/crops.glb` | A phone's copy of the Mage's short outfits | `public/models/wear/mage/crops.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base outfit and CC0 1.0 for the original armour geometry and textures |
 | `public/models/phone/wear/mage/default.glb` | A phone's copy of the Mage's starting outfit | `public/models/wear/mage/default.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
 | `public/models/phone/wear/mage/ranger.glb` | A phone's copy of the legacy Ranger outfit on the Mage's skeleton | `public/models/wear/mage/ranger.glb`, listed above | CC0 1.0 |
@@ -491,7 +492,7 @@ node tools/phone-models.ts
 | `public/models/weapons/silver_dagger.glb` | "Silver Bladed weapons - Fantasy weapon set" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Peter Nox | CC BY 4.0 |
 | `public/models/weapons/messer.glb` | "Katana Messer" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Joan LP | CC BY 4.0 |
 | `public/models/weapons/gilded_sword.glb` | "Chevalier Sword" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | rubenve | CC BY 4.0 |
-| `public/models/weapons/millwheel.glb` | The Millwheel, a faceted blade with a spoked guard and inset stones | Original model for The Lost Storm | CC0 1.0 |
+| `public/models/weapons/millwheel.glb` | The Millwheel, a faceted blade with a spoked guard, inset stones and an etched fuller | Original model and 1024 px base color, tangent normal, metallic-roughness and emissive maps for The Lost Storm | CC0 1.0 |
 | `public/models/weapons/longsword.glb` | "medieval sword" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | LowSeb | CC BY 4.0 |
 | `public/models/weapons/broad_greatsword.glb` | "High Templar Fantasy Greatsword" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Joan LP | CC BY 4.0 |
 | `public/models/weapons/flamberge.glb` | "Zweihander" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Siesta | CC BY 4.0 |

@@ -29,6 +29,7 @@ export const PHONE_COPIED: readonly string[] = [
   'models/characters/dawn-mage.glb',
   'models/characters/man.glb',
   'models/characters/wight_man.glb',
+  'models/weapons/millwheel.glb',
   'models/wear/mage/crops.glb',
   'models/wear/mage/default.glb',
   'models/wear/mage/ranger.glb',

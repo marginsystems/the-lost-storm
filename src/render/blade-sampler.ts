@@ -15,6 +15,8 @@ export interface BladeSampler {
   path(clip: AnimationClip, impact: number): BladePath | null;
 }
 
+export type BladeRig = Pick<RigInstance, 'def' | 'model' | 'root' | 'inHands'>;
+
 interface HeldWeapon {
   readonly holder: Object3D;
   readonly size: number;
@@ -31,7 +33,7 @@ interface Arm {
   readonly names: ReadonlySet<string>;
 }
 
-function heldWeapon(rig: RigInstance): HeldWeapon | null {
+function heldWeapon(rig: BladeRig): HeldWeapon | null {
   const pieces: readonly Object3D[] = rig.inHands?.() ?? [];
   let found: HeldWeapon | null = null;
   for (const socket of Object.values(rig.def.sockets)) {
@@ -64,7 +66,7 @@ function extent(holder: Object3D): Box3 {
   return box;
 }
 
-export function heldBlade(rig: RigInstance): Blade | null {
+export function heldBlade(rig: BladeRig): Blade | null {
   const held: HeldWeapon | null = heldWeapon(rig);
   if (held === null) return null;
   const box: Box3 = extent(held.holder);

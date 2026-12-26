@@ -1,0 +1,176 @@
+.chart-preview,
+.tree-beginning-stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.chart-preview {
+  margin: 6px -3px;
+  aspect-ratio: 16 / 9;
+  max-height: min(21vh, 146px);
+  border-radius: 3px;
+  background:
+    var(--inlay-edge) center bottom / 100% 1px no-repeat,
+    var(--inlay-edge) center top / 100% 1px no-repeat,
+    radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--tint) 14%, transparent), transparent 75%),
+    #080d15;
+}
+
+.chart-preview::before {
+  content: '';
+  position: absolute;
+  inset: 21%;
+  background: var(--skill-art) center / contain no-repeat;
+  opacity: 0.76;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chart-preview.featured::before {
+  opacity: 0;
+}
+
+.tree-preview {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.tree-preview.ready {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.tree-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tree-preview-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px 4px 3px;
+  color: #f0dcb2;
+  font: 600 12px/1.2 var(--serif);
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+  background: linear-gradient(transparent, #060910de);
+}
+
+.chart-preview .tree-preview-caption.repeated,
+.tree-beginning-face .tree-preview-caption {
+  display: none;
+}
+
+.tree-beginning-stage {
+  position: absolute;
+  top: calc(50% + 34px);
+  left: 50%;
+  translate: -50% -50%;
+  width: min(29%, 42vh, 336px);
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(ellipse closest-side, #152133f5, #0a111bcc 64%, transparent);
+}
+
+.tree-beginning-stage .tree-preview-caption {
+  font-size: 15px;
+  background: none;
+}
+
+.tree-beginning:not([data-layout='ring']) .tree-beginning-stage {
+  display: none;
+}
+
+.tree-beginning-face {
+  position: relative;
+  overflow: hidden;
+}
+
+.tree-beginning-face .tree-preview {
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--tint) 23%, #121b29), #090e17);
+}
+
+.tree-beginning[data-layout='column'] .tree-beginning-card .tree-beginning-face {
+  flex-basis: clamp(86px, 26%, 124px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  background-size: contain;
+}
+
+.tree-beginning[data-layout='row'] .tree-beginning-card .tree-beginning-face {
+  width: 100%;
+  background-size: contain;
+}
+
+.tree-beginning[data-layout='row'] .tree-beginning-card.suits .tree-beginning-suits {
+  left: 0;
+  right: 0;
+  top: -13px;
+  min-height: 0;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.tree-beginning-confirm {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #101622;
+  color: #f0dcb2;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.tree-beginning-card.confirm .tree-beginning-confirm {
+  opacity: 1;
+}
+
+.tree-beginning-card.confirm .tree-beginning-foot {
+  opacity: 0;
+}
+
+.chart-card.playable {
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chart-card.choosing.visible {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-preview,
+  .chart-preview::before {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (max-height: 530px) and (min-width: 600px) {
+  .chart-card.playable {
+    width: min(390px, calc(100% - 20px));
+  }
+
+  .chart-preview {
+    float: right;
+    width: 44%;
+    margin: 4px 0 5px 8px;
+  }
+
+  .chart-card.playable .chart-card-inner {
+    display: flow-root;
+  }
+}

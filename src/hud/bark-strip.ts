@@ -11,13 +11,14 @@ const BARKS = {
   speakingClass: 'barking',
 } as const;
 
-interface Bark {
+export interface Bark {
   readonly speaker: string;
   readonly line: LineDef;
 }
 
 export interface BarkStrip {
   readonly element: HTMLElement;
+  readonly current: Bark | null;
   say(speaker: string, line: LineDef): void;
   clear(): void;
 }
@@ -45,6 +46,7 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
   let showing: boolean = false;
   let lingering: boolean = false;
   let shown: number = 0;
+  let current: Bark | null = null;
 
   const nameOf = (speaker: string): string => {
     const content = context.api.world.content;
@@ -52,6 +54,7 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
   };
 
   const show = (bark: Bark): void => {
+    current = bark;
     showing = true;
     root.classList.add(BARKS.speakingClass);
     setText(name, nameOf(bark.speaker), false);
@@ -68,6 +71,7 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
   };
 
   const hide = (): void => {
+    current = null;
     showing = false;
     lingering = false;
     timer = null;
@@ -93,6 +97,9 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
 
   return {
     element,
+    get current(): Bark | null {
+      return current;
+    },
     say(speaker: string, line: LineDef): void {
       queue.push({ speaker, line });
       if (!showing) next();
@@ -105,12 +112,7 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
       shown += 1;
       queue.length = 0;
       if (timer !== null) window.clearTimeout(timer);
-      timer = null;
-      lingering = false;
-      if (!showing) return;
-      showing = false;
-      root.classList.remove(BARKS.speakingClass);
-      element.classList.remove('visible');
+      hide();
     },
   };
 }

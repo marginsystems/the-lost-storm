@@ -1,6 +1,7 @@
 import type { PointedItems } from './pointed-items.ts';
 import type { ItemShown } from './item-finder.ts';
 import type { PlaceAdvice } from './tree-search.ts';
+import type { SkillPreview } from './tree-preview.ts';
 import type { PatronRoll } from './patron-roll.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
@@ -16,6 +17,7 @@ import type { AudioControls } from '../audio/settings.ts';
 import type { SettingsSection } from '../settings/settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import type { VoicePlayer } from '../voice.ts';
+import type { SpeakerStudio } from './dialogue-portrait.ts';
 import type { FrameView } from './frame-meter.ts';
 import type { OverlayManager } from './overlays.ts';
 import type { SocialPanel, SocialPanelDeps } from '../social/social-panel.ts';
@@ -33,8 +35,10 @@ export interface HudApi {
   playUi(action: UiAction): void;
   playCoins(gained: boolean): void;
   itemImage(item: ItemInstance): string | null;
+  readonly skillPreview?: SkillPreview;
   unverified(item: ItemInstance): boolean;
   readonly voice: VoicePlayer;
+  readonly speakerStudio?: SpeakerStudio;
   readonly touch: boolean;
   readBook(item: ItemInstance): void;
   qualityTier(): string;

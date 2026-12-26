@@ -7,7 +7,10 @@ import type { ParticleSystem } from './particles.ts';
 import type { SpinMotion, WakeDrop } from './spin-motion.ts';
 import { createSpinMotion, readSpin, SPIN_MOTION, spinShown, stepSpinMotion } from './spin-motion.ts';
 import type { SpinClips, SpinStyle } from './spin-style.ts';
-import { lapDelta, shownTurn, spinCycle, spinLean, turnStep } from './spin-style.ts';
+import { shownTurn, spinCycle, spinLean } from './spin-style.ts';
+import { createSpinPace, type SpinPace } from './spin-pace.ts';
+import { bodyStep } from './actor-pose.ts';
+import { isTimeHeld } from '../../sim/world/movement.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const SPIN_VIEW = {
@@ -51,6 +54,7 @@ interface Wake {
 
 export interface SpinPose {
   readonly animation: string | null;
+  readonly bearing?: number | null;
   readonly turn: number;
   readonly lean: number;
   readonly leanAt: number;
@@ -59,13 +63,14 @@ export interface SpinPose {
 }
 
 export interface SpinView {
-  step(dt: number, time: number, player: PlayerState): SpinPose;
+  step(dt: number, time: number, player: PlayerState, heading?: number): SpinPose;
   clear(): void;
   dispose(): void;
 }
 
 export function createSpinView(scene: Scene, particles: ParticleSystem | null, style: SpinStyle): SpinView {
-  const motion: SpinMotion = createSpinMotion();
+  let motion: SpinMotion = createSpinMotion();
+  const pace: SpinPace = createSpinPace(style);
   const arc: GroundLight = createGroundLight(STEEL, { kind: 'round', radius: 1, inner: SPIN_VIEW.arcInner, arc: SPIN_VIEW.arc }, { fill: style.trail.fill, band: style.trail.arcBand, width: style.trail.width, wobble: SPIN_VIEW.arcWobble, hollow: 1 });
   const trail: GroundLight = createGroundLight(STEEL, { kind: 'round', radius: 1, inner: SPIN_VIEW.arcInner, arc: SPIN_VIEW.arc }, { fill: 0, band: style.trail.band, width: style.trail.width, wobble: SPIN_VIEW.arcWobble, hollow: 1 });
   const foot: GroundLight = createGroundLight(GALE, { kind: 'round', radius: SPIN_VIEW.footRadius, inner: 0, arc: Math.PI * 2 }, { fill: 0.05, band: 1, width: SPIN_VIEW.footWidth, wobble: SPIN_VIEW.footWobble, hollow: 1 });
@@ -92,8 +97,9 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
     for (const wake of wakes) wake.light.tint(moteColor);
   };
   let next: number = 0;
-  let spun: number = 0;
-  let lastTurned: number | null = null;
+  let turn: number = 0;
+  let lead: number = 0;
+  let bearing: number | null = null;
   let leanAt: number = 0;
   let was: { x: number; z: number } | null = null;
 
@@ -115,8 +121,9 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
   };
 
   return {
-    step(dt: number, time: number, player: PlayerState): SpinPose {
-      const drop: WakeDrop | null = stepSpinMotion(motion, readSpin(player), player.pos, dt);
+    step(dt: number, time: number, player: PlayerState, heading: number = player.facing): SpinPose {
+      const read = readSpin(player);
+      const drop: WakeDrop | null = stepSpinMotion(motion, read, player.pos, dt);
       const shown: number = spinShown(motion);
       const share: number = Math.min(1, Math.max(0, motion.share.value));
       const steady: number = Math.min(1, Math.max(0, motion.steady.value));
@@ -124,12 +131,19 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
       const spinning: boolean = motion.animation !== null;
       const hex: string | null = player.action?.skill.vfx.color ?? null;
       if (spinning && hex !== null && hex !== tinted) paint(hex);
-      spun = spinning ? spun + turnStep(style, lastTurned === null ? 0 : lapDelta(lastTurned, motion.angle), share) : 0;
-      lastTurned = spinning ? motion.angle : null;
-      const turn: number = shownTurn(style, spun);
+      if (spinning) {
+        const step: number = bodyStep(dt, { held: isTimeHeld(player), tempo: player.tempo, deadTime: player.deadTime });
+        turn = shownTurn(style, pace.step(step, motion.angle, read.turnSpeed, share));
+        if (style.maxLaps !== undefined) bearing ??= heading;
+        lead = (bearing ?? player.facing) + turn + Math.PI + SPIN_VIEW.bladeOffset;
+      } else {
+        pace.clear();
+        bearing = null;
+        turn = 0;
+      }
       const gliding: boolean = spinning && player.moving;
       if (was !== null && gliding && Math.hypot(player.pos.x - was.x, player.pos.z - was.z) > 1e-4) leanAt = Math.atan2(player.pos.x - was.x, player.pos.z - was.z);
-      else if (!gliding) leanAt = player.facing + turn;
+      else if (!gliding) leanAt = (bearing ?? player.facing) + turn;
       was = { x: player.pos.x, z: player.pos.z };
       arc.mesh.visible = shown > 0;
       trail.mesh.visible = shown > 0;
@@ -137,7 +151,6 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
         const strength: number = shown * (SPIN_VIEW.arcRest + SPIN_VIEW.arcGain * share);
         arc.mesh.position.set(player.pos.x, floorUp(player.pos.x, GROUND_LIGHT.height + SPIN_VIEW.liftOrder * 2, player.pos.z), player.pos.z);
         arc.mesh.scale.setScalar(base * reach);
-        const lead: number = player.facing + turn + Math.PI + SPIN_VIEW.bladeOffset;
         arc.mesh.rotation.z = lead;
         arc.pose(strength, time);
         trail.mesh.position.copy(arc.mesh.position);
@@ -162,9 +175,15 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
         }
         wake.light.pose(SPIN_VIEW.wakeGlow * held(t) * (SPIN_VIEW.wakeShare + (1 - SPIN_VIEW.wakeShare) * share), time);
       }
-      return { animation: motion.animation, turn, lean: spinning ? spinLean(style, share, gliding) : 0, leanAt, cycle: spinCycle(style, turn), clips: style.clips };
+      return { animation: motion.animation, bearing, turn, lean: spinning ? spinLean(style, share, gliding) : 0, leanAt, cycle: spinCycle(style, turn), clips: style.clips };
     },
     clear(): void {
+      motion = createSpinMotion();
+      pace.clear();
+      bearing = null;
+      turn = 0;
+      was = null;
+      arc.mesh.visible = trail.mesh.visible = foot.mesh.visible = false;
       for (const wake of wakes) wake.light.mesh.visible = false;
     },
     dispose(): void {

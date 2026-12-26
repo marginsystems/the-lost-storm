@@ -1,4 +1,5 @@
 import { createOath } from './wight-oath.ts';
+import { createDialoguePortrait, type DialoguePortrait } from './dialogue-portrait.ts';
 import type { NpcDef } from '../../sim/content/types.ts';
 import { canReplay } from '../../sim/world/dialogue.ts';
 import type { WorldEvent } from '../../sim/world/types.ts';
@@ -34,12 +35,14 @@ type LineEvent = Extract<WorldEvent, { readonly type: 'dialogue_line' }>;
 
 export interface DialogueBox {
   readonly element: HTMLElement;
+  update(dt: number): void;
   show(event: LineEvent): void;
   close(): void;
 }
 
 export function createDialogueBox(root: HTMLElement, context: HudContext): DialogueBox {
   const element: HTMLDivElement = el('div', 'hud-dialogue', root);
+  const portrait: DialoguePortrait = createDialoguePortrait(element, context.api.speakerStudio);
   const head: HTMLDivElement = el('div', 'dialogue-head', element);
   const name: HTMLDivElement = el('div', 'dialogue-name', head);
   const title: HTMLDivElement = el('div', 'dialogue-title', head);
@@ -156,6 +159,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
 
   return {
     element,
+    update: portrait.update,
     show(event: LineEvent): void {
       const world = context.api.world;
       const speaker: NpcDef | undefined = world.content.npcs.get(event.line.speaker);
@@ -188,6 +192,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
       }
       const startedAt: number = performance.now();
       const spoken: Promise<void> = context.api.voice.talk(event.line);
+      portrait.show(speaker, event.line.text, autoAdvanceDelayMs(event.line.text, 0));
       if (event.last) return;
       void queueAdvance(spoken, event.line.text, startedAt, currentTurn);
     },
@@ -197,6 +202,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
       turn += 1;
       clearTimers();
       element.classList.remove('open');
+      portrait.close();
       again.classList.remove('shown');
       context.api.voice.hushTalk();
     },

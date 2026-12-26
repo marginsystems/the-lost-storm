@@ -2,6 +2,7 @@ import type { IUniform, Material, Object3D } from 'three';
 import { Mesh, MeshStandardMaterial } from 'three';
 import type { RigGlow } from './ghost-material.ts';
 import { markSeeThrough } from './see-through.ts';
+import { finishWeapon, weaponReflection } from './weapon-finish.ts';
 import type { VfxShadow } from '../../sim/content/vfx-types.ts';
 import { isInvulnerable } from '../../sim/world/dash.ts';
 import type { EmpowerLook } from '../../sim/content/types.ts';
@@ -94,11 +95,13 @@ export function shadeFragment(source: string): string {
 
 export function shadedCopy(source: MeshStandardMaterial, glow: RigGlow): MeshStandardMaterial {
   const material: MeshStandardMaterial = source.clone();
+  const honed: boolean = finishWeapon(material);
   material.onBeforeCompile = (shader): void => {
     bindShade(shader.uniforms, glow);
     shader.fragmentShader = shadeFragment(shader.fragmentShader);
+    if (honed) weaponReflection(shader);
   };
-  material.customProgramCacheKey = (): string => SHADOW_SHADE.programKey;
+  material.customProgramCacheKey = (): string => honed ? SHADOW_SHADE.programKey + '-honed' : SHADOW_SHADE.programKey;
   markSeeThrough(material);
   return material;
 }

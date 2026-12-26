@@ -15,6 +15,7 @@ import itemPlateCss from './item-plate.css?inline';
 import itemCardCss from './item-card.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
+import dialoguePortraitCss from './dialogue-portrait.css?inline';
 import questsCss from './quests.css?inline';
 import questRoadCss from './quest-road.css?inline';
 import bossCss from './boss.css?inline';
@@ -33,6 +34,7 @@ import treeBeginningCss from './tree-beginning.css?inline';
 import treeSuitedCss from './tree-suited.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
+import treePreviewCss from './tree-preview.css?inline';
 import treePhoneCss from './tree-phone.css?inline';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
@@ -71,6 +73,7 @@ import systemNoticeCss from './system-notice.css?inline';
 import elsewhereCss from './elsewhere-card.css?inline';
 import countdownCss from './skill-countdown.css?inline';
 import pickerCss from './skill-picker.css?inline';
+import pickerPreviewCss from './picker-preview.css?inline';
 import skillArtCss from './skill-art.css?inline';
 import auraSignCss from './aura-sign.css?inline';
 import menuCss from './menu.css?inline';
@@ -99,6 +102,7 @@ const SHEETS: readonly string[] = [
   itemCardCss,
   volumeCss,
   dialogueCss,
+  dialoguePortraitCss,
   questsCss,
   questRoadCss,
   bossCss,
@@ -117,6 +121,7 @@ const SHEETS: readonly string[] = [
   treeFinderCss,
   treeTakeCss,
   treeCardCss,
+  treePreviewCss,
   treePhoneCss,
   atlasCss,
   atlasActsCss,
@@ -155,6 +160,7 @@ const SHEETS: readonly string[] = [
   elsewhereCss,
   countdownCss,
   pickerCss,
+  pickerPreviewCss,
   skillArtCss,
   auraSignCss,
   menuCss,

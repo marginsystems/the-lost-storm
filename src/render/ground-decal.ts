@@ -64,6 +64,9 @@ const DECAL_COMMON: readonly string[] = [
   'varying float vDecalDepth;',
   'varying vec4 vDecalAxes;',
   'varying vec2 vDecalCentre;',
+  '#ifdef STUDIO_FLOOR',
+  'varying vec2 vStudioFloor;',
+  '#endif',
   'bool flatFloor() { return uLiftOn <= 0.5 && uDecalLevel == 0.0; }',
   'float groundLevel(vec2 xz) { return uLiftOn > 0.5 ? liftOf(xz) : 0.0; }',
 ];
@@ -76,6 +79,12 @@ export const groundDecalVertex = (box: readonly string[]): string => [
   'void main() {',
   '  vec4 box = decalBox();',
   '  vec2 corner = mix(box.xy, box.zw, step(0.0, position.xy));',
+  '#ifdef STUDIO_FLOOR',
+  '  vStudioFloor = corner;',
+  '  vec4 floorPoint = modelMatrix * vec4(corner, 0.0, 1.0);',
+  '  floorPoint.y = 0.0;',
+  '  gl_Position = projectionMatrix * viewMatrix * floorPoint;',
+  '#else',
   '  vec3 centre = modelMatrix[3].xyz;',
   '  vec2 across = modelMatrix[0].xz;',
   '  vec2 along = modelMatrix[1].xz;',
@@ -87,6 +96,7 @@ export const groundDecalVertex = (box: readonly string[]): string => [
   '  vec4 seen = viewMatrix * vec4(world, 1.0);',
   '  vDecalDepth = seen.z;',
   '  gl_Position = projectionMatrix * seen;',
+  '#endif',
   '}',
 ].join('\n');
 
@@ -107,6 +117,10 @@ export const groundDecalFragment = (box: readonly string[]): readonly string[] =
   `  return (1.0 - smoothstep(above, above + ${glsl(GROUND_DECAL.feather)}, rise)) * (1.0 - smoothstep(below, below + ${glsl(GROUND_DECAL.feather)}, -rise));`,
   '}',
   'float onGround(out vec2 local) {',
+  '#ifdef STUDIO_FLOOR',
+  '  local = vStudioFloor;',
+  '  return 1.0;',
+  '#else',
   '  float depth = texture2D(uSceneDepth, gl_FragCoord.xy / vec2(textureSize(uSceneDepth, 0))).r;',
   '  if (depth >= 1.0) discard;',
   '  float viewZ = (uDepthNear * uDepthFar) / ((uDepthFar - uDepthNear) * depth - uDepthFar);',
@@ -137,6 +151,7 @@ export const groundDecalFragment = (box: readonly string[]): readonly string[] =
   `  float gap = max(length(rel) / ${glsl(GROUND_DECAL.ledgeTaps)}, ${glsl(GROUND_DECAL.shortestGap)});`,
   `  float broken = 1.0 + (decalNoise(p.xz * ${glsl(GROUND_DECAL.breakScale)}) - 0.5) * ${glsl(GROUND_DECAL.breakDepth * 2)};`,
   `  return hug * (1.0 - smoothstep(${glsl(GROUND_DECAL.cliffFrom)}, ${glsl(GROUND_DECAL.cliffTo)}, jump / gap * broken));`,
+  '#endif',
   '}',
 ];
 
@@ -177,6 +192,19 @@ export function liftOffGround(mesh: Object3D): void {
   if (handle === undefined) return;
   anchors.delete(handle);
   handles.delete(mesh);
+}
+
+export function useStudioFloor(root: Object3D): void {
+  root.traverse((object: Object3D): void => {
+    if (!(object instanceof Mesh) || !handles.has(object)) return;
+    const material: unknown = object.material;
+    if (!(material instanceof ShaderMaterial)) return;
+    liftOffGround(object);
+    object.layers.set(0);
+    material.defines['STUDIO_FLOOR'] = 1;
+    material.depthTest = true;
+    material.needsUpdate = true;
+  });
 }
 
 export function awaitsDecalDraw(mesh: Mesh): boolean {

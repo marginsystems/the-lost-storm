@@ -158,7 +158,7 @@ export function attachTooltip(tooltip: Tooltip, target: HTMLElement, build: () =
   target.addEventListener('pointerenter', (event: PointerEvent): void => {
     const content: HTMLElement | null = build();
     if (content === null) tooltip.hide();
-    else tooltip.show(content, event.clientX, event.clientY, target.closest('.hud-panel')?.getBoundingClientRect() ?? null, target.getBoundingClientRect());
+    else tooltip.show(content, event.clientX, event.clientY, target.closest('.hud-panel, .skill-picker')?.getBoundingClientRect() ?? null, target.getBoundingClientRect());
   });
   target.addEventListener('pointermove', (event: PointerEvent): void => {
     tooltip.move(event.clientX, event.clientY);

@@ -4,6 +4,7 @@ export const VOICE_LINES = {
 } as const;
 
 export interface SpokenClip {
+  level?(): number;
   fadeOut(seconds: number): void;
   readonly spoken: Promise<void>;
   readonly ended: Promise<void>;
@@ -23,6 +24,7 @@ export interface VoiceLines {
   talk(speaker: string, clipId: string): Promise<void>;
   hush(): void;
   hushTalk(): void;
+  speechLevel(id: string, kind: VoiceKind): number | null;
   speaking(): readonly string[];
   anySpeaking(): boolean;
 }
@@ -100,6 +102,10 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
       return speak(id, clipId, 'talk');
     },
     hushTalk,
+    speechLevel(id: string, kind: VoiceKind): number | null {
+      const speaker: Speaker | undefined = speakers.get(id);
+      return speaker?.kind === kind && speaker.talking ? speaker.clip?.level?.() ?? null : null;
+    },
     hush(): void {
       for (const speaker of speakers.values()) silence(speaker);
     },

@@ -47,8 +47,10 @@ import { pointsPrompt, treeNodeStatus, treeStateKey } from './tree-status.ts';
 import type { TreeNodeStatus } from './tree-status.ts';
 import { createTreeHead, type TreeHead } from './tree-head.ts';
 import { attachTreeShare } from './tree-share.ts';
-import { createChartCard } from './tree-card-view.ts';
+import { bindNodes, createChartCard } from './tree-card-view.ts';
 import type { ChartCard, NodeView } from './tree-card-view.ts';
+import { createTreePreview, type TreePreview } from './tree-preview.ts';
+import { placeChanges } from './skill-changes.ts';
 import { createTreeCamera } from './tree-camera.ts';
 import type { TakenLook, TreeTaking } from './tree-take.ts';
 import { createTreeTaking } from './tree-take.ts';
@@ -129,7 +131,8 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
   const taking: TreeTaking = createTreeTaking(board, (id: string): SkillTreeNodeDef | undefined => byId.get(id), (node: string): void => context.api.send({ type: 'allocate', node }));
-  const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend);
+  const preview: TreePreview = createTreePreview(context.api);
+  const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend, context.api.touch && context.api.skillPreview !== undefined);
   const firstSkill: FirstSkill = createFirstSkill({ panel: element, timers: createBrowserTimers(), neverCast, close });
   const route: TreeRoute = createTreeRoute({ content, viewport, links, far: treeFar, held: (): readonly string[] => player().allocated, buttonOf: (id: string): HTMLElement | null => viewOf.get(id)?.button ?? null });
   const card: ChartCard = createChartCard(
@@ -234,7 +237,8 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
   });
 
   const press = (view: NodeView): void => {
-    card.send({ type: 'pin', node: view.def.id });
+    const choosing: boolean = !context.api.touch && placeChanges(content, player(), view.def).length > 0;
+    card.send({ type: choosing ? 'hold' : 'pin', node: view.def.id });
     const outcome: NodePress = nodePress(statusOf(view.def).kind, context.api.touch);
     if (outcome === 'take') taking.spend(view.def.id);
     if (outcome === 'refuse') for (const refused of [view.button, card.element]) retrigger(refused, 'deny');
@@ -244,18 +248,12 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
     if (!context.api.touch && statusOf(view.def).kind === 'allocated') card.giveBack(view.def.id, view.button);
   };
 
+  const focusNode = (id: string): void => {
+    if (beginning.preview() === null) card.send({ type: 'hold', node: id });
+  };
   const icons: TreeIcons = createTreeIcons();
-  const views: NodeView[] = [];
-  for (const node of nodes) {
-    const button: HTMLButtonElement = createSocket(art, content, node, centreOf(node), icons, treeFar.detailed() ? detail : null);
-    const view: NodeView = { def: node, button };
-    button.addEventListener('click', (): void => press(view));
-    button.addEventListener('contextmenu', (event: MouseEvent): void => {
-      event.preventDefault();
-      takeBack(view);
-    });
-    views.push(view);
-  }
+  const socket = (node: SkillTreeNodeDef): HTMLButtonElement => createSocket(art, content, node, centreOf(node), icons, treeFar.detailed() ? detail : null);
+  const views: NodeView[] = bindNodes(nodes, socket, focusNode, press, takeBack);
   icons.bake();
   const spots: readonly NodeSpot[] = views.map((view: NodeView): NodeSpot => ({ id: view.def.id, ...centreOf(view.def), radius: nodeDiameter(view.def) / 2 }));
   const viewOf: ReadonlyMap<string, NodeView> = new Map<string, NodeView>(views.map((view: NodeView): [string, NodeView] => [view.def.id, view]));
@@ -266,6 +264,7 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
     card.send({ type: 'settle', node: hitAt(at) });
   };
   viewport.addEventListener('pointermove', (event: PointerEvent): void => {
+    if (event.target instanceof Element && card.element.contains(event.target)) return;
     pointerAt = event.pointerType === 'touch' ? null : camera.local(event);
     if (pointerAt === null || viewport.classList.contains('dragging') || !camera.resting()) return;
     const at: ScreenPoint = toMap(camera.view(), camera.frame(), pointerAt);
@@ -331,6 +330,8 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
       return;
     }
     if (wasOpen) {
+      preview.close();
+      beginning.reset();
       camera.remember();
       treeRest?.soon();
     }
@@ -467,6 +468,7 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
         rehit();
       }
       card.tick();
+      if (wasOpen) preview.update(dt, beginning.preview() ?? card.preview());
       if (resting) {
         const redrawn: boolean = !treeFar.isFar() && redraw(!moving);
         if (pendingView || shifting || redrawn) apply();

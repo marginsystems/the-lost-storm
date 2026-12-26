@@ -10,6 +10,7 @@ import { bakedInSteps } from './baked-in-steps.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { installLinkReady } from '../three-kit/link-ready.ts';
+import { nextPoseTick } from '../three-kit/pose-once.ts';
 import { wearKey } from '../../sim/wear.ts';
 import type { Picture } from '../../sim/pictures.ts';
 import type { PictureView } from '../../sim/content/types.ts';
@@ -274,8 +275,21 @@ export interface Turntable {
   dispose(): void;
 }
 
+export interface StudioFigure {
+  step(dt: number): void;
+  dispose(): void;
+}
+
+export interface StudioPreview {
+  draw(dt: number, target: HTMLCanvasElement, width: number, height: number): boolean;
+  dispose(): void;
+}
+
+export type StudioBuilder = (scene: Scene, camera: OrthographicCamera) => StudioFigure;
+
 export interface ThumbnailStudio {
   paint(frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails>;
+  readonly preview: (build: StudioBuilder) => Promise<StudioPreview>;
   turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable>;
   learn(frame: string, picture: Picture): Promise<void>;
   prime(): number;
@@ -441,42 +455,65 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     }
     return shot;
   };
-  const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable> => {
+  const preview = async (build: StudioBuilder): Promise<StudioPreview> => {
     const open: Studio = await opened();
     const stage: Scene = litScene(open.environment);
     const camera: OrthographicCamera = studioCamera();
-    const made: RigInstance = instantiateRig(rig, library, { tint: colours.tint, glow: colours.glow, ghost: null, feather: false });
-    made.setWear(look.wearables, look.hidden);
-    made.setGear(look.held);
-    made.mixer.clipAction(standingIdle(made)).play();
-    made.mixer.update(0);
-    const spin: Group = new Group();
-    spin.add(made.root);
-    stage.add(spin);
-    spin.updateMatrixWorld(true);
-    const bounds: Box3 = new Box3().setFromObject(made.root, true);
-    made.root.position.sub(bounds.getCenter(new Vector3()));
-    const size: Vector3 = bounds.getSize(new Vector3());
-    fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
-    await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
-    holdPrograms(open.renderer);
-    await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
+    const figure: StudioFigure = build(stage, camera);
+    try {
+      await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
+      holdPrograms(open.renderer);
+      await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
+    } catch (error) {
+      figure.dispose();
+      throw error;
+    }
     let gone: boolean = false;
     return {
-      draw(angle: number, target: HTMLCanvasElement): boolean {
+      draw(dt: number, target: HTMLCanvasElement, width: number, height: number): boolean {
         if (gone) return false;
         const { renderer } = open;
-        spin.rotation.y = PORTRAIT.facing + angle;
-        const region: Region = framed(renderer, PORTRAIT.width, PORTRAIT.height);
+        nextPoseTick();
+        figure.step(dt);
+        const region: Region = framed(renderer, width, height);
         withoutMoonEdge((): void => withZoneBounceSuspended((): void => renderer.render(stage, camera)));
         return copyRegion(renderer.domElement, region, target);
       },
       dispose(): void {
         if (gone) return;
         gone = true;
-        spin.removeFromParent();
-        made.dispose();
+        figure.dispose();
       },
+    };
+  };
+  const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable> => {
+    const portrait: StudioPreview = await preview((stage: Scene, camera: OrthographicCamera): StudioFigure => {
+      const made: RigInstance = instantiateRig(rig, library, { tint: colours.tint, glow: colours.glow, ghost: null, feather: false });
+      made.setWear(look.wearables, look.hidden);
+      made.setGear(look.held);
+      made.mixer.clipAction(standingIdle(made)).play();
+      made.mixer.update(0);
+      const spin: Group = new Group();
+      spin.add(made.root);
+      stage.add(spin);
+      spin.updateMatrixWorld(true);
+      const bounds: Box3 = new Box3().setFromObject(made.root, true);
+      made.root.position.sub(bounds.getCenter(new Vector3()));
+      const size: Vector3 = bounds.getSize(new Vector3());
+      fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
+      return {
+        step(angle: number): void {
+          spin.rotation.y = PORTRAIT.facing + angle;
+        },
+        dispose(): void {
+          spin.removeFromParent();
+          made.dispose();
+        },
+      };
+    });
+    return {
+      draw: (angle: number, target: HTMLCanvasElement): boolean => portrait.draw(angle, target, PORTRAIT.width, PORTRAIT.height),
+      dispose: (): void => portrait.dispose(),
     };
   };
   const learn = async (frame: string, picture: Picture): Promise<void> => {
@@ -549,6 +586,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     },
     turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable> {
       return inTurn((): Promise<Turntable> => mount(rig, look, colours));
+    },
+    preview(build: StudioBuilder): Promise<StudioPreview> {
+      return inTurn((): Promise<StudioPreview> => preview(build));
     },
     learn(frame: string, picture: Picture): Promise<void> {
       return inTurn((): Promise<void> => learn(frame, picture));

@@ -11,6 +11,7 @@ import { el, label, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import { promptText, use } from './prompts.ts';
 import { attachTooltip } from './tooltip.ts';
+import { createPickerPreview, pickedSkill, pickerLook, placePicker, type PickerPreview } from './picker-preview.ts';
 import { slotAction } from '../settings/bindings.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
@@ -19,7 +20,7 @@ export interface SkillPicker {
   readonly slot: number | null;
   open(slot: number, anchor: HTMLElement): void;
   close(): boolean;
-  refresh(player: PlayerState): void;
+  refresh(player: PlayerState, dt: number): void;
 }
 
 const CLEAR = {
@@ -74,10 +75,18 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
   const element: HTMLDivElement = el('div', 'skill-picker', parent);
   track(element);
   label('skill-picker-title', t('Choose a skill'), element);
+  const preview: PickerPreview | null = context.api.skillPreview === undefined ? null : createPickerPreview(element, context.api.skillPreview);
   const grid: HTMLDivElement = el('div', 'skill-picker-grid', element);
   const choices: Choice[] = [];
   let slot: number | null = null;
+  let origin: HTMLElement | null = null;
+  let hovered: Choice | null = null;
+  let focused: Choice | null = null;
+  let look: string = '';
   let formsOf: readonly (SkillDef | null)[] | null = null;
+  window.addEventListener('resize', (): void => {
+    if (origin !== null) placePicker(parent, origin, element);
+  });
   const content = context.api.world.content;
   const clear: HTMLButtonElement = el('button', 'skill-choice skill-clear', grid);
   clear.type = 'button';
@@ -99,6 +108,18 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
     icon.innerHTML = iconSvg(skill.icon);
     label('skill-choice-level', `${entry.level}`, root);
     const choice: Choice = { root, icon, entry, skill, shown: skill, state: '' };
+    root.addEventListener('pointerenter', (): void => { hovered = choice; });
+    root.addEventListener('pointerleave', (): void => {
+      if (hovered === choice) hovered = null;
+    });
+    root.addEventListener('focus', (): void => {
+      if (!root.matches(':focus-visible')) return;
+      hovered = null;
+      focused = choice;
+    });
+    root.addEventListener('blur', (): void => {
+      if (focused === choice) focused = null;
+    });
     attachTooltip(context.tooltip, root, (): HTMLElement => {
       const details: HTMLElement = skillDetails(choice.shown, choice.state === 'locked' ? t('Not yet learned') : promptText(context.api.touch, use(t('place it in this slot'))), choice.state === 'locked' ? entry.level : null, strongerLine(content, empoweredBy(choice.shown, skill)));
       appendForms(details, content, skill, context.api.world.player.wielding);
@@ -115,7 +136,9 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
 
   const showForm = (choice: Choice, form: SkillDef): void => {
     const icon: string = choice.shown.icon;
+    if (choice === hovered && choice.shown.form !== form.form) context.tooltip.hide();
     choice.shown = form;
+    choice.root.setAttribute('aria-label', form.name);
     if (form.icon !== icon) choice.icon.innerHTML = iconSvg(form.icon);
   };
 
@@ -126,34 +149,47 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
     },
     open(next: number, anchor: HTMLElement): void {
       slot = next;
-      const bar: DOMRect = parent.getBoundingClientRect();
-      const at: DOMRect = anchor.getBoundingClientRect();
-      element.style.setProperty('--picker-x', `${(at.left + at.width / 2 - bar.left).toFixed(1)}px`);
+      origin = anchor;
+      hovered = null;
+      focused = null;
+      context.tooltip.hide();
+      placePicker(parent, anchor, element);
       element.classList.add('open');
-      picker.refresh(context.api.world.player);
+      picker.refresh(context.api.world.player, 0);
     },
     close(): boolean {
       if (slot === null) return false;
       slot = null;
+      origin = null;
+      hovered = null;
+      focused = null;
+      preview?.close();
       element.classList.remove('open');
       context.tooltip.hide();
       return true;
     },
-    refresh(player: PlayerState): void {
+    refresh(player: PlayerState, dt: number): void {
       if (slot === null) return;
       const current: string | null = player.bar[slot] ?? null;
       setText(clearName, t(pointerSlotOf(context, slot) ? CLEAR.pointerName : CLEAR.keyName), true);
       setClass(clear, 'current', current === null);
       const reform: boolean = formsOf !== player.skills;
       formsOf = player.skills;
+      if (reform && preview !== null) {
+        const next: string = pickerLook(player);
+        if (look !== next) preview.close();
+        look = next;
+      }
       for (const choice of choices) {
         if (reform) showForm(choice, heldForm(content, player, choice.skill));
         const state: string = choice.entry.level > player.level || !player.learned.includes(choice.entry.skill) ? 'locked' : choice.entry.skill === current ? 'current' : player.bar.includes(choice.entry.skill) ? 'elsewhere' : 'free';
         if (state === choice.state) continue;
         if (choice.state !== '') choice.root.classList.remove(choice.state);
         choice.root.classList.add(state);
+        choice.root.setAttribute('aria-disabled', String(state === 'locked'));
         choice.state = state;
       }
+      preview?.show(dt, pickedSkill(choices, hovered ?? focused));
     },
   };
   return picker;

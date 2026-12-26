@@ -3,6 +3,7 @@ export type SpinStyleId = 'now' | 'upright' | 'heavy' | 'stepping' | 'mocap' | '
 export type SpinPivot = 'hips' | 'foot_l' | 'foot_r';
 
 export interface SpinClips {
+  readonly sweepFraction?: number;
   readonly start: string;
   readonly loop: string;
   readonly end: string;
@@ -21,6 +22,7 @@ export interface SpinTrail {
 
 export interface SpinStyle {
   readonly id: SpinStyleId;
+  readonly maxLaps?: number;
   readonly cycles: number;
   readonly pace: number;
   readonly paceFull: number;
@@ -48,7 +50,7 @@ export const SPIN_STYLES: Readonly<Record<SpinStyleId, SpinStyle>> = {
   skate: { id: 'skate', cycles: 0, pace: 1, paceFull: 1, lean: 0, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_skate_in', loop: 'spin_skate_loop', end: 'spin_skate_out', pivot: 'foot_l' } },
   twohand: { id: 'twohand', cycles: 0, pace: 1, paceFull: 1, lean: 0, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_twohand_in', loop: 'spin_twohand_loop', end: 'spin_twohand_out', pivot: 'foot_l' } },
   whirlwind: { id: 'whirlwind', cycles: 0, pace: 1.5, paceFull: 1.5, lean: 0, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_whirlwind_in', loop: 'spin_whirlwind_loop', end: 'spin_whirlwind_out', pivot: 'hips' } },
-  whirlwind_upright: { id: 'whirlwind_upright', cycles: 0, pace: 1.5, paceFull: 1.5, lean: 0, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_upright_in', loop: 'spin_upright_loop', end: 'spin_upright_out', pivot: 'hips' } },
+  whirlwind_upright: { id: 'whirlwind_upright', cycles: 0, pace: 0.64, paceFull: 0.71, maxLaps: 2.55, lean: 0.065, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_upright_in', loop: 'spin_upright_loop', end: 'spin_upright_out', pivot: 'hips', sweepFraction: 0.4 } },
   low: { id: 'low', cycles: 0, pace: 1, paceFull: 1, lean: 0, leanStill: 0, beat: 0, trail: THIN_TRAIL, clips: { start: 'spin_low_in', loop: 'spin_low_loop', end: 'spin_low_out', pivot: 'foot_l' } },
 };
 

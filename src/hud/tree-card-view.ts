@@ -19,8 +19,10 @@ import type { PlaceOff } from './place-off.ts';
 import { changesShape, placeChanges } from './skill-changes.ts';
 import type { SkillChanges } from './skill-changes.ts';
 import { cardNode, CLOSED_CARD, glidesFrom, HIDDEN_PRESENCE, stepCard, stepPresence, viewIsMoving } from './tree-card.ts';
+import { placeArt } from './tree-art/index.ts';
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
 import type { CardSize } from './tree-nodes.ts';
+import type { PreviewSlot } from './tree-preview.ts';
 import { cardAct, createTakeGuard } from './tree-press.ts';
 import type { CardAct, TakeGuard } from './tree-press.ts';
 import { lockedLine, statusLine, takenLine, TREE_NODE_COST, treeNodeStatus } from './tree-status.ts';
@@ -44,6 +46,26 @@ export interface NodeView {
   readonly button: HTMLButtonElement;
 }
 
+export function bindNodes(nodes: readonly SkillTreeNodeDef[], socket: (def: SkillTreeNodeDef) => HTMLButtonElement, focus: (id: string) => void, press: (view: NodeView) => void, takeBack: (view: NodeView) => void): NodeView[] {
+  return nodes.map((def: SkillTreeNodeDef): NodeView => {
+    const view: NodeView = { def, button: socket(def) };
+    bindNode(view, focus, press, takeBack);
+    return view;
+  });
+}
+
+function bindNode(view: NodeView, focus: (id: string) => void, press: (view: NodeView) => void, takeBack: (view: NodeView) => void): void {
+  const { button, def } = view;
+  button.addEventListener('focus', (): void => {
+    if (button.matches(':focus-visible')) focus(def.id);
+  });
+  button.addEventListener('click', (): void => press(view));
+  button.addEventListener('contextmenu', (event: MouseEvent): void => {
+    event.preventDefault();
+    takeBack(view);
+  });
+}
+
 export interface ChartCard {
   readonly element: HTMLDivElement;
   send(event: CardEvent): void;
@@ -55,6 +77,7 @@ export interface ChartCard {
   pinned(): string | null;
   isOpen(): boolean;
   shown(): string | null;
+  preview(): PreviewSlot | null;
   size(): CardSize;
   measure(): void;
   giveBack(id: string, denied: HTMLElement): void;
@@ -77,6 +100,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
   let hiddenAt: number = Number.NEGATIVE_INFINITY;
   let movedAt: number = Number.NEGATIVE_INFINITY;
   let shownCard: string = '';
+  let previewSlot: PreviewSlot | null = null;
   let segments: readonly ChangeSegment[] = [];
   let pinnedButton: HTMLButtonElement | null = null;
   let cardSize: CardSize = { width: 0, height: 0 };
@@ -134,6 +158,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     const ability: AbilityCard | null = abilityCard(content, node, player().bar, player());
     const off: PlaceOff | null = placeOff(content, node, player().equipped);
     const changes: readonly SkillChanges[] = placeChanges(content, player(), node);
+    card.classList.toggle('choosing', changes.length > 0 && cardState.pinned === node.id);
     const preview = off === null && (status.kind === 'available' || status.kind === 'no_points') ? placePreview(context.api, node.id) : null;
     const cardKey: string = `${preview ?? ''}:${node.id}:${steps}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
     card.style.setProperty('--tint', placeTint(content, node));
@@ -159,13 +184,26 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     if (family !== null) familyRow(family, off === null ? 'chart-card-family' : 'chart-card-family unheld', needLine(family), body);
     else if (node.weapon !== null) label('chart-card-family', placeWeaponLine(content, node), body);
     label('tree-tip-name', node.name, body);
+    const playable: boolean = context.api.skillPreview !== undefined && (node.unlock !== null || node.variants.length !== 0);
+    card.classList.toggle('playable', playable);
+    const slot: PreviewSlot | null = playable ? { node, element: el('div', 'chart-preview', body), form: null } : null;
+    if (slot !== null) {
+      const art: string | null = placeArt(content, node);
+      if (art !== null) slot.element.style.setProperty('--skill-art', art);
+    }
+    previewSlot = slot;
     if (ability !== null) label('chart-card-tags', ability.tags, body);
     label('tree-tip-effect', node.description, body);
     labelWhen('tree-tip-capstone', preview, body);
     labelWhen('tree-tip-capstone', masteryLine(content, node, player().allocated), body);
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
     if (ability !== null) label('chart-card-cost', slotWords(ability.cost, ability.slot), body);
-    segments = changes.map((entry: SkillChanges): ChangeSegment => createChangeSegment(body, entry, (skill: string, becomes: string): void => context.api.send({ type: 'choose_change', skill, becomes })));
+    segments = changes.map((entry: SkillChanges): ChangeSegment => createChangeSegment(body, entry, (skill: string, becomes: string): void => {
+      if (slot !== null) slot.form = becomes;
+      context.api.send({ type: 'choose_change', skill, becomes });
+    }, (form: string | null): void => {
+      if (slot !== null) slot.form = form;
+    }));
     labelWhen(`tree-tip-status ${status.kind}`, act === 'take' ? null : costLine(node, status, steps), body);
     if (off !== null) label('tree-tip-off-need', off.need, body);
     if (off !== null) label('tree-tip-holding', off.holding, body);
@@ -237,6 +275,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     shown(): string | null {
       return cardView() !== null && presence.visible ? presence.node : null;
     },
+    preview: (): PreviewSlot | null => presence.visible ? previewSlot : null,
     size(): CardSize {
       return cardSize;
     },

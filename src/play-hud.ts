@@ -43,6 +43,8 @@ import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { fightNear } from './render/fight-near.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { startItemPictures } from './render/item-pictures-start.ts';
+import { createSkillPreview } from './render/skill-preview.ts';
+import { createSpeakerStudio } from './render/speaker-studio.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
 import type { PortalLook } from './render/portal-look.ts';
 import { patronRollFrom } from './hud/patron-roll.ts';
@@ -141,6 +143,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     world,
     send,
     itemImage: (item: ItemInstance): string | null => pictures.items.image(item),
+    skillPreview: createSkillPreview(world, parts.library, parts.loader, parts.dresser, pictures.preview),
     unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? false,
     audio: sound.controls,
     settings: services.gameSettings,
@@ -149,6 +152,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     playUi: sound.playUi,
     playCoins: sound.playCoins,
     voice: sound.voice,
+    speakerStudio: createSpeakerStudio(content, parts, pictures.preview, sound.audio),
     readBook: parts.readBook,
     touch: boot.mobile.touch,
     qualityTier: (): string => `${qualityTier()} · ${stage.graphicsInfo()}`,

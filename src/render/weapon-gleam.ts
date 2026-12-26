@@ -63,7 +63,8 @@ void main() {
   star += 0.16 * exp(-dot(off, off) / ${glsl(WEAPON_GLEAM.halo * WEAPON_GLEAM.halo)});
   float edge = (1.0 - smoothstep(0.55, 1.0, side / ${glsl(WEAPON_GLEAM.half)})) * (1.0 - smoothstep(0.55, 1.0, (vAt.y - vLength) / ${glsl(WEAPON_GLEAM.past)}));
   vec3 light = mix(uColor, vec3(1.0), 0.6 * thin) * run * ${glsl(WEAPON_GLEAM.heat)} + mix(uColor, vec3(1.0), 0.5) * star * uFlare * ${glsl(WEAPON_GLEAM.flare)};
-  gl_FragColor = vec4(light * edge, 1.0);
+  vec3 glow = light * edge;
+  gl_FragColor = vec4(glow, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0));
 }
 `;
 
@@ -108,6 +109,7 @@ export function createWeaponGleam(): WeaponGleam {
     depthWrite: false,
     side: DoubleSide,
     forceSinglePass: true,
+    premultipliedAlpha: true,
     blending: AdditiveBlending,
   });
   const mesh: Mesh<PlaneGeometry, ShaderMaterial> = new Mesh(new PlaneGeometry(1, 1), material);

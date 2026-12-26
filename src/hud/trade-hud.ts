@@ -1,4 +1,9 @@
 import type { ServiceKind } from '../../sim/content/trade-types.ts';
+import type { NpcDef } from '../../sim/content/types.ts';
+import { lineSeconds } from '../../sim/world/reading.ts';
+import type { Bark } from './bark-strip.ts';
+import { el } from './dom.ts';
+import { createDialoguePortrait, type DialoguePortrait } from './dialogue-portrait.ts';
 import type { HudContext, PanelView } from './context.ts';
 import type { OverlayManager } from './overlays.ts';
 import { createAuctionPanel } from './auction-panel.ts';
@@ -11,11 +16,12 @@ import { createVendorPanel } from './vendor-panel.ts';
 const TRADE_HUD = {
   gap: 10,
   edge: 16,
+  msPerSecond: 1000,
 } as const;
 
 export interface TradeHud {
   readonly panels: readonly PanelView[];
-  update(): void;
+  update(dt: number, bark: Bark | null, visible: boolean): void;
 }
 
 export function createTradeHud(root: HTMLElement, context: HudContext, track: (element: HTMLElement) => void, overlays: OverlayManager, inventory: HTMLElement): TradeHud {
@@ -32,9 +38,42 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
   let kind: ServiceKind = 'vendor';
   let openedInventory: boolean = false;
   let closing: boolean = false;
+  const cameo: HTMLDivElement = el('div', 'trade-portrait', null);
+  const portrait: DialoguePortrait = createDialoguePortrait(cameo, context.api.speakerStudio, 'bark');
+  let owner: NpcDef | undefined;
+  let speaking: Bark | null = null;
+
+  const release = (): void => {
+    owner = undefined;
+    speaking = null;
+    portrait.close();
+    cameo.remove();
+  };
+
+  const greet = (dt: number, bark: Bark | null): void => {
+    const world = context.api.world;
+    const npc: NpcDef | undefined = world.content.npcs.get(world.service?.owner ?? '');
+    if (npc !== owner) {
+      release();
+      if (npc === undefined) return;
+      const head: Element | null = panels[kind].element.querySelector('.trade-head');
+      if (head === null) return;
+      head.prepend(cameo);
+      owner = npc;
+      portrait.show(npc, '', 0);
+    }
+    if (npc === undefined) return;
+    const current: Bark | null = bark?.speaker === npc.id ? bark : null;
+    if (current !== speaking) {
+      speaking = current;
+      if (current !== null) portrait.show(npc, current.line.text, lineSeconds(current.line.text) * TRADE_HUD.msPerSecond);
+    }
+    portrait.update(dt, current === null);
+  };
 
   const place = (next: ServiceKind): void => {
     if (next !== kind) {
+      release();
       context.sale.clear();
       panels[kind].element.classList.remove('open');
     }
@@ -53,6 +92,7 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
       panels[kind].element.classList.add('open');
     },
     hide(): void {
+      release();
       panels[kind].element.classList.remove('open');
       context.tooltip.hide();
       context.sale.clear();
@@ -68,7 +108,7 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
 
   return {
     panels: Object.values(panels),
-    update(): void {
+    update(dt: number, bark: Bark | null, visible: boolean): void {
       const next: ServiceKind | null = context.api.world.service?.kind ?? null;
       if (next === null) {
         closing = false;
@@ -100,6 +140,7 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
       } else {
         panels[kind].refresh();
       }
+      if (visible && !root.classList.contains('tc-bag') && !overlays.shown('pause')) greet(dt, bark);
     },
   };
 }

@@ -5,7 +5,18 @@ import type { SpokenClip } from './voice-lines.ts';
 
 export const VOICE_SPEAK = {
   msPerSecond: 1000,
+  windowSeconds: 0.04,
+  floor: 0.006,
+  open: 0.14,
 } as const;
+
+export function mouthLevel(samples: Float32Array, gain: number): number {
+  if (samples.length === 0) return 0;
+  let power: number = 0;
+  for (const sample of samples) power += sample * sample;
+  const level: number = gain * Math.sqrt(power / samples.length);
+  return Math.sqrt(Math.max(0, Math.min(1, (level - VOICE_SPEAK.floor) / (VOICE_SPEAK.open - VOICE_SPEAK.floor))));
+}
 
 export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMeasure, duck: (delta: number) => void): SpokenClip {
   const source: AudioBufferSourceNode = current.context.createBufferSource();
@@ -46,10 +57,20 @@ export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMea
     finishSpeech();
     if (file !== null) file();
   });
+  const starts: number = current.context.currentTime;
   source.start(0, offset);
+  let windowSamples: Float32Array<ArrayBuffer> | null = null;
   return {
     spoken,
     ended,
+    level(): number {
+      const position: number = Math.floor((current.context.currentTime - starts + offset) * buffer.sampleRate);
+      if (position < 0 || position >= buffer.length || current.context.state !== 'running') return 0;
+      windowSamples ??= new Float32Array(Math.ceil(buffer.sampleRate * VOICE_SPEAK.windowSeconds));
+      if (position + windowSamples.length > buffer.length) windowSamples.fill(0);
+      buffer.copyFromChannel(windowSamples, 0, position);
+      return mouthLevel(windowSamples, targetGain);
+    },
     fadeOut(seconds: number): void {
       window.clearTimeout(lastSound);
       finishSpeech();

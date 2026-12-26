@@ -413,7 +413,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       api.auction?.watch(Date.now(), world.service?.kind === 'auction');
       globes.setWaiting(waitingCue(api.auction?.waitingGold() ?? 0));
       flasks.update(world.player);
-      skillBar.update(world.player);
+      if (view === 'veiled' || chromeHidden(overlays.state())) skillBar.closePicker();
+      skillBar.update(world.player, dt);
       hudEvents.handle(arrival.release(world.player, isLive('tree')));
       auraSign.update(world, world.player, dt);
       xp.update(world.player, world.content);
@@ -429,6 +430,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       root.classList.toggle(TITLE_ROOM.hudClass, titleDue(view, banners.naming()));
       hints.update(world, pending.splice(0, pending.length), dt);
       bossBar.update(world);
+      if (view === 'shown') dialogue.update(dt);
       buttons.tree?.setBadge(world.player.skillPoints);
       chartCalling = nextCalling(chartCalling, chartPoints, world.player.skillPoints, isLive('tree'));
       chartPoints = world.player.skillPoints;
@@ -440,7 +442,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
         alive = world.player.alive;
         if (alive || world.zone.duel === null) overlays.send({ type: alive ? 'respawn' : 'death' });
       }
-      trade.update();
+      trade.update(dt, barks.current, view === 'shown');
       if (mapWanted && onWaypoint(world)) {
         mapWanted = false;
         if (world.dialogue === null && world.player.alive) overlays.send({ type: 'open', id: 'map' });

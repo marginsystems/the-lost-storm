@@ -31,6 +31,19 @@ interface Climbing {
 let shownZone: ZoneDef | null = null;
 let climbing: Climbing | null = null;
 
+export function withFlatFloor(step: () => void): void {
+  const zone: ZoneDef | null = shownZone;
+  const climbs: Climbing | null = climbing;
+  shownZone = null;
+  climbing = null;
+  try {
+    step();
+  } finally {
+    shownZone = zone;
+    climbing = climbs;
+  }
+}
+
 export function standLift(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, x: number, z: number): number {
   return standHeight(zone, props, x, z) - zone.floorHeight;
 }

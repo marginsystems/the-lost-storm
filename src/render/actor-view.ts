@@ -39,8 +39,8 @@ import { headReader } from './head-top.ts';
 import type { SpinCentre } from './spin-centre.ts';
 import { centreShift, createSpinCentre, followPivot, holdSpinCentre } from './spin-centre.ts';
 import type { SpinPose } from './spin-view.ts';
-import type { ClipSpin } from './spin-clips.ts';
-import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
+import { coastSpin, releaseYaw, type SpinRelease } from './spin-pace.ts';
+import { continueSpin, enterSpin, SPIN_CLIPS, spinWeight, type SpinPlayback } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 import { createHeroDrive, type HeroDrive } from './hero-drive.ts';
 
@@ -275,7 +275,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
   let spinPose: AnimationAction | null = null;
-  let clipSpin: ClipSpin | null = null;
+  let spinLayers: Set<AnimationAction> | null = null;
+  let playback: SpinPlayback | null = null;
   let pivot: Object3D | null = null;
   const grounded: WakeGrounding = createWakeGrounding(rig.root, rig.def.contacts);
   const wakeLayer: WakeLayer = createWakeLayer(rig.root, joints, grounded);
@@ -283,6 +284,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let yaw: number = fixedYaw ?? facing;
   let turned: number = 0;
   let spinning: boolean = false;
+  let bearing: number | null = null;
+  let coasting: boolean = false;
+  let release: SpinRelease | null = null;
   const lean: SpinLean = createSpinLean();
   const turnStep: TurnStep = createTurnStep();
   const compatible: boolean = sharedGaits(rig.def);
@@ -305,12 +309,15 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.rotation.y = yaw;
   const shadow: BodyShadow = createBodyShadow(rig.root);
   const letGo = (): void => {
+    coasting = false;
+    release = null;
     oneShot = flinchLeft = 0;
     resume = glance = acting = null;
   };
 
   const react = (span: number): void => {
     if (rig.clips.hit.length === 0) return;
+    coasting = false;
     const clip: AnimationClip = bodyClip(rig, 'hit', chance);
     const length: number = Math.max(ACTOR.hitTime, span);
     clips.play(clip, coiling && acting !== null ? ACTOR.breakFade : ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minHitSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
@@ -385,15 +392,21 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnY = yaw;
       } else {
         rig.root.position.y = options.floor - (1 - options.rise) * ACTOR.riseDepth + liftAt(rig.def.lift, scale, null, clock);
-        if (glance === null) yaw = steering.advance(yaw, actor, options, shared && walking && actor.gait > 0, dt * pace.value);
+        if (coasting && (glance !== null || actor.motion !== 'still' || flinchLeft > 0 || actor.knockTime > 0)) coasting = false;
+        if (spinning && bearing !== null) yaw = bearing;
+        else if (coasting) {
+          release ??= coastSpin(yaw, actor.facing);
+          yaw = releaseYaw(release, dt * pace.value);
+          if (release.elapsed >= release.duration) coasting = false;
+        } else if (glance === null) yaw = steering.advance(yaw, actor, options, shared && walking && actor.gait > 0, dt * pace.value);
         else {
           glance.left = Math.max(0, glance.left - dt);
           yaw = glance.from + angleBetween(glance.from, actor.facing) * easeInOut(1 - glance.left / glance.span);
           if (glance.left <= 0) glance = null;
         }
         turnY = fixedYaw ?? (yaw + turned);
-        centring = hips !== null && holdSpinCentre(centre, spinPose !== null && spinPose.enabled ? spinPose.getEffectiveWeight() : 0);
-        if (!centring && !spinning) spinPose = null;
+        centring = spinLayers !== null && holdSpinCentre(centre, spinWeight(spinLayers, spinPose)) && hips !== null;
+        if (!spinning && spinLayers?.size === 0) spinPose = spinLayers = null;
         if (centring) {
           const shift: ReadonlyVec2 = centreShift(centre, turnY);
           rig.root.position.x += shift.x;
@@ -469,64 +482,53 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     spin(pose: SpinPose): void {
       const animation: string | null = pose.animation;
       const turn: number = pose.turn;
+      bearing = pose.bearing ?? null;
       lean.aim(pose.lean, pose.leanAt);
       if (animation === null || dead) {
         if (!spinning) return;
-        yaw += turned;
+        coasting = !dead && turned > 0 && spinPose !== null && acting === spinPose;
+        release = null;
+        yaw = (yaw + turned) % (2 * Math.PI);
         turned = 0;
         spinning = false;
-        const handedOver: boolean = acting !== null && acting !== spinPose && acting === clips.current();
-        const ending: ActionClip | undefined = clipSpin === null || dead || handedOver ? undefined : actionClip(rig, clipSpin.clips.end);
-        clipSpin = null;
+        const handedOver: boolean = spinPose !== clips.current();
+        const sequence = playback?.sequence ?? null;
+        const ending: ActionClip | undefined = sequence === null || dead || handedOver ? undefined : actionClip(rig, sequence.clips.end);
+        const following: boolean = playback !== null && playback.sweep !== null && spinPose === clips.current() && !dead;
+        playback = null;
         if (handedOver) return;
         if (ending !== undefined) {
-          clips.play(ending.clip, ACTOR.spinFade, 1, true, true);
+          clips.play(ending.clip, ACTOR.spinFade, Math.max(1, ending.clip.duration / SPIN_CLIPS.recover), true, true);
           acting = clips.current();
           spinPose = clips.current();
         }
-        oneShot = ending === undefined ? Math.min(oneShot, ACTOR.actionTail) : ending.clip.duration;
+        if (following && spinPose !== null) spinPose.timeScale = SPIN_CLIPS.follow;
+        oneShot = ending === undefined ? Math.min(oneShot, ACTOR.actionTail) : Math.min(ending.clip.duration, SPIN_CLIPS.recover);
         recovering = true;
         return;
       }
+      coasting = false;
       turned = turn;
       oneShot = Math.max(oneShot, ACTOR.actionTail);
-      if (spinning) {
-        if (loopDue(clipSpin, clips.current())) {
-          const looping: ActionClip | undefined = actionClip(rig, clipSpin.clips.loop);
-          if (looping !== undefined) {
-            clips.play(looping.clip, SPIN_CLIPS.loopFade, 1, false, true);
-            acting = clips.current();
-            spinPose = clips.current();
-            clipSpin.loop = clips.current();
-          }
-        }
-        const cycled: AnimationAction | null = clipSpin === null ? spinPose : clipSpin.loop;
-        if (pose.cycle !== null && cycled !== null) cycled.time = pose.cycle * cycled.getClip().duration;
+      if (spinning && playback !== null) {
+        const loop: AnimationAction | null = continueSpin(rig, clips, playback, pose);
+        if (loop !== null) acting = spinPose = loop;
         return;
       }
       spinning = true;
-      clipSpin = pose.clips === null || [pose.clips.start, pose.clips.loop, pose.clips.end].some((name: string): boolean => actionClip(rig, name) === undefined) ? null : startClipSpin(rig.root, pose.clips);
-      pivot = clipSpin === null ? null : clipSpin.pivot;
-      const opening: ActionClip | undefined = clipSpin === null ? undefined : actionClip(rig, clipSpin.clips.start);
-      if (opening !== undefined) {
-        clips.play(opening.clip, ACTOR.spinFade, 1, true, true);
-        acting = clips.current();
-        spinPose = clips.current();
-        return;
-      }
-      const entry: ActionClip | undefined = actionClip(rig, animation);
-      if (entry === undefined) return;
-      clips.play(entry.clip, ACTOR.spinFade, 1, true, true);
-      clips.current().time = entry.impactTime > 0 ? entry.impactTime : entry.clip.duration * ACTOR.spinPose;
-      clips.current().timeScale = 0;
-      acting = clips.current();
-      spinPose = clips.current();
+      spinLayers ??= new Set<AnimationAction>();
+      playback = enterSpin(rig, clips, pose, animation, ACTOR.spinFade, ACTOR.spinPose);
+      pivot = playback.sequence?.pivot ?? null;
+      acting = spinPose = playback.action;
     },
     startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
       const entry: ActionClip | undefined = nextActionClip(rig, animation);
       if (dead || entry === undefined) return false;
+      coasting = false;
       oneShot = playAction(clips, entry, heroTiming, windup, recovery, coiled);
       body.start(animation, windup, recovery);
+      spinLayers?.delete(clips.current());
+      if (clips.current() === spinPose) spinPose = null;
       if (compatible) steering.attack(windup);
       acting = clips.current();
       coiling = coiled;
