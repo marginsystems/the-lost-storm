@@ -1,21 +1,25 @@
 @import "./lobby-arrival.css";
+@import "./lobby-ladder.css";
 
 .lobby-screen {
-  --sheet-bg: rgba(8, 11, 17, 0.72);
-  --sheet-dim: rgba(239, 230, 214, 0.48);
-  --sheet-soft: rgba(239, 230, 214, 0.78);
+  --sheet-bg: linear-gradient(125deg, #172331e8, #080e17de 70%);
+  --sheet-dim: rgba(239, 230, 214, 0.67);
+  --sheet-soft: rgba(249, 238, 219, 0.9);
+  --sheet-edge: linear-gradient(90deg, transparent, #bf92597a 24%, #f2d399ab, #bf92597a 76%, transparent);
+  --sheet-padding: clamp(16px, 2.3vw, 40px);
   --lobby-top: clamp(0px, (100vh - 800px) * 0.5, 14vh);
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(240px, 280px);
+  grid-template-columns: clamp(236px, 25vw, 300px) minmax(0, 1fr) clamp(224px, 24vw, 276px);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     'sheet stage ladder'
-    'sheet dock ladder';
-  column-gap: 32px;
+    'dock stage ladder';
+  column-gap: 12px;
+  overflow: hidden;
   box-sizing: border-box;
-  padding: calc(28px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px));
+  padding: calc(28px + env(safe-area-inset-top, 0px)) calc(var(--sheet-padding) + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(var(--sheet-padding) + env(safe-area-inset-left, 0px));
   font-family: var(--sans);
   color: var(--text);
   opacity: 0;
@@ -41,8 +45,8 @@
   box-sizing: border-box;
   padding: 16px 14px 14px;
   border-radius: 4px;
-  background: var(--sheet-bg);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+  background: var(--sheet-edge) center top / 94% 1px no-repeat, var(--sheet-bg);
+  box-shadow: inset 0 0 0 1px #dfc8a11c, 0 10px 28px #0005;
 }
 
 .lobby-name {
@@ -103,38 +107,20 @@
   color: var(--sheet-dim);
 }
 
-.lobby-ladder {
-  grid-area: ladder;
-  align-self: center;
-}
-
-.lobby-ladder.offline {
-  box-sizing: border-box;
-  padding: 14px;
-  border-radius: 4px;
-  background: var(--sheet-bg);
-}
-
-.lobby-ladder-title {
-  margin-bottom: 8px;
-  font-family: var(--serif);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  color: var(--sheet-soft);
-}
-
-.lobby-ladder-note {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--sheet-dim);
-}
-
 .lobby-dock {
   grid-area: dock;
   display: grid;
   justify-items: center;
-  gap: 12px;
-  padding-bottom: 8px;
+  min-width: 0;
+  grid-auto-rows: max-content;
+  max-height: 48vh;
+  gap: 4px;
+  padding-bottom: 4px;
+  align-content: start;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #efe6d62e transparent;
+  text-shadow: 0 1px 5px #000;
 }
 
 .lobby-primary:disabled {
@@ -147,7 +133,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 18px;
+  gap: 0 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lobby-quiet:has(.lobby-link:nth-child(4)):not(:has([hidden])) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
 }
 
 .lobby-link {
@@ -158,7 +152,9 @@
   background: none;
   font-family: var(--sans);
   font-size: 14px;
-  letter-spacing: 0.04em;
+  text-shadow: inherit;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
   color: var(--sheet-dim, rgba(239, 230, 214, 0.48));
   cursor: var(--pointer-act, pointer);
   transition:
@@ -227,8 +223,6 @@ body[data-lobby] #vignette {
 
 @media (max-height: 520px) and (orientation: landscape) {
   .lobby-screen {
-    grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(190px, 230px);
-    column-gap: 16px;
     padding: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   }
 
@@ -254,11 +248,11 @@ body[data-lobby] #vignette {
 
 .lobby-screen {
   --lobby-zoom-fade: 1;
-  background: var(--dither), radial-gradient(ellipse 70% 85% at 66% 46%, rgba(4, 8, 14, 0) 45%, rgba(4, 8, 14, 0.62) 100%);
+  background: var(--dither), radial-gradient(ellipse 67% 84% at 50% 46%, rgba(4, 8, 14, 0) 45%, rgba(4, 8, 14, 0.62) 100%);
   background-size: var(--dither-size), auto;
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .lobby-screen {
     background: var(--dither), radial-gradient(ellipse 90% 60% at 50% 26%, rgba(4, 8, 14, 0) 45%, rgba(4, 8, 14, 0.62) 100%);
     background-size: var(--dither-size), auto;
@@ -371,7 +365,8 @@ body[data-lobby] #vignette {
 }
 
 .strip-card.lit {
-  background: rgba(232, 184, 102, 0.12);
+  background: var(--sheet-edge) center top / 100% 1px no-repeat, linear-gradient(115deg, #463527ed, #141923ed);
+  box-shadow: inset 2px 0 #d6a55b, inset 0 0 0 1px #deb47938, 0 6px 20px #0004;
   color: var(--text);
   cursor: var(--pointer-calm, default);
 }
@@ -522,7 +517,19 @@ body[data-lobby] #vignette {
   opacity: 1;
 }
 
-@media (max-width: 860px) and (orientation: portrait), (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 900px), (max-aspect-ratio: 5/4), (max-height: 560px) {
+  .lobby-screen {
+    --lobby-top: 0px;
+    grid-template-columns: min(46%, 380px) minmax(0, 1fr);
+    grid-template-areas:
+      'sheet stage'
+      'dock stage';
+  }
+
+  .lobby-screen .lobby-view {
+    width: 100%;
+  }
+
   .lobby-column {
     --column-fade: 12px;
     grid-area: sheet;
@@ -540,7 +547,8 @@ body[data-lobby] #vignette {
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: #dfbd8285 transparent;
     mask-image: linear-gradient(to bottom, transparent, #000 var(--column-fade), #000 calc(100% - var(--column-fade)), transparent);
   }
 
@@ -548,13 +556,13 @@ body[data-lobby] #vignette {
   .lobby-column > .lobby-ladder {
     grid-area: auto;
     align-self: start;
+    max-height: none;
+    margin-inline: 0;
+    overflow: visible;
   }
 
   .lobby-side {
-    max-height: none;
-    margin-inline: 0;
     padding: 0;
-    overflow: visible;
   }
 
   .lobby-sheet[data-state='known'] {
@@ -578,15 +586,10 @@ body[data-lobby] #vignette {
   }
 }
 
-@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 1100px), (max-height: 650px) {
   .lobby-dock {
     gap: 4px;
     padding-bottom: 0;
-  }
-
-  .lobby-dock .lobby-primary {
-    padding-inline: 20px;
-    white-space: nowrap;
   }
 
   .lobby-quiet {
@@ -599,38 +602,26 @@ body[data-lobby] #vignette {
   }
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .lobby-screen {
-    --lobby-top: 0px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 46% minmax(0, 1fr) auto;
+    grid-template-rows: 52% minmax(0, 1fr) auto;
     grid-template-areas:
       'stage'
       'sheet'
       'dock';
     padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
-    overflow: hidden;
+  }
+
+  .lobby-dock {
+    width: min(100%, 440px);
+    justify-self: center;
+    max-height: 30vh;
   }
 }
 
-@media (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
-  .lobby-screen {
-    grid-template-columns: min(48%, 344px) minmax(0, 1fr);
-    grid-template-areas:
-      'sheet stage'
-      'dock stage';
-    overflow: hidden;
-  }
-}
-
-@media (max-height: 530px) and (orientation: landscape) {
-  .lobby-ladder .lobby-board > li:nth-child(n + 6),
-  .lobby-ladder .lobby-ticker,
-  .lobby-ladder .board-place {
-    display: none;
-  }
-
-  .lobby-ladder .board-row {
-    grid-template-columns: 30px 9px minmax(0, 1fr) 46px;
+@media (max-width: 600px) and (orientation: landscape) {
+  .lobby-sheet[data-state='known'] .lobby-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

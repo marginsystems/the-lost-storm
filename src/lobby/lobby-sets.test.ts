@@ -7,8 +7,9 @@ import { createLobbyOrbit, LOBBY_ORBIT, stepOrbit } from './lobby-orbit.ts';
 import type { LobbyOrbit, OrbitView } from './lobby-orbit.ts';
 import { LOBBY_SETS, pickSet, readLobbySets, setMounds } from './lobby-sets.ts';
 import type { LobbySet, SetPiece, Skyline, SkylinePiece } from './lobby-sets.ts';
-import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
-import type { Framing } from './lobby-stage.ts';
+import { LOBBY_STAGE } from './lobby-stage.ts';
+import { lobbyFraming } from './lobby-framing.ts';
+import { VIEWS, type LobbyView } from './lobby-views.fixture.ts';
 
 const content: Content = loadContent();
 
@@ -47,14 +48,14 @@ void test('the gate road has a horizon in depth: walls, then ruined towers, then
   assert.ok(gate.skylines.some((skyline: Skyline): boolean => skyline.pieces.some((piece: SkylinePiece): boolean => piece.lit > 0)));
 });
 
-function frameDrop(radius: number, height: number, width: number, tall: number): number {
+function frameDrop(radius: number, height: number, { width, tall, space }: LobbyView): number {
   const orbit: LobbyOrbit = createLobbyOrbit();
   let view: OrbitView = stepOrbit(orbit, 0);
   for (let step: number = 0; step < 300; step += 1) view = stepOrbit(orbit, 1 / 60);
   const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
   camera.position.set(view.x, view.y, view.z);
   camera.lookAt(0, view.lookHeight, 0);
-  const framing: Framing = lobbyFraming(width, tall);
+  const framing = lobbyFraming(width, tall, space);
   camera.zoom = framing.zoom;
   camera.setViewOffset(width, tall, (0.5 - framing.across) * width, framing.down * tall, width, tall);
   camera.updateProjectionMatrix();
@@ -67,9 +68,9 @@ void test('from the lobby camera every skyline top stands inside the frame, so t
   for (const set of LOBBY_SETS.sets.values()) {
     for (const skyline of set.skylines) {
       for (const piece of skyline.pieces) {
-        for (const [width, tall] of [[1440, 900], [390, 844]] as const) {
-          const drop: number = frameDrop(skyline.radius, piece.height, width, tall);
-          assert.ok(drop > 0.015, `${set.id} ${piece.kind} at ${piece.angleDegrees} on ${skyline.radius} tops out ${drop.toFixed(3)} down a ${width}x${tall} frame`);
+        for (const view of [VIEWS.screen, VIEWS.laptop, VIEWS.phone]) {
+          const drop: number = frameDrop(skyline.radius, piece.height, view);
+          assert.ok(drop > 0.015, `${set.id} ${piece.kind} at ${piece.angleDegrees} on ${skyline.radius} tops out ${drop.toFixed(3)} down a ${view.width}x${view.tall} frame`);
         }
       }
     }

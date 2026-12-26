@@ -326,21 +326,13 @@
   }
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .lobby-screen[data-hero='creator'] .lobby-sheet {
     padding: 13px 14px;
   }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
-  .lobby-screen[data-hero='creator'] {
-    grid-template-columns: min(48%, 344px) minmax(0, 1fr);
-    grid-template-areas:
-      'sheet stage'
-      'dock stage';
-    column-gap: 12px;
-  }
-
   .lobby-screen[data-hero='creator'] .lobby-side {
     align-self: stretch;
   }

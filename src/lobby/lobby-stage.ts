@@ -39,7 +39,8 @@ import type { LobbyMist } from './lobby-mist.ts';
 import { anotherAsked, createLobbyGather, LOBBY_GATHER } from './lobby-gather.ts';
 import type { LobbyGather } from './lobby-gather.ts';
 import { arrivalLight, arrivingFraming, carriedFraming, createLobbyArrival } from './lobby-arrival.ts';
-import type { LobbyArrival } from './lobby-arrival.ts';
+import { mountLobbyView } from './lobby-framing.ts';
+import type { ArrivalFraming, LobbyArrival } from './lobby-arrival.ts';
 import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, zoomBy } from './lobby-orbit.ts';
 import type { LobbyOrbit, LobbyWheel, OrbitView } from './lobby-orbit.ts';
 import { createHeroCast } from './hero-cast.ts';
@@ -79,24 +80,7 @@ export const LOBBY_STAGE = {
   heldBodies: { desktop: 7, mobile: 6 },
 } as const;
 
-export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
-
-export const LOBBY_FRAMING = {
-  wide: { across: 0.66, down: -0.01, zoom: 1.2 },
-  tall: { across: 0.5, down: 0.232, zoom: 0.62 },
-  tallBelow: 0.8,
-} as const;
-
-export interface Framing {
-  readonly across: number;
-  readonly down: number;
-  readonly zoom: number;
-}
-
-export function lobbyFraming(width: number, height: number): Framing {
-  if (width <= 0 || height <= 0) return LOBBY_FRAMING.wide;
-  return width / height >= LOBBY_FRAMING.tallBelow ? LOBBY_FRAMING.wide : LOBBY_FRAMING.tall;
-}
+export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, .lobby-emotes, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
 
 export interface LobbyStage {
   dress(look: LobbyLook, whole?: boolean): void;
@@ -236,6 +220,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const gather: LobbyGather = createLobbyGather();
   let gathered: number = 0;
   let drawnAt: number = Number.NEGATIVE_INFINITY;
+  let composition: ArrivalFraming | null = null;
   let listening: boolean = false;
   const pointers: Map<number, { x: number; y: number; t: number }> = new Map<number, { x: number; y: number; t: number }>();
   const active = (): boolean => performance.now() - drawnAt < LOBBY_ORBIT.activeWithinMs;
@@ -270,7 +255,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     target.addEventListener('pointercancel', lift, { capture: true });
     const root: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
     if (root === null) return;
-    emotes.mount(root);
+    mountLobbyView(root, emotes, (frame: ArrivalFraming): void => {
+      composition = frame;
+    });
     root.addEventListener('wheel', (event: WheelEvent): void => {
       if (!active()) return;
       const action: LobbyWheel = lobbyWheel({ overStage: fromStage(event), pageZoom: event.ctrlKey, pageScrolls: root.scrollHeight > root.clientHeight });
@@ -413,10 +400,10 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       lobby?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));
       camera.lookAt(0, view.lookHeight, 0);
       renderer.getSize(size);
-      if (size.x <= 0 || size.y <= 0) return false;
+      if (composition === null || size.x <= 0 || size.y <= 0) return false;
       camera.aspect = size.x / size.y;
       const arrived: number = arrival.step(dt, motion.matches);
-      const framing: Framing = carriedFraming(arrivingFraming(lobbyFraming(size.x, size.y), arrived), arrival.carried);
+      const framing: ArrivalFraming = carriedFraming(arrivingFraming(composition, arrived), arrival.carried);
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();

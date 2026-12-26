@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const PORTRAIT: string = '@media (max-width: 860px) and (orientation: portrait)';
+const COMPACT: string = '@media (max-width: 900px), (max-aspect-ratio: 5/4), (max-height: 560px)';
+const PORTRAIT: string = '@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3)';
 
 function read(name: string): string {
   return readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 }
 
-function portrait(css: string): string {
+function mediaRules(css: string, media: string = PORTRAIT): string {
   return css
-    .split(PORTRAIT)
+    .split(media)
     .slice(1)
     .map((part: string): string => part.slice(0, part.indexOf('\n}\n')))
     .join('\n');
@@ -23,18 +24,18 @@ function rule(css: string, selector: string): string {
 }
 
 void test('on a phone the hero keeps a fixed share of the screen and Continue sits in a row of its own under the panels', (): void => {
-  const css: string = portrait(read('lobby-screen.css'));
+  const css: string = mediaRules(read('lobby-screen.css'));
   assert.match(css, /grid-template-rows: \d+% minmax\(0, 1fr\) auto;/);
   assert.match(css, /'stage'\s+'sheet'\s+'dock'/);
 });
 
 void test('on a phone the panels share one scroller, and no panel inside it can be squeezed or scroll by itself', (): void => {
-  const css: string = portrait(read('lobby-screen.css'));
+  const css: string = mediaRules(read('lobby-screen.css'), COMPACT);
   const column: string = rule(css, '.lobby-column');
   assert.match(column, /overflow-y: auto;/);
   assert.match(column, /touch-action: pan-y;/);
   assert.match(column, /grid-auto-rows: max-content;/);
-  assert.match(rule(css, '.lobby-side'), /overflow: visible;/);
+  assert.match(css, /\.lobby-side,\s+\.lobby-column > \.lobby-ladder \{[^}]*overflow: visible;/);
 });
 
 void test('the cards hang from one height on every screen, so nothing that opens or closes under them can move them', (): void => {
@@ -43,7 +44,7 @@ void test('the cards hang from one height on every screen, so nothing that opens
   const wide: string = column.slice(0, column.indexOf('}'));
   assert.match(wide, /align-self: start;\s+margin-top: var\(--lobby-top\);/);
   assert.match(wide, /max-height: calc\(100% - var\(--lobby-top\)\);/);
-  assert.match(portrait(css), /--lobby-top: 0px;/);
+  assert.match(mediaRules(css, COMPACT), /--lobby-top: 0px;/);
 });
 
 void test('a new card makes room by a glide of the rows under it and only then shows its name', (): void => {
@@ -62,16 +63,17 @@ void test('on every screen the sheet leaves the name, the level and who woke to 
   assert.doesNotMatch(css, /lobby-level|lobby-xp/);
 });
 
-void test('the emotes end on the same edge as the ladder above them', (): void => {
+void test('the ladder, dock and gestures reserve separate space outside the camera frame', (): void => {
+  const layout: string = read('lobby-screen.css');
+  assert.match(layout, /'sheet stage ladder'\s+'dock stage ladder'/);
+  assert.match(read('lobby-ladder.css'), /\.lobby-ladder \{[^}]*max-height:[^}]*overflow: hidden auto;/);
   const css: string = read('lobby-emotes.css');
-  assert.match(css.slice(0, css.indexOf('@media')), /grid-area: ladder;[^}]*justify-self: end;/);
+  assert.match(css, /\.lobby-view \{[^}]*grid-area: stage;[^}]*grid-template-rows: minmax\(0, 1fr\) auto;/);
+  assert.doesNotMatch(css, /grid-area: ladder;/);
 });
 
 void test('on a phone the numbers of the sheet stand in two columns', (): void => {
-  const css: string = read('lobby-screen.css');
-  const from: number = css.indexOf('(orientation: landscape) {\n  .lobby-column {');
-  assert.ok(from >= 0);
-  const phone: string = css.slice(from, css.indexOf('\n}\n', from));
+  const phone: string = mediaRules(read('lobby-screen.css'), COMPACT);
   assert.match(phone, /\[data-state='known'\] \.lobby-stats \{\s+grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.doesNotMatch(phone, /data-state='fresh'/);
 });
@@ -107,7 +109,7 @@ function side(text: string): string | undefined {
 
 void test('the text of the character cards, of the panel under them and of the ladder starts on one line', (): void => {
   const paddings: string[] = [];
-  for (const name of ['lobby-screen.css', 'character-creator.css']) {
+  for (const name of ['lobby-screen.css', 'lobby-ladder.css', 'character-creator.css']) {
     for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card|\.lobby-ladder\.offline)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
       const padding: RegExpExecArray | null = /padding: ([^;]+);/.exec(found[1] ?? '');
       if (padding?.[1] !== undefined) paddings.push(side(padding[1]) ?? '');
@@ -126,7 +128,7 @@ void test('the rows only one body has fold open and shut, and no control in the 
 });
 
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {
-  for (const name of ['hero-choice.css', 'character-creator.css']) assert.doesNotMatch(portrait(read(name)), /grid-template-(areas|rows)/, name);
+  for (const name of ['hero-choice.css', 'character-creator.css']) assert.doesNotMatch(mediaRules(read(name)), /grid-template-(areas|rows)/, name);
 });
 
 void test('the creator never gives the side panel a scroller of its own, which would swallow a finger drag', (): void => {
@@ -134,6 +136,7 @@ void test('the creator never gives the side panel a scroller of its own, which w
 });
 
 void test('on a phone held sideways Continue stands under the panels, so it never lies over the hero beside them', (): void => {
-  for (const name of ['lobby-screen.css', 'character-creator.css']) assert.match(read(name), /'sheet stage'\s+'dock stage'/, name);
-  assert.doesNotMatch(read('character-creator.css'), /'sheet dock'/);
+  assert.match(mediaRules(read('lobby-screen.css'), COMPACT), /'sheet stage'\s+'dock stage'/);
+  assert.doesNotMatch(read('character-creator.css'), /grid-template-areas:/);
+  assert.match(mediaRules(read('lobby-glide.css'), COMPACT), /\.lobby-ladder \{\s+display: none;/);
 });

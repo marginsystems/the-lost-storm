@@ -10,6 +10,9 @@
   display: inline-grid;
   place-items: center;
   min-width: min(100%, 320px);
+  max-width: 100%;
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
 }
 
 .lobby-primary-label {
@@ -48,7 +51,7 @@
     visibility 0s linear var(--spring-snappy-ms);
 }
 
-@media (max-width: 860px) and (orientation: portrait), (max-width: 760px) and (orientation: landscape), (max-height: 560px) and (orientation: landscape) {
+@media (max-width: 900px), (max-aspect-ratio: 5/4), (max-height: 560px) {
   .lobby-screen[data-hero='creator'] .lobby-ladder {
     display: none;
   }
@@ -62,7 +65,7 @@
 
 @media (max-height: 520px) and (orientation: landscape) {
   .lobby-primary {
-    min-width: 180px;
+    min-width: min(100%, 180px);
   }
 }
 

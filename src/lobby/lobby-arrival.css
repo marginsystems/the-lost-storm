@@ -63,7 +63,7 @@
   transition-delay: var(--panel-step);
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .lobby-screen {
     --panel-left: var(--panel-bottom);
     --panel-right: var(--panel-bottom);

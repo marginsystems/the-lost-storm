@@ -46,7 +46,6 @@ export const LOBBY_SCREEN = {
   columnsProperty: '--hero-columns',
   rowsProperty: '--hero-rows',
   heroColumns: 2,
-  singleColumn: '(max-width: 860px) and (orientation: portrait), (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape)',
 } as const;
 
 export interface SheetView {
@@ -358,7 +357,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     const draft: CreatorDraft | null = creator?.draft ?? null;
     if (draft !== null) {
       if (!hadCreator) {
-        if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) holdAtTop(column, sheet, { above: sizeOf(sheet.previousElementSibling ?? sheet), timers: createBrowserTimers() });
+        if (column.clientWidth > 0) holdAtTop(column, sheet, { above: sizeOf(sheet.previousElementSibling ?? sheet), timers: createBrowserTimers() });
         creator?.focus();
         creator?.preview();
       }

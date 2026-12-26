@@ -10,18 +10,12 @@ import { LOBBY_ORBIT } from './lobby-orbit.ts';
 import { pieceMatrix } from './lobby-scenery.ts';
 import { LOBBY_SETS, setMounds } from './lobby-sets.ts';
 import type { Glow, LobbySet, SetPiece } from './lobby-sets.ts';
-import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
-import type { Framing } from './lobby-stage.ts';
+import { LOBBY_STAGE } from './lobby-stage.ts';
+import { lobbyFraming } from './lobby-framing.ts';
+import { VIEWS, type LobbyView } from './lobby-views.fixture.ts';
 
 const content: Content = loadContent();
-interface Screen {
-  readonly width: number;
-  readonly tall: number;
-}
-
-const SCREEN: Screen = { width: 1720, tall: 968 };
-const PHONE: Screen = { width: 390, tall: 844 };
-const PANORAMA: Screen = { width: 2560, tall: 1080 };
+const { screen: SCREEN, phone: PHONE, panorama: PANORAMA } = VIEWS;
 const STONE_HALF: number = 0.45;
 const BANNER_TOP: number = 3.53;
 const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
@@ -67,12 +61,12 @@ function placedIn(set: LobbySet): (piece: SetPiece) => Matrix4 {
   return (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0);
 }
 
-function frontCamera(yaw: number, { width, tall }: Screen = SCREEN): PerspectiveCamera {
+function frontCamera(yaw: number, { width, tall, space }: LobbyView = SCREEN): PerspectiveCamera {
   const { distance, lookHeight } = LOBBY_ORBIT.far;
   const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
   camera.position.set(Math.sin(yaw) * distance, LOBBY_ORBIT.height, Math.cos(yaw) * distance);
   camera.lookAt(0, lookHeight, 0);
-  const framing: Framing = lobbyFraming(width, tall);
+  const framing = lobbyFraming(width, tall, space);
   camera.zoom = framing.zoom;
   camera.setViewOffset(width, tall, (0.5 - framing.across) * width, framing.down * tall, width, tall);
   camera.updateProjectionMatrix();

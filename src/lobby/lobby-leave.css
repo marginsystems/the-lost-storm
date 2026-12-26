@@ -38,7 +38,7 @@
   transform: scale(var(--threshold-gather));
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 2/3) {
   .lobby-screen.leaving .lobby-sheet,
   .lobby-screen.leaving .lobby-strip,
   .lobby-screen.leaving .lobby-ladder {

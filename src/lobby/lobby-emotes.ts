@@ -31,6 +31,7 @@ interface Subject {
 export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
   const bar: HTMLDivElement = document.createElement('div');
   bar.className = 'lobby-emotes';
+  bar.inert = true;
   let subject: Subject | null = null;
   let selected: string | null = null;
   let action: AnimationAction | null = null;
@@ -78,6 +79,7 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
         fading = false;
       }
       subject = { rig, loaded, held };
+      bar.inert = false;
       bar.hidden = loaded.def.gestureSet === undefined && loaded.def.clipFolder === '';
       select(null);
     },

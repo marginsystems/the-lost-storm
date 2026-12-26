@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arrivalLight, arrivingFraming } from './lobby-arrival.ts';
-import { LOBBY_FRAMING } from './lobby-stage.ts';
+import { lobbyFraming } from './lobby-framing.ts';
+import { VIEWS } from './lobby-views.fixture.ts';
 
 void test('the camera moves forward while the hero is still framed by the arch', (): void => {
-  const { wide, tall } = LOBBY_FRAMING;
+  const { landscape, phone } = VIEWS;
+  const wide = lobbyFraming(landscape.width, landscape.tall, landscape.space);
+  const tall = lobbyFraming(phone.width, phone.tall, phone.space);
   const first = arrivingFraming(wide, 0);
   const lit = arrivingFraming(wide, 0.25);
   const clearing = arrivingFraming(wide, 0.5);
