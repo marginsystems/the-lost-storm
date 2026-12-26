@@ -28,8 +28,8 @@ const FIT = {
   repeats: 5, mail: 1.6, sink: -0.9, turn: 180, rivet: 4.6, arch: 0.62, corners: 4, glint: 1.8,
   band: { segments: 48, height: 27, lift: 4.3, dip: 9, keeper: 132, width: 12, rows: 5, pad: 2.1, studs: [149, 188] },
   clasp: { size: 14, bevel: 0.71, stone: 0.62, depth: 0.4, rise: 0.22 },
-  cap: { wide: 74, deep: 126, narrow: 67, lower: 104, curve: 2.8, wall: 24, knee: 438, turnIn: 27, high: 523, badge: [0, 421, 18], clear: 5 },
-  calf: { low: 176, high: 405, base: 73, top: 99, ratio: 0.76 },
+  cap: { wide: 69, deep: 96, narrow: 63, lower: 94, curve: 2.24, wall: 11, knee: 444, turnIn: 18, high: 527, badge: [0, 415, 7], clear: 5 },
+  shin: { foot: 147, ankle: 191, widest: 327, neck: 406, span: [60, 74, 62], depth: [81, 92, 82], flare: 14, curve: 2.32, wall: 10 },
   tracing: { across: 20, inset: 0.07, eye: 0.56, slope: 0.42, power: 1.6, half: 0.85, width: 0.022, relief: 2.1, stud: 0.78, high: 0.12 },
 } as const;
 const FINISH = {
@@ -49,6 +49,7 @@ const FINISH = {
 const TAPER = {
   below: 532, above: 633, ankle: -60, waist: 925, hip: 770, clearCentre: 9,
   peasant: [0.79, 0.83], ranger: [0.85, 0.84], warden: [0.91, 0.9],
+  shaft: [0.79, 0.94], front: [1, 0.716], calf: 324, lip: 420, instep: 45,
   flare: 350, cuff: 493, boot: [0.83, 0.9], rim: [0.87, 0.91], hinge: 419, peak: 558, settle: 58,
 } as const;
 
@@ -73,14 +74,11 @@ const BOOT = {
   spat: { from: [292, 304], to: [189, 229], half: [35, 23], thick: 4.2, crest: 2.8, steps: [10, 8] },
   patch: { from: [374, 401], to: [264, 303], half: [42, 27], thick: 6, crest: 3.5, steps: [10, 8] },
   leaf: { from: [379, 404], to: [358, 386], half: [44, 41], thick: 9, crest: 5.4, steps: [10, 2] },
-  gaiter: { from: [389, 417], to: [158, 190], half: [70, 58], thick: 5, crest: 3, steps: [16, 16] },
-  collar: { from: [532, 507], to: [378, 418], half: [83, 77], thick: 8, crest: 10, steps: [28, 11] },
-  fold: { from: [533, 508], to: [519, 495], half: [83, 82], thick: 11, crest: 11, steps: [28, 2] },
-  rear: { from: [404, 383], to: [177, 207], half: [42, 37], turn: 180, thick: 6, crest: 5, steps: [14, 16] },
-  strap: { from: [383, 399], to: [340, 370], half: [45, 47], turn: 180, thick: 6, crest: 3, steps: [12, 4] },
-  greave: { from: [389, 417], to: [147, 193], half: [78, 63], thick: 9, crest: 13, steps: [18, 18] },
-  crest: { from: [362, 385], to: [340, 365], half: [70, 65], thick: 11.5, crest: 13, steps: [18, 3] },
-  spike: { from: [340, 344], to: [172, 204], half: [11, 2], thick: 20, crest: 6, steps: [4, 12] },
+  gaiter: { from: [399, 423], to: [158, 190], half: [70, 58], thick: 5.2, crest: 3.4, steps: [20, 18] },
+  collar: { from: [527, 507], to: [380, 413], half: [87, 80], thick: 4, crest: 3.6, steps: [28, 16] },
+  fold: { from: [528, 508], to: [517, 497], half: [87, 86], thick: 6.2, crest: 3.9, steps: [28, 2] },
+  strap: { from: [383, 399], to: [340, 370], half: [24, 25], turn: 180, thick: 4, crest: 2, steps: [12, 4] },
+  greave: { from: [399, 422], to: [147, 192], half: [78, 63], thick: 5.7, crest: 6.5, steps: [22, 22] },
 } as const satisfies Readonly<Record<string, Guard>>;
 
 const HARNESS = {
@@ -104,6 +102,9 @@ export function fitLeg(name: string, point: Vector3): Vector3 {
   };
   if (name === 'Warden_Feet') shrink(boot, smooth(flare, cuff, y));
   if (name === 'Warden_Feet' || name === 'Ranger_Feet') {
+    const flareWeight: number = smooth(TAPER.calf, TAPER.lip, y);
+    shrink(TAPER.shaft, flareWeight);
+    shrink(TAPER.front, flareWeight * smooth(0, TAPER.instep, at.z / MM - ankle));
     const fold: number = smooth(TAPER.hinge, TAPER.peak, y);
     shrink(TAPER.rim, fold);
     at.y -= MM * fold * TAPER.settle;
@@ -115,7 +116,18 @@ export function fitLeg(name: string, point: Vector3): Vector3 {
   return at;
 }
 
-function fit(soup: Soup, shaft: number, section: 'leg' | 'toe' | 'cuff' | 'calf' = 'leg'): Fit {
+function shell(x: number, z: number, width: number, depth: number, curve: number): number {
+  return (Math.abs(x / width) ** curve + Math.abs(z / depth) ** curve) ** (-1 / curve);
+}
+
+function shin(x: number, z: number, height: number): number {
+  const { foot, ankle, widest, neck, span, depth, flare, curve } = FIT.shin;
+  const profile = ([low, middle, high]: readonly [number, number, number]): number =>
+    mix(mix(low, middle, smooth(ankle, widest, height)), high, smooth(widest, neck, height));
+  return shell(x, z, profile(span), profile(depth) + flare * (1 - smooth(foot, ankle, height)), curve);
+}
+
+function fit(soup: Soup, shaft: number, section: 'leg' | 'toe' | 'cuff' | 'shin' = 'leg'): Fit {
   const toe: boolean = section === 'toe';
   return (turn: number, along: number, lift: number): Vector3 => {
     const x: number = Math.sin(radians(turn));
@@ -125,21 +137,20 @@ function fit(soup: Soup, shaft: number, section: 'leg' | 'toe' | 'cuff' | 'calf'
     if (section === 'cuff') {
       const { wide, deep, narrow, lower, curve, wall, knee, turnIn, high } = FIT.cap;
       const taper: number = smooth(BOOT.collar.to[0], knee, along);
-      const width: number = mix(narrow, wide, taper);
-      const depth: number = mix(lower, deep, taper);
-      const rim: number = (Math.abs(x / width) ** curve + Math.abs(z / depth) ** curve) ** (-1 / curve);
-      const returned: number = wall + turnIn * z * smooth(knee, high, along);
-      const at = origin.addScaledVector(direction, MM * (lift === FIT.sink ? rim - returned : rim + lift));
+      const close: number = smooth(knee, high, along);
+      const width: number = mix(narrow, wide, taper * (1 - close));
+      const depth: number = mix(lower, deep, taper) - turnIn * close;
+      const rim: number = shell(x, z, width, depth, curve);
+      const at = origin.addScaledVector(direction, MM * (rim + (lift === FIT.sink ? -wall : lift)));
       at.x = Math.max(FIT.cap.clear * MM, at.x);
       return at;
     }
     const radius: number = outermost(soup, origin, direction, FIT.reach * MM);
     if (radius === 0) throw new Error(`Missing ${toe ? 'toe' : 'leg'} at ${along} mm, ${turn} degrees`);
-    if (section === 'calf') {
-      const { low, high, base, top } = FIT.calf;
-      const depth: number = mix(base, top, smooth(low, high, along));
-      const outside: number = MM / Math.hypot(x / (depth * FIT.calf.ratio), z / depth);
-      return origin.addScaledVector(direction, (lift === FIT.sink ? radius : outside) + lift * MM);
+    if (section === 'shin') {
+      const skin: number = shin(x, z, along) * MM;
+      const depth: number = lift === FIT.sink ? skin - FIT.shin.wall * MM : skin;
+      return origin.addScaledVector(direction, Math.max(radius, depth) + lift * MM);
     }
     return origin.addScaledVector(direction, radius + lift * MM);
   };
@@ -305,7 +316,7 @@ function lames(on: Fit, plate: boolean): Ornament[] {
     return guard(on, index % 2 === 0 ? FINISH.steel : FINISH.blue, {
       from: [from - overlap, from - overlap - point], to: [to, to - point], half: [half, half],
       thick: FIT.rivet, crest: FIT.glint, roll, steps: grid,
-    }, plate ? FINISH.gold : FINISH.silver);
+    }, plate ? FINISH.brass : FINISH.silver);
   }).flat();
 }
 
@@ -313,14 +324,14 @@ function boots(soup: Soup, kind: ArmourMaterial, field: boolean, short: boolean)
   const shaft: Fit = fit(soup, FIT.boot);
   const toe: Fit = fit(soup, FIT.boot, 'toe');
   const cuff: Fit = fit(soup, FIT.boot, 'cuff');
-  const calf: Fit = fit(soup, FIT.boot, 'calf');
+  const front: Fit = fit(soup, FIT.boot, 'shin');
   switch (kind) {
     case 'cloth': return [
       ...guard(shaft, short ? FINISH.binding : FINISH.hide, BOOT.spat, FINISH.brass),
       ...guard(toe, FINISH.binding, BOOT.vamp, FINISH.brass),
     ];
     case 'leather': return [
-      ...guard(calf, FINISH.binding, BOOT.strap, FINISH.brass),
+      ...guard(shaft, FINISH.binding, BOOT.strap, FINISH.brass),
       ...guard(shaft, FINISH.binding, BOOT.counter, FINISH.brass),
       ...guard(shaft, FINISH.binding, BOOT.patch, FINISH.brass),
       ...guard(shaft, field ? FINISH.steel : FINISH.hide, BOOT.leaf, FINISH.gold),
@@ -330,17 +341,13 @@ function boots(soup: Soup, kind: ArmourMaterial, field: boolean, short: boolean)
     case 'mail': return [
       ...guard(cuff, FINISH.steel, BOOT.collar, FINISH.silver),
       ...guard(cuff, FINISH.blue, BOOT.fold, FINISH.silver),
-      ...guard(shaft, FINISH.links, BOOT.gaiter, FINISH.brass),
-      ...guard(calf, FINISH.links, BOOT.rear, FINISH.silver),
+      ...guard(front, FINISH.links, BOOT.gaiter, FINISH.brass),
       ...guard(shaft, FINISH.blue, BOOT.counter, FINISH.silver),
       ...lames(toe, false),
     ];
     case 'plate': return [
-      ...guard(shaft, FINISH.steel, BOOT.greave, FINISH.gold, FINISH.silver),
-      ...guard(calf, FINISH.steel, BOOT.rear, FINISH.gold, FINISH.silver),
-      ...guard(shaft, FINISH.silver, BOOT.crest, FINISH.gold),
-      ...guard(shaft, FINISH.gold, BOOT.spike),
-      ...guard(cuff, FINISH.blue, BOOT.collar, FINISH.gold, FINISH.gold),
+      ...guard(front, FINISH.steel, BOOT.greave, FINISH.brass),
+      ...guard(cuff, FINISH.blue, BOOT.collar, FINISH.gold),
       ...guard(cuff, FINISH.steel, BOOT.fold, FINISH.gold),
       ...clasp(cuff(...FIT.cap.badge), 0, true),
       ...guard(shaft, FINISH.steel, BOOT.counter, FINISH.gold),
