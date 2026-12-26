@@ -158,7 +158,8 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     const template: GroundTemplate = templateFor(world, base);
     return template.waiting ? null : template.model.clone(true);
   };
-  const compile: FindCompiler | null = stage === null ? null : findCompiler(stage);
+  const queue = stage === null ? null : findCompiler(stage);
+  const compile: FindCompiler | null = queue?.compile ?? null;
   const finds: FindReady | null = compile === null ? null : createFindReady({ model: findModel, compile });
   const tosses: DropTosses = createDropTosses(compile);
   const modelReady = (world: World, ground: GroundItem): boolean => {
@@ -359,6 +360,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
         release(entry, !moved && taken.has(id));
         entries.delete(id);
       }
+      queue?.flush();
       tosses.keep(seen);
       heap.update(dt, taker.set(world.player.pos.x, floorHeight + standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z), world.player.pos.z));
       lights.update(world.time, dt);

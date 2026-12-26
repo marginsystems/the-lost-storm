@@ -92,6 +92,12 @@ function pick(range: Range): number {
   return range.min + (range.max - range.min) * Math.random();
 }
 
+function upload(buffer: BufferAttribute, first: number, limit: number): void {
+  buffer.clearUpdateRanges();
+  buffer.addUpdateRange(first * buffer.itemSize, (limit - first) * buffer.itemSize);
+  buffer.needsUpdate = true;
+}
+
 export function createParticles(scene: Scene): ParticleSystem {
   const capacity: number = Math.max(1, Math.min(PARTICLES.capacity, renderBudget().particleCapacity));
   const positions: Float32Array = new Float32Array(capacity * 3);
@@ -135,7 +141,8 @@ export function createParticles(scene: Scene): ParticleSystem {
   scene.add(points);
 
   let density: number = 1;
-  let resting: boolean = false;
+  let first: number = capacity;
+  let limit: number = 0;
 
   return {
     setDensity(next: number): void {
@@ -146,8 +153,10 @@ export function createParticles(scene: Scene): ParticleSystem {
       const baseAngle: number = Math.atan2(options.dirX, options.dirZ);
       const lift: number = count > 0 ? liftHere(options.x, options.z) : 0;
       if (count > 0) {
-        resting = false;
-        tintAttribute.needsUpdate = true;
+        const end: number = cursor + count;
+        first = end > capacity ? 0 : Math.min(first, cursor);
+        limit = Math.min(capacity, Math.max(limit, end));
+        upload(tintAttribute, first, limit);
       }
       for (let spawned: number = 0; spawned < count; spawned += 1) {
         const index: number = cursor;
@@ -173,10 +182,10 @@ export function createParticles(scene: Scene): ParticleSystem {
       }
     },
     update(dt: number): void {
-      if (resting) return;
+      if (limit === 0) return;
       let count: number = 0;
       let changed: boolean = false;
-      for (let index: number = 0; index < capacity; index += 1) {
+      for (let index: number = first; index < limit; index += 1) {
         const life: number = lives[index] ?? 0;
         if (life <= 0) {
           alphas[index] = 0;
@@ -209,22 +218,24 @@ export function createParticles(scene: Scene): ParticleSystem {
         alphas[index] = particleAlpha(next, span);
         sizes[index] = (baseSizes[index] ?? 0) * (0.35 + 0.65 * t);
       }
-      positionAttribute.needsUpdate = true;
-      sizeAttribute.needsUpdate = true;
-      alphaAttribute.needsUpdate = true;
-      if (changed) {
-        active.needsUpdate = true;
+      first = count === 0 ? capacity : (indices[0] ?? 0);
+      limit = count === 0 ? 0 : (indices[count - 1] ?? capacity - 1) + 1;
+      if (count > 0) {
+        upload(positionAttribute, first, limit);
+        upload(sizeAttribute, first, limit);
+        upload(alphaAttribute, first, limit);
+        if (changed || count > geometry.drawRange.count) upload(active, 0, count);
       }
       geometry.setDrawRange(0, count);
       points.visible = count > 0;
-      resting = count === 0;
     },
     clear(): void {
       lives.fill(0);
       alphas.fill(0);
       geometry.setDrawRange(0, 0);
+      first = capacity;
+      limit = 0;
       points.visible = false;
-      resting = true;
     },
   };
 }

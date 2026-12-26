@@ -107,9 +107,10 @@ float pooled(vec2 p, float rough) {
 ${FLOOR_CRACKS_GLSL}void main() {
   vec2 p;
   float share = onGround(p);
+  float rim = 1.0 - smoothstep(0.82, 0.98, length(p));
+  if (share <= 0.0 || rim <= 0.0 || uShown <= 0.0) discard;
   float rough = decalNoise(p * 4.6 + uSeed) * 0.62 + decalNoise(p * 11.0 - uSeed) * 0.38;
   float mask = uShape > 2.5 ? cracked(p) : uShape > 1.5 ? pooled(p, rough) : uShape > 0.5 ? charred(p, rough) : splash(p, rough);
-  float rim = 1.0 - smoothstep(0.82, 0.98, length(p));
   float lip = uShape > 2.5 ? crackLip(p, mask) * rim * uShown * share : 0.0;
   mask *= rim;
   float depth = clamp(mask * uShown * share, 0.0, 1.0) * (0.62 + 0.5 * rough);

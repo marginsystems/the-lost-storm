@@ -168,7 +168,7 @@ export function latestPaced(pacer: FramePacer, budgetMs: number): LatestPaced {
   };
 }
 
-export function workPaced<T>(items: readonly T[], work: (item: T) => void, pacer: FramePacer, budget: number | FrameBudget = PACED_WORK.frameBudgetMs, limit: CostLimit<T> | null = null, active: () => boolean = (): boolean => true): Promise<void> {
+export function workPaced<T>(items: readonly T[], work: (item: T) => void, pacer: FramePacer, budget: number | FrameBudget = PACED_WORK.frameBudgetMs, limit: CostLimit<T> | null = null, active: () => boolean = (): boolean => true, blocked: () => boolean = never): Promise<void> {
   const run = async (from: number): Promise<void> => {
     if (!active()) return;
     const budgetMs: number = typeof budget === 'number' ? budget : budget();
@@ -176,6 +176,7 @@ export function workPaced<T>(items: readonly T[], work: (item: T) => void, pacer
     let index: number = from;
     let spent: number = 0;
     while (index < items.length) {
+      if (blocked()) break;
       const item: T | undefined = items[index];
       const cost: number = item === undefined || limit === null ? 0 : limit.cost(item);
       if (index !== from && (pacer.now() - started >= budgetMs || (limit !== null && spent + cost > limit.perFrame))) break;

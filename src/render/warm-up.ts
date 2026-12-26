@@ -6,7 +6,7 @@ import { within } from '../bounded-wait.ts';
 import type { FreshPace } from './fresh-pace.ts';
 import { createFreshPace, FRESH_PACE } from './fresh-pace.ts';
 import type { CostLimit, CoverPace, FrameBudget, FramePacer } from './paced-work.ts';
-import { browserPacer, framesOf, heldWhile, PACED_WORK, workPaced } from './paced-work.ts';
+import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { ShaderShare, ShadersLeft } from './shader-share.ts';
 import { shownLights } from './next-lights.ts';
@@ -332,10 +332,9 @@ export function compileInTurn(compiler: LinkReporter, drawables: readonly Object
     const left: number = linking();
     if (draining && left === 0) compiler.primeNext?.();
     draining = left > 0 && (draining || left >= atOnce);
-    return active() && draining;
+    return draining;
   };
-  const untilFull: CostLimit<Object3D> = { perFrame: 0, cost: (): number => (full() ? 1 : 0) };
-  return workPaced(drawables, start, heldWhile(pacer, full), PACED_WORK.frameBudgetMs, untilFull, active);
+  return workPaced(drawables, start, pacer, PACED_WORK.frameBudgetMs, null, active, full);
 }
 
 export type CompileWait = (compiling: Promise<unknown>) => Promise<unknown>;

@@ -96,6 +96,12 @@ void test('a stain only darkens the lit floor, lies on the decal layer and has a
   const keeper: Mesh = groundStainKeeper();
   assert.ok(keeper.material instanceof ShaderMaterial);
   assert.deepEqual(unsafeGlsl(keeper.material.fragmentShader), []);
+  const shader: string = keeper.material.fragmentShader;
+  const gate: number = shader.indexOf('if (share <= 0.0 || rim <= 0.0 || uShown <= 0.0) discard;');
+  assert.ok(gate > 0 && gate < shader.indexOf('float rough = decalNoise'));
+  const limit: number = shader.indexOf('if (growth == 0.0) return 0.0;');
+  assert.ok(limit > 0 && limit < shader.indexOf('for (int j = -1;'));
+  assert.ok(shader.includes('crackLip(p, mask) * rim * uShown * share'));
   assert.equal(keeper.layers.isEnabled(GROUND_DECAL.layer), true);
   for (const look of [CHAR, FALLEN_POOL, ...Object.values(STAIN_LOOKS)]) assert.ok(look.tint.every((share: number): boolean => share > 0 && share < 1));
 });

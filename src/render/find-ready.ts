@@ -81,7 +81,34 @@ export function createFindReady({ model, compile }: FindReadyDeps): FindReady {
   };
 }
 
-export function findCompiler(stage: FindStage, pacer: FramePacer = browserPacer()): FindCompiler {
+export interface FindQueue {
+  readonly compile: FindCompiler;
+  readonly flush: () => void;
+}
+
+export function findCompiler(stage: FindStage, pacer: FramePacer = browserPacer()): FindQueue {
   const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
-  return (model: Object3D): Promise<void> => warmRootsInTurn(stage, [model], stage.camera, stage.scene, uploaded, pacer);
+  const pending: Set<Object3D> = new Set();
+  let batch: Promise<void> | null = null;
+  let start: ((work: Promise<void>) => void) | null = null;
+  const prepare = (models: Object3D[]): Promise<void> => warmRootsInTurn(stage, models, stage.camera, stage.scene, uploaded, pacer);
+  return {
+    compile(model: Object3D): Promise<void> {
+      if (model.getObjectByProperty('isLight', true) !== undefined) return prepare([model]);
+      pending.add(model);
+      batch ??= new Promise<void>((resolve: (work: Promise<void>) => void): void => {
+        start = resolve;
+      });
+      return batch;
+    },
+    flush(): void {
+      if (start === null) return;
+      const models: Object3D[] = [...pending];
+      const submit = start;
+      pending.clear();
+      start = null;
+      batch = null;
+      submit(prepare(models));
+    },
+  };
 }

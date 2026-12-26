@@ -89,7 +89,10 @@ function consider(settling: Settling, x: number, y: number): void {
 function scanColumn(settling: Settling, raw: number): void {
   const { box, gap }: Settling = settling;
   const x: number = centred(raw, box.width, settling.view);
+  const minimum: number = Math.abs(x - settling.home);
+  if (minimum >= settling.cost) return;
   consider(settling, x, box.y);
+  if (settling.cost === minimum) return;
   for (const rect of settling.placed) {
     consider(settling, x, rect.top - gap);
     consider(settling, x, rect.bottom + gap + box.height);
@@ -159,6 +162,7 @@ export function foldPiles(boxes: readonly RankedBox[], reach: number, keep: numb
   const find = (id: number): number => {
     let root: number = id;
     for (let next: number | undefined = groupOf.get(root); next !== undefined && next !== root; next = groupOf.get(root)) root = next;
+    if (root !== id) groupOf.set(id, root);
     return root;
   };
   for (const box of boxes) groupOf.set(box.id, box.id);
@@ -166,9 +170,14 @@ export function foldPiles(boxes: readonly RankedBox[], reach: number, keep: numb
   for (let index: number = 0; index < boxes.length; index += 1) {
     const a: RankedBox | undefined = boxes[index];
     if (a === undefined) continue;
+    let group: number = find(a.id);
     for (let other: number = index + 1; other < boxes.length; other += 1) {
       const b: RankedBox | undefined = boxes[other];
-      if (b !== undefined && squaredDistance(a.x - b.x, a.y - b.y) <= reachSquared) groupOf.set(find(a.id), find(b.id));
+      if (b === undefined || squaredDistance(a.x - b.x, a.y - b.y) > reachSquared) continue;
+      const otherGroup: number = find(b.id);
+      if (group === otherGroup) continue;
+      groupOf.set(group, otherGroup);
+      group = otherGroup;
     }
   }
   const groups: Map<number, RankedBox[]> = new Map<number, RankedBox[]>();

@@ -42,7 +42,7 @@ function versionOf(scene: Scene, name: string): number {
 
 const SPARK: BurstOptions = { x: 1, y: 1, z: 1, count: 6, color: new Color(1, 0.5, 0), speed: { min: 1, max: 2 }, lift: { min: 1, max: 2 }, life: { min: 0.2, max: 0.3 }, size: { min: 0.2, max: 0.4 }, gravity: 1, drag: 1, dirX: 0, dirZ: 1, spread: 1, jitter: 0.2 };
 
-void test('colours upload only when a burst writes them, and a field with nothing alive uploads its clear frame once and then rests', (): void => {
+void test('colours upload only when a burst writes them, and a field with nothing alive rests', (): void => {
   const scene: Scene = new Scene();
   const particles = createParticles(scene);
   const tint: number = versionOf(scene, 'tint');

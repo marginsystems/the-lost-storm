@@ -13,6 +13,8 @@ float cracked(vec2 p) {
   vec2 q = p + (vec2(decalNoise(p * 13.0 + uSeed), decalNoise(p * 13.0 - uSeed)) - 0.5) * 0.05;
   float far = length(q);
   if (far > 1.1) return 0.0;
+  float growth = 1.0 - smoothstep(uGrown - 0.1, uGrown + 0.02, far * 0.92);
+  if (growth == 0.0) return 0.0;
   vec2 grid = q * ${glsl(FLOOR_CRACKS.plates)} + uSeed;
   vec2 cell = floor(grid);
   float near = 8.0;
@@ -48,7 +50,7 @@ float cracked(vec2 p) {
   float across = abs(fract(lane) - middle) * 6.2831853 * far / ${glsl(FLOOR_CRACKS.lanes)};
   float ray = (1.0 - smoothstep(wide * 0.45, wide, across)) * (1.0 - smoothstep(reach * 0.75, reach, far)) * smoothstep(0.12, 0.3, far) * step(0.38, decalHash(vec2(id + 9.1, uSeed.x)));
   float sunk = (1.0 - smoothstep(0.1, 0.5, far)) * 0.62 * own * own;
-  return max(max(broken, ray), sunk) * (1.0 - smoothstep(uGrown - 0.1, uGrown + 0.02, far * 0.92));
+  return max(max(broken, ray), sunk) * growth;
 }
 float crackLip(vec2 p, float here) {
   return max(0.0, cracked(p - vec2(${glsl(FLOOR_CRACKS.lipX)}, ${glsl(FLOOR_CRACKS.lipY)})) - here) * ${glsl(FLOOR_CRACKS.lip)};

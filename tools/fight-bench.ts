@@ -9,7 +9,7 @@ import type { Fields } from '../sim/content/read.ts';
 import type { FightPlan } from '../src/bench/fight-bench.ts';
 import type { FightArgs, FightMeta, FightReport } from './fight-bench-report.ts';
 import { clickExpression } from './chrome-page.ts';
-import { compareLines, FIGHT_DEFAULTS, fightArgs, fightPlan, fightProfileFor, fightReport, isQuiet, planName, readRaw, readReport, reportLines } from './fight-bench-report.ts';
+import { compareLines, FIGHT_DEFAULTS, fightArgs, fightBrowserFlags, fightPlan, fightRenderer, fightProfileFor, fightReport, isQuiet, planName, readRaw, readReport, reportLines } from './fight-bench-report.ts';
 import { HERO_KEY } from '../src/lobby/hero-choice.ts';
 
 const BENCH = {
@@ -25,7 +25,7 @@ const BENCH = {
   ownerPlaying: join(homedir(), 'Dev', 'ops', 'lanes', 'owner-playing'),
   stored: [
     { key: 'the-lost-storm.audio.v1', value: { volumes: { master: 0, effects: 0, voice: 0, ambience: 0 }, muted: true } },
-    { key: 'the-lost-storm.settings.v1', value: { graphics: { quality: 'high', showFps: false, lensWater: true }, controls: {} } },
+    { key: 'the-lost-storm.settings.v1', value: { graphics: { quality: 'high', display: { resolution: 'native', samples: '4', shadows: '2048', bloom: 'on' }, showFps: false, lensWater: true }, controls: {} } },
     { key: 'the-lost-storm.glitches.v1', value: { glitches: false, reduceFlashes: false } },
   ],
   steps: ['^enter$'],
@@ -60,8 +60,14 @@ async function startServer(port: number): Promise<{ readonly url: string; readon
   const url: string = `http://localhost:${port}`;
   const taken: boolean = await fetch(`${url}/play/`).then((): boolean => true, (): boolean => false);
   if (taken) throw new Error(`Port ${port} is already served by another process, which may be another checkout; pass a free --port`);
-  const server: ChildProcess = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true });
-  await until('the dev server', BENCH.serverWaitMs, async (): Promise<boolean | null> => ((await fetch(`${url}/play/`)).ok ? true : null));
+  const vite: string = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
+  const server: ChildProcess = spawn(process.execPath, [vite, '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true });
+  try {
+    await until('the dev server', BENCH.serverWaitMs, async (): Promise<boolean | null> => ((await fetch(`${url}/play/`)).ok ? true : null));
+  } catch (error: unknown) {
+    await stopAll([{ process: server }]);
+    throw error;
+  }
   return { url, started: { process: server } };
 }
 
@@ -69,13 +75,17 @@ function startChrome(args: FightArgs): { readonly started: Started; readonly pro
   const profile: string = join(tmpdir(), fightProfileFor(fileURLToPath(new URL('..', import.meta.url))));
   mkdirSync(profile, { recursive: true });
   rmSync(join(profile, BENCH.portFile), { force: true });
-  const flags: string[] = ['--headless=new', '--use-angle=metal', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--enable-precise-memory-info', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', `--force-device-scale-factor=${FIGHT_DEFAULTS.scale}`, `--window-size=${FIGHT_DEFAULTS.width},${FIGHT_DEFAULTS.height}`, ...(args.uncapped ? BENCH.uncappedFlags : []), '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'];
+  const flags: string[] = [...fightBrowserFlags(process.platform, args.nvidia), '--no-first-run', '--no-default-browser-check', '--enable-precise-memory-info', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', `--force-device-scale-factor=${FIGHT_DEFAULTS.scale}`, `--window-size=${FIGHT_DEFAULTS.width},${FIGHT_DEFAULTS.height}`, ...(args.uncapped ? BENCH.uncappedFlags : []), '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'];
   return { started: { process: spawn(args.chrome, flags, { stdio: 'ignore', detached: true }) }, profile };
 }
 
 function signalGroup(started: Started, signal: NodeJS.Signals): void {
   const pid: number | undefined = started.process.pid;
   if (pid === undefined || started.process.exitCode !== null || started.process.signalCode !== null) return;
+  if (process.platform === 'win32') {
+    started.process.kill(signal);
+    return;
+  }
   try {
     process.kill(-pid, signal);
   } catch {
@@ -229,12 +239,18 @@ async function measure(args: FightArgs, plan: FightPlan): Promise<FightReport> {
     cdp = await connect(await pageSocket(chrome.profile));
     await listenForErrors(cdp, errors);
     await enterPlay(cdp, args.url ?? server?.url ?? '', args.hero);
+    const renderer: string = fightRenderer(await evaluate(cdp, `(() => {
+      const gl = document.getElementById('scene')?.getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+    })()`), args.nvidia);
     const raw: unknown = await evaluate(cdp, `window.storm === undefined ? Promise.reject(new Error("no window.storm: bench a dev build")) : window.storm.bench(${JSON.stringify(plan)})`, plan.warmupMs + plan.measureMs + BENCH.benchSlackMs);
     const load: number = Math.max(loadBefore, loadavg()[0] ?? 0);
-    const meta: FightMeta = { plan: planName(args.short, !args.uncapped), zone: plan.zone, commit: commitOf(), at: new Date().toISOString(), load: Math.round(load * 100) / 100, quiet: isQuiet(load, playingBefore || existsSync(BENCH.ownerPlaying)), capped: !args.uncapped, width: FIGHT_DEFAULTS.width, height: FIGHT_DEFAULTS.height, scale: FIGHT_DEFAULTS.scale, warmupMs: plan.warmupMs, measureMs: plan.measureMs };
+    const meta: FightMeta = { renderer, plan: planName(args.short, !args.uncapped), zone: plan.zone, commit: commitOf(), at: new Date().toISOString(), load: Math.round(load * 100) / 100, quiet: isQuiet(load, playingBefore || existsSync(BENCH.ownerPlaying)), capped: !args.uncapped, width: FIGHT_DEFAULTS.width, height: FIGHT_DEFAULTS.height, scale: FIGHT_DEFAULTS.scale, warmupMs: plan.warmupMs, measureMs: plan.measureMs };
     return fightReport(readRaw(raw), meta);
   } finally {
     for (const error of errors.slice(0, BENCH.errorsShown)) console.error(`page ${error}`);
+    if (process.platform === 'win32' && cdp !== null) await cdp.call('Browser.close', {}, BENCH.stopGraceMs).catch((): undefined => undefined);
     cdp?.close();
     await stopAll(started);
   }

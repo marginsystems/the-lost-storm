@@ -131,16 +131,22 @@ function write(target: Batch, lit: Lit, glow: number, shade: number, y: number, 
   target.count = index + 1;
 }
 
+function upload(buffer: InstancedBufferAttribute, count: number): void {
+  buffer.clearUpdateRanges();
+  buffer.addUpdateRange(0, count * buffer.itemSize);
+  buffer.needsUpdate = true;
+}
+
 function flush(target: Batch): void {
   target.mesh.count = target.count;
   target.mesh.visible = target.count > 0;
   if (target.count === 0) return;
-  target.mesh.instanceMatrix.needsUpdate = true;
-  target.tint.needsUpdate = true;
-  target.glow.needsUpdate = true;
-  target.shade.needsUpdate = true;
-  target.seed.needsUpdate = true;
-  target.size.needsUpdate = true;
+  upload(target.mesh.instanceMatrix, target.count);
+  upload(target.tint, target.count);
+  upload(target.glow, target.count);
+  upload(target.shade, target.count);
+  upload(target.seed, target.count);
+  upload(target.size, target.count);
 }
 
 export function createLootLights(): LootLights {
@@ -161,14 +167,18 @@ export function createLootLights(): LootLights {
     return stand;
   });
   const live: Lit[] = [];
+  let dirty: boolean = false;
   const xs: Float32Array = new Float32Array(LOOT_LIGHT.capacity);
   const zs: Float32Array = new Float32Array(LOOT_LIGHT.capacity);
 
   const add = (kind: LightKind, color: string, step: number, seed: number): LootLight => {
     const lit: Lit = { kind, look: lookOf(kind, step), tint: new Color(kind === 'bolt' ? LOOT_LIGHT.bolt.color : color), seed, presence: hidden(), x: 0, floor: 0, z: 0, target: 0, waited: false, surging: null, released: false };
     live.push(lit);
+    dirty = true;
     return {
       place(x: number, floor: number, z: number): void {
+        if (lit.x === x && lit.floor === floor && lit.z === z) return;
+        dirty = true;
         lit.x = x;
         lit.floor = floor;
         lit.z = z;
@@ -177,9 +187,13 @@ export function createLootLights(): LootLights {
         if (lit.released) return;
         if (!on) lit.waited = true;
         else if (lit.waited && lit.target === 0) lit.surging = 0;
-        lit.target = on ? 1 : 0;
+        const target: number = on ? 1 : 0;
+        if (target === lit.target) return;
+        lit.target = target;
+        dirty = true;
       },
       release(): void {
+        dirty = true;
         lit.released = true;
         lit.target = 0;
       },
@@ -193,6 +207,7 @@ export function createLootLights(): LootLights {
       if (surge === CALM_SURGE) lit.surging = null;
     }
     if (lit.surging !== null && lit.target > 0) lit.presence.value = Math.max(lit.presence.value, Math.min(1, lit.surging * LOOT_LIGHT.surgeIn));
+    if (lit.surging !== null || lit.presence.value !== lit.target || lit.presence.velocity !== 0) dirty = true;
     const seen: number = lit.presence.value;
     if (seen <= 0) return;
     const shining: number = seen * share * surge.glow;
@@ -209,6 +224,8 @@ export function createLootLights(): LootLights {
     add,
     update(now: number, dt: number): void {
       time.value = now;
+      if (!dirty) return;
+      dirty = false;
       for (let index: number = live.length - 1; index >= 0; index -= 1) {
         const lit: Lit | undefined = live[index];
         if (lit === undefined) continue;
@@ -238,6 +255,7 @@ export function createLootLights(): LootLights {
     },
     clear(): void {
       live.length = 0;
+      dirty = false;
       for (const entry of batches) {
         entry.count = 0;
         flush(entry);

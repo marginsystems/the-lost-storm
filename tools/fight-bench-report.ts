@@ -9,6 +9,7 @@ import type { ShadowKindRate, ShadowPassReport } from '../src/three-kit/shadow-p
 
 export const FIGHT_DEFAULTS = {
   chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  windowsChrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   port: 5471,
   width: 1280,
   height: 800,
@@ -65,6 +66,7 @@ export const FIGHT_SCENARIO = {
 } as const;
 
 export interface FightArgs {
+  readonly nvidia: boolean;
   readonly url: string | null;
   readonly chrome: string;
   readonly port: number;
@@ -77,6 +79,7 @@ export interface FightArgs {
 }
 
 export interface FightMeta {
+  readonly renderer?: string;
   readonly plan: string;
   readonly zone: string;
   readonly commit: string;
@@ -198,7 +201,24 @@ export function fightArgs(argv: readonly string[], env: Readonly<Record<string, 
   const to: string | null = valueOf(argv, '--to');
   const compare: string | null = valueOf(argv, '--compare');
   if (to !== null && compare === null) throw new Error('--to needs --compare <earlier.json> to compare against');
-  return { url: url === null ? null : url.replace(/\/+$/, ''), chrome: valueOf(argv, '--chrome') ?? env['CHROME_PATH'] ?? FIGHT_DEFAULTS.chrome, port, hero, short: argv.includes('--short'), uncapped: argv.includes('--uncapped'), out: valueOf(argv, '--out'), compare, to };
+  const windows: boolean = env['OS'] === 'Windows_NT';
+  const nvidia: boolean = argv.includes('--nvidia') || (windows && env['MERGESTORM_BOX'] === '1');
+  const chrome: string = valueOf(argv, '--chrome') ?? env['CHROME_PATH'] ?? (windows ? FIGHT_DEFAULTS.windowsChrome : FIGHT_DEFAULTS.chrome);
+  return { url: url === null ? null : url.replace(/\/+$/, ''), chrome, nvidia, port, hero, short: argv.includes('--short'), uncapped: argv.includes('--uncapped'), out: valueOf(argv, '--out'), compare, to };
+}
+
+export function fightBrowserFlags(platform: string, nvidia: boolean): string[] {
+  const flags: string[] = ['--mute-audio'];
+  if (nvidia || platform === 'win32') return flags;
+  flags.push('--headless=new');
+  if (platform === 'darwin') flags.push('--use-angle=metal');
+  return flags;
+}
+
+export function fightRenderer(value: unknown, nvidia: boolean): string {
+  const name: string = typeof value === 'string' && value.length > 0 ? value : 'unknown';
+  if (nvidia && (!/\bNVIDIA\b/i.test(name) || /swiftshader|llvmpipe|basic render driver|software/i.test(name))) throw new Error(`Expected NVIDIA hardware on the game canvas, got ${name}`);
+  return name;
 }
 
 export function percentile(sorted: readonly number[], share: number): number {
@@ -347,6 +367,7 @@ function readMeta(value: unknown): FightMeta {
   const where: string = 'report.meta';
   const source: Fields = fields(value, where);
   return {
+    ...(source['renderer'] === undefined ? {} : { renderer: text(source, 'renderer', where) }),
     plan: text(source, 'plan', where),
     zone: text(source, 'zone', where),
     commit: text(source, 'commit', where),
@@ -452,6 +473,7 @@ export function reportLines(report: FightReport): string[] {
   const { meta, frames, longTasks, drawCalls, triangles, renderer, heap, work } = report;
   return [
     `fight bench ${meta.plan} in ${meta.zone} at ${meta.commit}, ${meta.width}x${meta.height} @${meta.scale}x, ${meta.capped ? 'vsync capped' : 'uncapped'}, ${meta.warmupMs / FIGHT_LIMITS.msPerSecond} s warm-up, ${meta.measureMs / FIGHT_LIMITS.msPerSecond} s measured`,
+    ...(meta.renderer === undefined ? [] : [`WebGL renderer: ${meta.renderer}`]),
     ...(meta.quiet ? [] : [`WARNING: the machine was not quiet (1-minute load ${meta.load}); these numbers are not a baseline`]),
     `frames     ${frames.frames} at ${frames.averageFps} fps: median ${frames.medianMs} ms, p95 ${frames.p95Ms}, p99 ${frames.p99Ms}, worst ${frames.worstMs}`,
     `slow       >20 ms ${frames.over20}, >33 ms ${frames.over33}, >50 ms ${frames.over50}; long tasks ${longTasks.count} (${longTasks.totalMs} ms)`,
@@ -485,7 +507,7 @@ export function compareReports(before: FightReport, after: FightReport): MetricD
 }
 
 export function compareWarnings(before: FightReport, after: FightReport): string[] {
-  const shape: string[] = (['plan', 'zone', 'capped', 'width', 'height', 'scale', 'measureMs'] as const).filter((key: keyof FightMeta): boolean => before.meta[key] !== after.meta[key]).map((key: keyof FightMeta): string => `the runs differ in ${key}: ${String(before.meta[key])} vs ${String(after.meta[key])}`);
+  const shape: string[] = (['plan', 'zone', 'renderer', 'capped', 'width', 'height', 'scale', 'measureMs'] as const).filter((key: keyof FightMeta): boolean => before.meta[key] !== after.meta[key]).map((key: keyof FightMeta): string => `the runs differ in ${key}: ${String(before.meta[key])} vs ${String(after.meta[key])}`);
   const drift: string[] = (['kills', 'hits'] as const).filter((key: keyof FightWork): boolean => Math.abs(after.work[key] - before.work[key]) > FIGHT_LIMITS.workDrift * Math.max(1, before.work[key])).map((key: keyof FightWork): string => `the runs did different work: ${key} ${before.work[key]} vs ${after.work[key]}`);
   const loud: string[] = [before, after].filter((report: FightReport): boolean => !report.meta.quiet).map((report: FightReport): string => `the run at ${report.meta.commit} (${report.meta.at}) was taken on a busy machine (load ${report.meta.load})`);
   return [...shape, ...drift, ...loud];
