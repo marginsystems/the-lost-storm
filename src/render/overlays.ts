@@ -299,6 +299,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'hoard_won':
           case 'path_marked':
           case 'character_changed':
+          case 'powers_changed':
           case 'zone_changed':
           case 'checkpoint':
           case 'hero_step':

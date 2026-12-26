@@ -130,14 +130,16 @@ function restore(player: PlayerState, effect: RestoreEffect): void {
   player.mana = Math.min(player.stats.maxMana, player.mana + effect.mana);
 }
 
-function buff(state: PowerState, key: string, effect: BuffEffect): void {
+function buff(state: PowerState, key: string, effect: BuffEffect): boolean {
   const held: BuffState | undefined = state.buffs.find((entry: BuffState): boolean => entry.key === key);
-  if (held !== undefined) {
-    held.stacks = Math.min(effect.stacks, held.stacks + 1);
-    held.timeLeft = effect.duration;
-    return;
+  if (held === undefined) {
+    state.buffs.push({ key, mod: { stat: effect.stat, op: effect.op, value: effect.value }, stacks: 1, timeLeft: effect.duration });
+    return true;
   }
-  state.buffs.push({ key, mod: { stat: effect.stat, op: effect.op, value: effect.value }, stacks: 1, timeLeft: effect.duration });
+  const before: number = held.stacks;
+  held.stacks = Math.min(effect.stacks, before + 1);
+  held.timeLeft = effect.duration;
+  return held.stacks !== before;
 }
 
 function empower(state: PowerState, key: string, effect: EmpowerEffect): void {
@@ -209,8 +211,7 @@ export function firePowers(world: World, player: PlayerState, event: PowerEvent)
           cast(world, player, effect, event, trigger);
           return;
         case 'buff':
-          buff(player.powers, key, effect);
-          buffed = true;
+          if (buff(player.powers, key, effect)) buffed = true;
           return;
         case 'empower':
           empower(player.powers, key, effect);

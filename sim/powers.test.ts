@@ -121,7 +121,7 @@ void test('Grinder\'s Bracers stack attack speed and damage per Cleave hit up to
   const world: World = hero();
   wear(world, 'grinders_bracers');
   const target: MonsterState = place(world, 'test_shambler', { x: ARENA_CENTRE.x + 1, z: ARENA_CENTRE.z });
-  for (let hit: number = 0; hit < 12; hit += 1) assert.ok(firePowers(world, world.player, { on: 'hit', skill: skill('cleave'), target, at: target.pos }));
+  for (let hit: number = 0; hit < 12; hit += 1) assert.equal(firePowers(world, world.player, { on: 'hit', skill: skill('cleave'), target, at: target.pos }), hit < 10);
   assert.ok(!firePowers(world, world.player, { on: 'hit', skill: skill('storm_bolt'), target, at: target.pos }));
   const mods = buffMods(world.player.powers);
   assert.deepEqual(mods.map((mod): string => mod.stat), ['attackSpeed', 'damagePercent']);
@@ -170,7 +170,7 @@ void test('Quietshot: a Dodge Roll gives +60% damage for three seconds, and no o
   wear(world, 'quietshot');
   assert.ok(!firePowers(world, world.player, { on: 'use', skill: skill('cleave'), target: null, at: world.player.pos }));
   assert.ok(firePowers(world, world.player, { on: 'use', skill: skill('dodge_roll'), target: null, at: world.player.pos }));
-  assert.ok(firePowers(world, world.player, { on: 'use', skill: skill('dodge_roll'), target: null, at: world.player.pos }));
+  assert.ok(!firePowers(world, world.player, { on: 'use', skill: skill('dodge_roll'), target: null, at: world.player.pos }));
   const mods = buffMods(world.player.powers);
   assert.equal(mods.length, 1);
   assert.equal(must(mods[0], 'buff').stat, 'damagePercent');

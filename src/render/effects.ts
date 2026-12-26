@@ -448,6 +448,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'hoard_won':
           case 'path_marked':
           case 'character_changed':
+          case 'powers_changed':
           case 'zone_changed':
           case 'wake':
           case 'flash_seam':

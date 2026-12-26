@@ -47,7 +47,7 @@ import { stepDrifts, stepTriggers } from './terrain.ts';
 import { acceptsCommand, hurryWake } from './wake.ts';
 import { stepPowerState } from '../powers.ts';
 import { stepStances } from '../stances.ts';
-import { refreshHero } from './character.ts';
+import { refreshPowers } from './character.ts';
 import { heroFor, isPrimary } from './heroes.ts';
 import { stepTally } from '../tally.ts';
 import { partyMembers } from './party.ts';
@@ -90,7 +90,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
     strides.set(hero, strideOf(hero, from));
     stepFlasks(world, hero, dt);
     const faded: boolean = stepPowerState(hero.powers, dt);
-    if (stepStances(world.content, hero) || faded) refreshHero(world, hero);
+    if (stepStances(world.content, hero) || faded) refreshPowers(world, hero);
   }
   stepVoid(world, dt);
   stepExploration(world);

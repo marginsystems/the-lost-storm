@@ -93,6 +93,7 @@ export type WorldEvent =
   | { readonly type: 'empowered'; readonly hero: number; readonly key: string; readonly duration: number; readonly pos: Vec2 }
   | { readonly type: 'flask_used'; readonly slot: number; readonly flask: string; readonly resource: FlaskResource; readonly pos: Vec2 }
   | { readonly type: 'character_changed' }
+  | { readonly type: 'powers_changed'; readonly hero: number }
   | GlitchEvent
   | { readonly type: 'path_marked'; readonly act: PathAct }
   | { readonly type: 'moment_mark'; readonly moment: MomentState }

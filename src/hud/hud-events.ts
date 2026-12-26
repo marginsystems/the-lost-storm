@@ -170,6 +170,9 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'character_changed':
             characterChanged = true;
             break;
+          case 'powers_changed':
+            if (event.hero === api.world.player.id) characterChanged = true;
+            break;
           case 'pickup': {
             if (event.hero !== api.world.player.id) break;
             deps.refreshOpen('inventory');

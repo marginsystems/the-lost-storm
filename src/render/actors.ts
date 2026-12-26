@@ -480,6 +480,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'run_set': case 'descent_warden': case 'run_ended':
           case 'stair_opened': case 'hoard_lost': case 'hoard_won':
           case 'path_marked':
+          case 'powers_changed':
             break;
         }
       }

@@ -23,7 +23,7 @@ import { DEGREES_TO_RADIANS, directionOf, dot } from '../math.ts';
 import { resolveSkill } from '../stats.ts';
 import { gapScale } from '../progression.ts';
 import { affinityTaken, elementOf, heroTaken, monsterTaken } from './element.ts';
-import { grantXp, killReduction, killXp, refreshHero } from './character.ts';
+import { grantXp, killReduction, killXp, refreshPowers } from './character.ts';
 import { firePowers } from '../powers.ts';
 import { isDashing, isInvulnerable, rollsSteady } from './dash.ts';
 import { MOVEMENT, knockTime, readablePush } from './movement.ts';
@@ -385,7 +385,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     drench(world, target, skill);
   }
   if (striker?.kind === 'player' && target.kind === 'monster') powersOnHit(world, striker, target, skill, killed);
-  if (target.kind === 'player' && !killed && striker?.kind === 'monster' && firePowers(world, target, { on: 'struck', skill, target: striker, at: { x: target.pos.x, z: target.pos.z } })) refreshHero(world, target);
+  if (target.kind === 'player' && !killed && striker?.kind === 'monster' && firePowers(world, target, { on: 'struck', skill, target: striker, at: { x: target.pos.x, z: target.pos.z } })) refreshPowers(world, target);
   brandStrike(world, offence, target, skill);
   return true;
 }
@@ -420,7 +420,7 @@ function powersOnHit(world: World, hero: PlayerState, target: Actor, skill: Skil
   const at: ReadonlyVec2 = { x: target.pos.x, z: target.pos.z };
   const hit: boolean = firePowers(world, hero, { on: 'hit', skill, target, at });
   const slain: boolean = killed && firePowers(world, hero, { on: 'kill', skill, target, at });
-  if (hit || slain) refreshHero(world, hero);
+  if (hit || slain) refreshPowers(world, hero);
 }
 
 function heroBurst(world: World, offence: Offence, burst: SkillDef): SkillDef {

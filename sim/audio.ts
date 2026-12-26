@@ -307,6 +307,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent, g
     case 'run_ended':
     case 'path_marked':
     case 'character_changed':
+    case 'powers_changed':
     case 'explored':
     case 'flash_seam':
     case 'zone_changed':

@@ -14,7 +14,7 @@ import type { TargetFilter } from './combat.ts';
 import { applyHit, findActor, offenceOf, targetsWhere, teamOf } from './combat.ts';
 import { callMinions } from './minions.ts';
 import { clearSpot, passesThrough, stepDash } from './dash.ts';
-import { refreshHero } from './character.ts';
+import { refreshPowers } from './character.ts';
 import { firePowers, leftBehind } from '../powers.ts';
 import { effectiveAttackSpeed } from '../stats.ts';
 import { widenedSkill } from '../widen.ts';
@@ -478,7 +478,7 @@ function stepChannel(world: World, actor: Actor, action: ActionState): void {
     const pulse: SkillDef = action.skill.damage.dpsFalloff !== undefined && current?.form === action.skill.form
       ? { ...action.skill, damage: current.damage } : action.skill;
     if (!holdsArea(world, actor, pulse)) resolveImpact(world, actor, action, pulse, scale);
-    if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: pulse, target: null, at: actor.pos })) refreshHero(world, actor);
+    if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: pulse, target: null, at: actor.pos })) refreshPowers(world, actor);
   }
 }
 
@@ -499,7 +499,7 @@ function finishWindup(world: World, actor: Actor, action: ActionState): void {
     action.timeLeft += action.recovery;
   }
   resolveImpact(world, actor, action, skill);
-  if (actor.kind === 'player' && firePowers(world, actor, { on: 'use', skill: action.skill, target: null, at: from })) refreshHero(world, actor);
+  if (actor.kind === 'player' && firePowers(world, actor, { on: 'use', skill: action.skill, target: null, at: from })) refreshPowers(world, actor);
 }
 
 export function stepPivot(world: World, actor: Actor, dt: number): void {
