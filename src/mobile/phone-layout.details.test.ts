@@ -44,9 +44,19 @@ void test('expanded monster and boss details leave every touch control clear, ev
   }
 });
 
-void test('portrait keeps the details directly in the target plate', (): void => {
-  const screen: PhoneScreen = { width: 390, height: 844, safe: PLAIN };
-  assert.equal(phoneLayout(screen, { menu: 7, skills: 5, flasks: 2 }).details, null);
+void test('tall portrait keeps the inspector aligned with the target and clear of the quest column', (): void => {
+  for (const [width, height] of [[375, 667], [390, 844], [402, 714], [402, 874], [430, 932]] as const) {
+    const layout: PhoneLayout = phoneLayout({ width, height, safe: PLAIN }, { menu: 7, skills: 5, flasks: 2 });
+    const card: Rect | null = layout.details;
+    assert.ok(card !== null && layout.quests !== null);
+    assert.equal(card.x, layout.target.x);
+    assert.ok(card.y >= layout.quests.y + layout.quests.h + PHONE.gap);
+    assert.ok(card.w >= PHONE.detailsMinWidth && card.h >= PHONE.detailsMinHeight);
+    if (layout.party !== null) assert.equal(overlaps(card, layout.party), false);
+    for (const control of [layout.stick, layout.attack, ...layout.flasks, ...layout.skills]) {
+      assert.equal(overlaps(card, control), false);
+    }
+  }
 });
 
 function coverage(width: number, height: number): CoveredControls {

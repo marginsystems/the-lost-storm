@@ -9,6 +9,8 @@ body.touch {
 
 body.touch .hud-panel,
 body.touch .target-info,
+body.touch .chat-scroll,
+body.touch .chat-language-menu,
 body.touch .pause-card {
   touch-action: pan-y;
   overscroll-behavior: contain;
@@ -427,6 +429,12 @@ body.touch .hud-dialogue.open {
   pointer-events: none;
 }
 
+body.touch .hud.ph-details-on-invite:has(> .party-invite.shown) :is(.target-info, .target-inspect) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.touch:has(.target-info.visible) .hud.ph-details-on-bark > .hud-bark,
 body.touch:has(.target-info.visible) .hud.ph-details-on-chip > .hideout-chat:not(.unfolded),
 body.touch:has(.target-info.visible) .hud.ph-details-on-sheet > .hideout-chat.unfolded,
 body.touch:has(.target-info.visible) .hud.ph-details-on-emotes .emote-bar {

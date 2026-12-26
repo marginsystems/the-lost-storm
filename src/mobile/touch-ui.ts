@@ -142,6 +142,8 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-target-w', layout.target.w);
   const details: Rect | null = layout.details;
   target.toggleAttribute('data-ph-details', details !== null);
+  hudRoot.classList.toggle('ph-details-on-invite', details !== null && overlaps(details, layout.invite));
+  hudRoot.classList.toggle('ph-details-on-bark', details !== null && overlaps(details, layout.bark));
   target.toggleAttribute('data-ph-details-tight', details !== null && (overlaps(details, layout.toast) || overlaps(details, layout.hint)));
   if (details !== null) {
     set('--ph-details-x', details.x - layout.target.x);

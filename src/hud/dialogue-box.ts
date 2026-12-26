@@ -72,6 +72,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
 
   const write = (line: string): void => {
     revealWords(text, line);
+    element.scrollTop = 0;
     text.classList.remove('leaving');
   };
 
