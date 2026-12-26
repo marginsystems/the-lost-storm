@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-27",
+  "version": "1.10",
+  "stage": "beta",
+  "title": "Lamplight on the cobbles",
+  "summary": "Run through a puddle to scatter the lamplight, then watch for the glint of an enemy blade.",
+  "highlights": [
+    {
+      "title": "A ripple with every step",
+      "text": "Puddles on Lampbreak Road reflect the lanterns and anyone passing beneath them. Each footfall sends ripples through the light.",
+      "image": {
+        "src": "/changelog/beta-1-10/lampbreak-road.webp",
+        "alt": "A golden lantern and its wooden post reflected in a puddle between the wet cobbles of Lampbreak Road."
+      }
+    }
+  ],
+  "sections": [
+    {
+      "heading": "On patrol",
+      "lines": [
+        "Enemy patrols guard new routes on Lampbreak Road, along the Bleeding Street and around the Unlit Harbour.",
+        "Carts, market stalls and lanterns mark the turns along the way."
+      ]
+    },
+    {
+      "heading": "Footwork and timing",
+      "lines": [
+        "Your hero plants a foot to turn or stop and settles back into a run after a swing.",
+        "When you chain attacks, each swing lines up more closely with the moment the hit lands.",
+        "Enemy blades gleam as they draw back and leave a short trail as they sweep past.",
+        "As you back away from a boss, the camera eases out to show more of the fight."
+      ]
+    }
+  ],
+  "tech": [
+    "Water reflections now match the resolution of the game view and use the same antialiasing settings."
+  ]
+}
