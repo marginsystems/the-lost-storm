@@ -2,6 +2,8 @@ import type { MonsterDef, ZoneDef, ZonePack } from '../content/types.ts';
 import type { ZoneProp } from '../content/zone-types.ts';
 import type { Rng } from '../rng.ts';
 import type { Floor, Fork, PATH } from './descent-path.ts';
+import { dressVerge } from './descent-verge.ts';
+import { wearTrail, type TrailCourt } from './descent-trail.ts';
 import { setting } from './descent-scene.ts';
 
 interface Composition extends Pick<ZoneDef, 'tiles' | 'floors' | 'outside' | 'playerStart' | 'props' | 'packs'> {
@@ -73,6 +75,9 @@ function smoothBanks(rows: string[][]): void {
 
 export function composeFloor(id: string, enemies: readonly MonsterDef[], rng: Rng, count: number, path: typeof PATH): Composition {
   const scene = setting(id, rng.chance(0.5));
+  const hourfall = scene.id === 'hourfall_cloister' || scene.id === 'hourfall_quarry';
+  const track: Site[] = [];
+  const courts: TrailCourt[] = [];
   const lengths = Array.from({ length: count }, (): number => rng.int(29, 36));
   const start = SUMMIT + 10 + lengths.reduce((a: number, b: number): number => a + b, 0);
   const rows = Array.from({ length: start + 8 }, (): string[] => Array.from({ length: WIDTH }, (): string => ' '));
@@ -104,6 +109,7 @@ export function composeFloor(id: string, enemies: readonly MonsterDef[], rng: Rn
     for (let i = 0; i <= steps; i += 1) {
       const x = mix(a.x, b.x, i / steps);
       const z = mix(a.z, b.z, i / steps);
+      if (hourfall) track.push({ x, z });
       stamp(x, z, width, width, 'v');
       stamp(x, z, rng.chance(0.2) ? 2 : 1, 1, 'r');
     }
@@ -175,6 +181,7 @@ export function composeFloor(id: string, enemies: readonly MonsterDef[], rng: Rn
       }
       if (shift === 2) trail({ x, z: z + 3 }, crossing, 2);
       const island = court === 'island';
+      if (hourfall) courts.push({ x, z, island, side });
       const radius = island ? 7 : court === 'gallery' ? 4 : rng.int(5, 6);
       stamp(x, z, radius, island ? 7 : 6, 'v', court === 'terrace' ? 1.4 : 3);
       stamp(x, z, radius - 2, 4, 'c', court === 'gallery' ? 5 : 2);
@@ -227,11 +234,17 @@ export function composeFloor(id: string, enemies: readonly MonsterDef[], rng: Rn
     for (const dz of [-4, 4]) place('great_lamp_lit', middle + side * 5, SUMMIT + dz);
   }
   smoothBanks(rows);
+  const floor: Floor = { boundary: scene.boundary, forks, arena: at(SUMMIT + 4), middle: at(middle), fog: new WeakMap() };
+  const playerStart: Site = { x: at(origin), z: at(start) };
+  if (hourfall) {
+    wearTrail(rows, track, courts, { x: middle, z: SUMMIT - STAIR_BACK }, STAIR_BACK);
+    dressVerge(rows, props, packs, floor, playerStart, path.cell);
+  }
   return {
-    floor: { boundary: scene.boundary, forks, arena: at(SUMMIT + 4), middle: at(middle), fog: new WeakMap() },
+    floor,
     tiles: rows.map((row: string[]): string => row.join('')),
     floors: { r: scene.road, v: scene.verge, c: scene.court },
     outside: { surface: scene.bank, reach: 3, barrier: null, edge: { props: scene.rim, gap: 1.1, exitClear: 0 } },
-    playerStart: { x: at(origin), z: at(start) }, stair: { x: at(middle), z: at(SUMMIT - STAIR_BACK) }, props, packs,
+    playerStart, stair: { x: at(middle), z: at(SUMMIT - STAIR_BACK) }, props, packs,
   };
 }
