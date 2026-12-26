@@ -19,6 +19,7 @@ interface Guard {
   readonly roll?: number;
   readonly flank?: number;
   readonly turn?: number;
+  readonly detail?: 'chevron' | 'clasp' | 'pivot';
   readonly steps: readonly [across: number, down: number];
 }
 
@@ -30,7 +31,7 @@ const FIT = {
   clasp: { size: 14, bevel: 0.71, stone: 0.62, depth: 0.4, rise: 0.22 },
   cap: { wide: 69, deep: 96, narrow: 63, lower: 94, curve: 2.24, wall: 11, knee: 444, turnIn: 18, high: 527, badge: [0, 415, 7], clear: 5 },
   shin: { foot: 147, ankle: 191, widest: 327, neck: 406, span: [60, 74, 62], depth: [81, 92, 82], flare: 14, curve: 2.32, wall: 10 },
-  tracing: { across: 20, inset: 0.07, eye: 0.56, slope: 0.42, power: 1.6, half: 0.85, width: 0.022, relief: 2.1, stud: 0.78, high: 0.12 },
+  tracing: { across: 40, eye: 0.55, slope: 0.35, power: 1.6, half: 0.84, width: 0.016, relief: 2.1, stud: 0.78, high: 0.12 },
 } as const;
 const FINISH = {
   steel: ['steel', '#566e85'],
@@ -59,12 +60,11 @@ const KNEE = {
   pad: { from: [688, 720], to: [570, 611], half: [56, 46], thick: 7.8, crest: 4, steps: [14, 9] },
   folded: { from: [693, 728], to: [667, 697], half: [59, 55], thick: 11.3, crest: 4.5, steps: [14, 3] },
   mail: { from: [807, 839], to: [573, 613], half: [55, 52], flank: 33, thick: 4.8, crest: 2.3, steps: [18, 16] },
-  cuisse: { from: [832, 873], to: [681, 735], half: [53, 58], flank: 55, thick: 9, crest: 13, steps: [22, 12] },
-  slide: { from: [718, 763], to: [641, 676], half: [61, 57], flank: 47, thick: 6.2, crest: 6, steps: [18, 6] },
-  poleyn: { from: [650, 697], to: [568, 604], half: [64, 61], flank: 37, thick: 10, crest: 17, steps: [18, 9] },
-  fan: { from: [644, 694], to: [623, 660], half: [64, 54], flank: 29, thick: 15, crest: 17, steps: [18, 4] },
-  cheek: { from: [721, 682], to: [567, 612], half: [30, 27], turn: 95, thick: 15, crest: 15, steps: [10, 9] },
-  back: { from: [828, 807], to: [703, 735], half: [43, 51], turn: 169, thick: 9, crest: 4.5, steps: [14, 8] },
+  cuisse: { from: [829, 864], to: [695, 732], half: [52, 39], flank: 30, thick: 6.8, crest: 5.6, detail: 'chevron', steps: [22, 12] },
+  slide: { from: [710, 744], to: [638, 670], half: [38, 42], flank: 27, thick: 5, crest: 1.8, steps: [18, 6] },
+  poleyn: { from: [654, 684], to: [580, 613], half: [46, 40], flank: 30, thick: 7.2, crest: 6.4, detail: 'clasp', steps: [18, 10] },
+  cheek: { from: [696, 669], to: [598, 624], half: [24, 22], turn: 89, thick: 9, crest: 2.8, detail: 'pivot', steps: [10, 8] },
+  back: { from: [817, 802], to: [721, 745], half: [26, 21], turn: 182, thick: 6.8, crest: 3.6, steps: [14, 8] },
   keeper: { from: [782, 773], to: [646, 662], half: [12, 10], turn: 164, thick: 8.5, crest: 2.3, steps: [4, 8] },
 } as const satisfies Readonly<Record<string, Guard>>;
 
@@ -82,7 +82,7 @@ const BOOT = {
 } as const satisfies Readonly<Record<string, Guard>>;
 
 const HARNESS = {
-  garter: 760, thong: 657, knee: 608, boss: 27, joint: [95, 645, 30],
+  garter: 760, thong: 657,
   studs: [40, 635, 8.9],
   fasteners: [676, 765],
   heel: [180, 81, 8.5],
@@ -216,7 +216,7 @@ function belt(on: Fit, height: number, color: Finish): Ornament[] {
   return [strap, loop, ...pins, ...clasp(on(band.keeper, centre(band.keeper), padding(band.keeper) + FIT.glint), band.keeper, false)];
 }
 
-function guard(on: Fit, finish: Finish, plan: Guard, edging?: Finish, etch?: Finish): Ornament[] {
+function guard(on: Fit, finish: Finish, plan: Guard, edging?: Finish): Ornament[] {
   const { from, to, half, thick, crest, roll = 0, turn = 0, flank = 0, steps: [across, down] } = plan;
   const angle = (u: number, v: number): number => turn + u * mix(...half, v) + flank * Math.max(0, u) ** 2;
   const face = (u: number, v: number, wall: boolean, extra: number): Vector3 => {
@@ -233,17 +233,16 @@ function guard(on: Fit, finish: Finish, plan: Guard, edging?: Finish, etch?: Fin
       return face(u, 1 - margin * (1 - v), false, wall ? -FIT.glint : FIT.glint);
     }));
   }
-  if (etch !== undefined) {
+  const onPlate = (u: number, v: number): Spot => spotOn(cloth, { column: 1 + (u + 1) * across / 2, row: 1 + v * down });
+  if (plan.detail === 'clasp') parts.push(...clasp(onPlate(0, 0.5).at, turn, true));
+  if (plan.detail === 'pivot') parts.push(rivet(onPlate(0, 0.5)));
+  if (plan.detail === 'chevron') {
     const line = FIT.tracing;
-    const onPlate = (u: number, v: number): Spot => spotOn(cloth, { column: 1 + (u + 1) * across / 2, row: 1 + v * down });
-    for (const offset of [0, line.inset]) {
-      parts.push(make(offset === 0 ? etch : FINISH.brass, line.across, 2, (u: number, v: number, wall: boolean): Vector3 => {
-        const wing: number = line.eye - line.slope * Math.abs(u) ** line.power;
-        const width: number = offset === 0 ? line.width : line.width / 2;
-        const rise: number = wall ? -line.relief : line.relief * (1 - Math.abs(v - 0.5));
-        return raised(onPlate(u * line.half, wing + offset + width * (2 * v - 1)), rise * MM);
-      }));
-    }
+    parts.push(make(FINISH.gold, line.across, 2, (u: number, v: number, wall: boolean): Vector3 => {
+      const wing: number = line.eye - line.slope * Math.abs(u) ** line.power;
+      const rise: number = wall ? -line.relief : line.relief * (1 - Math.abs(v - 0.5));
+      return raised(onPlate(u * line.half, wing + line.width * (2 * v - 1)), rise * MM);
+    }));
     for (const u of [-line.stud, line.stud]) {
       parts.push(rivet(onPlate(u, line.high)));
     }
@@ -272,7 +271,7 @@ function scales(on: Fit): Ornament[] {
 }
 
 function trousers(on: Fit, kind: ArmourMaterial, field: boolean): Ornament[] {
-  const { garter, thong, knee, boss, joint } = HARNESS;
+  const { garter, thong } = HARNESS;
   switch (kind) {
     case 'cloth': return [
       ...guard(on, FINISH.wool, KNEE.seam),
@@ -295,14 +294,11 @@ function trousers(on: Fit, kind: ArmourMaterial, field: boolean): Ornament[] {
     case 'plate': return [
       ...belt(on, garter, FINISH.binding),
       ...belt(on, thong, FINISH.hide),
-      ...guard(on, FINISH.steel, KNEE.cuisse, FINISH.gold, FINISH.gold),
-      ...guard(on, FINISH.blue, KNEE.slide, FINISH.brass),
-      ...guard(on, FINISH.steel, KNEE.poleyn, FINISH.gold),
-      ...guard(on, FINISH.silver, KNEE.fan, FINISH.gold),
-      ...guard(on, FINISH.blue, KNEE.cheek, FINISH.gold, FINISH.silver),
-      ...guard(on, FINISH.blue, KNEE.back, FINISH.gold, FINISH.silver),
-      ...clasp(on(0, knee, boss), 0, true),
-      ...clasp(on(...joint), joint[0], false),
+      ...guard(on, FINISH.blue, KNEE.cuisse),
+      ...guard(on, FINISH.steel, KNEE.slide),
+      ...guard(on, FINISH.blue, KNEE.poleyn, FINISH.brass),
+      ...guard(on, FINISH.blue, KNEE.cheek),
+      ...guard(on, FINISH.blue, KNEE.back, FINISH.brass),
     ];
   }
   throw new Error('Unknown trouser material');

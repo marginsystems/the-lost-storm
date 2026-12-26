@@ -11,6 +11,14 @@ const CALF = {
   low: 0.479, high: 0.569, leg: 0.092, centre: -0.051, width: 0.648, depth: 0.818,
 } as const;
 
+const BELTS = {
+  upper: { centre: 1.21, seat: 1.2, width: 0.57, ease: 0 },
+  lower: { centre: 1.152, seat: 1.159, width: 0.72, ease: 0.0035 },
+  back: 0.114, takeIn: 0.009, spine: 0.006, flank: 0.065,
+  front: 0.066, buckle: 0.112, relief: 0.56, inset: 0.003,
+  clasp: 0.044, loop: 0.098, taper: 0.18,
+} as const;
+
 const SHOULDER = {
   lower: 1.419, upper: 1.495, start: 0.168, end: 0.214, fold: 0.016, drop: 0.023,
 } as const;
@@ -32,6 +40,29 @@ export function settle(point: Vector3): Vector3 {
   point.x = x - Math.sign(x) * turn * SHOULDER.fold;
   point.y = y - turn * SHOULDER.drop;
   return point;
+}
+
+export function fitBelts(document: Document): void {
+  for (const node of document.getRoot().listNodes()) {
+    const name: string = node.getName();
+    if (name !== 'Ranger_Belt_1' && name !== 'Ranger_Belt_2') continue;
+    const strap = name === 'Ranger_Belt_1' ? BELTS.upper : BELTS.lower;
+    for (const part of required(node.getMesh(), name).listPrimitives()) {
+      const width: number = part.getMaterial()?.getName() === 'trim' ? 1 : strap.width;
+      shape(part, (point: Vector3): Vector3 => {
+        point.y = strap.seat + (point.y - strap.centre) * width;
+        const rear: number = smooth(0, BELTS.back, -point.z);
+        const front: number = smooth(BELTS.front, BELTS.buckle, point.z);
+        const clasp: number = 1 - smooth(BELTS.clasp, BELTS.loop, Math.abs(point.x));
+        const back: number = BELTS.takeIn + BELTS.spine * (1 - smooth(0, BELTS.flank, Math.abs(point.x)));
+        point.x *= 1 - front * clasp * BELTS.taper;
+        point.x += Math.sign(point.x) * strap.ease * (1 - smooth(0, BELTS.flank, Math.abs(point.z)));
+        const tip: number = Math.max(0, point.z - BELTS.buckle);
+        point.z += rear * back - front * BELTS.inset - tip * (1 - BELTS.relief);
+        return point;
+      });
+    }
+  }
 }
 
 function tuck(point: Vector3): Vector3 {

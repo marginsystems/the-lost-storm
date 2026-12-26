@@ -8,7 +8,7 @@ import { dressMaterials, type Textile } from './mage-textiles.ts';
 import { bareSkeleton, compress, facesOf, garments, required, soupOf, type WornFace } from './mage-worn-parts.ts';
 import { modelFiles } from './model-size.ts';
 import { armCraft, fitBracer, fitShortSleeve } from './traveller-arms.ts';
-import { settle, shape } from './traveller-fit.ts';
+import { fitBelts, settle, shape } from './traveller-fit.ts';
 import { fitLeg, legCraft } from './traveller-legs.ts';
 import { bodySurface, prepareBody } from './fit-over.ts';
 import { beltKit } from './traveller-kit.ts';
@@ -78,6 +78,7 @@ async function main(): Promise<void> {
   }
   for (const part of required(base(peasant, 'Peasant_Arms').getMesh(), 'shirt sleeves').listPrimitives()) shape(part, fitShortSleeve);
   tailor(peasant, ['Peasant_Legs']);
+  fitBelts(ranger);
   tailor(ranger, ['Ranger_Legs', 'Warden_Legs', 'Ranger_Feet', 'Warden_Feet']);
   for (const part of required(base(ranger, 'Ranger_Bracers').getMesh(), 'bracers').listPrimitives()) shape(part, fitBracer);
   base(ranger, 'Warden_Bracers').setMesh(required(base(ranger, 'Ranger_Bracers').getMesh(), 'bracers'));
