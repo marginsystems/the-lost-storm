@@ -75,6 +75,11 @@ const CRAFT = {
   roughness: 0.29,
   rimGlow: 0.23,
   gemGlow: 0.46,
+  stoneGlow: 0.28,
+  familyGlow: 0.58,
+  metalDye: 0.18,
+  undercoat: { tint: '#8398ae', roughness: 0.95, metalness: 0.14 },
+  hideDye: 0.38,
   studGlow: 0.66,
   pipingGlow: 0.36,
 };
@@ -184,15 +189,37 @@ const INLAY: string = `
 
 export type ArmourPanel = 'plainPanel' | '1.0' | '0.0';
 
-export function armourPanel(material: string, region: string, geometry: BufferGeometry): ArmourPanel | null {
-  if (BARE.has(material)) return null;
-  if (region === 'neck' || BINDINGS.has(material)) return '1.0';
+export function armourPanel(material: string, region: string, geometry: BufferGeometry, relief: boolean = false): ArmourPanel | null {
+  if (BARE.has(material) || material.startsWith('forge_')) return null;
+  if (relief || region === 'neck' || BINDINGS.has(material)) return '1.0';
   return geometry.hasAttribute('plainPanel') ? 'plainPanel' : '0.0';
 }
 
 export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): void {
   const finish: ArmourFinish | undefined = worn.finish;
-  const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry);
+  const tailored: boolean = worn.def.overlay?.frame === worn.frame;
+  const pigment: string | undefined = tailored ? worn.def.overlay?.dyes?.[material.name] : undefined;
+  if (material.name.startsWith('forge_')) {
+    const enamel = finish?.family === undefined ? undefined : FAMILIES[finish.family];
+    if (material.name === 'forge_jewel') {
+      material.color.set(enamel?.stone ?? pigment ?? '#49ebf2');
+      material.emissive.copy(material.color).multiplyScalar(enamel === undefined ? CRAFT.stoneGlow : CRAFT.familyGlow);
+    } else if (pigment !== undefined) {
+      material.color.set(pigment);
+    } else {
+      const dye: number = material.metalness > 0 ? CRAFT.metalDye : CRAFT.hideDye;
+      material.color.lerp(new Color(material.name === 'forge_trim' && enamel !== undefined ? enamel.metal : '#ffffff'), 1 - dye);
+    }
+    return;
+  }
+  if (tailored && material.name === 'mask_iron:solid') {
+    material.color.multiply(new Color(CRAFT.undercoat.tint));
+    material.roughness = CRAFT.undercoat.roughness;
+    material.metalness = CRAFT.undercoat.metalness;
+  } else if (pigment !== undefined) {
+    material.color.multiply(new Color(pigment));
+  }
+  const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry, tailored);
   if (finish === undefined || panelInput === null) return;
   if (geometry.boundingBox === null) geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
@@ -211,7 +238,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   const panel: Vector4 = new Vector4(bounds.min.y, hands ? span * CRAFT.handSpan : span, leg ? offset : 0, BANDS[region] ?? CRAFT.middle);
   const enamel: Enamel | undefined = finish.family === undefined ? undefined : FAMILIES[finish.family];
   const hard: boolean = finish.material === 'plate' || finish.material === 'mail';
-  const craft: Vector4 = new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard ? CRAFT.armourMetal : 0);
+  const craft: Vector4 = new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard && !tailored ? CRAFT.armourMetal : 0);
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {

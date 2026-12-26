@@ -134,7 +134,7 @@ export function createGearReady(deps: GearReadyDeps, worn: Equipment): GearReady
 }
 
 export interface WornModel {
-  readonly def: Pick<WearableDef, 'region' | 'accent' | 'pieceTints'>;
+  readonly def: Pick<WearableDef, 'region' | 'accent' | 'pieceTints' | 'overlay'>;
   readonly finish?: unknown;
   readonly drawn: readonly Mesh[];
 }
@@ -144,9 +144,9 @@ export interface GearModels {
   readonly attachments: ReadonlyMap<string, { readonly template: Object3D }>;
 }
 
-function dressedAs({ material, geometry }: Mesh, { def, finish }: WornModel): string {
+function dressedAs({ material, geometry }: Mesh, { def, finish }: WornModel, frame: string): string {
   const materials: readonly Material[] = Array.isArray(material) ? material : [material];
-  return materials.map((entry: Material): string => `${finish === undefined ? null : armourPanel(entry.name, def.region, geometry)} ${entry instanceof MeshStandardMaterial ? keptMaps(entry) : null}`).join(' ');
+  return materials.map((entry: Material): string => `${finish === undefined ? null : armourPanel(entry.name, def.region, geometry, def.overlay?.frame === frame)} ${entry instanceof MeshStandardMaterial ? keptMaps(entry) : null}`).join(' ');
 }
 
 export function gearLooks(library: GearModels, frame: string, look: Pick<Look, 'wearables' | 'held'>): string[] {
@@ -158,7 +158,7 @@ export function gearLooks(library: GearModels, frame: string, look: Pick<Look, '
       continue;
     }
     const cut: string = [model.def.region, model.def.accent !== undefined, model.def.pieceTints !== undefined, model.finish !== undefined].join(' ');
-    for (const mesh of model.drawn) looks.add(`worn ${cut} ${dressedAs(mesh, model)} ${programLook(mesh)}`);
+    for (const mesh of model.drawn) looks.add(`worn ${cut} ${dressedAs(mesh, model, frame)} ${programLook(mesh)}`);
   }
   for (const id of look.held) {
     const template: Object3D | undefined = library.attachments.get(id)?.template;

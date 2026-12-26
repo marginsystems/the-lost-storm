@@ -8,8 +8,8 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { RigRest, RigRestMoment } from '../../sim/content/rig-types.ts';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, RigStrikeClip, WearableDef } from '../../sim/content/types.ts';
-import type { CharacterNeeds } from '../../sim/wear.ts';
-import { droppedWear, wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
+import type { CharacterNeeds, WearLayer } from '../../sim/wear.ts';
+import { droppedWear, wearFrames, wearKey, wearLayers, wearsOnFrame } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
@@ -376,22 +376,32 @@ function isPiece(mesh: SkinnedMesh, names: ReadonlySet<string>): boolean {
   return names.size === 0 || names.has(mesh.name) || names.has(mesh.parent?.name ?? '');
 }
 
-async function loadWearable(content: Content, loader: GLTFLoader, dresser: Dresser, def: WearableDef, frame: string, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedWearable> {
-  const path: string = wearModel(def, frame);
-  const model: LoadedModel = await loadKeptModel(loader, path, gate, undefined, lane);
-  const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
-  await gate.turn();
-  const markPanels: boolean = def.pieces.some(plainPanel);
+function dressLayer(layer: WearLayer, model: LoadedModel, def: WearableDef, dresser: Dresser): SkinnedMesh[] {
+  const names: Set<string> = new Set<string>(layer.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
+  const markPanels: boolean = layer.pieces.some(plainPanel);
   const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => {
     const panel: string = names.has(mesh.name) ? mesh.name : mesh.parent?.name ?? mesh.name;
     return dressPiece(mesh, dresser, def.surfaces, markPanels ? panel : undefined);
   });
+  if (dressed.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${layer.model}`);
+  return dressed;
+}
+
+export async function loadWearLayers(content: Content, dresser: Dresser, def: WearableDef, frame: string, load: (path: string) => Promise<LoadedModel>, gate: TurnGate = OPEN_GATE): Promise<LoadedWearable> {
+  const [base, overlay] = wearLayers(def, frame);
+  const [model, extra] = await Promise.all([load(base.model), overlay === undefined ? null : load(overlay.model)]);
+  await gate.turn();
+  const dressed: SkinnedMesh[] = dressLayer(base, model, def, dresser);
+  if (overlay !== undefined && extra !== null) dressed.push(...dressLayer(overlay, extra, def, dresser));
   const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints, def.pieceTintsByFrame?.get(frame));
-  if (pieces.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${path}`);
   const beside: Set<string> = new Set<string>(def.iconWith.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   const iconWith: SkinnedMesh[] = beside.size === 0 ? [] : skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, beside));
   await gate.turn();
-  return { def, frame, finish: finishOf(content, def), model: path, pieces, drawn: mergeSkinnedAlike(pieces), iconWith };
+  return { def, frame, finish: finishOf(content, def), model: base.model, pieces, drawn: mergeSkinnedAlike(pieces), iconWith };
+}
+
+function loadWearable(content: Content, loader: GLTFLoader, dresser: Dresser, def: WearableDef, frame: string, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedWearable> {
+  return loadWearLayers(content, dresser, def, frame, (path: string): Promise<LoadedModel> => loadKeptModel(loader, path, gate, undefined, lane), gate);
 }
 
 interface FramedWearable {

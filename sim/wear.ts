@@ -71,8 +71,23 @@ export function droppedWear(content: Content, rig: string): Set<string> {
   return keys;
 }
 
-export function wearModel(def: WearableDef, frame: string): string {
+export function wearModel(def: Pick<WearableDef, 'model'>, frame: string): string {
   return def.model.replaceAll(WEAR_FRAME, frame);
+}
+
+export interface WearLayer {
+  readonly model: string;
+  readonly pieces: readonly string[];
+}
+
+export function wearLayers(def: WearableDef, frame: string): readonly [WearLayer] | readonly [WearLayer, WearLayer] {
+  const model: string = wearModel(def, frame);
+  const overlay = def.overlay;
+  if (overlay?.frame !== frame) return [{ model, pieces: def.pieces }];
+  const pieces: readonly string[] = def.pieces.filter((name: string): boolean => !overlay.replaces.includes(name));
+  const extra: string = wearModel(overlay, frame);
+  if (extra === model) return [{ model, pieces: pieces.length === 0 ? [] : [...new Set([...pieces, ...overlay.pieces])] }];
+  return [{ model, pieces }, { model: extra, pieces: overlay.pieces }];
 }
 
 export function wearsOnFrame(def: WearableDef, frame: string): boolean {

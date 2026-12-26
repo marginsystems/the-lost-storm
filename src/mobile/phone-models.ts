@@ -12,6 +12,7 @@ export const PHONE_COPIED: readonly string[] = [
   'models/wear/mage/default.glb',
   'models/wear/mage/ranger.glb',
   'models/wear/mage/uniforms.glb',
+  'models/wear/man/armour.glb',
   'models/wear/man/hair.glb',
   'models/wear/man/peasant.glb',
   'models/wear/man/ranger.glb',

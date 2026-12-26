@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { join } from 'node:path';
-import { compress, facesOf, garments, held, joined, jointIn, primitiveOf, required, soupOf, wornShares, type Skinned } from './mage-worn-parts.ts';
+import { compress, facesOf, garments, held, joined, jointIn, primitiveOf, required, soupOf, wornShares, type Skinned, type WornFace } from './mage-worn-parts.ts';
 import { dressMaterials, type Textile } from './mage-textiles.ts';
 import { travellerAtlas } from './traveller-atlas.ts';
 import { bodySurface, prepareBody, type PreparedBody } from './fit-over.ts';
@@ -20,17 +20,22 @@ const HARDWARE: Readonly<Record<string, Textile>> = { trim: 'brass', lining: 'tw
 
 function mount(document: Document, name: string, fabric: string, materials: ReadonlyMap<string, Material>, neck: PreparedBody): void {
   const root = document.getRoot();
-  const buffer = required(root.listBuffers()[0], 'buffer');
   const node: Node = required(root.listNodes().find((item: Node): boolean => item.getName() === name), name);
-  const mesh: Mesh = required(node.getMesh(), name);
-  const joints: string[] = required(node.getSkin(), 'skin').listJoints().map((joint: Node): string => joint.getName());
   const faces = facesOf(garments(document, [name], name === 'Traveller_Arm_Skin' ? 'skin' : fabric));
   const parts: Ornament[] = regalia(name, soupOf(faces));
+  mountOrnaments(document, node, faces, parts, materials, neck);
+}
+
+export function mountOrnaments(document: Document, node: Node, faces: readonly WornFace[], parts: readonly Ornament[], materials: ReadonlyMap<string, Material>, neck?: PreparedBody): void {
+  const name: string = node.getName();
+  const buffer = required(document.getRoot().listBuffers()[0], 'buffer');
+  const mesh: Mesh = required(node.getMesh(), name);
+  const joints: string[] = required(node.getSkin(), 'skin').listJoints().map((joint: Node): string => joint.getName());
   const follow = wornShares(faces);
   for (const key of new Set(parts.map(({ cut }: Ornament): string => cut.material))) {
     const pieces: Ornament[] = parts.filter(({ cut }: Ornament): boolean => cut.material === key);
     const fitted: Skinned[] = pieces.map(({ cut, pin, collar }: Ornament): Skinned => {
-      if (collar === true) return fitCollar(cut, neck, follow, joints);
+      if (collar === true) return fitCollar(cut, required(neck, 'neck'), follow, joints);
       const anchor = pin === undefined ? null : follow(pin);
       return held(cut, anchor === null ? follow : () => anchor, (bone: string): number => jointIn(joints, bone));
     });
@@ -39,7 +44,8 @@ function mount(document: Document, name: string, fabric: string, materials: Read
     for (const { cut, color, wear } of pieces) {
       for (let i: number = 0; i < cut.positions.length; i += 3) {
         const level: number = wear?.[i / 3] ?? 1;
-        colors.push(color.r * level, color.g * level, color.b * level);
+        if (key === 'jewel') colors.push(level, level, level);
+        else colors.push(color.r * level, color.g * level, color.b * level);
       }
     }
     if (body.positions.length > 3 * 65535) throw new Error(`Too many vertices for ${name} ${key}`);

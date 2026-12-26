@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content, HeroDef } from '../sim/content/types.ts';
 import { heroRig } from '../sim/hero.ts';
-import { frameOf, heroBase, lookOf, wearModel } from '../sim/wear.ts';
+import { frameOf, heroBase, lookOf, wearLayers, type WearLayer } from '../sim/wear.ts';
 import { createWorld } from '../sim/world/create.ts';
 import type { World } from '../sim/world/types.ts';
 import { PHONE_MODELS, modelFile } from '../src/mobile/phone-models.ts';
@@ -21,7 +21,8 @@ function startFiles(hero: string): readonly string[] {
   const rig: string = heroRig(CONTENT, hero);
   const world: World = createWorld(CONTENT, { seed: 3, save: null, opening: true, hero });
   const worn: readonly string[] = lookOf(CONTENT, rig, heroBase(CONTENT, rig), world.player.equipped).wearables;
-  return [...new Set<string>([must(CONTENT.rigs.get(rig), rig).url, ...worn.map((id: string): string => wearModel(must(CONTENT.wearables.get(id), id), frameOf(CONTENT, rig)))])];
+  const layers: WearLayer[] = worn.flatMap((id: string): readonly WearLayer[] => wearLayers(must(CONTENT.wearables.get(id), id), frameOf(CONTENT, rig)));
+  return [...new Set<string>([must(CONTENT.rigs.get(rig), rig).url, ...layers.map((layer: WearLayer): string => layer.model)])];
 }
 
 function bytesOf(paths: readonly string[], longestEdge: number): number {

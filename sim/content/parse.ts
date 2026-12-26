@@ -10,6 +10,8 @@ import { atlasProblems } from './atlas.ts';
 import { affix, dropLean, family, itemBase, rarity } from './parse-items.ts';
 import { itemProblems } from './item-rules.ts';
 import { fitProblems } from './fit-rules.ts';
+import { wearable } from './parse-wear.ts';
+import { wearFrames, wearsOnFrame } from '../wear.ts';
 import { powerRuleProblems } from './power-rules.ts';
 import { auraProblems } from './aura-rules.ts';
 import { igniteProblems } from './ignite-rules.ts';
@@ -40,9 +42,9 @@ import { NOVA_SIDES } from './mend-types.ts';
 import { trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter, xpFurther } from './parse-xp.ts';
 import { boonProblems, playerBoons } from './parse-boons.ts';
-import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
-import type { ActDef, ArmourScale, AttachmentDef, BossPhase, BossSkill, ChartDef, ComboStep, Condition, Content, Delivery, FirstDropDef, HeroDef, ItemScaling, ItemSlot, LineDef, MapPlace, MonsterBehaviour, MonsterDef, NpcDef, ObjectiveDef, ObjectiveGift, PlayerDef, PropDef, RarityDef, ResistanceRules, RestraintMark, RigClips, RigDef, SkillBinding, SkillCap, SkillCombo, SkillDef, SkillTreeNodeDef, StatBlock, StatCap, TalkDef, WearAccent, WearMark, WearableDef, WearRegion, XpAfter, XpGap, ZoneDuel, ZoneExit, ZoneReturn } from './types.ts';
-import { ITEM_SLOTS, BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
+import { byId, choice, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import type { ActDef, ArmourScale, AttachmentDef, BossPhase, BossSkill, ChartDef, ComboStep, Condition, Content, Delivery, FirstDropDef, HeroDef, ItemScaling, ItemSlot, LineDef, MapPlace, MonsterBehaviour, MonsterDef, NpcDef, ObjectiveDef, ObjectiveGift, PlayerDef, PropDef, RarityDef, ResistanceRules, RestraintMark, RigClips, RigDef, SkillBinding, SkillCap, SkillCombo, SkillDef, SkillTreeNodeDef, StatBlock, StatCap, TalkDef, WearableDef, WearRegion, XpAfter, XpGap, ZoneDuel, ZoneExit, ZoneReturn } from './types.ts';
+import { ITEM_SLOTS, BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS } from './types.ts';
 import { shoreGroundSurfaces } from './shore-surfaces.ts';
 
 export interface RawContent {
@@ -210,54 +212,6 @@ function monster(value: unknown, where: string): MonsterDef {
 function attachment(value: unknown, where: string): AttachmentDef {
   const source: Fields = fields(value, where);
   return { id: text(source, 'id', where), model: text(source, 'model', where), socket: text(source, 'socket', where), stance: source['stance'] === undefined ? null : nullableText(source, 'stance', where), view: source['view'] === undefined ? 'side' : choice(source, 'view', PICTURE_VIEWS, where), surfaces: dressing(source['surfaces'], `${where}.surfaces`) };
-}
-
-function wearMark(value: unknown, where: string): WearMark {
-  const source: Fields = fields(value, where);
-  const u: number = share(source, 'u', where);
-  const v: number = share(source, 'v', where);
-  const halfWidth: number = positive(source, 'halfWidth', where);
-  const halfHeight: number = positive(source, 'halfHeight', where);
-  if (u - halfWidth < 0 || u + halfWidth > 1 || v - halfHeight < 0 || v + halfHeight > 1) throw new ContentError(where, 'the mark must fit inside the texture');
-  return { u, v, halfWidth, halfHeight };
-}
-
-function wearAccent(value: unknown, where: string): WearAccent {
-  const source: Fields = fields(value, where);
-  return { material: text(source, 'material', where), color: colour(source, 'color', where), strength: positive(source, 'strength', where), mark: source['mark'] === undefined ? null : wearMark(source['mark'], `${where}.mark`) };
-}
-
-function wearPieceTints(value: unknown, where: string): Readonly<Record<string, string>> {
-  const source: Fields = fields(value, where);
-  return Object.fromEntries(Object.keys(source).map((piece: string): [string, string] => [piece, colour(source, piece, where)]));
-}
-
-function wearFrameTints(value: unknown, where: string): ReadonlyMap<string, Readonly<Record<string, string>>> {
-  return new Map(Object.entries(fields(value, where)).map(([frame, tints]: [string, unknown]): [string, Readonly<Record<string, string>>] =>
-    [frame, wearPieceTints(tints, `${where}.${frame}`)]));
-}
-
-function wearable(value: unknown, where: string): WearableDef {
-  const source: Fields = fields(value, where);
-  return {
-    id: text(source, 'id', where),
-    model: text(source, 'model', where),
-    pieces: source['pieces'] === undefined ? [] : textList(source, 'pieces', where),
-    region: choice(source, 'region', WEAR_REGIONS, where),
-    ...(source['frames'] === undefined ? {} : { frames: textList(source, 'frames', where) }),
-    covers: source['covers'] === undefined ? [] : choiceList(source, 'covers', WEAR_REGIONS, where),
-    ...(source['showsFringe'] === undefined ? {} : { showsFringe: flag(source, 'showsFringe', where) }),
-    fit: source['fit'] === undefined ? null : text(source, 'fit', where),
-    fits: dressing(source['fits'], `${where}.fits`),
-    surfaces: dressing(source['surfaces'], `${where}.surfaces`),
-    tint: text(source, 'tint', where),
-    hides: textList(source, 'hides', where),
-    ...(source['pieceTints'] === undefined ? {} : { pieceTints: wearPieceTints(source['pieceTints'], `${where}.pieceTints`) }),
-    ...(source['pieceTintsByFrame'] === undefined ? {} : { pieceTintsByFrame: wearFrameTints(source['pieceTintsByFrame'], `${where}.pieceTintsByFrame`) }),
-    wakeLamps: source['wakeLamps'] === undefined ? 1 : share(source, 'wakeLamps', where),
-    iconWith: source['iconWith'] === undefined ? [] : textList(source, 'iconWith', where),
-    ...(source['accent'] === undefined ? {} : { accent: wearAccent(source['accent'], `${where}.accent`) }),
-  };
 }
 
 function baseLayers(value: unknown, where: string): ReadonlyMap<string, readonly string[]> {
@@ -546,6 +500,12 @@ export function contentProblems(content: Content): string[] {
   for (const def of content.attachments.values()) {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
+  }
+  const frames: string[] = wearFrames(content);
+  for (const worn of content.wearables.values()) {
+    if (worn.overlay === undefined) continue;
+    const { frame } = worn.overlay;
+    need(frames.includes(frame) && wearsOnFrame(worn, frame), `wearable ${worn.id} has an overlay for unavailable frame ${frame}`);
   }
   for (const problem of fitProblems(content)) problems.push(problem);
   need(content.zones.has(content.world.start), `world starts in unknown zone ${content.world.start}`);

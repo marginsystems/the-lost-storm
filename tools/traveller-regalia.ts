@@ -183,7 +183,7 @@ function weathered(part: ClothPart): Ornament {
   return { ...piece(part, COLLAR.graphite), wear };
 }
 
-function neckGuard(formal: boolean): Ornament[] {
+export function neckGuard(formal: boolean): Ornament[] {
   const lines: readonly Fold[] = formal ? COLLAR.traveller : COLLAR.tunic;
   const grid: Vector3[][] = lines.map(([width, front, back, low, high]: Fold, index: number): Vector3[] => {
     const layer: number = index / (lines.length - 1);

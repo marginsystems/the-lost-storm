@@ -25,7 +25,7 @@ export function fitCollar(cut: ClothPart, neck: PreparedBody, follow: (at: Vecto
   }, (bone: string): number => jointIn(joints, bone));
 }
 
-function settle(point: Vector3): Vector3 {
+export function settle(point: Vector3): Vector3 {
   const { x, y } = point;
   const side: number = smooth(SHOULDER.start, SHOULDER.end, Math.abs(x));
   const turn: number = side * smooth(SHOULDER.lower, SHOULDER.upper, y);
@@ -43,7 +43,7 @@ function tuck(point: Vector3): Vector3 {
   return point;
 }
 
-function shape(part: Primitive, adjust: (point: Vector3) => Vector3): void {
+export function shape(part: Primitive, adjust: (point: Vector3) => Vector3): void {
   const pos: Accessor = required(part.getAttribute('POSITION'), 'garment');
   const normal: Accessor = required(part.getAttribute('NORMAL'), 'garment normals');
   for (let index: number = 0; index < pos.getCount(); index += 1) {

@@ -62,11 +62,11 @@ function glbJson(path: string): Fields {
   return fields(JSON.parse(file.subarray(GLB.jsonStart, GLB.jsonStart + file.readUInt32LE(GLB.jsonLength)).toString('utf8')), path);
 }
 
-function meshNodeNames(path: string): Set<string> {
+function skinnedNodeNames(path: string): Set<string> {
   const names: Set<string> = new Set<string>();
   for (const entry of items(glbJson(path)['nodes'], `${path}.nodes`)) {
     const node: Fields = fields(entry, path);
-    if (node['mesh'] !== undefined) names.add(text(node, 'name', path));
+    if (node['mesh'] !== undefined && node['skin'] !== undefined) names.add(text(node, 'name', path));
   }
   return names;
 }
@@ -89,12 +89,16 @@ void test('every wearable finds each piece it names in the model of every body f
   for (const frame of frames) {
     for (const worn of content.wearables.values()) {
       if (!wearsOnFrame(worn, frame)) continue;
-      const path: string = `public/${wearModel(worn, frame)}`;
-      assert.ok(existsSync(path), `${worn.id} on ${frame}: ${path} is missing`);
-      const names: Set<string> = known.get(path) ?? meshNodeNames(path);
-      known.set(path, names);
-      assert.ok(names.size > 0, `${path} has no mesh`);
-      for (const piece of [...worn.pieces, ...worn.iconWith]) assert.ok(names.has(piece), `${worn.id} on ${frame}: ${path} has no mesh named ${piece}`);
+      const check = (model: string, pieces: readonly string[]): void => {
+        const path: string = `public/${model}`;
+        assert.ok(existsSync(path), `${worn.id} on ${frame}: ${path} is missing`);
+        const names: Set<string> = known.get(path) ?? skinnedNodeNames(path);
+        known.set(path, names);
+        assert.ok(names.size > 0, `${path} has no skinned mesh`);
+        for (const piece of pieces) assert.ok(names.has(piece), `${worn.id} on ${frame}: ${path} has no skinned mesh named ${piece}`);
+      };
+      check(wearModel(worn, frame), [...worn.pieces, ...worn.iconWith]);
+      if (worn.overlay?.frame === frame) check(wearModel(worn.overlay, frame), worn.overlay.pieces);
     }
   }
 });

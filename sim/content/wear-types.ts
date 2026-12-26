@@ -20,10 +20,19 @@ export interface WearAccent {
   readonly mark: WearMark | null;
 }
 
+export interface WearOverlay {
+  readonly frame: string;
+  readonly model: string;
+  readonly pieces: readonly string[];
+  readonly replaces: readonly string[];
+  readonly dyes?: Readonly<Record<string, string>>;
+}
+
 export interface WearableDef {
   readonly id: string;
   readonly model: string;
   readonly pieces: readonly string[];
+  readonly overlay?: WearOverlay;
   readonly region: WearRegion;
   readonly covers: readonly WearRegion[];
   readonly showsFringe?: boolean;

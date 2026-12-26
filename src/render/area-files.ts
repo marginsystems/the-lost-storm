@@ -1,7 +1,7 @@
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
 import type { Content, RigDef, SurfaceDef, WearableDef, ZoneDef } from '../../sim/content/types.ts';
-import type { CharacterNeeds } from '../../sim/wear.ts';
-import { wearFrames, wearKey, wearModel, wearsOnFrame, zoneCharacterNeeds } from '../../sim/wear.ts';
+import type { CharacterNeeds, WearLayer } from '../../sim/wear.ts';
+import { wearFrames, wearKey, wearLayers, wearsOnFrame, zoneCharacterNeeds } from '../../sim/wear.ts';
 import type { ZoneResources } from './zone-assets.ts';
 import { zoneResources } from './zone-assets.ts';
 
@@ -20,7 +20,8 @@ function rigFiles(def: RigDef | undefined): string[] {
 
 function wearFiles(content: Content, wanted: ReadonlySet<string>): string[] {
   return wearFrames(content).flatMap((frame: string): string[] =>
-    [...content.wearables.values()].filter((def: WearableDef): boolean => wanted.has(wearKey(frame, def.id)) && wearsOnFrame(def, frame)).map((def: WearableDef): string => wearModel(def, frame)),
+    [...content.wearables.values()].filter((def: WearableDef): boolean => wanted.has(wearKey(frame, def.id)) && wearsOnFrame(def, frame))
+      .flatMap((def: WearableDef): string[] => wearLayers(def, frame).map((layer: WearLayer): string => layer.model)),
   );
 }
 
