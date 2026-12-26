@@ -4,7 +4,9 @@ import type { Spring } from './lobby-orbit.ts';
 export const LOBBY_ARRIVAL = {
   spring: { freq: 0.5, damping: 1 },
   across: 0.5,
-  zoom: 0.66,
+  zoom: 0.58,
+  centreUntil: 0.26,
+  shaft: 0.44,
   carry: { freq: 0.62, damping: 1, across: 0.5, down: 0.02, zoom: 1.45 },
 } as const;
 
@@ -25,11 +27,18 @@ export interface LobbyArrival {
 }
 
 export function arrivingFraming(framing: ArrivalFraming, share: number): ArrivalFraming {
+  const across: number = Math.max(0, (share - LOBBY_ARRIVAL.centreUntil) / (1 - LOBBY_ARRIVAL.centreUntil));
+  const slide: number = across * across * (3 - 2 * across);
   return {
-    across: LOBBY_ARRIVAL.across + (framing.across - LOBBY_ARRIVAL.across) * share,
+    across: LOBBY_ARRIVAL.across + (framing.across - LOBBY_ARRIVAL.across) * slide,
     down: framing.down * share,
     zoom: framing.zoom * (LOBBY_ARRIVAL.zoom + (1 - LOBBY_ARRIVAL.zoom) * share),
   };
+}
+
+export function arrivalLight(share: number): number {
+  const remaining: number = 1 - share;
+  return LOBBY_ARRIVAL.shaft * remaining * remaining;
 }
 
 export function carriedFraming(framing: ArrivalFraming, share: number): ArrivalFraming {

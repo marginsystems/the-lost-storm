@@ -1454,9 +1454,21 @@ The [MIT licence](licenses/Road-Gates-MIT.txt) covers these original build123d a
 - `public/models/boundaries/drive_sift_leaf.glb`, `public/models/boundaries/drive_sift_ring.glb`, `public/models/boundaries/drive_sift_motor.glb`
 - `public/models/boundaries/drive_parish_leaf.glb`, `public/models/boundaries/drive_parish_ring.glb`, `public/models/boundaries/drive_parish_motor.glb`
 
-The title screen's gate is not one of these models. It is a scene this project built for it, with no outside model in it, rendered to pictures that the page lays back over the shapes they were rendered from (`src/title-gate/scene/`): `wide.webp` and `tall.webp` (the whole view, for a wide window and for a phone), `wide-shares.webp` and `tall-shares.webp` (how much of that light comes from the fires, from the open gate and from lightning), `wide-depth.webp` and `tall-depth.webp` (how far away each part is), `doors.webp`, `relief.webp` and `bars.webp` (the two leaves, their carving and their crossbars), `posts.webp` (the braziers' outline and the wall behind them), `passage.webp` (the way through), `sky.webp` (the clouds and the moon) and `far.webp` (the keeps on the horizon). `blender/build_title_scene.py` models and renders it with `blender/title_doors.py`, `blender/title_bars.py` (the crossbars), `blender/title_stone.py`, `blender/title_growth.py` (the ivy and the grass) and `blender/title_look.py`, `blender/finish_title_scene.py` turns the renders into pictures, and `blender/pack_title_scene.sh` packs them with `cwebp`. Its surfaces use the `iron`, `lichen_rock`, `ashlar` and `planks` textures listed in this file, all CC0.
+## Title gate
 
-The storm that covers a load is this project's own picture too: `src/cover/storm-left.webp` and `src/cover/storm-right.webp`, two banks of cloud computed from noise by `node tools/build-storm-cover.ts`, with no outside picture in them.
+The Lost Storm contributors modelled the gate in `blender/build_title_scene.py` with `title_doors.py`, `title_bars.py`, `title_stone.py`, `title_growth.py` and `title_look.py`. The stone, ivy, grass and doors use the CC0 `iron`, `lichen_rock`, `ashlar` and `planks` textures listed above. The page projects the Cycles renders in `src/title-gate/scene/` back onto the shapes they came from.
+
+- `wide.webp` and `tall.webp` show the whole gate. Their `-shares` maps isolate light from the fires, the passage and lightning. Their `-depth` maps place the scenery.
+- `doors.webp`, `relief.webp` and `bars.webp` hold the two leaves, their carving and their crossbars. `posts.webp` separates the braziers from the wall, `passage.webp` shows the way through and `far.webp` holds the distant keeps.
+- `sky.webp` comes from Poly Haven's [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky) by Sergej Majboroda, with sky edits by Jarod Guest, under [CC0](licenses/Poly-Haven-CC0.txt). The lossless WebP keeps the entire 4096 × 2048 panorama. Its blue night grade maps linear HDR luminance to three colour curves. [sky.json](src/title-gate/scene/sky.json) records the original HDR download, checksums, exact grade, encoder settings and projection.
+
+The stills and live view look up 11.14275024° at a longitude of 0.5126994556 turns from the left edge of the panorama. This puts the bright break in the clouds over the left tower, on the side of the gate lit by the cold key light. The photograph is a backdrop. The gate's lighting and shadows come from the original Cycles light groups. The title scene does not use the HDR as a light probe.
+
+`blender/finish_title_scene.py` verifies the bundled sky, projects it behind the keeps and gate at the start of the cloud drift, and blends the layers in linear light. `blender/pack_title_scene.sh` preserves the panorama and uses `cwebp` to pack the scene and the two smaller views in `gate-hint.css` and `gate-soft.css`. The current posters use the existing rendered plates and coverage masks. A fresh build composites from the original EXR passes, so individual pixels can differ.
+
+The character screen samples the same panorama in its full-resolution scene pass. It follows the camera’s direction and zoom, with 32% of the photograph’s linear light behind the courtyard mist, lightning and moving cloud banks.
+
+The separate loading overlay uses `src/cover/storm-left.webp` and `src/cover/storm-right.webp`. This project made those two cloud banks from noise with `node tools/build-storm-cover.ts`.
 
 ## Sluice Yard waterwheel and piston pump
 

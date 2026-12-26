@@ -72,7 +72,7 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
           break;
         case 'load':
           share = Math.max(share, order.share);
-          if (now === 0 || !told) fill = filledTo(share);
+          if (!told && (share < 1 || order.restored === true || said.has('drawn'))) fill = filledTo(share);
           told = true;
           break;
         case 'press':

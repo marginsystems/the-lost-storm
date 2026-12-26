@@ -14,6 +14,7 @@ export interface GateTexture {
   readonly texture: WebGLTexture;
 }
 
+const ANISOTROPY = 16;
 const FLOAT_BYTES = 4;
 const NOISE = { size: 128, seed: 9151 } as const;
 const OCTAVES: readonly { readonly cells: number; readonly weight: number }[] = [{ cells: 8, weight: 0.6 }, { cells: 16, weight: 0.27 }, { cells: 32, weight: 0.13 }];
@@ -132,7 +133,14 @@ export function pictureTexture(gl: GateContext, picture: GatePicture, grey: bool
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, grey ? gl.R8 : gl.RGBA8, grey ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, picture);
-  if (mipped) gl.generateMipmap(gl.TEXTURE_2D);
+  if (mipped) {
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const anisotropic: EXT_texture_filter_anisotropic | null = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (anisotropic !== null) {
+      const limit: unknown = gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      if (typeof limit === 'number') gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(limit, ANISOTROPY));
+    }
+  }
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipped ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

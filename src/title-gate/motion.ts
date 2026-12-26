@@ -5,11 +5,12 @@ export const GATE_MOTION = {
   strain: { at: 0.84, holds: 0.22, rate: 5, angle: 0.026, tremble: 0.0016, tremors: [31, 47] },
   swing: { rate: 3.1, angle: 1.4 },
   walk: { after: 0.26, rate: 2.7, from: -17, to: 1.4 },
-  cross: { passes: { lobby: 0.55, mist: 0.74 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.16, mistTo: 1 },
+  cross: { passes: { lobby: 0.58, mist: 0.74 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.48, clearTo: 1.48, mistFrom: 0.16, mistTo: 1 },
   thin: { takes: 1.2, slows: 1.6 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
-  fill: { rate: 5, fullFrom: 0.996, flash: 1.9 },
+  fill: { rate: 8, finishRate: 12, fullFrom: 0.996, flash: 2.5, kindle: 0.1 },
+  focus: { take: 0.96, closer: 0.042, release: 0.85 },
   light: { eye: 0.55, seam: 1, dawn: 1, swell: 0.75 },
   shake: { fade: 9, across: 38, up: 53, ring: 0.02, bar: 0.012, part: 0.034 },
 } as const;
@@ -82,15 +83,28 @@ export function filledTo(share: number): GateFill {
 }
 
 export function fillStep(fill: GateFill, target: number, now: number, step: number): GateFill {
-  const { rate, fullFrom } = GATE_MOTION.fill;
-  const speed: number = fill.speed + (rate * rate * (target - fill.level) - 2 * rate * fill.speed) * step;
-  const level: number = Math.max(fill.level, Math.min(1, fill.level + Math.max(0, speed) * step));
+  const { rate, finishRate, fullFrom } = GATE_MOTION.fill;
+  const pull: number = target >= 1 ? finishRate : rate;
+  const distance: number = fill.level - target;
+  const drift: number = fill.speed + pull * distance;
+  const decay: number = Math.exp(-pull * step);
+  const speed: number = Math.max(0, (fill.speed - pull * drift * step) * decay);
+  const level: number = Math.max(fill.level, Math.min(target, target + (distance + drift * step) * decay));
   if (target < 1 || level < fullFrom) return { level, speed, fullAt: null };
   return { level: 1, speed: 0, fullAt: fill.fullAt ?? now };
 }
 
 export function fillFlash(fill: GateFill, now: number): number {
-  return fill.fullAt === null ? 0 : Math.exp(-GATE_MOTION.fill.flash * (now - fill.fullAt));
+  if (fill.fullAt === null) return 0;
+  const { flash, kindle } = GATE_MOTION.fill;
+  const age: number = now - fill.fullAt;
+  return ease(0, kindle, age) * Math.exp(-flash * Math.max(0, age - kindle));
+}
+
+export function gateFocus(pressed: number | null, parted: number | null): number {
+  if (pressed === null) return 1;
+  const { take, closer, release } = GATE_MOTION.focus;
+  return 1 + closer * ease(0, take, pressed) * (1 - ease(0, release, parted ?? 0));
 }
 
 export function barSlide(age: number): number {

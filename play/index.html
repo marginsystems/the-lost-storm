@@ -215,10 +215,16 @@
             var gate = document.getElementById('title-gate');
             var poster = document.getElementById('gate-poster');
             var raise = function () {
-              gate.classList.add('raised');
+              if (poster.naturalWidth > 0) gate.classList.add('raised');
             };
-            if (poster.decode) poster.decode().then(raise, raise);
-            else poster.addEventListener('load', raise);
+            var lower = function () { gate.classList.remove('raised'); };
+            var reveal = function () {
+              if (poster.decode) poster.decode().then(raise, lower);
+              else raise();
+            };
+            poster.addEventListener('load', reveal);
+            poster.addEventListener('error', lower);
+            if (poster.complete) reveal();
           })();
         </script>
         <div class="title-card">

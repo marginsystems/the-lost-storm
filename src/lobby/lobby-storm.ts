@@ -129,7 +129,7 @@ function geometryOf(sheet: StormSheet): BufferGeometry {
 
 const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
 
-function loadPicture(url: string): Promise<Texture | null> {
+export function loadStormPicture(url: string): Promise<Texture | null> {
   return new Promise<Texture | null>((resolve: (picture: Texture | null) => void): void => {
     bitmaps.load(
       url,
@@ -143,7 +143,7 @@ function loadPicture(url: string): Promise<Texture | null> {
 }
 
 export async function loadStormPictures(): Promise<StormPictures | null> {
-  const [left, right] = await Promise.all([STORM_PICTURES.left, STORM_PICTURES.right].map((url: string): Promise<Texture | null> => loadPicture(url).catch((): null => null)));
+  const [left, right] = await Promise.all([STORM_PICTURES.left, STORM_PICTURES.right].map((url: string): Promise<Texture | null> => loadStormPicture(url).catch((): null => null)));
   return left === undefined || left === null || right === undefined || right === null ? null : [left, right];
 }
 

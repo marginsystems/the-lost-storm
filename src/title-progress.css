@@ -19,6 +19,39 @@
   transition: transform var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+.title-loader i::before,
+.title-loader i::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: 3px;
+  height: 3px;
+  transform: rotate(45deg);
+  background: #effaff;
+  box-shadow: 0 0 6px 1px #82ceff, 0 0 14px 2px #538cd5;
+}
+
+.title-loader i::before {
+  left: 0;
+}
+
+.title-loader i::after {
+  right: 0;
+}
+
+.title-loader::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #b98d56 22%, #f0d29c 50%, #b98d56 78%, transparent);
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.title-loader.done::after {
+  opacity: 1;
+}
+
 .title-loader.done {
   opacity: 0;
   transform: scaleX(0.52);

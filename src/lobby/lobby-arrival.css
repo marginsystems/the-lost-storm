@@ -1,0 +1,80 @@
+.lobby-screen {
+  --panel-step: calc(var(--spring-snappy-ms) / 4);
+  --panel-left: translateX(-14px);
+  --panel-right: translateX(18px);
+  --panel-bottom: translateY(14px);
+}
+
+.lobby-sheet {
+  transform: var(--panel-left);
+}
+
+.lobby-ladder {
+  transform: var(--panel-right);
+}
+
+.lobby-dock {
+  transform: var(--panel-bottom);
+}
+
+.lobby-sheet,
+.lobby-ladder,
+.lobby-dock {
+  opacity: 0;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.lobby-screen.shown .lobby-sheet,
+.lobby-screen.shown .lobby-ladder,
+.lobby-screen.shown .lobby-dock {
+  transform: none;
+  opacity: 1;
+}
+
+.lobby-screen.shown .lobby-sheet[data-swap='out'] {
+  transform: translateY(6px);
+  opacity: 0;
+  transition:
+    opacity var(--spring-exit-ms) var(--spring-exit),
+    transform var(--spring-exit-ms) var(--spring-exit);
+}
+
+.lobby-screen.shown .lobby-ladder {
+  transition-delay: calc(var(--panel-step) * 2);
+}
+
+.lobby-screen.shown .lobby-dock {
+  transition-delay: calc(var(--panel-step) * 3);
+}
+
+.lobby-strip {
+  transform: var(--panel-left);
+  opacity: 0;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.lobby-screen.shown .lobby-strip {
+  transform: none;
+  opacity: 1;
+  transition-delay: var(--panel-step);
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .lobby-screen {
+    --panel-left: var(--panel-bottom);
+    --panel-right: var(--panel-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-screen {
+    --panel-step: 0ms;
+    --panel-left: none;
+    --panel-right: none;
+    --panel-bottom: none;
+  }
+}

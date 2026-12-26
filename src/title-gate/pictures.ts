@@ -1,8 +1,10 @@
 import type { GateWindowName } from './frame.ts';
 import type { GateUrls } from './orders.ts';
 
+import { STORM_SKY } from './panorama.ts';
+
 const SHARED: Omit<GateUrls, 'plate' | 'shares' | 'depth'> = {
-  sky: new URL('./scene/sky.webp', import.meta.url).href,
+  sky: STORM_SKY.url,
   far: new URL('./scene/far.webp', import.meta.url).href,
   posts: new URL('./scene/posts.webp', import.meta.url).href,
   doors: new URL('./scene/doors.webp', import.meta.url).href,

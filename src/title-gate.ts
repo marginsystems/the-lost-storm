@@ -10,6 +10,7 @@ import { watchRatio } from './title-gate/screen-ratio.ts';
 import { openGateWire } from './title-gate/wire.ts';
 
 export const TITLE_GATE = {
+  firstFrameWithinMs: 420,
   strainWithinMs: 2600,
   passWithinMs: 5200,
   clearWithinMs: 3600,
@@ -45,6 +46,7 @@ export interface GatePass {
 
 export interface TitleGateParts {
   readonly live: () => boolean;
+  readonly pending?: () => boolean;
   readonly send: (order: GateOrder) => void;
   readonly heard: (beat: GateBeat, withinMs: number) => Promise<boolean>;
   readonly mark: (mark: GateMark, on: boolean) => void;
@@ -77,6 +79,10 @@ export interface GateStage {
 
 export const LOBBY_WAY: GateWay = { ending: 'lobby', colour: [0, 0, 0] };
 
+interface GatePress {
+  drawn: boolean;
+}
+
 function channel(colour: string, from: number): number {
   const read: number = Number.parseInt(colour.slice(from, from + 2), 16);
   return Number.isNaN(read) ? 0 : read / 255;
@@ -88,35 +94,53 @@ export function mistWay(colour: string): GateWay {
 
 export function createTitleGate(parts: TitleGateParts): TitleGate {
   let attention: GateAttention = { hovered: false, focused: false };
-  let passing: boolean = false;
-  let backing: boolean = false;
+  let passing: GatePress | null = null;
+  let backing: Promise<void> | null = null;
   const lean = (): void => parts.send({ kind: 'attend', held: attention.hovered || attention.focused });
   const settle = (): void => {
-    parts.mark('opening', false);
+    if (passing === null) parts.mark('opening', false);
     parts.mark('misty', false);
-    if (backing) return;
+    if (backing !== null) return;
     parts.mark('clear', false);
     parts.send({ kind: 'rest' });
     lean();
   };
-  const passFor = (way: GateWay): GatePass => {
-    const drawn: boolean = parts.live();
-    if (!drawn) {
-      return {
-        drawn,
-        opened: Promise.resolve(),
-        cross(through: () => void): Promise<void> {
-          through();
-          return Promise.resolve();
-        },
-        clear: (): Promise<void> => Promise.resolve(),
-      };
+  const close = async (show: () => void): Promise<void> => {
+    await parts.stand();
+    if (!parts.live()) {
+      show();
+      return;
     }
+    const turned: Promise<boolean> = parts.heard('turned', TITLE_GATE.turnWithinMs);
+    parts.send({ kind: 'back' });
+    parts.mark('clear', true);
+    await turned;
+    const settled: Promise<boolean> = parts.heard('settled', TITLE_GATE.backWithinMs);
+    show();
+    await settled;
+  };
+  const open = async (press: GatePress, way: GateWay): Promise<void> => {
+    if (!parts.live()) {
+      if (parts.pending?.() !== true) return;
+      const ready: boolean = await parts.heard('drawn', TITLE_GATE.firstFrameWithinMs);
+      if (!ready || passing !== press || parts.left() || !parts.live()) return;
+    }
+    press.drawn = true;
     parts.send({ kind: 'press', ending: way.ending, colour: way.colour });
+    await parts.heard('strained', TITLE_GATE.strainWithinMs);
+  };
+  const passFor = (press: GatePress, way: GateWay): GatePass => {
     return {
-      drawn,
-      opened: parts.heard('strained', TITLE_GATE.strainWithinMs).then((): void => undefined),
+      get drawn(): boolean {
+        return press.drawn;
+      },
+      opened: open(press, way),
       async cross(through: () => void): Promise<void> {
+        if (!press.drawn || !parts.live()) {
+          press.drawn = false;
+          through();
+          return;
+        }
         parts.mark('clear', true);
         if (way.ending === 'mist') parts.mark('misty', true);
         const passed: Promise<boolean> = parts.heard('passed', TITLE_GATE.passWithinMs);
@@ -125,6 +149,7 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
         await passed;
       },
       async clear(): Promise<void> {
+        if (!press.drawn) return;
         const cleared: Promise<boolean> = parts.heard('settled', TITLE_GATE.clearWithinMs);
         parts.send({ kind: 'thin' });
         await cleared;
@@ -135,36 +160,30 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
   return {
     attend(change: Partial<GateAttention>): void {
       attention = { ...attention, ...change };
-      if (!passing && !parts.left()) lean();
+      if (passing === null && !parts.left()) lean();
     },
     async through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void> {
-      if (passing) return;
-      passing = true;
+      if (passing !== null) return;
+      const press: GatePress = { drawn: false };
+      passing = press;
       parts.mark('opening', true);
       try {
-        await go(passFor(way));
+        if (backing !== null) {
+          await backing;
+          if (parts.left()) return;
+        }
+        await go(passFor(press, way));
       } finally {
-        passing = false;
+        passing = null;
         if (!parts.left()) settle();
       }
     },
     async back(show: () => void): Promise<void> {
-      backing = true;
+      backing = close(show);
       try {
-        await parts.stand();
-        if (!parts.live()) {
-          show();
-          return;
-        }
-        const turned: Promise<boolean> = parts.heard('turned', TITLE_GATE.turnWithinMs);
-        parts.send({ kind: 'back' });
-        parts.mark('clear', true);
-        await turned;
-        const settled: Promise<boolean> = parts.heard('settled', TITLE_GATE.backWithinMs);
-        show();
-        await settled;
+        await backing;
       } finally {
-        backing = false;
+        backing = null;
         parts.mark('clear', false);
         lean();
       }
@@ -173,7 +192,7 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
       attention = now;
       settle();
     },
-    moving: (): boolean => passing || backing,
+    moving: (): boolean => passing !== null || backing !== null,
   };
 }
 
@@ -226,6 +245,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   });
   const gate: TitleGate = createTitleGate({
     live: (): boolean => host.live() && !still(),
+    pending: (): boolean => host.pending() && !still(),
     send(order: GateOrder): void {
       host.send(order);
       sound.follow(order);
@@ -234,6 +254,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
     mark: (mark: GateMark, on: boolean): void => void title.classList.toggle(TITLE_GATE.marks[mark], on),
     async stand(): Promise<void> {
       stage.returned();
+      host.matchPlate();
       await host.heard('drawn', TITLE_GATE.standWithinMs);
     },
     left,
@@ -242,8 +263,9 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   enter.addEventListener('pointerleave', (): void => gate.attend({ hovered: false }));
   enter.addEventListener('focus', (): void => gate.attend({ focused: enter.matches(':focus-visible') }));
   enter.addEventListener('blur', (): void => gate.attend({ focused: false }));
-  window.addEventListener('resize', (): void => host.fit());
-  watchRatio({ ratio: (): number => window.devicePixelRatio, query: (media: string): MediaQueryList => window.matchMedia(media) }, (): void => host.fit());
+  const resize = (): void => host.fit(gate.moving());
+  window.addEventListener('resize', resize);
+  watchRatio({ ratio: (): number => window.devicePixelRatio, query: (media: string): MediaQueryList => window.matchMedia(media) }, resize);
   let gone: boolean = left();
   if (gone) stage.left();
   else raise();
@@ -258,6 +280,11 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
     stage.returned();
     gate.returned({ hovered: enter.matches(':hover'), focused: enter.matches(':focus-visible') });
   }).observe(title, { attributes: true, attributeFilter: ['class'] });
+  const finish = (): void => {
+    if (gate.moving()) return;
+    if (left()) stage.left();
+    else if (host.matchPlate()) gate.attend({});
+  };
   return {
     ...gate,
     fill: (share: number): void => host.fill(share),
@@ -268,7 +295,14 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
       try {
         await gate.through(go, way);
       } finally {
-        if (left() && !gate.moving()) stage.left();
+        finish();
+      }
+    },
+    async back(show: () => void): Promise<void> {
+      try {
+        await gate.back(show);
+      } finally {
+        finish();
       }
     },
   };

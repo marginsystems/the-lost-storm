@@ -31,9 +31,11 @@ export interface GateHost {
   start(): void;
   stop(): void;
   live(): boolean;
+  pending(): boolean;
   send(order: GateOrder): void;
   heard(beat: GateBeat, withinMs: number): Promise<boolean>;
-  fit(): void;
+  fit(keepPlate?: boolean): void;
+  matchPlate(): boolean;
   fill(share: number): void;
 }
 
@@ -66,6 +68,7 @@ export function createGateHost(parts: GateHostParts): GateHost {
   let drawn: boolean = false;
   let waits: readonly Wait[] = [];
   let filled: number = 0;
+  let presented: boolean = false;
   const finish = (beat: GateBeat): void => {
     const ready: readonly Wait[] = waits.filter((wait: Wait): boolean => wait.beat === beat);
     waits = waits.filter((wait: Wait): boolean => wait.beat !== beat);
@@ -95,7 +98,7 @@ export function createGateHost(parts: GateHostParts): GateHost {
     const wire: GateWire | null = wireOf((): GateWire | null => parts.wire(plate, pixels()));
     if (wire === null) return;
     running = { wire, plate };
-    wire.send({ kind: 'load', share: filled });
+    wire.send({ kind: 'load', share: filled, restored: presented });
     wire.listen((said: unknown): void => {
       const beat: GateBeat | null = readBeat(said);
       if (beat === null || running?.wire !== wire) return;
@@ -105,6 +108,7 @@ export function createGateHost(parts: GateHostParts): GateHost {
       }
       if (beat === 'drawn') {
         drawn = true;
+        presented = true;
         parts.show(true);
       }
       finish(beat);
@@ -112,10 +116,18 @@ export function createGateHost(parts: GateHostParts): GateHost {
       if (running?.wire === wire) stop();
     });
   };
+  const matchPlate = (): boolean => {
+    if (running === null || plateNow() === running.plate) return false;
+    stop();
+    start();
+    return true;
+  };
   return {
     start,
+    matchPlate,
     stop,
     live: (): boolean => drawn,
+    pending: (): boolean => running !== null && !drawn,
     send(order: GateOrder): void {
       running?.wire.send(order);
     },
@@ -141,13 +153,8 @@ export function createGateHost(parts: GateHostParts): GateHost {
       filled = share;
       running?.wire.send({ kind: 'load', share });
     },
-    fit(): void {
-      if (running === null) return;
-      if (plateNow() !== running.plate) {
-        stop();
-        start();
-        return;
-      }
+    fit(keepPlate: boolean = false): void {
+      if (running === null || (!keepPlate && matchPlate())) return;
       running.wire.send({ kind: 'size', ...pixels() });
     },
   };

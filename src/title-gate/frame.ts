@@ -46,9 +46,9 @@ function gateTop(width: number, height: number, up: number): number {
   return Math.min(GATE_WINDOWS.wide.high, keystone + room * up, middle + up / 2);
 }
 
-export function gateView(width: number, height: number): GateView {
+export function gateView(width: number, height: number, plate?: GateWindowName): GateView {
   const aspect: number = width / Math.max(1, height);
-  const name: GateWindowName = aspect < GATE_FRAME.tallBelow ? 'tall' : 'wide';
+  const name: GateWindowName = plate ?? (aspect <= GATE_FRAME.tallBelow ? 'tall' : 'wide');
   const whole: GateWindow = GATE_WINDOWS[name];
   const across: number = whole.right - whole.left;
   const up: number = whole.high - whole.low;
@@ -57,6 +57,12 @@ export function gateView(width: number, height: number): GateView {
   const halfUp: number = height / metre / 2;
   const high: number = name === 'tall' ? (whole.low + whole.high) / 2 + halfUp : gateTop(width, height, halfUp * 2);
   return { name, window: { left: -halfAcross, right: halfAcross, low: high - 2 * halfUp, high } };
+}
+
+export function focusedWindow(window: GateWindow, zoom: number): GateWindow {
+  if (zoom === 1) return window;
+  const middle: number = (window.low + window.high) / 2;
+  return { left: window.left / zoom, right: window.right / zoom, low: middle + (window.low - middle) / zoom, high: middle + (window.high - middle) / zoom };
 }
 
 export function gateLens(window: GateWindow): Float32Array {

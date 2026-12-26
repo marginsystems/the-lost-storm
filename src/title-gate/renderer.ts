@@ -1,10 +1,10 @@
 import { BEYOND_FRAGMENT, BAR_FRAGMENT, BAR_VERTEX, FULL_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, PASSAGE_FRAGMENT, PASSAGE_VERTEX, PLATE_FRAGMENT, PLATE_VERTEX, POST_FRAGMENT, POST_VERTEX, SKY_FRAGMENT } from './shaders.ts';
 import { FLAME_FRAGMENT, FLAME_VERTEX, MIST_FRAGMENT, MOTE_FRAGMENT, MOTE_VERTEX, RAIN_FRAGMENT, RAIN_VERTEX, RUSH_FRAGMENT, SHAFT_FRAGMENT } from './air-shaders.ts';
-import { GATE_EYE, GATE_PASSAGE_EYE, GATE_WINDOWS, gateLens, gateView } from './frame.ts';
+import { GATE_EYE, GATE_PASSAGE_EYE, GATE_WINDOWS, focusedWindow, gateLens, gateView } from './frame.ts';
 import type { GateView, GateWindow } from './frame.ts';
 import { finishProgram, frameCopy, gridMesh, noiseTexture, seedMesh, startProgram } from './gl-kit.ts';
 import type { FrameCopy, GateContext, GateMesh, GateProgram, GateTexture, PendingProgram } from './gl-kit.ts';
-import { GATE_MOTION } from './motion.ts';
+import { GATE_MOTION, gateFocus } from './motion.ts';
 import type { GatePictureName } from './orders.ts';
 import type { GatePose } from './motion.ts';
 
@@ -13,6 +13,8 @@ export const GATE_DRAWN = {
   leafGrid: [120, 220],
   passageGrid: [50, 12],
   embers: 90,
+  sparks: 96,
+  currents: 172,
   dust: 260,
   puffs: 70,
   rain: 420,
@@ -73,10 +75,10 @@ interface GateKit {
   readonly programs: ReadonlyMap<ProgramName, GateProgram>;
 }
 
-function buildPrograms(gl: GateContext): ReadonlyMap<ProgramName, GateProgram> {
+export function prepareGate(gl: GateContext): () => ReadonlyMap<ProgramName, GateProgram> {
   const names: readonly ProgramName[] = ['sky', 'beyond', 'passage', 'leaf', 'bar', 'plate', 'post', 'shaft', 'flame', 'mote', 'rain', 'rush', 'mist'];
   const pending: readonly (readonly [ProgramName, PendingProgram])[] = names.map((name: ProgramName): readonly [ProgramName, PendingProgram] => [name, startProgram(gl, PROGRAMS[name][0], PROGRAMS[name][1])]);
-  return new Map(pending.map(([name, started]: readonly [ProgramName, PendingProgram]): readonly [ProgramName, GateProgram] => [name, finishProgram(gl, started)]));
+  return (): ReadonlyMap<ProgramName, GateProgram> => new Map(pending.map(([name, started]: readonly [ProgramName, PendingProgram]): readonly [ProgramName, GateProgram] => [name, finishProgram(gl, started)]));
 }
 
 function bindPictures(kit: GateKit, pictures: GatePictures): void {
@@ -109,8 +111,7 @@ function four(window: GateWindow): readonly [number, number, number, number] {
   return [window.left, window.right, window.low, window.high];
 }
 
-export function createGateRenderer(gl: GateContext, pictures: GatePictures, plateName: GateView['name']): GateRenderer {
-  const programs: ReadonlyMap<ProgramName, GateProgram> = buildPrograms(gl);
+export function createGateRenderer(gl: GateContext, pictures: GatePictures, plateName: GateView['name'], programs: GateKit['programs']): GateRenderer {
   const kit: GateKit = { gl, programs };
   bindPictures(kit, pictures);
   const [plateAcross, plateUp] = GATE_DRAWN.plateGrid[plateName];
@@ -119,25 +120,31 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
   const leaf: GateMesh = gridMesh(gl, GATE_DRAWN.leafGrid[0], GATE_DRAWN.leafGrid[1]);
   const passage: GateMesh = gridMesh(gl, GATE_DRAWN.passageGrid[0], GATE_DRAWN.passageGrid[1]);
   const embers: GateMesh = seedMesh(gl, GATE_DRAWN.embers, 71, false);
+  const sparks: GateMesh = seedMesh(gl, GATE_DRAWN.sparks, 151, false);
+  const currents: GateMesh = seedMesh(gl, GATE_DRAWN.currents, 571, false);
   const dust: GateMesh = seedMesh(gl, GATE_DRAWN.dust, 402, false);
   const puffs: GateMesh = seedMesh(gl, GATE_DRAWN.puffs, 977, false);
   const rain: GateMesh = seedMesh(gl, GATE_DRAWN.rain, 1311, true);
   const copy: FrameCopy = frameCopy(gl, GATE_DRAWN.frameUnit);
   let size: readonly [number, number] = [1, 1];
   let view: GateView = gateView(1, 1);
+  let frame: GateWindow = view.window;
+  let lens: Float32Array = gateLens(frame);
 
   const begin = (name: ProgramName, moment: GateMoment): GateProgram => {
     const made: GateProgram | undefined = programs.get(name);
     if (made === undefined) throw new Error(`The gate has no ${name} program`);
     const { pose } = moment;
     gl.useProgram(made.program);
-    gl.uniformMatrix4fv(made.spot('u_lens'), false, gateLens(view.window));
+    gl.uniformMatrix4fv(made.spot('u_lens'), false, lens);
     gl.uniform3f(made.spot('u_camera'), pose.across, pose.eye, GATE_EYE.z + pose.up);
     gl.uniform4f(made.spot('u_window'), ...four(GATE_WINDOWS[plateName]));
     gl.uniform4f(made.spot('u_doorWindow'), ...four(GATE_WINDOWS.door));
     gl.uniform4f(made.spot('u_passageWindow'), ...four(GATE_WINDOWS.passage));
     gl.uniform1f(made.spot('u_passageEye'), GATE_PASSAGE_EYE);
-    gl.uniform4f(made.spot('u_view'), ...four(view.window));
+    gl.uniform4f(made.spot('u_view'), ...four(frame));
+    gl.uniform1f(made.spot('u_release'), moment.sinceRelease ?? -1);
+    gl.uniform1f(made.spot('u_part'), moment.sincePart ?? -1);
     gl.uniform2f(made.spot('u_size'), size[0], size[1]);
     gl.uniform1f(made.spot('u_time'), moment.time);
     gl.uniform1f(made.spot('u_ring'), pose.ring);
@@ -193,7 +200,7 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     const motes: GateProgram = begin('mote', moment);
     gl.uniform1i(motes.spot('u_kind'), kind);
     gl.uniform1f(motes.spot('u_since'), since);
-    gl.uniform1f(motes.spot('u_scale'), (size[0] * -GATE_EYE.y) / (view.window.right - view.window.left));
+    gl.uniform1f(motes.spot('u_scale'), (size[0] * -GATE_EYE.y) / (frame.right - frame.left));
     gl.bindVertexArray(mesh.array);
     gl.drawArrays(gl.POINTS, 0, mesh.count);
   };
@@ -214,6 +221,8 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     }
     drawPosts('flame', moment);
     drawMotes(moment, 0, embers, 0);
+    if (moment.sinceRelease !== null) drawMotes(moment, 3, sparks, moment.sinceRelease);
+    drawMotes(moment, 4, currents, moment.sincePart ?? -1);
     if (moment.sinceRelease !== null) drawMotes(moment, 1, dust, moment.sinceRelease);
     if (moment.sincePart !== null) drawMotes(moment, 2, puffs, moment.sincePart);
     begin('rain', moment);
@@ -229,12 +238,15 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
   return {
     resize(width: number, height: number): void {
       size = [width, height];
-      view = gateView(width, height);
+      view = gateView(width, height, plateName);
       copy.resize(width, height);
       gl.viewport(0, 0, width, height);
     },
     draw(moment: GateMoment): void {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (moment.pose.clear >= 1 && moment.pose.mist <= 0) return;
+      frame = focusedWindow(view.window, gateFocus(moment.sinceRelease, moment.sincePart));
+      lens = gateLens(frame);
       const programFor = (name: ProgramName): GateProgram => begin(name, moment);
       inDepth(false);
       if (moment.mistAlone === null) {

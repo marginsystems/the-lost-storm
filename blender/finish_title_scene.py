@@ -1,13 +1,17 @@
+import hashlib
+import json
 import math
 import os
 import sys
+from pathlib import Path
+from typing import NamedTuple
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import bpy
 import numpy
 
-EXPOSURE, GAMMA = 1.6, 2.2
+EXPOSURE, GAMMA, WHITE = 1.6, 2.2, 0.995
 EYE = {"y": -17.0, "z": 1.55}
 PLANE = 1.2
 WINDOWS = {"wide": (-12.6, 12.6, -3.1, 11.075), "tall": (-5.3, 5.3, -7.2, 15.74), "door": (-3.75, 3.75, -0.2, 7.0)}
@@ -16,8 +20,9 @@ POSTS = {"x": 3.98, "y": -1.72, "reach": 0.66, "foot": 0.045, "middle": 4.434, "
 OPENING = {"half": 3.44, "spring": 3.2}
 SHARED = {"wide": 0.36, "tall": 0.5}
 WET = {"from": -0.8, "to": -1.2, "most": 0.34}
-SKY = {"window": (-13.0, 13.0, 1.0, 16.6), "size": (1040, 624), "moon": (-4.7, 9.3)}
-FAR = {"window": (-13.0, 13.0, 5.0, 10.6), "size": (3120, 672), "rim": 0.022, "lit": (0.05, 0.075, 0.11)}
+SCENE = Path(__file__).resolve().parents[1] / "src" / "title-gate" / "scene"
+SKY_SIZE = (4096, 2048)
+FAR = {"window": (-13.0, 13.0, 5.0, 10.6), "size": (3120, 672), "rim": 0.022, "lit": (0.05, 0.075, 0.11), "light_x": -4.5}
 RIDGES: tuple[dict[str, object], ...] = (
     {"seed": 3, "base": 7.7, "rough": 5.2, "fog": (5.4, 10.2), "soft": 0.03, "tone": (0.026, 0.04, 0.064), "keep": ()},
     {"seed": 11, "base": 6.7, "rough": 3.4, "fog": (5.6, 8.5), "soft": 0.006, "tone": (0.013, 0.02, 0.033), "keep": (
@@ -38,6 +43,12 @@ WEIGHTS = {"cold": 0.5, "fire": 0.82, "gap": 1.0, "bolt": 1.0}
 SEED = 23
 
 Array = numpy.ndarray
+
+
+class Sky(NamedTuple):
+    pixels: Array
+    pitch: float
+    centre: float
 
 
 def load(folder: str, name: str) -> Array:
@@ -128,40 +139,52 @@ def rolls(across: Array, up: Array, cells: float, octaves: int, seed: int) -> Ar
     return total / whole
 
 
-def heavens() -> Array:
-    wide, tall = SKY["size"]
-    left, right, low, high = SKY["window"]
-    x, z = numpy.meshgrid(left + (numpy.arange(wide) + 0.5) / wide * (right - left), low + (numpy.arange(tall) + 0.5) / tall * (high - low))
-    across, up = x / 13 + 5, z / 7 + 5
-    bend_x, bend_y = rolls(across, up, 1.3, 4, SEED), rolls(across, up, 1.3, 4, SEED + 40)
-    body = rolls(across + bend_x * 1.1, up + bend_y * 0.8, 1.6, 7, SEED + 80)
-    fine = rolls(across + bend_y * 0.9, up + bend_x * 0.7, 4.2, 5, SEED + 120)
-    thick = ease(0.36, 0.66, body * 0.8 + fine * 0.2)
-    moon = numpy.hypot((x - SKY["moon"][0]) * 0.8, z - SKY["moon"][1])
-    halo = numpy.exp(-moon * 0.42) * 0.95 + numpy.exp(-moon * 1.5) * 1.5
-    lit = ease(0.44, 0.7, rolls(across + bend_x * 1.1 - 0.035, up + bend_y * 0.8 - 0.05, 1.6, 7, SEED + 80)) - thick
-    base = numpy.array([0.011, 0.019, 0.034], dtype=numpy.float32)
-    cloud = numpy.array([0.034, 0.052, 0.082], dtype=numpy.float32)
-    glow = numpy.array([0.16, 0.24, 0.36], dtype=numpy.float32)
-    sky = base + cloud * thick[..., None] * (0.7 + 0.6 * numpy.clip(-lit, 0, 1))[..., None]
-    sky = sky + glow * (halo * (0.16 + 0.84 * (1 - thick) ** 1.6 + 0.35 * numpy.clip(-lit, 0, 1)))[..., None]
-    return sky * (0.72 + 0.28 * ease(1, 7, z))[..., None]
+def load_sky() -> Sky:
+    source = json.loads((SCENE / "sky.json").read_text())
+    path = SCENE / "sky.webp"
+    if hashlib.sha256(path.read_bytes()).hexdigest() != source["processed"]["sha256"]:
+        raise ValueError(f"{path} does not match sky.json")
+    projection = source["projection"]
+    pitch, centre = float(projection["pitchDegrees"]), float(projection["centreU"])
+    if projection["type"] != "equirectangular" or not -90 <= pitch <= 90 or not 0 <= centre <= 1:
+        raise ValueError(f"Invalid title sky projection: {projection}")
+    image = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        image.colorspace_settings.name = "Non-Color"
+        wide, tall = image.size
+        if (wide, tall) != SKY_SIZE:
+            raise ValueError(f"Expected {SKY_SIZE} title sky, got {(wide, tall)}")
+        held = numpy.empty(wide * tall * 4, dtype=numpy.float32)
+        image.pixels.foreach_get(held)
+        return Sky(held.reshape(tall, wide, 4)[..., :3], math.radians(pitch), centre)
+    finally:
+        bpy.data.images.remove(image)
 
 
-def horizon(sky: Array) -> tuple[Array, Array]:
+def sky_light(sky: Sky, x: Array, z: Array) -> Array:
+    height = z - EYE["z"]
+    sine, cosine = math.sin(sky.pitch), math.cos(sky.pitch)
+    forward = -EYE["y"] * cosine - height * sine
+    up = -EYE["y"] * sine + height * cosine
+    across = sky.centre + numpy.arctan2(x, forward) / math.tau
+    above = 0.5 + numpy.arctan2(up, numpy.hypot(x, forward)) / math.pi
+    shown = sample(sky.pixels, across, above)
+    return -numpy.log1p(-numpy.minimum(numpy.maximum(shown, 0) ** GAMMA, WHITE)) / EXPOSURE
+
+
+def horizon(sky: Sky) -> tuple[Array, Array]:
     wide, tall = FAR["size"]
     left, right, low, high = FAR["window"]
     cell = (right - left) / wide
     x, z = numpy.meshgrid(left + (numpy.arange(wide) + 0.5) * cell, low + (numpy.arange(tall) + 0.5) / tall * (high - low))
-    back = SKY["window"]
-    colour = sample(sky, (x - back[0]) / (back[1] - back[0]), (z - back[2]) / (back[3] - back[2]))
+    colour = sky_light(sky, x, z)
     whole = numpy.zeros_like(x)
     for ridge in RIDGES:
         soft = float(ridge["soft"])
         cover = sum(ease(-soft, soft, skyline(x + cell * shift, ridge) - z) for shift in (-0.375, -0.125, 0.125, 0.375)) / 4
         reach = round(FAR["rim"] / cell)
-        beside = numpy.where(x > SKY["moon"][0], numpy.roll(cover, reach, axis=1), numpy.roll(cover, -reach, axis=1))
-        rim = cover * (1 - beside) * numpy.exp(-numpy.abs(x - SKY["moon"][0]) * 0.22) * (len(ridge["keep"]) > 0)
+        beside = numpy.where(x > FAR["light_x"], numpy.roll(cover, reach, axis=1), numpy.roll(cover, -reach, axis=1))
+        rim = cover * (1 - beside) * numpy.exp(-numpy.abs(x - FAR["light_x"]) * 0.22) * (len(ridge["keep"]) > 0)
         fog = ease(*ridge["fog"], z)[..., None]
         shade = numpy.array(ridge["tone"], dtype=numpy.float32)
         solid = shade * (0.9 + 0.1 * fog) + colour * 0.7 * (1 - fog) + numpy.array(FAR["lit"], dtype=numpy.float32) * rim[..., None]
@@ -271,7 +294,7 @@ def posts(picture: Array, place: Array, window: str) -> Array:
     return numpy.concatenate(pair, axis=1)
 
 
-def plate(folder: str, out: str, window: str, sky: Array, far: tuple[Array, Array]) -> None:
+def plate(folder: str, out: str, window: str, sky: Sky, far: tuple[Array, Array]) -> None:
     lit = groups(folder, f"{window}-full", ("cold", "fire", "bolt"))
     gap = load(folder, f"{window}-front-gap")[..., :3] * WEIGHTS["gap"]
     cover = load(folder, f"{window}-full-cold")[..., 3]
@@ -281,8 +304,7 @@ def plate(folder: str, out: str, window: str, sky: Array, far: tuple[Array, Arra
     x, z = numpy.meshgrid(left + (numpy.arange(wide) + 0.5) / wide * (right - left), low + (numpy.arange(tall) + 0.5) / tall * (high - low))
     flare = lum(lit["fire"])
     lit["fire"] = lit["fire"] * (1 - ease(-WET["from"], -WET["to"], -z) * (1 - WET["most"] / numpy.maximum(flare, WET["most"])))[..., None]
-    back = SKY["window"]
-    behind = sample(sky, (x - back[0]) / (back[1] - back[0]), (z - back[2]) / (back[3] - back[2]))
+    behind = sky_light(sky, x, z)
     strip = FAR["window"]
     along, above = (x - strip[0]) / (strip[1] - strip[0]), (z - strip[2]) / (strip[3] - strip[2])
     held = (sample(far[1], along, above) * (above < 1))[..., None]
@@ -290,7 +312,8 @@ def plate(folder: str, out: str, window: str, sky: Array, far: tuple[Array, Arra
     air = open_air(cover < 0.98)
     behind = numpy.where(air[..., None], behind, numpy.array(SHUT, dtype=numpy.float32))
     still = lit["cold"] + lit["fire"] + behind * (1 - cover[..., None])
-    save(out, window, pack(still))
+    painted = pack(still)
+    save(out, window, painted)
     warm = lum(lit["fire"]) / (lum(still) + 1e-4)
     half = (round(wide * SHARED[window]), round(tall * SHARED[window]))
     leaf = (PLANE - EYE["y"]) / -EYE["y"]
@@ -302,10 +325,9 @@ def plate(folder: str, out: str, window: str, sky: Array, far: tuple[Array, Arra
     ])
     save(out, f"{window}-shares", shares)
     if window == "wide":
-        save(out, "posts", posts(pack(still), place, window))
+        save(out, "posts", posts(painted, place, window))
     place[standing(place), 3] = 0
     save(out, f"{window}-depth", depth_of(place, GRIDS[window]))
-    save(out, f"{window}-hint", shrink(pack(still), *((32, 18) if window == "wide" else (18, 39))))
 
 
 def doors(folder: str, out: str, art_path: str) -> None:
@@ -349,11 +371,10 @@ def doors(folder: str, out: str, art_path: str) -> None:
 def main() -> None:
     folder, out, art_path, wanted = sys.argv[sys.argv.index("--") + 1 :][:4]
     os.makedirs(out, exist_ok=True)
-    sky = heavens()
+    sky = load_sky()
     far = horizon(sky)
     for name in wanted.split(","):
         if name == "sky":
-            save(out, "sky", pack(sky))
             save(out, "far", numpy.concatenate([pack(far[0]), far[1][..., None]], axis=-1))
         elif name == "doors":
             doors(folder, out, art_path)

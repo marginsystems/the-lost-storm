@@ -44,7 +44,7 @@ void test('the seal fills to the share it is told, never falls back, and flares 
 
 void test('a gate that comes back after the load is full at once and does not flare again', (): void => {
   const made: Rig = rig();
-  made.player.order({ kind: 'load', share: 1 });
+  made.player.order({ kind: 'load', share: 1, restored: true });
   made.run(0.5);
   assert.ok(made.drawn.every((moment: GateMoment): boolean => moment.fill === 1 && moment.flash === 0));
 });

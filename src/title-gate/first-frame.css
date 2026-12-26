@@ -23,6 +23,40 @@ body {
   container-type: size;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .title-gate {
+    animation: gate-approach calc(var(--spring-smooth-ms) * 3) var(--spring-smooth) backwards;
+    transform-origin: 50% 56%;
+  }
+
+  .title-gate::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 56%, transparent 6%, #091423 56%, #020710 86%);
+    opacity: 0;
+    animation: storm-lift calc(var(--spring-smooth-ms) * 3) var(--spring-smooth) backwards;
+  }
+
+  @keyframes gate-approach {
+    from {
+      transform: scale(1.045);
+    }
+  }
+
+  @keyframes storm-lift {
+    from {
+      opacity: 0.94;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.65);
+    }
+  }
+}
+
 html.lobby-resume .title-gate {
   visibility: hidden;
 }

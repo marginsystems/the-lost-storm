@@ -15,6 +15,7 @@ import { QUALITY_TIERS } from '../mobile/quality.ts';
 import { createLobbyEmotes, LOBBY_CLIPS } from './lobby-emotes.ts';
 import { createGestureClips, fetchGestureClip } from '../render/gesture-clips.ts';
 import { turnGate, type FramePacer } from '../render/paced-work.ts';
+import { loadStormPicture } from './lobby-storm.ts';
 import { createLobbyPipeline } from './lobby-render.ts';
 import type { LobbyPipeline } from './lobby-render.ts';
 import { groundGeometry, valueNoise } from './lobby-ground.ts';
@@ -37,7 +38,7 @@ import type { LobbyBody, LobbyLook } from './lobby-body.ts';
 import type { LobbyMist } from './lobby-mist.ts';
 import { anotherAsked, createLobbyGather, LOBBY_GATHER } from './lobby-gather.ts';
 import type { LobbyGather } from './lobby-gather.ts';
-import { arrivingFraming, carriedFraming, createLobbyArrival } from './lobby-arrival.ts';
+import { arrivalLight, arrivingFraming, carriedFraming, createLobbyArrival } from './lobby-arrival.ts';
 import type { LobbyArrival } from './lobby-arrival.ts';
 import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, zoomBy } from './lobby-orbit.ts';
 import type { LobbyOrbit, LobbyWheel, OrbitView } from './lobby-orbit.ts';
@@ -216,7 +217,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   let drawnOnce: boolean = false;
   let placing: Promise<void> | null = null;
   const pipelineFor = (renderer: WebGLRenderer): LobbyPipeline => {
-    pipeline ??= createLobbyPipeline(renderer, scene, camera, sky.texture, pacer, detail);
+    pipeline ??= createLobbyPipeline(renderer, scene, camera, sky.texture, pacer, detail, loadStormPicture);
     return pipeline;
   };
   const placeDressing = async (made: LobbyPipeline, tier: QualityName): Promise<void> => {
@@ -420,7 +421,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
       gathered = gather.step(dt, awaited(), motion.matches);
-      shaft.step(dt, camera, Math.max(cast.absence, gathered));
+      shaft.step(dt, camera, Math.max(cast.absence, gathered, arrivalLight(arrived)));
       const { bothClouds, sky: skyDetail }: LobbyDetail = detail();
       const lightning: number = dressing.step(dt, camera, motion.matches, bothClouds);
       lights.flash(lightning);
@@ -430,7 +431,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       MOON_EDGE.value.setRGB(0, 0, 0);
       opened(renderer, tier).render(tier, devicePixelRatio);
       drawnOnce = true;
-      return true;
+      return waitingForWardrobe === null && cast.lead !== null && cast.lead === cast.wanted;
     },
     steered(): boolean {
       return active() && steered(orbit);

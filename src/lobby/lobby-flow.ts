@@ -26,9 +26,10 @@ import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
 import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import type { LobbyDetail } from './lobby-detail.ts';
+import { createLobbyPreparation, type LobbyPreparation } from './lobby-preparation.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyStage } from './lobby-stage.ts';
-import type { LobbyLook } from './lobby-body.ts';
+import { bodyKey, type LobbyLook } from './lobby-body.ts';
 import { createCharacterChange } from './character-change.ts';
 import type { CharacterChange } from './character-change.ts';
 import type { PeekedCharacter } from './character-peek.ts';
@@ -172,12 +173,13 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     held = next;
     screen.setBusy(next);
   };
-  let warming: Promise<void> | null = null;
+  const preparation: LobbyPreparation = createLobbyPreparation();
   const warmStage = (): Promise<void> => {
-    stage.dress(parts.look());
-    const next: Promise<void> = (warming ?? Promise.resolve()).then((): Promise<void> => stage.warm(parts.renderer, parts.tier())).catch((): void => undefined);
-    warming = next;
-    return next;
+    const look: LobbyLook = parts.look();
+    const tier: QualityName = parts.tier();
+    const key: string = JSON.stringify([tier, parts.detail(), bodyKey(parts.content, parts.library, look)]);
+    stage.dress(look);
+    return preparation.request(key, (): Promise<void> => stage.warm(parts.renderer, tier));
   };
 
   const lobbyAhead = (): boolean => active || !parts.title.classList.contains(LOBBY_FLOW.goneClass);
@@ -189,9 +191,9 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   };
 
   const scheduleRoster = (): void => {
-    const current: Promise<void> | null = warming;
+    const current: Promise<void> | null = preparation.current;
     void (current ?? Promise.resolve()).then((): void => {
-      if (!lobbyAhead() || current !== warming) return undefined;
+      if (!lobbyAhead() || current !== preparation.current) return undefined;
       rosterPending = true;
       warmOthers();
       return undefined;
@@ -219,6 +221,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, into);
     if (!into) {
       rosterPending = false;
+      preparation.release();
       stage.release();
       parts.restore();
       if (fromLobby) await parts.clearOut();
@@ -356,6 +359,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, false);
     stage.arrival.approach();
     rosterPending = false;
+    preparation.release();
     stage.release();
     parts.restore();
     busy = false;
@@ -515,7 +519,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     straight,
     toTitle,
     warm(): Promise<void> {
-      if (straight() || wentStraight) return Promise.resolve();
+      if (straight() || wentStraight || busy || active) return Promise.resolve();
       const warmed: Promise<void> = warmStage();
       scheduleRoster();
       return warmed;

@@ -80,14 +80,11 @@ void main() {
   float low = 1.0 - smoothstep(0.05, 1.0, uv.y);
   float mist = smoothstep(0.3, 0.9, fog) * (0.22 + 0.78 * low);
 
-  vec3 nightLow = vec3(0.020, 0.024, 0.034);
-  vec3 nightHigh = vec3(0.036, 0.050, 0.074);
   vec3 storm = vec3(0.56, 0.68, 0.92);
   vec3 pale = vec3(0.88, 0.93, 1.0);
   vec3 ember = vec3(0.62, 0.48, 0.36);
 
-  vec3 col = mix(nightLow, nightHigh, smoothstep(0.25, 1.0, uv.y));
-  col += ember * 0.04 * (1.0 - smoothstep(0.0, 0.45, uv.y)) * (0.4 + fog);
+  vec3 col = ember * 0.04 * (1.0 - smoothstep(0.0, 0.45, uv.y)) * (0.4 + fog);
   col += vec3(0.42, 0.50, 0.62) * mist * 0.17;
   float band = smoothstep(0.56, 0.74, uv.y) * (1.0 - 0.4 * smoothstep(0.82, 1.0, uv.y));
   float uncovered = 1.0 - (1.0 - smoothstep(0.2, 0.34, uv.x)) * (1.0 - smoothstep(0.72, 0.84, uv.y));

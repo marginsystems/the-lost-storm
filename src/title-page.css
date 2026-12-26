@@ -60,6 +60,53 @@ body #title {
   background-clip: text;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.fonts-wait) .title-name-small::before,
+  html:not(.fonts-wait) .title-name-small::after {
+    animation: unfurl var(--spring-bouncy-ms) var(--spring-smooth) var(--arrive-step) backwards;
+  }
+
+  .title-name-small::before {
+    transform-origin: right;
+  }
+
+  .title-name-small::after {
+    transform-origin: left;
+  }
+
+  html:not(.fonts-wait) .title-name-large {
+    background-image: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.88) 49%, rgba(215, 240, 255, 0.36) 52%, transparent 60%), var(--name-metal);
+    background-size: 320% 100%, 100% 100%;
+    background-position: 100% 0, center;
+    background-repeat: no-repeat;
+    animation: title-resolve calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) backwards;
+  }
+
+  html:not(.fonts-wait) #title.ready .title-name-large {
+    background-position: 0 0, center;
+    transition: background-position calc(var(--spring-bouncy-ms) * 2) var(--spring-ios-smooth);
+  }
+
+  #title.opening .title-head {
+    transform: translateY(-10px) scale(1.035);
+    transition: transform var(--spring-bouncy-ms) var(--spring-smooth);
+  }
+
+  @keyframes unfurl {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes title-resolve {
+    from {
+      opacity: 0;
+      transform: scale(1.065);
+      filter: blur(5px);
+    }
+  }
+}
+
 .title-where {
   display: inline-grid;
   grid-template-columns: auto 0fr;

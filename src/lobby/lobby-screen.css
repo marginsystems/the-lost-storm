@@ -1,3 +1,5 @@
+@import "./lobby-arrival.css";
+
 .lobby-screen {
   --sheet-bg: rgba(8, 11, 17, 0.72);
   --sheet-dim: rgba(239, 230, 214, 0.48);
@@ -31,39 +33,6 @@
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
-}
-
-.lobby-sheet,
-.lobby-ladder,
-.lobby-dock {
-  transform: translateY(10px);
-  opacity: 0;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    transform var(--spring-bouncy-ms) var(--spring-bouncy);
-}
-
-.lobby-screen.shown .lobby-sheet,
-.lobby-screen.shown .lobby-ladder,
-.lobby-screen.shown .lobby-dock {
-  transform: none;
-  opacity: 1;
-}
-
-.lobby-screen.shown .lobby-sheet[data-swap='out'] {
-  transform: translateY(6px);
-  opacity: 0;
-  transition:
-    opacity var(--spring-exit-ms) var(--spring-exit),
-    transform var(--spring-exit-ms) var(--spring-exit);
-}
-
-.lobby-screen.shown .lobby-ladder {
-  transition-delay: 60ms;
-}
-
-.lobby-screen.shown .lobby-dock {
-  transition-delay: 120ms;
 }
 
 .lobby-sheet {
@@ -329,19 +298,6 @@ body[data-lobby] #vignette {
 
 .lobby-column {
   display: contents;
-}
-
-.lobby-strip {
-  transform: translateY(10px);
-  opacity: 0;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    transform var(--spring-bouncy-ms) var(--spring-bouncy);
-}
-
-.lobby-screen.shown .lobby-strip {
-  transform: none;
-  opacity: 1;
 }
 
 .strip-list {

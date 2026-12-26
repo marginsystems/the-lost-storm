@@ -1,5 +1,5 @@
-import type { Camera, IUniform, Material, Object3D, Texture, ToneMapping, WebGLRenderer } from 'three';
-import { ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, CineonToneMapping, Color, ColorManagement, CustomToneMapping, HalfFloatType, LinearToneMapping, Mesh, MeshStandardMaterial, NeutralToneMapping, OrthographicCamera, ReinhardToneMapping, Scene, ShaderMaterial, SRGBTransfer, Vector2, VSMShadowMap, WebGLRenderTarget } from 'three';
+import type { Camera, IUniform, Material, Object3D, ShaderMaterial, Texture, ToneMapping, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, CineonToneMapping, Color, ColorManagement, CustomToneMapping, HalfFloatType, LinearToneMapping, Mesh, MeshStandardMaterial, NeutralToneMapping, OrthographicCamera, ReinhardToneMapping, Scene, SRGBTransfer, Vector2, VSMShadowMap, WebGLRenderTarget } from 'three';
 import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -22,6 +22,8 @@ import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { LobbyDetail } from './lobby-detail.ts';
+import { createLobbySky, type LobbySky, type SkyLoader } from './lobby-sky.ts';
+export { backdropMaterial } from './lobby-sky.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -38,8 +40,8 @@ export interface LobbyRenderTier {
 
 export const LOBBY_RENDER: { readonly tiers: Readonly<Record<QualityName, LobbyRenderTier>> } = {
   tiers: {
-    desktop: { pixelRatio: 2, samples: 4, anisotropy: 8, bloom: { strength: 0.42, radius: 0.72, threshold: 0.78 } },
-    mobile: { pixelRatio: 1.5, samples: 4, anisotropy: 4, bloom: null },
+    desktop: { pixelRatio: 2, samples: 4, anisotropy: 16, bloom: { strength: 0.42, radius: 0.72, threshold: 0.78 } },
+    mobile: { pixelRatio: 1.5, samples: 4, anisotropy: 16, bloom: null },
   },
 };
 
@@ -66,13 +68,6 @@ export interface LobbyPipeline {
   compileInto(root: Object3D): Promise<void>;
   warm(name: QualityName, devicePixelRatio: number, standIns: readonly Object3D[], inView?: boolean): Promise<void>;
   release(): void;
-}
-
-const BACKDROP_VERTEX: string = 'varying vec2 vUv;\nvoid main() {\n  vUv = uv;\n  gl_Position = vec4( position.xy, 0.0, 1.0 );\n}';
-const BACKDROP_FRAGMENT: string = 'uniform sampler2D tMap;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D( tMap, vUv );\n}';
-
-export function backdropMaterial(backdrop: Texture): ShaderMaterial {
-  return new ShaderMaterial({ vertexShader: BACKDROP_VERTEX, fragmentShader: BACKDROP_FRAGMENT, uniforms: { tMap: { value: backdrop } }, depthTest: false, depthWrite: false, toneMapped: false });
 }
 
 const TONE_DEFINES: ReadonlyMap<ToneMapping, string> = new Map<ToneMapping, string>([
@@ -268,13 +263,14 @@ function free(built: Built | null): void {
   built.bloomed?.quad.dispose();
 }
 
-export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camera: Camera, backdrop: Texture, pacer: FramePacer, detail: () => Pick<LobbyDetail, 'bloom' | 'samples'>): LobbyPipeline {
+export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camera: Camera, backdrop: Texture, pacer: FramePacer, detail: () => Pick<LobbyDetail, 'bloom' | 'samples'>, loadSky?: SkyLoader): LobbyPipeline {
   let built: Built | null = null;
   let sharpened: number = 0;
   let ratio: number = 0;
   const size: Vector2 = new Vector2();
   const drawn: Vector2 = new Vector2();
-  const sky: ShaderMaterial = backdropMaterial(backdrop);
+  const horizon: LobbySky = createLobbySky(backdrop, camera, loadSky);
+  const sky: ShaderMaterial = horizon.material;
   const skyQuad: FullScreenQuad = new FullScreenQuad(sky);
 
   const ready = (samples: number, bloom: LobbyBloom | null): Built => {
@@ -359,6 +355,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     active.output.material.defines = outputDefines(renderer.outputColorSpace, renderer.toneMapping);
     const postPasses: readonly Material[] = [active.guard.material, ...(active.bloomed === null ? [] : bloomMaterials(active.bloomed.pass))];
     return Promise.all([
+      horizon.prepare(),
       compileInto(scene),
       compileWith(renderer, active.target, (): Promise<Object3D> => renderer.compileAsync(quadScene([sky]), QUAD_CAMERA)),
       compileWith(renderer, active.guarded, (): Promise<Object3D> => renderer.compileAsync(quadScene(postPasses), QUAD_CAMERA)),
@@ -368,6 +365,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
 
   return {
     release(): void {
+      horizon.release();
       if (built !== null) freeTargets(built);
       drawn.set(0, 0);
     },
@@ -396,6 +394,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
         renderer.toneMappingExposure = STAGE.exposure;
         renderer.setRenderTarget(active.target);
         renderer.clear();
+        camera.updateMatrixWorld();
         skyQuad.render(renderer);
         withZoneBounceSuspended((): void => withZoneLightSuspended((): void => renderer.render(scene, camera)));
         renderer.autoClear = keptAuto;

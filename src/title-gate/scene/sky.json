@@ -1,0 +1,31 @@
+{
+  "asset": "overcast_soil_puresky",
+  "provider": "Poly Haven",
+  "license": "CC0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "source": "https://polyhaven.com/a/overcast_soil_puresky",
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/overcast_soil_puresky_4k.hdr",
+  "file": "overcast_soil_puresky_4k.hdr",
+  "width": 4096,
+  "height": 2048,
+  "sha256": "717958e9dfd092fcead82ff4691f3d615088803dd1888bb638ba948669021140",
+  "authors": [
+    "Sergej Majboroda (original)",
+    "Jarod Guest (sky edits)"
+  ],
+  "projection": {
+    "type": "equirectangular",
+    "pitchDegrees": 11.14275024,
+    "centreU": 0.5126994556
+  },
+  "processed": {
+    "file": "sky.webp",
+    "width": 4096,
+    "height": 2048,
+    "sha256": "ae6dbc6389f55396cc5e62f9647a3f398dd11911d4383c37037631618b99236f",
+    "length": 1715832,
+    "format": "lossless WebP",
+    "grade": "Y = (0.2126R + 0.7152G + 0.0722B) / 1.55 from linear HDR, then R = 9 + 39Y^1.24, G = 14 + 51Y^1.12, B = 23 + 66Y^0.99. Round each to nearest byte, clamp to [0,255].",
+    "tools": "three 0.180.0 HDRLoader.setDataType(FloatType), sharp 0.34.5 webp({ lossless: true, effort: 6 })"
+  }
+}

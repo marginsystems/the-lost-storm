@@ -1,3 +1,6 @@
+import { STORM_SKY } from './panorama.ts';
+import { GATE_MOTION } from './motion.ts';
+
 export const GATE_LIGHT = {
   exposure: 1.6,
   gamma: 2.2,
@@ -9,6 +12,7 @@ export const GATE_LIGHT = {
   shed: { soft: 0.045, share: 0.7, knee: 0.9, near: 4.5, floor: 0.004, least: 0.25, most: 1.9, plain: 0.25 },
   dawn: [0.5, 0.7, 0.95],
   mistSettles: 0.55,
+  sky: STORM_SKY,
   crisp: -0.5,
 } as const;
 
@@ -27,6 +31,8 @@ uniform vec3 u_camera;
 uniform vec4 u_window;
 uniform vec4 u_doorWindow;
 uniform float u_time;
+uniform float u_release;
+uniform float u_part;
 uniform float u_ring;
 uniform float u_angle;
 uniform float u_glow;
@@ -46,6 +52,10 @@ const float EYE = 1.55;
 const float PLANE = 1.2;
 const float HALF = 3.5;
 const float SEAL = 3.17;
+const float TURN = 6.28318530718;
+const float CATCH = ${GATE_MOTION.ring.lands.toFixed(3)};
+const float LOW = ${(GATE_MOTION.bars.low + GATE_MOTION.bars.takes).toFixed(3)};
+const float HIGH = ${(GATE_MOTION.bars.high + GATE_MOTION.bars.takes).toFixed(3)};
 const vec3 GAP = ${vector(GATE_LIGHT.gap)};
 const vec3 BOLT = ${vector(GATE_LIGHT.bolt)};
 const vec3 FIRE = ${vector(GATE_LIGHT.fire)};
@@ -63,6 +73,12 @@ float noise(vec2 at) {
 }
 float clouds(vec2 at) {
   return noise(at) * 0.55 + noise(at * 2.13 + 0.37) * 0.28 + noise(at * 4.41 + 0.71) * 0.17;
+}
+float impulse(float age, float attack, float fall) {
+  return smoothstep(0.0, attack, age) * exp(-max(0.0, age - attack) * fall);
+}
+float wind() {
+  return impulse(u_part, 0.36, 2.8);
 }
 vec2 cell(vec2 at, vec2 tile, vec2 tiles) {
   vec2 inset = vec2(0.002);
@@ -159,7 +175,9 @@ vec3 lit(vec2 at, vec3 world, vec3 light) {
   vec3 struckLight = struck(light, warm, bolt) * 1.7;
   light *= 1.0 - warm + warm * flicker;
   light += GAP * gap * 0.62 * spill(world) * u_dawn;
-  light += GAP * gap * 0.16 * u_seam * exp(-abs(world.x) * 0.9);
+  float path = exp(-abs(world.x) * 0.9);
+  float tide = impulse(u_part + min(world.y, 0.0) * 0.042, 0.32, 4.5);
+  light += GAP * gap * (0.2 * u_seam + 1.05 * tide) * path;
   light += struckLight;
   float low = max(world.z + 0.8, 0.0);
   float drift = clouds(vec2(world.x * 0.045 + u_time * 0.006, world.y * 0.05 + world.z * 0.03 - u_time * 0.003));
@@ -229,14 +247,17 @@ void main() {
   vec2 plane = vec2(mix(u_view.x, u_view.y, v_screen.x), mix(u_view.z, u_view.w, v_screen.y));
   vec2 strip = vec2((plane.x + 13.0) / 26.0, (plane.y - 5.0) / 5.6);
   vec4 far = texture(u_far, strip) * vec4(1.0, 1.0, 1.0, step(strip.y, 1.0));
-  vec2 at = vec2((plane.x + 13.0) / 26.0, (plane.y - 1.0) / 15.6);
-  float slow = u_time * 0.011;
-  vec2 bend = vec2(clouds(at * 0.6 + slow * 0.3), clouds(at * 0.6 + 0.5 - slow * 0.2)) - vec2(clouds(at * 0.6), clouds(at * 0.6 + 0.5));
-  vec3 light = unpack(texture(u_sky, at + bend * 0.16).rgb);
+  const float pitch = radians(${GATE_LIGHT.sky.pitch});
+  float height = plane.y - EYE;
+  float forward = REACH * cos(pitch) - height * sin(pitch);
+  float up = REACH * sin(pitch) + height * cos(pitch);
+  vec2 at = vec2(${GATE_LIGHT.sky.centre} + atan(plane.x, forward) / TURN, 0.5 + 2.0 * atan(up, length(vec2(plane.x, forward))) / TURN);
+  at.x += 0.006 * sin(0.098 * u_time);
+  vec3 light = unpack(texture(u_sky, at).rgb);
   float flash = exp(-length((plane - vec2(5.2, 9.0)) * vec2(0.22, 0.32)));
   light += BOLT * u_bolt * (0.05 + flash * 0.75) * (0.35 + clouds(at * 1.7 + 0.2));
   light = mix(light, unpack(far.rgb) + BOLT * u_bolt * 0.02, far.a);
-  o_colour = shown(light, 1.0 - u_clear * hole(plane - vec2(0.0, EYE)));
+  o_colour = shown(light, 1.0 - smoothstep(0.0, 0.2, u_clear) * hole(plane - vec2(0.0, EYE)));
 }
 `;
 
@@ -252,9 +273,15 @@ void main() {
   float roll = clouds(vec2(at.x * 0.05 + u_time * 0.012, at.y * 0.06 - u_time * 0.02));
   float core = exp(-length((at - vec2(0.0, 3.1)) * vec2(0.46, 0.36)));
   float wisp = clouds(vec2(at.x * 0.13 - u_time * 0.02, at.y * 0.09 + u_time * 0.015));
-  vec3 light = DAWN * (0.07 + core * 1.7) * (0.24 + roll * 0.85 + wisp * 0.75) * max(u_dawn, u_seam * 0.55);
+  vec2 screen = (v_screen - 0.5) * vec2(u_size.x / u_size.y, 1.0);
+  float bank = length(screen * vec2(1.45, 0.72)) + (wisp - 0.5) * 0.35 + (roll - 0.5) * 0.45;
+  float edge = clamp(bank, 0.0, 1.0);
+  float parted = smoothstep(0.04 + 0.38 * edge, 0.57 + 0.43 * edge, u_clear);
+  float beam = exp(-abs(at.x + (at.y - 3.1) * 0.09) * 1.35);
+  vec3 light = DAWN * (0.055 + core * 0.92 + beam * 0.62) * (0.14 + roll * 0.74 + wisp * 0.88) * max(u_dawn, u_seam * 0.55);
+  light += GAP * wind() * (0.22 + 0.54 * beam) * wisp;
   light = mix(light, u_mistColour, misted());
-  o_colour = shown(light, (1.0 - u_clear) * hole(plane));
+  o_colour = shown(light, (1.0 - parted) * hole(plane));
 }
 `;
 
@@ -377,23 +404,39 @@ void main() {
   float cooled = clamp((max(dot(normal, moon), 0.0) + 0.35) / (max(dot(still, moon), 0.0) + 0.35), 0.0, 1.6);
   vec3 lit = light * ((1.0 - warm) * cooled + warm * fired * flicker(v_world));
   vec3 beyond = vec3(0.0, 9.5, 4.0) - v_world;
-  vec3 view = normalize(vec3(u_camera.x, u_camera.y, u_camera.z + EYE) - v_world);
+  vec3 view = normalize(u_camera - v_world);
   float graze = max(dot(normal, normalize(beyond)), 0.0);
   float gleam = pow(max(dot(reflect(-view, normal), normalize(beyond)), 0.0), 14.0);
   float strength = dot(light, vec3(0.333)) / (dot(light, vec3(0.333)) + 0.05);
   float open = smoothstep(0.3, 0.8, -still.y);
   lit += GAP * u_dawn * (graze * 0.38 + gleam * 0.5) * (0.2 + strength * 0.8) * open;
   float seam = abs(v_flat.x);
-  float leak = exp(-seam * 70.0) * 1.4 + exp(-seam * 9.0) * 0.07;
+  float run = abs(from.y) + (from.y > 0.0 ? HIGH - LOW : 0.0) * 6.0;
+  float split = smoothstep(0.0, 0.19, u_release - CATCH * 0.62 - run * 0.14);
+  float leak = exp(-seam * 65.0) * 1.55 + exp(-seam * 8.0) * 0.09;
   float jag = 0.65 + 0.35 * noise(vec2(v_flat.y * 0.31, u_time * 0.35));
-  lit += GAP * leak * u_seam * jag * (1.0 - 0.6 * smoothstep(0.5, 1.2, u_angle));
+  float rim = 1.0 + split * (0.45 + 0.18 * sin(u_time * 4.2 - run)) + 3.2 * wind();
+  lit += GAP * leak * min(u_seam, max(0.4, split)) * jag * rim;
   float pulse = 0.8 + 0.2 * sin(u_time * 1.3 + reach * 5.0);
   float around = fract(atan(from.x, from.y) / 6.2832 + 1.0);
   float channel = smoothstep(0.6, 0.66, reach) * (1.0 - smoothstep(0.96, 1.01, reach));
   float filled = u_fill >= 1.0 ? 1.0 : (1.0 - smoothstep(u_fill - 0.012, u_fill + 0.003, around)) * step(0.0005, u_fill);
   float lead = filled * exp(-max(u_fill - around, 0.0) * 34.0) * (1.0 - smoothstep(0.97, 1.0, u_fill));
-  float held = channel * (filled * 0.62 + lead * 1.5) + u_flash;
-  lit += vec3(0.24, 0.62, 1.0) * glow * max(u_glow, held) * pulse * 2.2;
+  float wake = impulse(u_release - CATCH + 0.055, 0.065, 5.5);
+  float centre = 1.0 - smoothstep(0.28, 0.62, reach);
+  float held = channel * (filled * 0.8 + lead * 1.7) + u_flash + wake;
+  held += centre * smoothstep(0.9, 1.0, u_fill) * 0.55;
+  vec3 ice = vec3(0.18, 0.56, 1.0);
+  lit += ice * glow * max(u_glow * rim, held) * pulse * 2.2;
+  float tipped = 0.12 + strength * 0.6 + 0.32 * (1.0 + still.y);
+  float pool = exp(-reach * reach * 1.7) * (u_flash + u_glow * 0.54 + wake);
+  float travel = reach * 0.118 + (0.16 - high) * 0.26;
+  float chase = impulse(u_release - CATCH - travel, 0.105, 8.0);
+  float cut = max(dot(tilt, -from / max(reach, 0.01)), 0.0);
+  float inlay = strength * (0.09 + 0.5 * cut + 0.65 * strength);
+  lit += ice * (tipped * (pool * 0.45 + lead * channel * 0.5) + chase * inlay * 0.65);
+  float glint = exp(-abs(from.x) * 2.0 - abs(from.y) * 47.0);
+  lit += GAP * glint * (wake + u_flash) * 0.95;
   lit += struck(light, warm, bolt) * 1.5;
   o_colour = shown(lit, inside * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }
@@ -433,6 +476,10 @@ void main() {
   vec3 still = vec3(0.0, -1.0, 0.0);
   float fired = clamp((flame(v_world, facing(still)) + 0.006) / (flame(v_closed, still) + 0.006), 0.0, 1.8);
   vec3 light = unpack(bar.rgb) * (0.3 + 0.7 * fired * flicker(v_world)) * (1.0 + u_bolt * 1.4);
+  float knock = impulse(u_release - (u_side < 0.0 ? LOW : HIGH) + 0.045, 0.052, 9.0);
+  float ridge = smoothstep(0.018, 0.26, max(light.r, light.b));
+  light += FIRE * (0.04 + ridge) * knock * 1.3;
+  light += GAP * u_seam * exp(-abs(v_closed.x) * 5.0) * (0.025 + ridge * 0.62);
   o_colour = shown(light, bar.a * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }
 `;
