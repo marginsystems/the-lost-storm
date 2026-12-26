@@ -5,7 +5,7 @@ import { familyComplete, familyPieces } from './content/power-rules.ts';
 import { baseOf, rarityOf } from './items.ts';
 import type { ReadonlyVec2 } from './math.ts';
 import { directionOf } from './math.ts';
-import { allocatedNodes, inGroup, resolveLeft, resolveSkill } from './stats.ts';
+import { allocatedNodes, channelCast, inGroup, resolveLeft, resolveSkill } from './stats.ts';
 import type { Actor, BuffState, EmpowerState, Equipment, ItemInstance, PlayerState, PowerState, World } from './world/types.ts';
 import { addFlaskCharges } from './world/flask-charges.ts';
 import { findHero } from './world/heroes.ts';
@@ -99,7 +99,7 @@ function sharedDamage(skill: SkillDef, share: number | undefined): SkillDef {
   return share === undefined ? skill : { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share } };
 }
 
-function cast(world: World, player: PlayerState, effect: CastEffect, event: PowerEvent): void {
+function cast(world: World, player: PlayerState, effect: CastEffect, event: PowerEvent, trigger: PowerTriggerDef): void {
   const def: SkillDef | undefined = world.content.skills.get(effect.skill);
   if (def === undefined) return;
   const skill: SkillDef = sharedDamage(resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats), effect.weaponShare);
@@ -110,7 +110,7 @@ function cast(world: World, player: PlayerState, effect: CastEffect, event: Powe
     ownerId: player.id,
     team: 'player',
     faction: null,
-    skill,
+    skill: event.on === 'pulse' || event.on === 'hit' ? channelCast(skill, event.skill, player.stats, trigger.every, trigger.cooldown) : skill,
     origin: { x: origin.x, z: origin.z },
     direction: { x: facing.x, z: facing.z },
     target: { x: origin.x, z: origin.z },
@@ -206,7 +206,7 @@ export function firePowers(world: World, player: PlayerState, event: PowerEvent)
       const effect = trigger.effect;
       switch (effect.type) {
         case 'cast':
-          cast(world, player, effect, event);
+          cast(world, player, effect, event, trigger);
           return;
         case 'buff':
           buff(player.powers, key, effect);

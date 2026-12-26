@@ -474,8 +474,11 @@ function stepChannel(world: World, actor: Actor, action: ActionState): void {
       return;
     }
     action.timeLeft += interval;
-    if (!holdsArea(world, actor, action.skill)) resolveImpact(world, actor, action, action.skill, scale);
-    if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: action.skill, target: null, at: actor.pos })) refreshHero(world, actor);
+    const current = actor.kind === 'player' && action.slot !== null ? actor.skills[action.slot] : null;
+    const pulse: SkillDef = action.skill.damage.dpsFalloff !== undefined && current?.form === action.skill.form
+      ? { ...action.skill, damage: current.damage } : action.skill;
+    if (!holdsArea(world, actor, pulse)) resolveImpact(world, actor, action, pulse, scale);
+    if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: pulse, target: null, at: actor.pos })) refreshHero(world, actor);
   }
 }
 

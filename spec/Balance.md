@@ -42,6 +42,7 @@ For a discrete attack the reference period is the longer of its unmodified-speed
 |---|---:|---:|---:|
 | Cleave | 10 | 300 | 3,000 |
 | Heaving Cleave | 10 | 180 | 1,800 |
+| Millwheel | 15 | 380 | 1,900 |
 | Spell Strike | 25 | 1,120 | 28,000 |
 | Firewheel | 30 | 825 | 16,500 |
 
@@ -52,11 +53,18 @@ For a discrete attack the reference period is the longer of its unmodified-speed
 | Cleave | — | 36 | 5,500 | 4 | 12% |
 | Whirling Cleave | 1,800 | 36 | 3,200 | 4 | 12% |
 | Millwheel | 1,900 | 36 | 9,800 | 2 | 15% |
+| Firewheel | 2,400 | 36 | 11,000 | 2 | 15% |
 | Fanned Quarrel | — | 20 | 2,500 | 2.4 | 18% |
 
 Successfully equipping or removing an item interrupts an attack using a gear-dependent allowance or falloff during a pending turn, windup or channel. It preserves recovery time. This prevents a bonus calculated with one piece of gear from being used with the next.
 
-These rates describe the direct hit. A proc, an enemy moving out of reach, overkill or time spent casting other skills can change actual results. Use the seeded single and pack fights to measure those interactions.
+Each new turn uses the damage resolved for the current stats when the same form is still in its slot. This includes temporary bonuses gained during the previous turn. The opening attack still sets the channel's cost, reach and behavior.
+
+The rates above describe the direct hit. When a momentum channel triggers another spell on a hit or pulse, use a reference turn against one enemy at zero momentum. Count one hit or pulse per turn. Multiply the speed-adjusted interval by the required count and take the longer of this period and the trigger cooldown. Scale the spell's weapon and flat damage by that period divided by the resolved spell cooldown, up to full damage. A spell with no cooldown keeps its full damage. The reference stays fixed as momentum and crowd size increase, so faster turns and hitting more enemies can still reward the player with more casts. Trigger counts, control effects and manual casts are unchanged.
+
+At 1.6 attack speed Millwheel takes 0.2 seconds per turn before momentum. A Thunderclap every third pulse gets 0.6 / 4 of its usual direct damage. Forked has its own 0.6 second cooldown, so its Forkline gets 0.6 / 0.9. Both examples assume unmodified spell cooldowns.
+
+Heavy Quarrel reaches full charge after 0.48 seconds with a 1.6× radius. Its 0.8 second cooldown starts with the windup. After the 0.36 second recovery, a full shot takes 0.84 seconds from start to ready. For a button hold of `t` seconds the bolt fires at `s = min(0.48, max(0.12, t))` before tick rounding. The windup sets the earliest release and a full charge fires automatically. The damage multiplier per second is `(1 + 1.4 × s / 0.48) / max(0.8, s + 0.36)`. Full charge gives the best sustained damage in that model. A full bolt still deals 2.4 times the base hit.
 
 ## Why the cost scales
 
@@ -83,7 +91,7 @@ Arguments in order are seed, level, rounds, width and output directory. Default 
 
 Each founder spends its available level points and fills its active bar from unlocked abilities. Founders cycle through weapon groups. Three legendary slots and four rare slots keep the item budget comparable. The reference weapon in build.weapon selects a group. The actual rolled weapon is gear.weapon. Each generation takes parents from both ends of the score and progress-rate rankings, counting a parent only once. Descendants reroll items and affixes, move legendary slots, change individual skills or passives, regrow part of the tree, or combine equipment and build changes. Duplicate candidates are skipped.
 
-Each candidate faces a level-scaled Colossus and six Brutes in separate eight-second trials. Training uses the search seed and offsets +9 and +10. Each encounter selects the highest median score from primary attacks and a rotating skill bar, each with or without dodging. Dodging aims five units away from the closest enemy at the start of each eight-action cycle if available. The pilot waits for an attack or turn already in progress and advances on a cast or a rejected command. Steering updates every four frames.
+Each candidate faces a level-scaled Colossus and six Brutes in separate eight-second trials. Training uses the search seed and offsets +9 and +10. Each encounter selects the highest median score from primary attacks and a rotating skill bar, each with or without dodging, plus a fifth sustained primary tactic. The first four tactics release held skills after 1.2 seconds at the next steering update. The sustained tactic keeps steering momentum channels until the game stops them or boss evasion interrupts them. It uses the ordinary primary behavior for other skills. Candidates and controls use the same choices. Dodging aims five units away from the closest enemy at the start of each eight-action cycle if available. The pilot waits for an attack or turn already in progress and advances on a cast or a rejected command. Steering updates every four frames.
 
 Progress rate divides the fraction of original enemy life removed by clear time. Incomplete fights and deaths use the full time limit. The encounter score is `log1p(rate × time limit) × (1 + 0.25 × remaining life fraction)`. Successful fast clears continue to earn points, while doing no damage earns zero. Scores are averaged across both encounters. The separate combined rate is the geometric mean of single-target and pack rates. It excludes the survival bonus.
 

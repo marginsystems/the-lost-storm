@@ -274,13 +274,24 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
   const rate: number = expectedHit(stats, lifted) * castScale / cycle;
   const threshold: number = falloffThreshold(dpsFalloff, level);
   if (rate <= threshold) return lifted;
-  const scale: number = (threshold + (rate - threshold) * dpsFalloff.retained) / rate;
-  return { ...lifted, damage: {
-    ...lifted.damage,
-    weaponPercent: lifted.damage.weaponPercent * scale,
-    flatMin: lifted.damage.flatMin * scale,
-    flatMax: lifted.damage.flatMax * scale,
+  return scaleHit(lifted, (threshold + (rate - threshold) * dpsFalloff.retained) / rate);
+}
+
+function scaleHit(skill: SkillDef, scale: number): SkillDef {
+  const damage = skill.damage;
+  return { ...skill, damage: {
+    ...damage,
+    weaponPercent: damage.weaponPercent * scale,
+    flatMin: damage.flatMin * scale,
+    flatMax: damage.flatMax * scale,
   } };
+}
+
+export function channelCast(skill: SkillDef, source: SkillDef, stats: StatBlock, every: number, cooldown: number): SkillDef {
+  if (source.momentum === null || source.press?.type !== 'channel' || skill.cooldown <= 0) return skill;
+  const interval: number = source.press.interval / (source.scalesWithAttackSpeed ? effectiveAttackSpeed(stats) : 1);
+  const period: number = Math.max(cooldown, every * interval);
+  return period >= skill.cooldown ? skill : scaleHit(skill, period / skill.cooldown);
 }
 
 function falloffThreshold(rule: NonNullable<SkillDef['damage']['dpsFalloff']>, level: number): number {

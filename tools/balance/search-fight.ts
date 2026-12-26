@@ -15,9 +15,9 @@ import { stepWorld } from '../../sim/world/step.ts';
 import type { Command, MonsterState, PlayerState } from '../../sim/world/types.ts';
 import type { Candidate } from './search-build.ts';
 
-export type Policy = 'rotation' | 'primary' | 'kite' | 'kiteRotation';
+export type Policy = 'rotation' | 'primary' | 'kite' | 'kiteRotation' | 'sustain';
 
-export const POLICIES: readonly Policy[] = ['rotation', 'primary', 'kite', 'kiteRotation'];
+export const POLICIES: readonly Policy[] = ['rotation', 'primary', 'kite', 'kiteRotation', 'sustain'];
 
 export const ENCOUNTERS = ['boss', 'ranged'] as const;
 export type Encounter = typeof ENCOUNTERS[number];
@@ -113,7 +113,8 @@ export function fight(content: Content, level: number, candidate: Candidate, see
     if (hero.action === null && hero.pivot === null && hero.intent.type !== 'attack') {
       commands = attack(hero, target, turn, policy);
     } else if (hero.action !== null && hero.held.length > 0 && frames % TRIAL.decide === 0) {
-      commands = frames - heldAt >= TRIAL.hold
+      const sustained: boolean = policy === 'sustain' && hero.action.skill.press?.type === 'channel' && hero.action.skill.momentum !== null;
+      commands = !sustained && frames - heldAt >= TRIAL.hold
         ? hero.held.map((slot: number): Command => ({ type: 'hold', slot, down: false }))
         : [{ type: 'steer', aim: { ...target.pos } }];
     }

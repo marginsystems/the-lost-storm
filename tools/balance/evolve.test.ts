@@ -6,7 +6,7 @@ import { buildPoints, buildProblems } from '../../sim/rl/build.ts';
 import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { weaponGroupId } from '../../sim/rl/tree-build.ts';
 import { must } from '../../test/support.ts';
-import { progressRate } from './search-fight.ts';
+import { POLICIES, progressRate } from './search-fight.ts';
 import { classify, inTurn, referencePanel, search } from './evolve.ts';
 import { median } from './diagnostics.ts';
 import type { FightAll } from './evolve.ts';
@@ -66,14 +66,14 @@ void test('a replayable generation descends from both tails with legal gear, ski
     assert.equal(Object.values(gear).filter((item): boolean => item?.rarity === 'stormtouched').length, 3);
     for (const slot of ITEM_SLOTS) assert.equal(content.itemBases.get(must(gear[slot], slot).base)?.slot, slot);
     const first = entry.fights.filter((trial): boolean => trial.seed === settings.seed);
-    assert.deepEqual(first.map((trial): string => trial.policy), ['rotation', 'primary', 'kite', 'kiteRotation', 'rotation', 'primary', 'kite', 'kiteRotation']);
+    assert.deepEqual(first.map((trial): string => trial.policy), [...POLICIES, ...POLICIES]);
     const scores: number[] = [];
     for (let i = 0; i < entry.fights.length; i += 3) {
       const runs = entry.fights.slice(i, i + 3);
       assert.deepEqual(runs.map((trial): number => trial.seed), [51, 60, 61]);
       scores.push(must(runs.map((trial): number => trial.score).toSorted((a: number, b: number): number => a - b)[1], 'median'));
     }
-    assert.equal(entry.score, (Math.max(...scores.slice(0, 4)) + Math.max(...scores.slice(4))) / 2);
+    assert.equal(entry.score, (Math.max(...scores.slice(0, POLICIES.length)) + Math.max(...scores.slice(POLICIES.length))) / 2);
     const retreat = must(first[2], 'kite').casts;
     assert.ok(retreat.length > 1);
     assert.equal(retreat[1], must(first[1], 'primary').casts[0]);
