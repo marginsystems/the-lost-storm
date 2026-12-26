@@ -174,7 +174,8 @@ export function createCoinHeap(): CoinHeap {
       changed = true;
       return {
         place(age: number, fromX: number, fromZ: number, x: number, floor: number, z: number): void {
-          if (pile.settled) return;
+          const last: CoinThrow | null = pile.thrown;
+          if (pile.settled && age >= COINS.rest && last !== null && last.x === x && last.floor === floor && last.z === z) return;
           pile.thrown = { age, fromX, fromZ, x, floor, z };
           fall(pile, pile.thrown, age);
           changed = true;

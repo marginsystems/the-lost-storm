@@ -5,7 +5,7 @@ import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { baseOf } from '../../sim/items.ts';
 import type { GroundItem, World, WorldEvent } from '../../sim/world/types.ts';
 import type { CharacterLibrary } from './character-loader.ts';
-import { coinCount, coinSlots, firstLanding } from './coin-fall.ts';
+import { COINS, coinCount, coinSlots, firstLanding } from './coin-fall.ts';
 import type { CoinSlot } from './coin-fall.ts';
 import type { CoinHeap, CoinPile } from './coin-heap.ts';
 import { COIN_LOOK, createCoinHeap } from './coin-heap.ts';
@@ -30,7 +30,7 @@ import { impactIn, TOSS, tossPose } from './loot-toss.ts';
 import type { FramePacer } from './paced-work.ts';
 import { workPaced } from './paced-work.ts';
 import { newLooks } from './program-look.ts';
-import { springTo, WEAR_FADE, type Springy } from './wear-spring.ts';
+import { settledPiece, springTo, WEAR_FADE, type Springy } from './wear-spring.ts';
 
 export const LOOT = {
   lightSeedStep: 0.137,
@@ -50,6 +50,8 @@ const UP: Vector3 = new Vector3(0, 1, 0);
 interface Lit {
   readonly marker: MarkerChoice;
   readonly light: LootLight | null;
+  restingOn: World['zone'] | null;
+  seenAge: number;
 }
 
 interface GoldEntry extends Lit {
@@ -57,7 +59,6 @@ interface GoldEntry extends Lit {
   readonly group: Group;
   readonly pile: CoinPile;
   readonly landsAt: number;
-  seenAge: number;
 }
 
 interface ModelEntry extends Lit {
@@ -70,14 +71,12 @@ interface ModelEntry extends Lit {
   readonly waiting: boolean;
   readonly size: Springy;
   hidden: boolean;
-  seenAge: number;
 }
 
 interface KeepsakeEntry extends Lit {
   readonly kind: 'keepsake';
   readonly group: Group;
   readonly keepsake: Keepsake;
-  seenAge: number;
 }
 
 type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
@@ -130,6 +129,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
   const heap: CoinHeap = createCoinHeap();
   scene.add(heap.mesh);
   const entries: Map<number, LootEntry> = new Map<number, LootEntry>();
+  const seen: Set<number> = new Set<number>();
 
   const lights: LootLights = createLootLights();
   scene.add(...lights.meshes);
@@ -192,7 +192,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     const group: Group = new Group();
     scene.add(group);
     const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
-    const lit: Lit & { seenAge: number } = { marker, light: lightFor(marker, ground.id), seenAge: age };
+    const lit: Lit = { marker, light: lightFor(marker, ground.id), restingOn: null, seenAge: age };
     if (ground.content.kind === 'gold') {
       const slots: readonly CoinSlot[] = coinSlots(ground.id, coinCount(ground.content.amount));
       const shade: Mesh = contactShadow();
@@ -299,14 +299,17 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
       lastTime = world.time;
       const moved: boolean = lastZone !== world.zone.id;
+      seen.clear();
       if (moved) {
+        for (const entry of entries.values()) release(entry);
+        entries.clear();
+        tosses.keep(seen);
         lights.clear();
         heap.forgetPulled();
         tosses.forgetPrepared();
         lastZone = world.zone.id;
       }
       finds?.step(world, dt);
-      const seen: Set<number> = new Set<number>();
       for (const ground of extra.length === 0 ? world.ground : [...world.ground, ...extra]) {
         seen.add(ground.id);
         if (!tosses.out(ground, (): boolean => modelReady(world, ground))) continue;
@@ -322,11 +325,13 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
           entry = build(world, ground, age, late);
           entries.set(ground.id, entry);
         }
+        const settled: boolean = age >= (entry.kind === 'gold' ? COINS.rest : TOSS.rest);
+        if (settled && entry.restingOn === world.zone && entry.group.position.x === ground.pos.x && entry.group.position.z === ground.pos.z) continue;
         const pose: TossPose = tossPose(age, (Math.abs(ground.id) * LOOT.yawSeedStep) % 1);
-        const x: number = ground.from.x + (ground.pos.x - ground.from.x) * pose.share;
-        const z: number = ground.from.z + (ground.pos.z - ground.from.z) * pose.share;
+        const x: number = pose.share === 1 ? ground.pos.x : ground.from.x + (ground.pos.x - ground.from.x) * pose.share;
+        const z: number = pose.share === 1 ? ground.pos.z : ground.from.z + (ground.pos.z - ground.from.z) * pose.share;
         const rest: number = standLift(world.zone, world.content.props, ground.pos.x, ground.pos.z);
-        const lift: number = standLift(world.zone, world.content.props, x, z);
+        const lift: number = pose.share === 1 ? rest : standLift(world.zone, world.content.props, x, z);
         if (entry.light !== null) {
           entry.light.place(ground.pos.x, floorHeight + rest, ground.pos.z);
           entry.light.show(age >= (entry.kind === 'gold' ? entry.landsAt : TOSS.flight));
@@ -353,11 +358,14 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
             break;
           }
         }
+        const revealed: boolean = entry.kind !== 'model' || (!entry.hidden && settledPiece(entry.size));
+        entry.restingOn = settled && revealed ? world.zone : null;
       }
-      const taken: ReadonlySet<number> = takenBy(world.player.id, happened);
+      let taken: ReadonlySet<number> | undefined;
       for (const [id, entry] of entries) {
         if (seen.has(id)) continue;
-        release(entry, !moved && taken.has(id));
+        if (entry.kind === 'gold') taken ??= takenBy(world.player.id, happened);
+        release(entry, taken?.has(id));
         entries.delete(id);
       }
       queue?.flush();

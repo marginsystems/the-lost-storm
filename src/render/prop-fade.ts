@@ -37,17 +37,17 @@ export interface FadeSet {
   readonly levels: CutSpring[];
 }
 
+const AXES = ['x', 'z', 'y'] as const;
 const RESTING: CutSpring = { level: 0, velocity: 0 };
 
 export function segmentHitsBox(from: FadePoint, to: FadePoint, box: Box3): boolean {
   let enter: number = 0;
   let leave: number = 1;
-  const axes: readonly [number, number, number, number][] = [
-    [from.x, to.x - from.x, box.min.x, box.max.x],
-    [from.y, to.y - from.y, box.min.y, box.max.y],
-    [from.z, to.z - from.z, box.min.z, box.max.z],
-  ];
-  for (const [start, span, low, high] of axes) {
+  for (const axis of AXES) {
+    const start: number = from[axis];
+    const span: number = to[axis] - start;
+    const low: number = box.min[axis];
+    const high: number = box.max[axis];
     if (span === 0) {
       if (start < low || start > high) return false;
       continue;
@@ -86,12 +86,29 @@ export function fadeTargets(hero: Vec2, monsters: readonly FadeActor[], loot: re
   return points;
 }
 
-export function stepFade(set: FadeSet, eye: FadePoint, targets: readonly FadePoint[], dt: number): boolean {
+function sightBounds(eye: FadePoint, targets: readonly FadePoint[]): Box3 {
+  const bounds: Box3 = new Box3();
+  bounds.min.set(eye.x, eye.y, eye.z);
+  bounds.max.copy(bounds.min);
+  for (const target of targets) {
+    bounds.min.x = Math.min(bounds.min.x, target.x);
+    bounds.min.y = Math.min(bounds.min.y, target.y);
+    bounds.min.z = Math.min(bounds.min.z, target.z);
+    bounds.max.x = Math.max(bounds.max.x, target.x);
+    bounds.max.y = Math.max(bounds.max.y, target.y);
+    bounds.max.z = Math.max(bounds.max.z, target.z);
+  }
+  return bounds;
+}
+
+export function stepFade(set: FadeSet, eye: FadePoint, targets: readonly FadePoint[], dt: number, bounds: Box3 = sightBounds(eye, targets)): boolean {
   let moved: boolean = false;
   for (let index: number = 0; index < set.boxes.length; index += 1) {
     const box: Box3 | undefined = set.boxes[index];
     const before: CutSpring = set.levels[index] ?? RESTING;
-    const after: CutSpring = box === undefined ? RESTING : springCut(before, covers(eye, targets, box) ? 1 : 0, dt);
+    const covered: boolean = box !== undefined && bounds.intersectsBox(box) && covers(eye, targets, box);
+    if (!covered && before.level === 0 && before.velocity === 0) continue;
+    const after: CutSpring = box === undefined ? RESTING : springCut(before, covered ? 1 : 0, dt);
     set.levels[index] = after;
     if (after.level === before.level) continue;
     set.fade.setX(index, after.level);
@@ -178,5 +195,7 @@ export function setFadeTargets(list: readonly FadePoint[]): void {
 }
 
 export function aimFade(eye: FadePoint, dt: number): void {
-  for (const set of sets) stepFade(set, eye, targets, dt);
+  if (sets.length === 0) return;
+  const bounds: Box3 = sightBounds(eye, targets);
+  for (const set of sets) stepFade(set, eye, targets, dt, bounds);
 }

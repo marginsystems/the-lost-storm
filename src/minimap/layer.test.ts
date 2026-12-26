@@ -11,6 +11,7 @@ import { buildDescent, floorOf } from '../../sim/world/descent-path.ts';
 import { zoneGrid } from '../../sim/nav/marker-bodies.ts';
 import { createLayerPixels, LAYER } from './layer.ts';
 import type { LayerPixels, LayerRect } from './layer.ts';
+import { outlineOf, patchesIn } from './outline.ts';
 
 function freshWorld(): World {
   return createWorld(loadContent(), { seed: 1, save: null, opening: true });
@@ -117,6 +118,7 @@ void test('each Descent paints only its discovered route, even with a fully expl
     for (const layer of layers) {
       assert.ok(layer.update(world));
       assert.ok(layer.data.every((value): boolean => value === 0));
+      assert.equal(layer.light(Math.floor(zone.playerStart.x / layer.cellSize), Math.floor(zone.playerStart.z / layer.cellSize)), 0);
     }
     const alpha = (layer: LayerPixels, x: number, z: number): number => {
       const index = Math.floor(z / world.grid.cellSize) * layer.columns + Math.floor(x / world.grid.cellSize);
@@ -125,8 +127,12 @@ void test('each Descent paints only its discovered route, even with a fully expl
     const fork = must(floor.forks[0], 'fork');
     for (const point of [zone.playerStart, { x: fork.left, z: fork.cut }]) {
       assert.ok(revealAround(world, point));
+      const whole: LayerPixels = createLayerPixels();
+      whole.update(world);
       for (const layer of layers) {
-        assert.ok(layer.update(world));
+        const rect: LayerRect = must(layer.update(world), 'discovery');
+        for (const patch of patchesIn(rect, layer.columns, layer.rows)) assert.deepEqual(outlineOf(layer, patch), outlineOf(whole, patch));
+        assert.equal(layer.light(Math.floor(point.x / layer.cellSize), Math.floor(point.z / layer.cellSize)), 1);
         assert.ok(alpha(layer, point.x, point.z) > 0);
         assert.ok(alpha(layer, zone.playerStart.x, zone.playerStart.z) > 0);
         assert.equal(alpha(layer, floor.middle, floor.arena), 0);

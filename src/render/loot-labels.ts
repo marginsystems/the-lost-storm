@@ -69,6 +69,48 @@ function foldLabel(label: LootLabel, folded: boolean, more: number): void {
   else delete label.inner.dataset['more'];
 }
 
+interface LootLayout {
+  readonly folding: Folding;
+  readonly spots: ReadonlyMap<number, LabelSpot>;
+}
+
+export type ArrangeLoot = (boxes: readonly RankedBox[], foldable: readonly RankedBox[], view: ViewSize, hud: readonly ScreenRect[]) => LootLayout;
+
+function sameBoxes(current: readonly RankedBox[], previous: readonly RankedBox[]): boolean {
+  return current.length === previous.length && current.every((box: RankedBox, index: number): boolean => {
+    const old = previous[index];
+    return old !== undefined && old.id === box.id && old.rank === box.rank && old.x === box.x && old.y === box.y && old.width === box.width && old.height === box.height;
+  });
+}
+
+function sameHud(current: readonly ScreenRect[], previous: readonly ScreenRect[]): boolean {
+  return current.length === previous.length && current.every((rect: ScreenRect, index: number): boolean => {
+    const old = previous[index];
+    return old !== undefined && old.left === rect.left && old.right === rect.right && old.top === rect.top && old.bottom === rect.bottom;
+  });
+}
+
+export function createLootLayout(): ArrangeLoot {
+  let last: LootLayout | null = null;
+  let width: number = 0;
+  let height: number = 0;
+  let blockers: readonly ScreenRect[] = [];
+  let visible: readonly RankedBox[] = [];
+  let pile: readonly RankedBox[] = [];
+  return (boxes: readonly RankedBox[], foldable: readonly RankedBox[], view: ViewSize, hud: readonly ScreenRect[]): LootLayout => {
+    if (last !== null && width === view.width && height === view.height && sameBoxes(boxes, visible) && sameBoxes(foldable, pile) && sameHud(hud, blockers)) return last;
+    const folding: Folding = foldPiles(foldable, LOOT_LABELS.pileReach, LOOT_LABELS.pileKeep);
+    const spots = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), LOOT_LABELS.labelGap, view, hud);
+    width = view.width;
+    height = view.height;
+    visible = boxes.slice();
+    pile = foldable.slice();
+    blockers = hud.map((rect: ScreenRect): ScreenRect => ({ ...rect }));
+    last = { spots, folding };
+    return last;
+  };
+}
+
 export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: LootLabelHooks, itemNames: ItemNames, tagSizes: TagSizes<HTMLElement>): LootLabels {
   const labels: Map<number, LootLabel> = new Map<number, LootLabel>();
   let aimedItem: number | null = null;
@@ -82,6 +124,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   const point: Vector2 = new Vector2();
   const lying: Vector2 = new Vector2();
   const onGround: Set<GroundItem> = new Set<GroundItem>();
+  const arrange: ArrangeLoot = createLootLayout();
   const boxes: RankedBox[] = [];
   const settled: RankedBox[] = [];
   const taken: ScreenRect[] = [];
@@ -200,9 +243,8 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
           place(label.element, point);
         }
       }
-      const folding: Folding = foldPiles(pilesFold(all) ? settled : [], LOOT_LABELS.pileReach, LOOT_LABELS.pileKeep);
+      const { folding, spots } = arrange(boxes, pilesFold(all) ? settled : [], view, staticHudRects);
       for (const [id, label] of labels) foldLabel(label, folding.folded.has(id), folding.more.get(id) ?? 0);
-      const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), LOOT_LABELS.labelGap, view, staticHudRects);
       for (const box of boxes) {
         const label: LootLabel | undefined = labels.get(box.id);
         const item: HungItem | undefined = items.get(box.id);

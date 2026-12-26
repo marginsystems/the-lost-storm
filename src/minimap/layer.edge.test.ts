@@ -46,3 +46,19 @@ void test('the soft edge never shows ground the hero has not seen', (): void => 
     }
   }
 });
+
+void test('outlines use the painted discovery snapshot until the next refresh and never wrap across rows', (): void => {
+  const { world, seen } = walkedIn('hall_of_time');
+  const pixels: LayerPixels = createLayerPixels();
+  seen.fill(1);
+  pixels.update(world);
+  seen.fill(0);
+  world.player.exploredRevision += 1;
+  assert.equal(pixels.light(0, 1), 1);
+  assert.equal(pixels.light(pixels.columns - 1, 0), 1);
+  assert.equal(pixels.light(pixels.columns, 0), 0);
+  assert.equal(pixels.light(-1, 1), 0);
+  pixels.update(world);
+  assert.equal(pixels.light(0, 1), 0);
+  assert.equal(pixels.light(pixels.columns - 1, 0), 0);
+});

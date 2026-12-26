@@ -193,6 +193,7 @@ void test('the crust of a lava floor cools the same from the top down as it did 
 
 void test('the shore noise of a lake runs behind a gate, with a margin taken before it and the shape of the shore after it', (): void => {
   const body: string = floorBody({ ...PLAN, layers: [STONE, { ...STONE, still: true }] });
+  assert.ok(!body.includes('max( vBlendLow, vBlendHigh )'));
   const gate: number = body.indexOf(`if ( stillNear + stillReach > ${-STILL_SHORE.wander / 2} ) stillWander = groundFbm(`);
   const margin: number = body.indexOf(`float stillReach = dot( fwidth( vGroundXZ ), vec2( ${GROUND_EDGE_SLOPE} ) ) + max( 0.0, fwidth( vFringeLow[ 0 ] ) ) * ${STILL_SHORE.blockReach};`);
   assert.ok(margin > 0 && gate > margin);
@@ -270,5 +271,19 @@ void test('a layered floor reads only the surfaces a pixel shows, about two of t
     }
     assert.ok(Math.abs(lying / blocks.length - laid) < 0.02, `${id}: ${lying / blocks.length} lie`);
     assert.ok(Math.abs(seen / blocks.length - read) < 0.02, `${id}: ${seen / blocks.length} read`);
+  }
+});
+
+void test('the plain path skips edge noise only when every layer would continue before sampling', (): void => {
+  for (const tiled of [false, true]) {
+    const body: string = floorBody({ ...PLAN, tiled });
+    const guard: number = body.indexOf(`max( max( vBlendLow, vBlendHigh ), max( vFringeLow, vFringeHigh ) ), vec4( ${FLOOR_MATERIAL.least} )`);
+    const cut: number = body.indexOf('float floorCut =');
+    assert.ok(guard > 0 && cut > guard && cut < body.indexOf('FloorLayer floorBlend ='));
+    assert.ok(body.includes(`if ( weight <= ${FLOOR_MATERIAL.least} ) continue;`));
+    assert.ok(body.includes(`}\n}\nif ( floorLeft > ${FLOOR_MATERIAL.faint} ) {`));
+    const hot: string = floorBody({ ...PLAN, tiled, layers: [STONE, STONE, LAVA] });
+    assert.ok(!hot.includes('max( vBlendLow, vBlendHigh )'));
+    assert.ok(hot.indexOf('float floorCut =') < hot.indexOf('vec3 lavaPool ='));
   }
 });

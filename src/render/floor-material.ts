@@ -268,11 +268,11 @@ export function floorBody(layout: FloorLayout): string {
   const e = GROUND_EDGE;
   const wet: string = glsl(clampedWet(layout.wet));
   const lava: boolean = hasLava(layout);
+  const skipBare: boolean = !lava && !hasStill(layout);
   return [
     `groundBreak = smoothstep( 0.5 - ${glsl(w.breakSharpness)}, 0.5 + ${glsl(w.breakSharpness)}, groundFbm( vGroundXZ * ${glsl(w.breakScale)} ) );`,
     `groundPuddle = smoothstep( ${glsl(w.puddleFrom)}, ${glsl(w.puddleTo)}, groundFbm( vGroundXZ * ${glsl(w.puddleScale)} + 41.3 ) ) * ${wet};`,
     `groundWobble = 1.0 + ( groundNoise( vGroundXZ * ${glsl(w.roughScale)} + 7.7 ) - 0.5 ) * ${glsl(w.roughSpread * 2)};`,
-    `float floorCut = mix( ${glsl(e.low)}, ${glsl(e.high)}, groundFbm( vGroundXZ * ${glsl(e.scale)} + 3.7 ) );`,
     ...floorSpanBody(),
     'float floorLeft = 1.0;',
     'vec3 floorAlbedo = vec3( 0.0 );',
@@ -280,9 +280,12 @@ export function floorBody(layout: FloorLayout): string {
     'float floorAo = 0.0;',
     'vec3 floorNormal = vec3( 0.0 );',
     'vec3 floorGlow = vec3( 0.0 );',
+    ...(skipBare ? [`if ( any( greaterThan( max( max( vBlendLow, vBlendHigh ), max( vFringeLow, vFringeHigh ) ), vec4( ${glsl(FLOOR_MATERIAL.least)} ) ) ) ) {`] : []),
+    `float floorCut = mix( ${glsl(e.low)}, ${glsl(e.high)}, groundFbm( vGroundXZ * ${glsl(e.scale)} + 3.7 ) );`,
     ...(lava ? lavaStart() : []),
     slotMix({ name: 'floorBlend', count: layout.blendOrder.length, low: 'vBlendLow', high: 'vBlendHigh', layers: 'uBlendLayer', order: 'uBlendOrder', tiled: layout.tiled, lava }),
     slotMix({ name: 'floorFringe', count: layout.fringeOrder.length, low: 'vFringeLow', high: 'vFringeHigh', layers: 'uFringeLayer', order: 'uFringeOrder', tiled: layout.tiled, lava }),
+    ...(skipBare ? ['}'] : []),
     ...baseMix(),
     ...(lava ? ['if ( lavaGround.x > 0.0 && ! lavaFlooded ) lavaCrust = max( lavaCrust, lavaBare );', 'lavaPass( vGroundXZ, lavaSightline, lavaStepX, lavaStepY, lavaCrust, vec2( lavaPool.x, lavaPool.y / max( lavaPool.z, 0.001 ) ), lavaRise, floorAlbedo, floorRough, floorNormal, floorGlow );'] : []),
     ...(hasStill(layout) ? stillBody(stillLayers(layout)) : []),

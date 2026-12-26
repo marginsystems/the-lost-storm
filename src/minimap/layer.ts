@@ -37,9 +37,7 @@ export interface LayerRect {
   readonly rows: number;
 }
 
-export interface LayerPixels {
-  readonly columns: number;
-  readonly rows: number;
+export interface LayerPixels extends OutlineGrid {
   readonly data: Uint8ClampedArray<ArrayBuffer>;
   update(world: World): LayerRect | null;
 }
@@ -150,6 +148,7 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
   let stamp: GridStamp | null = null;
   let drawnSeen: Uint8Array = new Uint8Array(0);
   let data: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(0);
+  let lightField: Float32Array = new Float32Array(0);
   let columns: number = 0;
   let rows: number = 0;
 
@@ -158,8 +157,10 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
     for (let row: number = rect.row; row < rect.row + rect.rows; row += 1) {
       const z: number = (row + LAYER.middle) * ratio;
       for (let column: number = rect.column; column < rect.column + rect.columns; column += 1) {
-        const at: number = (row * nav.columns + column) * LAYER.channels;
+        const index: number = row * nav.columns + column;
+        const at: number = index * LAYER.channels;
         const light: number = seenAround(seen, explore, (column + LAYER.middle) * ratio, z);
+        lightField[index] = light;
         const colour: Rgba | null = light <= 0 ? null : paint(nav, column, row, look);
         if (colour === null) {
           data.fill(0, at, at + LAYER.channels);
@@ -183,6 +184,16 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
     get data(): Uint8ClampedArray<ArrayBuffer> {
       return data;
     },
+    get cellSize(): number {
+      return grid?.cellSize ?? 0;
+    },
+    solid(column: number, row: number): boolean {
+      return grid === null || solidAt(grid, column, row);
+    },
+    light(column: number, row: number): number {
+      if (column < 0 || row < 0 || column >= columns || row >= rows) return 0;
+      return lightField[row * columns + column] ?? 0;
+    },
     update(world: World): LayerRect | null {
       const stampChanged: boolean = stamp !== world.shoreBlocks;
       const active = mapDiscovery(world);
@@ -199,6 +210,7 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
         columns = nav.columns;
         rows = nav.rows;
         data = new Uint8ClampedArray(columns * rows * LAYER.channels);
+        lightField = new Float32Array(columns * rows);
       }
       if (resized || stampChanged) {
         drawnSeen = seen.slice();
@@ -213,20 +225,6 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
       fill(nav, explore, seen, rect);
       return rect;
     },
-  };
-}
-
-export function outlineGrid(world: World): OutlineGrid {
-  const nav: NavGrid = world.grid;
-  const explore: ExploreGrid = exploreGrid(world.zone);
-  const seen: Uint8Array = mapDiscovery(world) ?? new Uint8Array(explore.columns * explore.rows);
-  const ratio: number = nav.cellSize / explore.cellSize;
-  return {
-    columns: nav.columns,
-    rows: nav.rows,
-    cellSize: nav.cellSize,
-    solid: (column: number, row: number): boolean => solidAt(nav, column, row),
-    light: (column: number, row: number): number => (column < 0 || row < 0 || column >= nav.columns || row >= nav.rows ? 0 : seenAround(seen, explore, (column + LAYER.middle) * ratio, (row + LAYER.middle) * ratio)),
   };
 }
 
@@ -269,15 +267,14 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
       context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
       width = world.grid.columns * world.grid.cellSize;
       height = world.grid.rows * world.grid.cellSize;
-      const grid: OutlineGrid = outlineGrid(world);
-      for (const patch of patchesIn(rect, grid.columns, grid.rows)) {
-        const id: number = patch.row * grid.columns + patch.column;
-        const lines: OutlineLines = outlineOf(grid, patch);
+      for (const patch of patchesIn(rect, pixels.columns, pixels.rows)) {
+        const id: number = patch.row * pixels.columns + patch.column;
+        const lines: OutlineLines = outlineOf(pixels, patch);
         if (lines.clear.length + lines.faint.length === 0) {
           patches.delete(id);
           continue;
         }
-        const size: number = grid.cellSize;
+        const size: number = pixels.cellSize;
         const box: WorldBox = { minX: patch.column * size, minZ: patch.row * size, maxX: (patch.column + patch.columns + 1) * size, maxZ: (patch.row + patch.rows + 1) * size };
         patches.set(id, { box, clear: pathOf(lines.clear), faint: pathOf(lines.faint) });
       }

@@ -2,7 +2,7 @@ import type { IUniform, Object3D } from 'three';
 import { Color, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial } from 'three';
 import type { Surge } from './light-surge.ts';
 import { CALM_SURGE, surgeAt } from './light-surge.ts';
-import { BOLT_FRAGMENT, FLOOR_VERTEX, GLINT_FRAGMENT, GLINT_VERTEX, POOL_FRAGMENT, SHAFT_FRAGMENT, STANDING_VERTEX } from './loot-light-shaders.ts';
+import { BOLT_FRAGMENT, FLOOR_VERTEX, GLINT_FRAGMENT, GLINT_VERTEX, POOL_FRAGMENT, SHAFT_FRAGMENT, SHAFT_VERTEX, STANDING_VERTEX } from './loot-light-shaders.ts';
 import type { Presence } from './shaft-motion.ts';
 import { unwarm } from './warm-up.ts';
 import { crowdShare, hidden, settle } from './shaft-motion.ts';
@@ -153,7 +153,7 @@ export function createLootLights(): LootLights {
   const time: IUniform<number> = { value: 0 };
   const material = (vertexShader: string, fragmentShader: string): ShaderMaterial => new ShaderMaterial({ uniforms: { uTime: time }, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: DoubleSide, ...BLEND });
   const plane: PlaneGeometry = new PlaneGeometry(1, 1);
-  const shafts: Batch = batch(plane, material(STANDING_VERTEX, SHAFT_FRAGMENT));
+  const shafts: Batch = batch(plane, material(SHAFT_VERTEX, SHAFT_FRAGMENT));
   const bolts: Batch = batch(plane, material(STANDING_VERTEX, BOLT_FRAGMENT));
   const pools: Batch = batch(plane, material(FLOOR_VERTEX, POOL_FRAGMENT));
   const glints: Batch = batch(plane, material(GLINT_VERTEX, GLINT_FRAGMENT));

@@ -113,3 +113,16 @@ void test('a standard material is set up for the fade once and stays opaque, and
   const basic: MeshBasicMaterial = new MeshBasicMaterial();
   assert.equal(withFade(basic), basic);
 });
+
+void test('a prop beyond all sight lines rests until it covers loot and eases back when the camera leaves', (): void => {
+  const set: FadeSet = treeAt(-4, -4);
+  const rest = set.levels[0];
+  const player: FadePoint[] = fadeTargets({ x: 0, z: 0 }, [], [], FLAT);
+  const loot: FadePoint[] = fadeTargets({ x: 0, z: 0 }, [], [{ pos: { x: -6, z: -6 } }], FLAT);
+  assert.equal(stepFade(set, EYE, player, CUTAWAY.longestStep), false);
+  assert.equal(set.levels[0], rest);
+  assert.equal(stepFade(set, EYE, loot, CUTAWAY.longestStep), true);
+  assert.ok(set.fade.getX(0) > 0);
+  assert.equal(settle(set, player, 60).at(-1), 0);
+  assert.equal(set.fade.getX(0), 0);
+});

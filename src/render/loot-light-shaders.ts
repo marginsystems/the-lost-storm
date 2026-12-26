@@ -65,6 +65,10 @@ export const LIGHT_SHAPE = {
 
 const S = LIGHT_SHAPE;
 
+const HASH: string = `float lightHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}`;
+
 const SHARED: string = `
 uniform float uTime;
 varying vec2 vUv;
@@ -73,9 +77,7 @@ varying float vGlow;
 varying float vShade;
 varying float vSeed;
 varying vec3 vSize;
-float lightHash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+${HASH}
 float lightNoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -112,16 +114,43 @@ const FINISH: string = `
   #include <colorspace_fragment>
 `;
 
-export const STANDING_VERTEX: string = `
-${ATTRIBUTES}
-void main() {
-${PASS_ON}
+const MOTES: string = `varying vec4 vMotes[${S.motes}];`;
+
+const STANDING: string = `
   vec3 base = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vec3 toCamera = cameraPosition - base;
   vec2 facing = normalize(vec2(toCamera.x, toCamera.z) + vec2(0.0001, 0.0));
   vec3 right = vec3(facing.y, 0.0, -facing.x);
   vec3 world = base + right * position.x * aSize.x + vec3(0.0, (position.y + 0.5) * aSize.y, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+`;
+
+export const STANDING_VERTEX: string = `
+${ATTRIBUTES}
+void main() {
+${PASS_ON}
+${STANDING}
+}
+`;
+
+export const SHAFT_VERTEX: string = `
+${ATTRIBUTES}
+${HASH}
+${MOTES}
+uniform float uTime;
+void main() {
+${PASS_ON}
+${STANDING}
+  for (int i = 0; i < ${S.motes}; i++) {
+    float fi = float(i);
+    float speed = ${glsl(S.moteSpeed)} + ${glsl(S.moteSpeedSpread)} * lightHash(vec2(fi, aSeed));
+    float rise = fract(lightHash(vec2(aSeed, fi * 1.3)) + uTime * speed);
+    float side = (lightHash(vec2(fi * 2.1, aSeed + 3.0)) * 2.0 - 1.0) * ${glsl(S.moteSpread)} * (1.0 - 0.5 * rise) + 0.05 * sin(uTime * 1.1 + fi * 2.0);
+    float size = 0.75 + 0.7 * lightHash(vec2(fi * 3.7, aSeed + 1.0));
+    float blink = mix(${glsl(S.moteDim)}, 1.0, 0.5 + 0.5 * sin(uTime * ${glsl(S.moteBlink)} * (0.7 + size) + fi * 4.1));
+    float alpha = blink * smoothstep(0.0, 0.14, rise) * (1.0 - smoothstep(0.4, 0.92, rise));
+    vMotes[i] = vec4(side, rise * aSize.y, size * size, alpha);
+  }
 }
 `;
 
@@ -160,6 +189,7 @@ ${PASS_ON}
 
 export const SHAFT_FRAGMENT: string = `
 ${SHARED}
+${MOTES}
 float lineOf(float x, float width) {
   float k = x / width;
   return exp(-k * k);
@@ -182,15 +212,11 @@ void main() {
   float foot = smoothstep(0.0, ${glsl(S.footRise)}, y);
   float fade = pow(1.0 - h, ${glsl(S.topFade)}) * foot;
   float motes = 0.0;
+  vec2 point = vec2(across * 0.5 * vSize.x, y);
   for (int i = 0; i < ${S.motes}; i++) {
-    float fi = float(i);
-    float speed = ${glsl(S.moteSpeed)} + ${glsl(S.moteSpeedSpread)} * lightHash(vec2(fi, vSeed));
-    float rise = fract(lightHash(vec2(vSeed, fi * 1.3)) + uTime * speed);
-    float side = (lightHash(vec2(fi * 2.1, vSeed + 3.0)) * 2.0 - 1.0) * ${glsl(S.moteSpread)} * (1.0 - 0.5 * rise) + 0.05 * sin(uTime * 1.1 + fi * 2.0);
-    vec2 d = vec2(across * 0.5 * vSize.x - side, y - rise * vSize.y);
-    float size = 0.75 + 0.7 * lightHash(vec2(fi * 3.7, vSeed + 1.0));
-    float blink = mix(${glsl(S.moteDim)}, 1.0, 0.5 + 0.5 * sin(uTime * ${glsl(S.moteBlink)} * (0.7 + size) + fi * 4.1));
-    motes += exp(-(d.x * d.x * ${glsl(S.moteThin)} + d.y * d.y * ${glsl(S.moteLong)}) / (size * size)) * blink * smoothstep(0.0, 0.14, rise) * (1.0 - smoothstep(0.4, 0.92, rise));
+    vec4 mote = vMotes[i];
+    vec2 d = point - mote.xy;
+    motes += exp(-(d.x * d.x * ${glsl(S.moteThin)} + d.y * d.y * ${glsl(S.moteLong)}) / mote.z) * mote.w;
   }
   float body = sheath * (${glsl(S.sheathShare)} * max(vSize.z, 0.35) + ${glsl(S.strandShare)} * strands * max(vSize.z, 0.25)) + halo * ${glsl(S.haloShare)};
   vec3 hot = mix(vTint, vec3(1.0), ${glsl(S.coreWhite)});
