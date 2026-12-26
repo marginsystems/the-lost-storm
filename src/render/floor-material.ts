@@ -1,6 +1,7 @@
 import { patchLandscape } from './landscape.ts';
+import { patchRainShader, RAIN_COAT } from './rain-coat.ts';
 import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'three';
-import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
+import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector4 } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { FLOOR_STACK } from './floor-stack.ts';
 import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
@@ -37,6 +38,7 @@ export interface FloorLayerLook {
   readonly scale: number;
   readonly glow: SurfaceGlow | null;
   readonly still?: boolean;
+  readonly sheet?: boolean;
 }
 
 export interface FloorLayout {
@@ -155,6 +157,7 @@ function laid(name: string, share: string): readonly string[] {
     `floorAlbedo += ${name}.albedo * ${share};`,
     `floorRough += ${name}.rough * ${share};`,
     `floorAo += ${name}.ao * ${share};`,
+    `floorWater += ${name}.water * ${share};`,
     `floorNormal += ${name}.normal * ${share};`,
     `floorGlow += ${name}.glow * ${share};`,
   ];
@@ -170,6 +173,7 @@ function baseMix(): readonly string[] {
     '  floorAlbedo *= floorWhole;',
     '  floorRough *= floorWhole;',
     '  floorAo *= floorWhole;',
+    '  floorWater *= floorWhole;',
     '  floorGlow *= floorWhole;',
     '}',
   ];
@@ -200,7 +204,7 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     'uniform mediump sampler2DArray uFloorColour;',
     'uniform mediump sampler2DArray uFloorDetail;',
     `uniform vec4 uLayerLook[ ${most} ];`,
-    `uniform vec3 uLayerMap[ ${most} ];`,
+    `uniform vec4 uLayerMap[ ${most} ];`,
     `uniform float uFringeLayer[ ${slots} ];`,
     `uniform float uBlendLayer[ ${slots} ];`,
     `uniform float uFringeOrder[ ${slots} ];`,
@@ -223,11 +227,11 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     ...(lava ? [`uniform vec2 uLayerLava[ ${most} ];`, lavaHelpers(renderBudget().name)] : []),
     ...(hasStill(layout) ? stillHead() : []),
     glows,
-    'struct FloorLayer { vec3 albedo; float rough; float ao; vec3 normal; vec3 glow; };',
+    'struct FloorLayer { vec3 albedo; float rough; float ao; vec3 normal; vec3 glow; vec2 water; };',
     'FloorLayer floorLayer( float id, float share, float cut ) {',
     '  int layer = int( id + 0.5 );',
     '  vec4 look = uLayerLook[ layer ];',
-    '  vec3 lie = uLayerMap[ layer ];',
+    '  vec4 lie = uLayerMap[ layer ];',
     '  vec2 layerUv = vGroundXZ * lie.x;',
     '  vec2 turnedUv = groundTurned( layerUv );',
     '  float level = floorSpan + lie.z;',
@@ -241,11 +245,13 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     `  rough = mix( rough, rough * ${glsl(w.crackGloss)}, crack );`,
     `  rough = mix( rough, ${glsl(w.puddleGloss)}, groundPuddle );`,
     '  vec4 plain = floorDetail( layerUv, id, level );',
-    '  vec2 tilt = mix( plain.rg, floorDetail( turnedUv, id, turnedLevel ).rg, groundBreak ) * 2.0 - 1.0;',
+    '  vec4 detail = mix( plain, floorDetail( turnedUv, id, turnedLevel ), groundBreak );',
+    '  vec2 tilt = detail.rg * 2.0 - 1.0;',
+    `  rough *= mix( 1.0, detail.a, ${glsl(RAIN_COAT.textureRough)} * ${wet} );`,
     '  vec3 normal = vec3( tilt * lie.y, sqrt( max( 0.0, 1.0 - dot( tilt, tilt ) ) ) );',
     '  vec3 glow = vec3( 0.0 );',
     glowDispatch(layout),
-    '  return FloorLayer( albedo, rough, plain.b, normal, glow );',
+    '  return FloorLayer( albedo, rough, detail.b, normal, glow, vec2( lie.w, crack ) );',
     '}',
   ].join('\n');
 }
@@ -278,6 +284,7 @@ export function floorBody(layout: FloorLayout): string {
     'vec3 floorAlbedo = vec3( 0.0 );',
     'float floorRough = 0.0;',
     'float floorAo = 0.0;',
+    'vec2 floorWater = vec2( 0.0 );',
     'vec3 floorNormal = vec3( 0.0 );',
     'vec3 floorGlow = vec3( 0.0 );',
     ...(skipBare ? [`if ( any( greaterThan( max( max( vBlendLow, vBlendHigh ), max( vFringeLow, vFringeHigh ) ), vec4( ${glsl(FLOOR_MATERIAL.least)} ) ) ) ) {`] : []),
@@ -353,16 +360,16 @@ function layerLook(layer: FloorLayerLook | undefined): Vector4 {
   return new Vector4(r, g, b, layer?.roughness ?? 0);
 }
 
-function layerMap(layer: FloorLayerLook | undefined, size: number): Vector3 {
-  return layer === undefined ? new Vector3() : new Vector3(layer.scale, layer.normalScale, Math.log2(layer.scale * size));
+function layerMap(layer: FloorLayerLook | undefined, size: number): Vector4 {
+  return layer === undefined ? new Vector4() : new Vector4(layer.scale, layer.normalScale, Math.log2(layer.scale * size), layer.sheet === true ? 1 : 0);
 }
 
 export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   const colour: IUniform<Texture | null> = { value: null };
   const detail: IUniform<Texture | null> = { value: null };
   const most: number = FLOOR_STACK.most;
-  const mapFor = (size: number): Vector3[] => Array.from({ length: most }, (_: unknown, at: number): Vector3 => layerMap(layout.layers[at], size));
-  const map: IUniform<Vector3[]> = { value: mapFor(1) };
+  const mapFor = (size: number): Vector4[] => Array.from({ length: most }, (_: unknown, at: number): Vector4 => layerMap(layout.layers[at], size));
+  const map: IUniform<Vector4[]> = { value: mapFor(1) };
   const uniforms: Record<string, IUniform> = {
     uFloorColour: colour,
     uFloorDetail: detail,
@@ -382,9 +389,11 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchFloorShader(shader, layout);
-    if (layout.tiled) return;
-    patchLandscape(shader, false);
-    if (hasStill(layout)) layOverLandscape(shader);
+    if (!layout.tiled) {
+      patchLandscape(shader, false);
+      if (hasStill(layout)) layOverLandscape(shader);
+    }
+    if (!hasLava(layout)) patchRainShader(shader, hasStill(layout) ? 'lake' : 'layers', clampedWet(layout.wet), GLOW_CLOCK);
   };
   material.customProgramCacheKey = (): string => key;
   patchZoneBounceMaterial(material);

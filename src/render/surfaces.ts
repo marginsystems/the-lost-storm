@@ -18,9 +18,10 @@ import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import type { FloorSource } from './floor-arrays.ts';
 import { floorArraySize } from './floor-arrays.ts';
+import { WATER_SHEETS } from './rain-steps.ts';
 
 export const SURFACES = {
-  anisotropy: 4,
+  anisotropy: 16,
   heroAnisotropy: 16,
   overlayOffset: -2,
   metalFrom: 0.5,
@@ -149,7 +150,7 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
     metalness: metal ? def.metalness : 0,
     vertexColors: use !== 'solid',
   });
-  if (use !== 'solid') glowingGround(made, wet, def.glow);
+  if (use !== 'solid') glowingGround(made, wet, def.glow, WATER_SHEETS.has(def.id));
   patchZoneBounceMaterial(made);
   if (use !== 'solid') patchZoneLightMaterial(made);
   if (use === 'feather') made.defines = { ...made.defines, [GROUND_FEATHER.define]: '' };

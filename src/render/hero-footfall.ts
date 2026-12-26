@@ -3,7 +3,9 @@ import { surfaceAt } from '../../sim/world/ground-surface.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { lavaFootfall } from './lava-steps.ts';
 import type { ParticleSystem } from './particles.ts';
-import { stillFootfall } from './still-steps.ts';
+import { STILL_FOOT, stillFootfall } from './still-steps.ts';
+import { disturbWater, WAKE } from './rain-steps.ts';
+import { GLOW_CLOCK } from './surface-glow.ts';
 
 const LOOSE: ReadonlySet<string> = new Set(['cave_gravel', 'crag_ground', 'dirt', 'mud', 'silt', 'worn_path']);
 const FOOTFALL = {
@@ -31,6 +33,11 @@ export function footfallAt(
 ): void {
   if (lavaFootfall(particles, world, pos, stride, reduced) || stillFootfall(particles, world, pos, stride, reduced) || reduced) return;
   const { x, z } = pos;
+  if (disturbWater(world.zone, x, z, stride.x, stride.z, GLOW_CLOCK.value, WAKE.step)) {
+    const { height, ...drops } = STILL_FOOT.drops;
+    particles.burst({ ...drops, x, y: height, z, dirX: -stride.x, dirZ: -stride.z });
+    return;
+  }
   const surface: string | null = surfaceAt(world.zone, x, z);
   if (surface === null || !LOOSE.has(surface)) return;
   const damp: boolean = world.zone.weather.wet >= FOOTFALL.wetFrom || surface === 'mud' || surface === 'silt';

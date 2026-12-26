@@ -13,7 +13,7 @@ import { heroBase } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
-import { blowOn, type Blow } from './body-recoil.ts';
+import { blowOn, impactFlash, type Blow } from './body-recoil.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
@@ -290,6 +290,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const held: number = dt * strikes.rate(monster.id);
         entry.view.wake(entry.echo !== null || !entry.placed || entry.view.rig.def.kneels !== true ? null : kneelers.poseOf(current, monster, dt));
         entry.view.sync(held, pose, placed);
+        if (placed.seen && !motion.reduced && monster.def.gear.length > 0) blades?.monsters.show(monster, entry.view.rig);
         if (entry.echo !== null) stirStorm(entry.echo.ghost.storm, dt, stormRise(turning), { x: monster.pos.x, y: floor, z: monster.pos.z, height: entry.view.height, alive: monster.alive });
         const landing: Landing | null = particles === null ? null : entry.view.landed();
         if (particles !== null && landing !== null) raiseFallDust(particles, landing);
@@ -312,6 +313,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           }
         }
       }
+      blades?.monsters.finish(dt);
       leaving.step(dt);
       remains.step(dt, { turnRate: ACTOR.turnRate, floorAt, draw, seen });
       npcs.sync(dt, current.npcs, { sharedStride: !motion.reduced, fadesIn: !settingUp, sameZone, hoveredId, floorAt, draw, seen });
@@ -352,9 +354,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             const struck: HeroPush | null = stagger ? pushed : null;
             const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (view.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || view.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
             const blow: Blow | null = event.burn || struckMonster === undefined || motion.reduced || guarded.has(event.targetId) ? null : blowOn(current, struckMonster, event);
+            const flash: number = struckMonster === undefined ? ACTORS.monsterFlash : impactFlash(event, struckMonster.maxLife, guarded.has(event.targetId));
             for (const body of [view, roster.get(event.targetId)?.swap?.old]) {
               if (event.burn) body?.hit(HIT_BURN, ACTORS.burnFlash, false);
-              else body?.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : ACTORS.monsterFlash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), blow);
+              else body?.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : flash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), blow);
             }
             break;
           }
@@ -396,6 +399,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           }
           case 'zone_changed':
             gear?.relight();
+            blades?.monsters.clear();
             roster.forgetSpares();
             raiseRound += 1;
             playerView.clearCombat();

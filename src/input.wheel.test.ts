@@ -3,7 +3,7 @@ import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { WHEEL_ZOOM, wheelZoomDelta } from './input.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
-import { CAMERA, createIsoCamera, zoomTarget } from './render/iso-camera.ts';
+import { ADVENTURE, CAMERA, createIsoCamera, zoomTarget } from './render/iso-camera.ts';
 
 const PIXEL_MODE: number = 0;
 const PAGE_MODE: number = 2;
@@ -68,6 +68,8 @@ void test('a wheel burst summed into one event during a long frame moves the zoo
   const closer: number = zoomTarget(CAMERA.distance, wheelZoomDelta(-1800, PIXEL_MODE));
   assert.ok(closer > CAMERA.minDistance);
   assert.ok(closer < CAMERA.distance);
+  const adventure: number = zoomTarget(ADVENTURE.distance, wheelZoomDelta(-1800, PIXEL_MODE));
+  assert.ok(adventure > CAMERA.minDistance && adventure < ADVENTURE.distance);
 });
 
 void test('every bounded step keeps the zoom factor positive', (): void => {

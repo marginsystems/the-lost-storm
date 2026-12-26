@@ -14,6 +14,7 @@ import { heft } from './effect-kit.ts';
 import { charged } from './shockwave.ts';
 import type { WeaponGleam } from './weapon-gleam.ts';
 import { createWeaponGleam } from './weapon-gleam.ts';
+import { createMonsterWeapons, type MonsterWeapons } from './monster-weapons.ts';
 
 export const BLADE_SWINGS = {
   trails: 2,
@@ -30,6 +31,7 @@ export interface BladeSwing {
 }
 
 export interface BladeSwings {
+  readonly monsters: MonsterWeapons;
   join(rig: RigInstance): BladeSwing;
   drew(actorId: number): boolean;
 }
@@ -46,8 +48,10 @@ export function swungSkill(skill: SkillDef): boolean {
 
 export function createBladeSwings(parent: Object3D): BladeSwings {
   const drawn: Set<number> = new Set<number>();
+  const monsters: MonsterWeapons = createMonsterWeapons(parent);
   return {
-    drew: (actorId: number): boolean => drawn.has(actorId),
+    monsters,
+    drew: (actorId: number): boolean => drawn.has(actorId) || monsters.drew(actorId),
     join(rig: RigInstance): BladeSwing {
       const sampler: BladeSampler = createBladeSampler(rig);
       const trails: readonly BladeTrail[] = Array.from({ length: BLADE_SWINGS.trails }, (): BladeTrail => createBladeTrail());

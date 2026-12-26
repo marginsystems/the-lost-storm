@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import { easeInOut } from './motion-blend.ts';
+import { strideLeg, type StrideLeg } from './stride-leg.ts';
 
 const CONTACT = {
   maleFloor: 0.055,
@@ -7,10 +8,13 @@ const CONTACT = {
   roll: 0.038,
   reach: 0.085,
   legReach: 0.14,
+  plantedReach: 0.19,
   support: 0.62,
   release: 0.045,
   flight: 0.96,
   soften: 0.63,
+  clearance: 0.012,
+  replant: 0.85,
 } as const;
 
 interface Adjustment {
@@ -29,13 +33,22 @@ function legOf(joint: Object3D): Object3D | null {
   return leg;
 }
 
-function adjustment(joint: Object3D, sample: Object3D, height: number, hip: boolean, scale: number): Adjustment {
+function fittedLeg(thigh: Object3D, foot: Object3D): StrideLeg | null {
+  for (let knee: Object3D | null = foot.parent; knee !== null && knee !== thigh; knee = knee.parent) {
+    if (['calf_l', 'calf_r', 'DEF-shinL', 'DEF-shinR'].includes(knee.name)) return strideLeg(thigh, knee, foot);
+  }
+  return null;
+}
+
+function adjustment(joint: Object3D, sample: Object3D, height: number, hip: boolean, scale: number, articulate: boolean): Adjustment {
   const original: Vector3 = new Vector3();
   const at: Vector3 = new Vector3();
   const anchor: Vector3 = new Vector3();
   const correction: Vector3 = new Vector3();
   const target: Vector3 = new Vector3();
   const thigh: Object3D | null = hip ? null : legOf(joint);
+  const leg: StrideLeg | null = articulate && thigh !== null ? fittedLeg(thigh, joint) : null;
+  const reach: number = (leg !== null ? CONTACT.plantedReach : thigh !== null ? CONTACT.legReach : CONTACT.reach) * scale;
   const rotation: Quaternion = new Quaternion();
   const swing: Quaternion = new Quaternion();
   const start: Vector3 = new Vector3();
@@ -43,6 +56,7 @@ function adjustment(joint: Object3D, sample: Object3D, height: number, hip: bool
   let applied: boolean = false;
   return {
     restore(): void {
+      leg?.restore();
       if (applied) {
         joint.position.copy(original);
         thigh?.quaternion.copy(rotation);
@@ -62,12 +76,20 @@ function adjustment(joint: Object3D, sample: Object3D, height: number, hip: bool
         correction.set(0, -Math.max(0, rise) * CONTACT.soften, 0);
       } else {
         const support: number = 1 - easeInOut(rise / (CONTACT.roll * scale));
+        if (planted && at.distanceToSquared(anchor) > (CONTACT.replant * scale) ** 2) {
+          planted = false;
+          correction.setScalar(0);
+        }
         if (support > CONTACT.support && !planted) anchor.copy(at).add(correction);
         planted = support > CONTACT.support;
-        target.subVectors(anchor, at).setY(0).clampLength(0, (thigh === null ? CONTACT.reach : CONTACT.legReach) * scale);
+        target.subVectors(anchor, at).setY(0).clampLength(0, reach);
         if (planted) anchor.copy(at).add(target);
         else target.setScalar(0);
         correction.lerp(target, planted ? 1 : -Math.expm1(-dt / CONTACT.release));
+        if (leg !== null) {
+          correction.y = Math.max(0, floor + CONTACT.clearance * scale - at.y);
+          if (leg.place(correction, weight)) return;
+        }
       }
       original.copy(joint.position);
       if (thigh !== null && thigh.parent !== null) {
@@ -86,7 +108,7 @@ function adjustment(joint: Object3D, sample: Object3D, height: number, hip: bool
   };
 }
 
-export function strideContact(root: Object3D, scale: number = 1): StrideContact {
+export function strideContact(root: Object3D, scale: number = 1, articulate: boolean = false): StrideContact {
   const feet: Adjustment[] = [];
   for (const [foot, toe, height] of [
     ['foot_l', 'ball_l', CONTACT.maleFloor], ['foot_r', 'ball_r', CONTACT.maleFloor],
@@ -94,10 +116,10 @@ export function strideContact(root: Object3D, scale: number = 1): StrideContact 
   ] as const) {
     const ankle: Object3D | undefined = root.getObjectByName(foot);
     const tip: Object3D | undefined = root.getObjectByName(toe);
-    if (ankle !== undefined && tip !== undefined) feet.push(adjustment(ankle, tip, height, false, scale));
+    if (ankle !== undefined && tip !== undefined) feet.push(adjustment(ankle, tip, height, false, scale, articulate));
   }
   const pelvis: Object3D | undefined = root.getObjectByName('pelvis');
-  const lift: Adjustment | null = pelvis === undefined ? null : adjustment(pelvis, pelvis, CONTACT.flight, true, scale);
+  const lift: Adjustment | null = pelvis === undefined ? null : adjustment(pelvis, pelvis, CONTACT.flight, true, scale, false);
   return {
     restore(): void {
       lift?.restore();

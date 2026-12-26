@@ -28,6 +28,7 @@ import type { FigureGauge } from './render/figure-gauge.ts';
 import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
 import { watchSize } from './render/element-size.ts';
+import { CENTRED, encounterFrame } from './render/encounter-frame.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { WORN_LIGHT } from './render/worn-light.ts';
 import type { LootView } from './render/loot-view.ts';
@@ -196,7 +197,8 @@ function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
     camera.snap(aim.x, aim.z, lift(aim.x, aim.z));
     camera.arrive();
   }
-  camera.update(dt, aim.x, aim.z, lift(aim.x, aim.z), aim === player.pos ? follow : 'framing', horizons(zone).length > 0);
+  const room = aim === player.pos && player.alive && zone.duel === null ? encounterFrame(player.pos, world.monsters) : CENTRED;
+  camera.update(dt, aim.x, aim.z, lift(aim.x, aim.z), aim === player.pos ? follow : 'framing', horizons(zone).length > 0, room);
   duelWatch?.show();
   rivalPlay?.show(!travel.transition.blocking);
   scene.effects.update(worldDt, fxWorld);

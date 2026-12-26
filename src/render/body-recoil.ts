@@ -30,6 +30,10 @@ export const RECOIL = {
   rest: 0.002,
   lyingYaw: 1.15,
   lyingRoot: 0.8,
+  guardedFlash: 0.34,
+  glancingFlash: 0.48,
+  forceFlash: 0.38,
+  staggerFlash: 0.78,
 } as const;
 
 export interface Blow {
@@ -40,6 +44,15 @@ export interface Blow {
 }
 
 export type DamageEvent = Extract<WorldEvent, { readonly type: 'damage' }>;
+
+export function impactFlash(event: Pick<DamageEvent, 'crit' | 'killed' | 'staggered' | 'amount' | 'dealt' | 'skill'>, maxLife: number, guarded: boolean): number {
+  if (event.killed) return 1;
+  if (guarded) return RECOIL.guardedFlash;
+  if (event.crit) return 1;
+  const force: number = blowStrength(event.dealt ?? event.amount, maxLife, false, event.skill.knockback);
+  const rise: number = (force - RECOIL.least) / (RECOIL.most - RECOIL.least);
+  return Math.max(event.staggered === true ? RECOIL.staggerFlash : 0, RECOIL.glancingFlash + rise * RECOIL.forceFlash);
+}
 
 export function blowStrength(dealt: number, maxLife: number, crit: boolean, knockback: number): number {
   const share: number = maxLife > 0 ? Math.min(1, Math.max(0, dealt) / (maxLife * RECOIL.fullShare)) : 0;

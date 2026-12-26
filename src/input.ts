@@ -59,7 +59,7 @@ export const INPUT = {
 export const WHEEL_ZOOM = {
   lineMode: 1,
   pixelsPerLine: 16,
-  mostPerEvent: 240,
+  mostPerEvent: 180,
 } as const;
 
 export function wheelZoomDelta(deltaY: number, deltaMode: number): number {

@@ -40,6 +40,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   let follow: FollowThrough | null = null;
   const blend: MotionBlend = motionBlend(current);
   const bank: AnimationBank = animationBank();
+  const strides: Set<AnimationAction> = new Set<AnimationAction>();
   let frozen: boolean = false;
   current.timeScale = rig.def.idleRate;
   current.play();
@@ -67,6 +68,15 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     advancePose(owed > 0 ? owed : null);
   };
 
+  const matchStride = (): void => {
+    if (strides.size === 0) return;
+    const duration: number = current.getClip().duration;
+    for (const stride of strides) {
+      if (!stride.isRunning() || duration <= 0 || stride === current) strides.delete(stride);
+      else stride.timeScale = current.timeScale * stride.getClip().duration / duration;
+    }
+  };
+
   const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase: boolean = false): void => {
     const next: AnimationAction = rig.mixer.clipAction(clip);
     const previous: AnimationAction = current;
@@ -75,9 +85,12 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     payOwed();
     if (next === previous && !restart) {
       next.timeScale = speed;
+      matchStride();
       return;
     }
     follow = null;
+    if (keepPhase) strides.add(previous);
+    else strides.clear();
     const ownTime: number = clip === first || (!once && !restart) ? stood * clip.duration : 0;
     const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : ownTime;
     blend.enter(next, fade, restart);
@@ -90,6 +103,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     next.timeScale = speed;
     next.play();
     current = next;
+    matchStride();
   };
 
   return {
@@ -100,6 +114,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     play,
     resume(back: Resume, fade: number): void {
       payOwed();
+      strides.clear();
       const next: AnimationAction = back.action;
       blend.enter(next, fade, true);
       next.reset();

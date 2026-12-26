@@ -1,0 +1,191 @@
+import type { IUniform } from 'three';
+import { glsl } from './glsl.ts';
+import { RAIN_MIRROR_UNIFORMS } from './rain-mirror.ts';
+import { PUDDLES, RAIN_STEPS, WAKE } from './rain-steps.ts';
+import { waterSlope, type WaterMotion } from './water-surface.ts';
+
+export const RAIN_COAT = {
+  dryTilt: 0.93,
+  flatTilt: 0.995,
+  bankRough: 0.7,
+  poolRough: 0.165,
+  bankDarken: 0.86,
+  poolDarken: 0.54,
+  poolCool: [0.008, 0.016, 0.022],
+  grit: 0.035,
+  crack: 0.062,
+  grain: 0.066,
+  textureRough: 0.56,
+  edge: 0.04,
+  mirror: 0.46,
+  grazing: 0.87,
+  bend: 1.18,
+  least: 0.001,
+  most: 3,
+  drops: 1.7,
+} as const;
+
+const SHOWERS: WaterMotion = {
+  least: RAIN_COAT.least,
+  swellScale: 2.4,
+  swellPace: 0.27,
+  swellTurn: 8.7,
+  swellTilt: 0.039,
+  dripCell: 1.6,
+  dripInset: 0.33,
+  dripTime: 1.47,
+  dripReach: 0.51,
+  dripWave: 53,
+  dripTight: 10.2,
+  dripTilt: 0.205,
+  dripStart: 0.04,
+  dripFade: 0.17,
+};
+
+const BASINS: string = `
+float rainHash( vec2 p ) {
+  uvec2 cell = uvec2( ivec2( p ) );
+  uint seed = ( cell.x * ${PUDDLES.hashX}u ) ^ ( cell.y * ${PUDDLES.hashZ}u );
+  uint bits = ( seed ^ ( seed >> 16u ) ) * ${PUDDLES.scramble}u;
+  return float( ( bits ^ ( bits >> 13u ) ) & ${PUDDLES.mask}u ) / ${glsl(PUDDLES.mask)};
+}
+float rainDripHash( vec2 p ) {
+  return rainHash( floor( p * 2.0 ) );
+}
+float rainHollow( vec2 p ) {
+  vec2 cell = floor( p );
+  vec2 f = fract( p );
+  vec2 u = f * f * ( 3.0 - 2.0 * f );
+  float low = mix( rainHash( cell ), rainHash( cell + vec2( 1.0, 0.0 ) ), u.x );
+  float high = mix( rainHash( cell + vec2( 0.0, 1.0 ) ), rainHash( cell + vec2( 1.0 ) ), u.x );
+  return mix( low, high, u.y );
+}
+float rainDepth( vec2 p, float wet ) {
+  float level = wet * ${glsl(PUDDLES.fill)} - ${glsl(PUDDLES.threshold)};
+  ${PUDDLES.lobes.map((band: (typeof PUDDLES.lobes)[number]): string => `level += ${glsl(band.weight)} * rainHollow( p * ${glsl(band.scale)} + vec2( ${glsl(band.x)}, ${glsl(band.z)} ) );`).join('\n  ')}
+  return level;
+}
+`;
+
+const CONTACTS: string = `
+uniform vec4 uRainSteps[ ${RAIN_STEPS.length} ];
+vec2 rainWakes( vec2 p, float span ) {
+  vec2 slope = vec2( 0.0 );
+  for ( int i = 0; i < ${RAIN_STEPS.length}; i++ ) {
+    vec4 foot = uRainSteps[ i ];
+    float age = uRainTime - foot.z;
+    if ( foot.w <= 0.0 || age < 0.0 || age >= ${glsl(WAKE.life)} ) continue;
+    vec2 radial = p - foot.xy;
+    float speed = ${glsl(WAKE.speed)} + ${glsl(WAKE.shift)} * ( foot.w - float( i % 2 ) );
+    float distanceOut = length( radial );
+    float front = distanceOut - speed * age;
+    float life = 1.0 - age / ${glsl(WAKE.life)};
+    float energy = foot.w * smoothstep( 0.0, ${glsl(WAKE.ease)}, age ) * life * life;
+    float wave = cos( ${glsl(WAKE.frequency)} * front ) * exp( -${glsl(WAKE.envelope)} * abs( front ) );
+    slope += radial / max( distanceOut, ${glsl(WAKE.least)} ) * energy * wave;
+  }
+  float resolved = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, span * ${glsl(WAKE.frequency)} );
+  return slope * ${glsl(WAKE.tilt)} * resolved;
+}
+`;
+
+const HEADER: string = [
+  'uniform sampler2D uRainMirror;',
+  'uniform mat4 uRainLens;',
+  'uniform float uRainLevel;',
+  'uniform float uRainOn;',
+  'uniform float uRainFall;',
+  'uniform float uRainTime;',
+  'uniform float uRainSheet;',
+  BASINS,
+  CONTACTS,
+  ...waterSlope({ slope: 'rainDrips', noise: 'rainHollow', hash: 'rainDripHash', clock: 'uRainTime' }, SHOWERS),
+].join('\n');
+
+export type RainBed = 'tile' | 'layers' | 'lake' | 'film';
+
+function rainBed(kind: RainBed, wet: number): string {
+  const s = RAIN_COAT;
+  const p = PUDDLES;
+  if (kind === 'film') return 'float rainPool = patchCover;';
+  const natural: string = kind === 'lake' ? 'max( stillCover, floorWater.x )' : kind === 'layers' ? 'floorWater.x' : 'uRainSheet';
+  const crack: string = kind === 'tile' ? 'groundCrack' : 'floorWater.y';
+  return `
+float rainWet = ${glsl(wet)};
+${kind === 'tile' ? `#if defined( USE_AOMAP ) && ! defined( USE_ROUGHNESSMAP )
+roughnessFactor *= mix( 1.0, texture2D( aoMap, vAoMapUv ).g, ${glsl(s.textureRough)} * rainWet );
+#endif` : ''}
+float rainDepthHere = rainDepth( rainPoint.xz, rainWet ) + ${glsl(s.grit)} * ( 1.0 - roughnessFactor );
+float rainRim = ${glsl(p.edge)} + fwidth( rainDepthHere );
+rainDepthHere += ${glsl(s.crack)} * ${crack};
+float rainDamp = smoothstep( -${glsl(p.bank)}, rainRim, rainDepthHere );
+float rainDepthMask = smoothstep( -rainRim, rainRim, rainDepthHere );
+float rainFill = smoothstep( ${glsl(p.wetFrom)}, ${glsl(p.wetFull)}, rainWet );
+float rainSolid = clamp( ${natural}, 0.0, 1.0 );
+float rainPool = max( rainSolid, rainDepthMask * rainFill );
+float rainFilm = max( rainPool, rainDamp * rainWet ) * rainLevel;
+float rainDeep = rainPool * rainLevel * ( 1.0 - rainSolid );
+diffuseColor.rgb *= mix( 1.0, ${glsl(s.bankDarken)}, rainFilm );
+diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ${glsl(s.poolDarken)} + vec3( ${s.poolCool.map(glsl).join(', ')} ), rainDeep );
+roughnessFactor *= mix( 1.0, ${glsl(s.bankRough)}, rainFilm );
+roughnessFactor = mix( roughnessFactor, ${glsl(s.poolRough)}, rainPool * rainLevel );
+normal = normalize( mix( normal, mat3( viewMatrix )[ 1 ], rainLevel * rainPool * ( 1.0 - ${glsl(s.grain)} ) * ${kind === 'lake' ? '( 1.0 - stillCover )' : '1.0'} ) );
+`;
+}
+
+function rainNormal(kind: RainBed, wet: number): string {
+  const s = RAIN_COAT;
+  return [
+    'vec3 rainPoint = cameraPosition - vViewPosition * mat3( viewMatrix );',
+    'float rainUp = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;',
+    `float rainLevel = uRainOn * smoothstep( ${glsl(s.dryTilt)}, ${glsl(s.flatTilt)}, rainUp ) * ( 1.0 - smoothstep( ${glsl(PUDDLES.bed)}, ${glsl(PUDDLES.rise)}, abs( rainPoint.y - uRainLevel ) ) );`,
+    rainBed(kind, wet),
+    'float rainSpan = max( length( dFdx( rainPoint.xz ) ), length( dFdy( rainPoint.xz ) ) );',
+    'float rainCover = rainLevel * rainPool;',
+    'if ( rainCover > 0.0 ) {',
+    '  vec2 rainSlope = rainWakes( rainPoint.xz, rainSpan );',
+    ...(kind === 'film' ? [] : [
+      `  float rainFine = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, rainSpan * ${glsl(SHOWERS.dripWave)} );`,
+      `  rainSlope += rainDrips( rainPoint.xz ) * rainFine * min( 1.0, uRainFall * ${glsl(s.drops)} );`,
+    ]),
+    '  normal = normalize( normal - mat3( viewMatrix ) * vec3( rainSlope.x, 0.0, rainSlope.y ) * rainCover );',
+    '}',
+  ].join('\n');
+}
+
+const SHINE: string = `
+if ( rainCover > 0.0 ) {
+  vec3 rainFacing = inverseTransformDirection( normal, viewMatrix );
+  vec4 rainAt = uRainLens * vec4( rainPoint, 1.0 );
+  vec2 rainUv = rainAt.xy / max( rainAt.w, ${glsl(RAIN_COAT.least)} ) * 0.5 + 0.5;
+  vec2 rainBorder = min( rainUv, 1.0 - rainUv );
+  float rainFade = smoothstep( 0.0, ${glsl(RAIN_COAT.edge)}, min( rainBorder.x, rainBorder.y ) );
+  vec4 rainBend = uRainLens * vec4( rainFacing.x, 0.0, rainFacing.z, 0.0 ) * ${glsl(RAIN_COAT.bend)};
+  vec4 rainBent = rainAt + rainBend * rainFade * rainCover;
+  vec2 rainTap = rainBent.xy / max( rainBent.w, ${glsl(RAIN_COAT.least)} ) * 0.5 + 0.5;
+  vec4 rainImage = textureLod( uRainMirror, rainTap, 0.0 );
+  float rainAngle = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
+  float rainFresnel = mix( ${glsl(RAIN_COAT.mirror)}, ${glsl(RAIN_COAT.grazing)}, rainAngle * rainAngle * rainAngle );
+  float rainShare = rainFresnel * rainCover * rainFade;
+  float rainBright = max( 0.0, max( rainImage.r, max( rainImage.g, rainImage.b ) ) );
+  vec3 rainLight = max( rainImage.rgb, vec3( 0.0 ) ) / ( 1.0 + rainBright / ${glsl(RAIN_COAT.most)} );
+  vec3 rainBase = max( vec3( 0.0 ), outgoingLight - totalSpecular - totalEmissiveRadiance );
+  outgoingLight += ( rainLight - rainBase * clamp( rainImage.a, 0.0, 1.0 ) ) * rainShare;
+}
+`;
+
+interface RainShader {
+  fragmentShader: string;
+  readonly uniforms: Record<string, IUniform>;
+}
+
+export function patchRainShader(shader: RainShader, kind: RainBed, wet: number, clock: IUniform<number>, sheet: boolean = false): void {
+  if (wet <= PUDDLES.wetFrom) return;
+  Object.assign(shader.uniforms, RAIN_MIRROR_UNIFORMS, { uRainSteps: { value: RAIN_STEPS }, uRainTime: clock, uRainSheet: { value: sheet ? 1 : 0 } });
+  const normal: string = '#include <lights_physical_fragment>';
+  const shine: string = '#include <opaque_fragment>';
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', `${HEADER}\nvoid main() {`)
+    .replace(normal, `${rainNormal(kind, wet)}\n${normal}`)
+    .replace(shine, `${SHINE}\n${shine}`);
+}

@@ -42,6 +42,7 @@ import type { SpinPose } from './spin-view.ts';
 import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
+import { createHeroDrive, type HeroDrive } from './hero-drive.ts';
 
 export const ACTOR = {
   turnRate: 22,
@@ -70,7 +71,7 @@ export const ACTOR = {
   hostileHover: 0xff5a3c,
   friendlyHover: 0xffd9a0,
   npcTurnRate: 6,
-  minActionSpeed: 0.35,
+  minHitSpeed: 0.35,
   maxActionSpeed: 5,
   minFollowSpeed: 0.6,
   deathSpeed: 1.25,
@@ -198,13 +199,62 @@ function primeClips(rig: RigInstance, fall: BodyFall): void {
   if (rig.clips.rise !== null) rig.mixer.clipAction(rig.clips.rise);
 }
 
+function playAction(clips: ClipPlayer, entry: ActionClip, heroTiming: boolean, windup: number, recovery: number, coiled: boolean): number {
+  const timed: boolean = entry.impactTime > 0 && windup > 0;
+  const tail: number = heroTiming ? ACTOR.heroTail : ACTOR.actionTail;
+  const fade: number = timed ? Math.min(heroTiming ? ACTOR.heroBlend : ACTOR.actionFade, windup) : ACTOR.actionFade;
+  const rate: number = timed ? Math.min(entry.impactTime / windup, ACTOR.maxActionSpeed) : 1;
+  clips.play(entry.clip, fade, rate, true, true);
+  if (timed && rate === ACTOR.maxActionSpeed) clips.current().time = Math.max(0, entry.impactTime - rate * windup);
+  if (timed) clips.followWith({ duration: windup, rate, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed), ...(coiled ? { bias: coilBias(windup) } : {}) });
+  return windup + recovery + tail;
+}
+
+interface StrideBody {
+  restore(): void;
+  start(animation: string, windup: number, recovery: number): void;
+  lean(actor: ActorPose, dt: number, step: number, before: number, yaw: number, enabled: boolean, hero: boolean, transfer: AnimationAction | null): void;
+  plant(actor: ActorPose, dt: number, floor: number, walking: boolean, jog: number): void;
+}
+
+function createStrideBody(root: Object3D, joints: BodyJoints, heroTiming: boolean, scale: number): StrideBody {
+  const drive: HeroDrive | null = heroTiming ? createHeroDrive(joints) : null;
+  let runningLean: RunningLean | undefined;
+  let contacts: StrideContact | undefined;
+  let supported: number = 0;
+  let carry: number = 0;
+  let outgoing: number = 0;
+  return {
+    restore(): void {
+      contacts?.restore();
+      drive?.restore();
+      runningLean?.restore();
+    },
+    start(animation: string, windup: number, recovery: number): void {
+      drive?.start(animation, windup, recovery);
+      carry = supported;
+    },
+    lean(actor: ActorPose, dt: number, step: number, before: number, yaw: number, enabled: boolean, hero: boolean, transfer: AnimationAction | null): void {
+      const running: boolean = enabled && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
+      if (running && runningLean === undefined && joints.upperChest !== undefined) runningLean = createRunningLean(joints.upperChest);
+      outgoing = transfer === null ? 0 : 1 - transfer.getEffectiveWeight();
+      runningLean?.apply(enabled, actor.gait, before, yaw, dt, actor.stoppingIn, outgoing);
+      drive?.step(step, yaw, angleBetween(before, yaw), hero && enabled, transfer !== null);
+    },
+    plant(actor: ActorPose, dt: number, floor: number, walking: boolean, jog: number): void {
+      if (walking && actor.gait > 0) contacts ??= strideContact(root, scale, heroTiming);
+      supported = walking ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : carry * outgoing;
+      contacts?.apply(floor, dt, supported, supported * jog);
+    },
+  };
+}
+
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG, stood: number = 0): ActorView {
   const sample: StrideSample = strideSample();
   const steering: StrideTurn = strideTurn(scale);
-  let contacts: StrideContact | undefined;
   const clips: ClipPlayer = createClipPlayer(rig, idleClip(rig), (): void => {
     recoil.restore();
-    runningLean?.restore();
+    body.restore();
   }, stood);
   let oneShot: number = 0;
   let coiling: boolean = false;
@@ -218,10 +268,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let heat: number = 0;
   let risen: boolean = false;
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
-  const { head, hips, upperChest } = joints;
+  const { head, hips } = joints;
+  const body: StrideBody = createStrideBody(rig.root, joints, heroTiming, scale);
   const recoil: BodyRecoil = createBodyRecoil(struckJoints(rig.root, rig.def.flex, joints));
   const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, floorBody(rig.root, rig.def));
-  let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
   let spinPose: AnimationAction | null = null;
@@ -264,7 +314,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     if (rig.clips.hit.length === 0) return;
     const clip: AnimationClip = bodyClip(rig, 'hit', chance);
     const length: number = Math.max(ACTOR.hitTime, span);
-    clips.play(clip, coiling && acting !== null ? ACTOR.breakFade : ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minActionSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
+    clips.play(clip, coiling && acting !== null ? ACTOR.breakFade : ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minHitSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
     oneShot = length;
     recovering = true;
     acting = null;
@@ -301,16 +351,17 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.root.rotation.y = yaw;
     },
     sync(dt: number, source: ActorPose, options: SyncOptions): void {
-      contacts?.restore();
       stride.begin();
       const eligible: boolean = compatible && options.sharedStride === true && options.seen && options.rise >= 1 && (options.sink ?? 0) === 0
         && !dead && !lying && !spinning && woke === null && !source.held && source.flightTime === undefined && (source.motion === 'stride' || source.motion === 'still' || source.motion === 'knocked');
       const shared: boolean = eligible && options.striking !== true && oneShot <= 0 && flinchLeft <= 0 && source.knockTime <= 0;
       const walking: boolean = (shared || (heroTiming && options.runningLean !== undefined)) && !dead && !lying && !spinning && !source.busy && !source.held && (source.motion === 'stride' || source.motion === 'still');
-      const actor: ActorPose = sample(source, dt, walking, shared, eligible ? steering.release() : 0);
+      const hero: boolean = heroTiming && options.runningLean !== undefined && options.reducePhysiqueMotion !== true && options.seen;
+      const striking: boolean = hero && acting !== null && source.busy && !dead && !lying && !spinning && !source.held && (source.motion === 'stride' || source.motion === 'still');
+      const actor: ActorPose = sample(source, dt, walking, shared || hero, eligible || striking ? steering.release() : 0);
       const weighted: boolean = options.runningLean === true || (walking && shared);
       recoil.step(dt);
-      runningLean?.restore();
+      body.restore();
       const beforeYaw: number = yaw;
       heat = flight.step(dt, actor.flightTime !== undefined && !dead, angleBetween(beforeYaw, actor.facing));
       rig.root.position.set(actor.pos.x, options.floor, actor.pos.z);
@@ -401,14 +452,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose, dead);
       const canLean: boolean = weighted && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
-      const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
-      if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
-      runningLean?.apply(canLean, actor.gait, beforeYaw, yaw, dt, actor.stoppingIn);
+      body.lean(actor, dt, step ?? 0, beforeYaw, yaw, canLean, hero, striking && acting === clips.current() ? acting : null);
       if (!posing) recoil.apply(turnY);
       if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
-      if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root, shared ? scale : 1);
-      const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
-      contacts?.apply(options.floor, dt, contact, contact * stride.jog());
+      body.plant(actor, dt, options.floor, walking && canLean, stride.jog());
       rig.stepWear(dt);
       if (dead) fall.meetFloor(dt, options.floor - sink, settled);
       rig.showWeapon?.(clips.current().getClip() !== gestureClip && (standArmed || clips.current().getClip() !== stand));
@@ -479,17 +526,13 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
       const entry: ActionClip | undefined = nextActionClip(rig, animation);
       if (dead || entry === undefined) return false;
-      const timed: boolean = entry.impactTime > 0 && windup > 0;
-      const tail: number = heroTiming ? ACTOR.heroTail : ACTOR.actionTail;
-      const fade: number = heroTiming && timed ? Math.min(ACTOR.heroBlend, windup) : ACTOR.actionFade;
-      clips.play(entry.clip, fade, timed ? clamped(entry.impactTime / windup, ACTOR.minActionSpeed, ACTOR.maxActionSpeed) : 1, true, true);
+      oneShot = playAction(clips, entry, heroTiming, windup, recovery, coiled);
+      body.start(animation, windup, recovery);
       if (compatible) steering.attack(windup);
-      oneShot = windup + recovery + tail;
       acting = clips.current();
       coiling = coiled;
       flinchLeft = 0;
       resume = null;
-      if (timed) clips.followWith({ duration: windup, rate: clips.current().timeScale, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed), ...(coiled ? { bias: coilBias(windup) } : {}) });
       return true;
     },
     gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void {
@@ -517,7 +560,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const clip: AnimationClip | undefined = rig.clips.hit[0];
       if (dead || lying || span <= 0 || clip === undefined) return;
       if (flinchLeft <= 0) resume = acting !== null && clips.current() === acting && oneShot > 0 ? { action: acting, time: acting.time, speed: acting.timeScale, oneShot, follow: clips.following() } : null;
-      clips.play(clip, ACTOR.flinchFade, clip.duration > 0 ? clamped(clip.duration / span, ACTOR.minActionSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
+      clips.play(clip, ACTOR.flinchFade, clip.duration > 0 ? clamped(clip.duration / span, ACTOR.minHitSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
       acting = null;
       flinchLeft = span;
     },

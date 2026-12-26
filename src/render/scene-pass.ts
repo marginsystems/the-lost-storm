@@ -6,6 +6,7 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { frameGuardPass } from './frame-guard.ts';
 import type { GroundDecalPass } from './ground-decal.ts';
 import { groundDecalPass } from './ground-decal.ts';
+import { createRainMirror, type RainMirror } from './rain-mirror.ts';
 
 export interface ScenePass {
   readonly pass: ShaderPass;
@@ -29,6 +30,7 @@ export function singleSampleAntialias(): ShaderPass {
 export function scenePass(scene: Scene, camera: Camera, samples: number, guarded: boolean): ScenePass {
   const target: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples, depthTexture: new DepthTexture(1, 1) });
   const decals: GroundDecalPass = groundDecalPass();
+  const mirror: RainMirror = createRainMirror(samples);
   const pass: ShaderPass = guarded ? frameGuardPass() : new ShaderPass(CopyShader);
   const resolve = pass.render.bind(pass);
   const resize = pass.setSize.bind(pass);
@@ -39,12 +41,13 @@ export function scenePass(scene: Scene, camera: Camera, samples: number, guarded
   };
   pass.render = (renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, _readBuffer: WebGLRenderTarget, deltaTime: number, maskActive: boolean): void => {
     renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
+    mirror.draw(renderer, scene, camera, target);
     resolve(renderer, writeBuffer, target, deltaTime, maskActive);
     if (target.depthTexture !== null) decals.draw(renderer, scene, camera, writeBuffer, target.depthTexture);
   };
   pass.dispose = (): void => {
     release();
+    mirror.dispose();
     target.depthTexture?.dispose();
     target.dispose();
   };

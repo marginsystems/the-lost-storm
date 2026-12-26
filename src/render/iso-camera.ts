@@ -1,3 +1,4 @@
+import { CENTRED, settleFrame, type EncounterFrame } from './encounter-frame.ts';
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
 import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
@@ -28,6 +29,8 @@ export const CAMERA = {
   turnNoise: 1e-9,
 } as const;
 
+export const ADVENTURE = { distance: 17.5, pitchDegrees: 41.5, lookHeight: -0.32 } as const;
+
 export interface ShotPose {
   readonly distance: number;
   readonly pitchDegrees: number;
@@ -46,7 +49,7 @@ export interface CameraShot {
 type FollowSample = 'motion' | 'step' | 'framing';
 
 export interface IsoCamera {
-  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample, vista?: boolean): void;
+  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample, vista?: boolean, encounter?: EncounterFrame): void;
   snap(targetX: number, targetZ: number, targetY?: number): void;
   shift(byX: number, byZ: number): void;
   frame(shot: CameraShot | null): void;
@@ -69,7 +72,7 @@ function turnBetween(from: Quaternion, to: Quaternion): number {
   return Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y), Math.abs(from.z - to.z), Math.abs(from.w - to.w));
 }
 
-export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, reducedMotion?: () => boolean): IsoCamera {
+export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, reducedMotion?: () => boolean, profile: 'wide' | 'adventure' = 'wide'): IsoCamera {
   const motion = reducedMotion === undefined ? watchMotion() : null;
   const isReduced = (): boolean => (reducedMotion === undefined ? motion?.reduced === true : reducedMotion());
   const offset: Vector3 = new Vector3();
@@ -81,14 +84,15 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
   const hit: Vector3 = new Vector3();
   const projected: Vector3 = new Vector3();
   const heldTurn: Quaternion = new Quaternion();
-  let distance: number = CAMERA.distance;
-  let wantedDistance: number = CAMERA.distance;
+  let distance: number = profile === 'adventure' ? ADVENTURE.distance : CAMERA.distance;
+  let wantedDistance: number = distance;
   let accent: CameraAccent = stillAccent();
   let fallen: CameraFall = UPRIGHT;
   let zoomVelocity: number = 0;
   let near: number = 0;
   let nearVelocity: number = 0;
   let followingFraming: boolean = false;
+  let framingWeight: number = 0;
   let shot: CameraShot | null = null;
   let lookHeight: number = CAMERA.lookHeight;
   let swayX: number = 0;
@@ -101,11 +105,14 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
     right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   };
 
+  let room: EncounterFrame = CENTRED;
   let scenic: boolean = false;
   const pose = (): number => {
-    const blend: number = scenic ? MathUtils.smoothstep(shot === null ? distance : wantedDistance, CAMERA.distance, CAMERA.maxDistance) : 0;
-    const pitch: number = MathUtils.lerp(CAMERA.pitchDegrees, CAMERA.vistaPitch, blend);
-    const height: number = MathUtils.lerp(CAMERA.lookHeight, CAMERA.vistaHeight, blend);
+    const zoom: number = shot === null ? distance : wantedDistance;
+    const nearView: number = profile === 'adventure' ? (1 - framingWeight) * (1 - MathUtils.smoothstep(zoom, ADVENTURE.distance, CAMERA.distance)) : 0;
+    const blend: number = scenic ? MathUtils.smoothstep(zoom, CAMERA.distance, CAMERA.maxDistance) : 0;
+    const pitch: number = MathUtils.lerp(MathUtils.lerp(CAMERA.pitchDegrees, ADVENTURE.pitchDegrees, nearView), CAMERA.vistaPitch, blend);
+    const height: number = MathUtils.lerp(MathUtils.lerp(CAMERA.lookHeight, ADVENTURE.lookHeight, nearView), CAMERA.vistaHeight, blend);
     if (shot === null) {
       aim(CAMERA.yawDegrees, pitch);
       lookHeight = height;
@@ -129,10 +136,12 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
     const poseAccent: AccentPose = shot !== null || isReduced() ? STILL_ACCENT_POSE : sampleAccent(accent);
     const lean: FallPose = fallPose(shot !== null || isReduced() ? UPRIGHT : fallen);
     const arriving: number = 1 - CAMERA.arrival.nearer * near;
-    const reach: number = pose() * poseAccent.zoomScale * lean.zoomScale * arriving;
-    const lookX: number = focus.x + poseAccent.shiftX + right.x * swayX;
+    const follow: EncounterFrame = shot === null && !isReduced() ? room : CENTRED;
+    const framed: number = pose();
+    const reach: number = Math.max(framed, Math.min(CAMERA.maxDistance, framed * (1 + follow.widen))) * poseAccent.zoomScale * lean.zoomScale * arriving;
+    const lookX: number = focus.x + follow.x + poseAccent.shiftX + right.x * swayX;
     const lookY: number = focus.y + lookHeight + poseAccent.liftY + swayY - lean.lower;
-    const lookZ: number = focus.z + poseAccent.shiftZ + right.z * swayX;
+    const lookZ: number = focus.z + follow.z + poseAccent.shiftZ + right.z * swayX;
     camera.position.set(lookX + offset.x * reach, lookY + offset.y * reach, lookZ + offset.z * reach);
     camera.up.set(0, 1, 0);
     camera.lookAt(lookX, lookY, lookZ);
@@ -142,7 +151,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
   };
 
   return {
-    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion', vista: boolean = false): void {
+    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion', vista: boolean = false, encounter: EncounterFrame = CENTRED): void {
+      room = sample !== 'step' && shot === null && !isReduced() ? settleFrame(room, sample === 'framing' ? CENTRED : encounter, dt) : CENTRED;
       scenic = vista;
       const followSpan: number = CAMERA.followRate * dt;
       const follow: number = -Math.expm1(-followSpan);
@@ -151,6 +161,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
       const cut: boolean = sample === 'step' || framed !== followingFraming;
       const travelWeight: number = cut ? follow : motionWeight;
       followingFraming = framed;
+      framingWeight += ((framed ? 1 : 0) - framingWeight) * follow;
       focus.lerp(previousTarget, follow);
       focus.x += (targetX - previousTarget.x) * travelWeight;
       focus.y += (targetY - previousTarget.y) * travelWeight;
@@ -170,9 +181,11 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
       place();
     },
     snap(targetX: number, targetZ: number, targetY: number = 0): void {
+      room = CENTRED;
       focus.set(targetX, targetY, targetZ);
       previousTarget.copy(focus);
       followingFraming = false;
+      framingWeight = 0;
       place();
     },
     shift(byX: number, byZ: number): void {
@@ -187,6 +200,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
         distance = wantedDistance;
         zoomVelocity = 0;
       }
+      room = CENTRED;
       shot = next;
       if (next !== null) {
         near = 0;

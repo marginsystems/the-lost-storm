@@ -53,6 +53,7 @@ import type { PropDressing } from './surfaces.ts';
 import { carryLook, dressedProp, dressingFor, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import { GROUND_FILM } from './ground-film.ts';
 import { withPatchShares } from './ground-patch.ts';
+import { reflectFloor } from './rain-mirror.ts';
 import { sunkBy } from './ground-terrain.ts';
 import { floatsOnWater } from './still-steps.ts';
 import { tintProp } from './prop-tint.ts';
@@ -314,6 +315,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   }
   if (renderer !== null) await prepareGround(content, zone, pacer);
   const ground: Ground = buildGround(content, zone);
+  const receivers: Mesh[] = [...ground.meshes];
   addStanding(still, group, ground.meshes, ground.moving);
   if (renderer !== null) {
     await ground.prepare(renderer);
@@ -410,7 +412,10 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.instanceMatrix.needsUpdate = true;
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
-      if (def?.groundPatch === true && look.transparent) instanced.renderOrder = GROUND_FILM.order;
+      if (def?.groundPatch === true) {
+        receivers.push(instanced);
+        if (look.transparent) instanced.renderOrder = GROUND_FILM.order;
+      }
       instanced.computeBoundingSphere();
       if (def?.float === true) {
         const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
@@ -458,6 +463,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   abyss.position.set(width / 2, ZONE_VIEW.abyssDepth, depth / 2);
   abyss.receiveShadow = !inCave;
   abyss.renderOrder = GROUND_ORDER.abyss;
+  receivers.push(abyss);
   group.add(abyss);
   const mistWall: MistWallView | null = zone.weather.mistWall === null ? null : buildMistWall(zone.weather.mistWall);
   const embers: Embers = createEmbers(zone.weather.embers);
@@ -509,6 +515,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     const cutaway: symbol = claimCutaway(occluders, terrainSight);
     const fadeClaim: symbol = claimFade(fadeSets);
     const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
+    const stopMirror = reflectFloor(scene, { root: group, receivers, height: zone.floorHeight, rain: zone.weather.rain }, zone.weather.wet);
     const endLandscape = commitLandscape();
     const zoneLight: ZoneLightBake = createZoneLightBake(authored ? zone.id : 'descent');
     const fights: Vec2[] = [];
@@ -543,6 +550,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       dispose(): void {
         endLandscape();
         zoneBounce.dispose();
+        stopMirror();
         zoneLight.dispose();
         resetCutaway(cutaway);
         resetFade(fadeClaim);

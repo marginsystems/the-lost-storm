@@ -99,6 +99,7 @@ export interface BladeStrike {
 export interface BladeTrail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   start(strike: BladeStrike): void;
+  trace(frames: readonly BladeFrame[]): void;
   follow(place: Matrix4): void;
   step(dt: number, head: number): void;
   release(): void;
@@ -190,6 +191,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
   mesh.matrixAutoUpdate = false;
   mesh.visible = false;
   const state: TrailState = { live: false, parted: false, head: 0, since: 0, span: BLADE_TRAIL.span, lag: BLADE_TRAIL.lag, drain: BLADE_TRAIL.drain };
+  let reach: number = BLADE_TRAIL.outer;
   const clear = (): void => {
     state.live = false;
     mesh.visible = false;
@@ -197,7 +199,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
   return {
     mesh,
     start(strike: BladeStrike): void {
-      const reach: number = mixed(BLADE_TRAIL.outer, BLADE_TRAIL.outerHeavy, strike.weight);
+      reach = mixed(BLADE_TRAIL.outer, BLADE_TRAIL.outerHeavy, strike.weight);
       layStrip(mesh.geometry, strike.path.frames, reach);
       color.value.copy(strike.color);
       edge.value = (1 - BLADE_TRAIL.inner) / (reach - BLADE_TRAIL.inner);
@@ -220,6 +222,9 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
     follow(place: Matrix4): void {
       mesh.matrix.copy(place);
       mesh.matrixWorldNeedsUpdate = true;
+    },
+    trace(frames: readonly BladeFrame[]): void {
+      layStrip(mesh.geometry, frames, reach);
     },
     step(dt: number, reached: number): void {
       if (!state.live) return;

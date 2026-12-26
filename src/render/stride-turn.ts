@@ -31,7 +31,8 @@ export function strideTurn(scale: number): StrideTurn {
       const delta: number = angleBetween(yaw, actor.facing);
       const deadline: number = left ?? 0;
       left = deadline > dt ? deadline - dt : null;
-      if (options.monsterTurn === true && options.sharedStride === true && options.seen && deadline > 0 && !moving) {
+      const winding: boolean = options.runningLean !== undefined && actor.busy;
+      if ((winding || (options.monsterTurn === true && options.sharedStride === true)) && options.seen && deadline > 0 && !moving) {
         velocity = 0;
         return turnToward(yaw, actor.facing, Math.max(options.turnRate, Math.abs(delta) / deadline) * dt);
       }

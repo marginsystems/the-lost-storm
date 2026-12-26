@@ -4,6 +4,7 @@ import { LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, Orthographi
 export const FLOOR_ARRAYS = {
   size: 1024,
   smallSize: 512,
+  anisotropy: 16,
 } as const;
 
 export interface FloorSource {
@@ -31,8 +32,8 @@ const DETAIL: string = [
   'varying vec2 vUv;',
   'void main() {',
   '  vec2 tilt = hasNormal > 0.5 ? texture2D( normalSource, vUv ).rg : vec2( 0.5 );',
-  '  float occlusion = hasOrm > 0.5 ? texture2D( ormSource, vUv ).r : 1.0;',
-  '  gl_FragColor = vec4( tilt, occlusion, 1.0 );',
+  '  vec2 occlusionRough = hasOrm > 0.5 ? texture2D( ormSource, vUv ).rg : vec2( 1.0 );',
+  '  gl_FragColor = vec4( tilt, occlusionRough );',
   '}',
 ].join('\n');
 
@@ -49,6 +50,7 @@ function arrayTarget(size: number, depth: number, colour: boolean): WebGLArrayRe
   const target: WebGLArrayRenderTarget = new WebGLArrayRenderTarget(size, size, depth, { type: UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, colorSpace: colour ? SRGBColorSpace : NoColorSpace });
   target.texture.wrapS = RepeatWrapping;
   target.texture.wrapT = RepeatWrapping;
+  target.texture.anisotropy = FLOOR_ARRAYS.anisotropy;
   return target;
 }
 

@@ -4,6 +4,8 @@ import type { SurfaceDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
 import { FILM_EDGE, FILM_HEAD, FILM_PLACE, FILM_SHINE, FILM_TILT, FILM_UNIFORMS, FILM_VERTEX, GROUND_FILM, liesAsFilm } from './ground-film.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
+import { patchRainShader } from './rain-coat.ts';
+import { GLOW_CLOCK } from './surface-glow.ts';
 
 export const GROUND_PATCH = {
   attribute: 'patchShare',
@@ -199,6 +201,7 @@ export function groundPatchMaterial(material: MeshStandardMaterial, def: Pick<Su
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
     patchGroundPatchShader(shader, gloss);
+    if (film) patchRainShader(shader, 'film', 1, GLOW_CLOCK);
   };
   material.customProgramCacheKey = (): string => key;
   return patchZoneLightMaterial(material);

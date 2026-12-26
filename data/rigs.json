@@ -1,6 +1,9 @@
 [
   {
     "id": "skeleton_hero",
+    "lean": {"pitchDegrees": 5, "bankDegrees": 6},
+    "gather": {"crouch": 0.04, "leanDegrees": 3, "archDegrees": 14, "coilDegrees": 18, "dipDegrees": 4},
+    "reel": {"tipDegrees": 7, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "url": "models/characters/skeleton.glb",
     "clipFolder": "models/animations/clips",
     "scale": 1.2,
@@ -1888,6 +1891,9 @@
   },
   {
     "id": "human_man",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 4},
+    "gather": {"crouch": 0.015, "leanDegrees": 1, "archDegrees": 10, "coilDegrees": 14, "dipDegrees": 3},
+    "reel": {"tipDegrees": 5, "sag": 0.025, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -2067,6 +2073,9 @@
   },
   {
     "id": "human_woman",
+    "lean": {"pitchDegrees": 6, "bankDegrees": 8},
+    "gather": {"crouch": 0.035, "leanDegrees": 2, "archDegrees": 12, "coilDegrees": 20, "dipDegrees": 4},
+    "reel": {"tipDegrees": 7, "sag": 0.035, "long": 0.16, "wide": 0.2},
     "url": "models/characters/woman.glb",
     "clipFolder": "models/animations/universal",
     "frame": "woman",
@@ -2246,6 +2255,9 @@
   },
   {
     "id": "human_elder",
+    "lean": {"pitchDegrees": 2, "bankDegrees": 3},
+    "gather": {"crouch": 0.015, "leanDegrees": 1, "archDegrees": 8, "coilDegrees": 9, "dipDegrees": 4},
+    "reel": {"tipDegrees": 4, "sag": 0.02, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -2401,6 +2413,9 @@
   },
   {
     "id": "unfinished_heavy",
+    "lean": {"pitchDegrees": 4, "bankDegrees": 5},
+    "gather": {"crouch": 0.045, "leanDegrees": 3, "archDegrees": 15, "coilDegrees": 13, "dipDegrees": 4},
+    "reel": {"tipDegrees": 5, "sag": 0.035, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -2432,19 +2447,19 @@
       "actions": {
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "leap": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "chop": {
-          "clip": "Chop",
-          "impactFraction": 0.8
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.579
         },
         "slam": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245
+          "impactFraction": 0.268
         },
         "throw": {
           "clip": "Throw",
@@ -2604,6 +2619,9 @@
   },
   {
     "id": "echo_colossus",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 3},
+    "gather": {"crouch": 0.045, "leanDegrees": 2, "archDegrees": 18, "coilDegrees": 14, "dipDegrees": 5},
+    "reel": {"tipDegrees": 3, "sag": 0.02, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -2635,15 +2653,15 @@
       "actions": {
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "chop": {
-          "clip": "Chop",
-          "impactFraction": 0.8
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.579
         },
         "slam": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245
+          "impactFraction": 0.268
         },
         "throw": {
           "clip": "Throw",
@@ -2790,6 +2808,9 @@
   },
   {
     "id": "stitched_heavy",
+    "lean": {"pitchDegrees": 5, "bankDegrees": 4},
+    "gather": {"crouch": 0.055, "leanDegrees": 4, "archDegrees": 17, "coilDegrees": 15, "dipDegrees": 5},
+    "reel": {"tipDegrees": 5, "sag": 0.045, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -2821,15 +2842,15 @@
       "actions": {
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "chop": {
-          "clip": "Chop",
-          "impactFraction": 0.8
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.579
         },
         "slam": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245
+          "impactFraction": 0.268
         },
         "throw": {
           "clip": "Throw",
@@ -2976,6 +2997,9 @@
   },
   {
     "id": "unfinished_taker",
+    "lean": {"pitchDegrees": 8, "bankDegrees": 10},
+    "gather": {"crouch": 0.085, "leanDegrees": 5, "archDegrees": 11, "coilDegrees": 22, "dipDegrees": 9},
+    "reel": {"tipDegrees": 9, "sag": 0.055, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -3179,6 +3203,9 @@
   },
   {
     "id": "unfinished_thrower",
+    "lean": {"pitchDegrees": 4, "bankDegrees": 7},
+    "gather": {"crouch": 0.025, "leanDegrees": 2, "archDegrees": 9, "coilDegrees": 23, "dipDegrees": 3},
+    "reel": {"tipDegrees": 8, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "url": "models/characters/woman.glb",
     "clipFolder": "models/animations/universal",
     "frame": "woman",
@@ -3372,6 +3399,9 @@
   },
   {
     "id": "still_figure",
+    "lean": {"pitchDegrees": 2, "bankDegrees": 2},
+    "gather": {"crouch": 0.015, "leanDegrees": 1, "archDegrees": 10, "coilDegrees": 9, "dipDegrees": 4},
+    "reel": {"tipDegrees": 5, "sag": 0.025, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -3830,6 +3860,9 @@
   },
   {
     "id": "still_mist",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 4},
+    "gather": {"crouch": 0.025, "leanDegrees": 3, "archDegrees": 12, "coilDegrees": 11, "dipDegrees": 6},
+    "reel": {"tipDegrees": 7, "sag": 0.03, "long": 0.16, "wide": 0.2},
     "url": "models/characters/woman.glb",
     "clipFolder": "models/animations/universal",
     "frame": "woman",
@@ -3970,6 +4003,9 @@
   },
   {
     "id": "still_wight",
+    "lean": {"pitchDegrees": 4, "bankDegrees": 5},
+    "gather": {"crouch": 0.03, "leanDegrees": 3, "archDegrees": 13, "coilDegrees": 12, "dipDegrees": 6},
+    "reel": {"tipDegrees": 8, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "url": "models/characters/wight_man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -4102,6 +4138,9 @@
   },
   {
     "id": "still_wight_woman",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 5},
+    "gather": {"crouch": 0.02, "leanDegrees": 2, "archDegrees": 11, "coilDegrees": 15, "dipDegrees": 5},
+    "reel": {"tipDegrees": 7, "sag": 0.03, "long": 0.16, "wide": 0.2},
     "url": "models/characters/wight_woman.glb",
     "clipFolder": "models/animations/universal",
     "frame": "woman",
@@ -4242,6 +4281,9 @@
   },
   {
     "id": "still_heavy",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 3},
+    "gather": {"crouch": 0.045, "leanDegrees": 3, "archDegrees": 16, "coilDegrees": 11, "dipDegrees": 5},
+    "reel": {"tipDegrees": 4, "sag": 0.03, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -4269,15 +4311,15 @@
       "actions": {
         "slam": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245
+          "impactFraction": 0.268
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "leap": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "cast": {
           "clip": "Spell_Simple_Shoot",
@@ -4420,6 +4462,9 @@
   },
   {
     "id": "first_to_stop",
+    "lean": {"pitchDegrees": 2, "bankDegrees": 2},
+    "gather": {"crouch": 0.035, "leanDegrees": 2, "archDegrees": 13, "coilDegrees": 10, "dipDegrees": 6},
+    "reel": {"tipDegrees": 3, "sag": 0.02, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -4447,11 +4492,11 @@
       "actions": {
         "slam": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245
+          "impactFraction": 0.268
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         },
         "cast": {
           "clip": "Spell_Simple_Shoot",
@@ -4594,6 +4639,9 @@
   },
   {
     "id": "mender",
+    "lean": {"pitchDegrees": 4, "bankDegrees": 6},
+    "gather": {"crouch": 0.025, "leanDegrees": 2, "archDegrees": 9, "coilDegrees": 15, "dipDegrees": 4},
+    "reel": {"tipDegrees": 6, "sag": 0.03, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -4730,6 +4778,9 @@
   },
   {
     "id": "mended",
+    "lean": {"pitchDegrees": 7, "bankDegrees": 8},
+    "gather": {"crouch": 0.05, "leanDegrees": 4, "archDegrees": 15, "coilDegrees": 24, "dipDegrees": 6},
+    "reel": {"tipDegrees": 8, "sag": 0.05, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -4760,8 +4811,8 @@
       ],
       "actions": {
         "attack": {
-          "clip": "Zombie_Scratch",
-          "impactFraction": 0.45
+          "clip": "Sword_Attack",
+          "impactFraction": 0.282
         }
       }
     },
@@ -4933,15 +4984,15 @@
         },
         "attack": {
           "clip": "Sword_Attack",
-          "impactFraction": 0.3
+          "impactFraction": 0.282
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.64
+          "impactFraction": 0.579
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         }
       },
       "unarmed": {
@@ -5128,15 +5179,15 @@
         },
         "attack": {
           "clip": "Sword_Attack",
-          "impactFraction": 0.3
+          "impactFraction": 0.282
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.64
+          "impactFraction": 0.579
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         }
       },
       "unarmed": {
@@ -5245,6 +5296,9 @@
   },
   {
     "id": "reeve",
+    "lean": {"pitchDegrees": 3, "bankDegrees": 4},
+    "gather": {"crouch": 0.03, "leanDegrees": 2, "archDegrees": 13, "coilDegrees": 18, "dipDegrees": 3},
+    "reel": {"tipDegrees": 4, "sag": 0.02, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",
@@ -5280,15 +5334,15 @@
         },
         "attack": {
           "clip": "Sword_Attack",
-          "impactFraction": 0.3
+          "impactFraction": 0.282
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.64
+          "impactFraction": 0.579
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         }
       },
       "unarmed": {
@@ -5476,15 +5530,15 @@
         },
         "attack": {
           "clip": "Sword_Attack",
-          "impactFraction": 0.3
+          "impactFraction": 0.282
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.64
+          "impactFraction": 0.579
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         }
       },
       "unarmed": {
@@ -5673,15 +5727,15 @@
         },
         "attack": {
           "clip": "Sword_Attack",
-          "impactFraction": 0.3
+          "impactFraction": 0.282
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.64
+          "impactFraction": 0.579
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
-          "impactFraction": 0.38
+          "impactFraction": 0.396
         }
       },
       "unarmed": {
@@ -5833,6 +5887,9 @@
   },
   {
     "id": "warden",
+    "lean": {"pitchDegrees": 4, "bankDegrees": 5},
+    "gather": {"crouch": 0.03, "leanDegrees": 3, "archDegrees": 12, "coilDegrees": 16, "dipDegrees": 3},
+    "reel": {"tipDegrees": 5, "sag": 0.025, "long": 0.16, "wide": 0.2},
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
     "frame": "man",

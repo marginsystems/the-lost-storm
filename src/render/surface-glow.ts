@@ -2,7 +2,9 @@ import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms
 import { Color } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { HERO_GLINT_UNIFORMS } from './hero-glint.ts';
-import { patchGroundShader, wetGroundKey } from './wet-ground.ts';
+import { clampedWet, patchGroundShader, wetGroundKey } from './wet-ground.ts';
+import { patchRainShader } from './rain-coat.ts';
+import { PUDDLES } from './rain-steps.ts';
 import { glsl } from './glsl.ts';
 import { isLava, lavaHelpers, lavaPatchFragment, lavaUniforms } from './lava-liquid.ts';
 import { renderBudget } from '../mobile/quality.ts';
@@ -140,11 +142,13 @@ export function patchGlowShader(shader: Pick<WebGLProgramParametersWithUniforms,
   shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform float uGlowTime;\n${GLOW_HELPERS}\nvoid main() {`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glowFragment(glow)}`);
 }
 
-export function glowingGround(material: MeshStandardMaterial, wet: number, glow: SurfaceGlow | null): void {
+export function glowingGround(material: MeshStandardMaterial, wet: number, glow: SurfaceGlow | null, sheet: boolean = false): void {
+  const rain: number = isLava(glow) ? 0 : clampedWet(wet);
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     patchGroundShader(shader, wet);
     Object.assign(shader.uniforms, HERO_GLINT_UNIFORMS);
     if (glow !== null) patchGlowShader(shader, glow);
+    patchRainShader(shader, 'tile', rain, GLOW_CLOCK, sheet);
   };
-  material.customProgramCacheKey = (): string => `${wetGroundKey(wet)}${glowKey(glow)}`;
+  material.customProgramCacheKey = (): string => `${wetGroundKey(wet)}${glowKey(glow)}${rain > PUDDLES.wetFrom ? '-rain' : ''}`;
 }

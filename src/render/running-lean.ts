@@ -22,7 +22,7 @@ export const RUNNING_LEAN = {
 
 export interface RunningLean {
   restore(): void;
-  apply(enabled: boolean, speed: number, from: number, heading: number, dt: number, stoppingIn?: number): void;
+  apply(enabled: boolean, speed: number, from: number, heading: number, dt: number, stoppingIn?: number, carry?: number): void;
 }
 
 export function createRunningLean(chest: Object3D): RunningLean {
@@ -39,13 +39,13 @@ export function createRunningLean(chest: Object3D): RunningLean {
       chest.quaternion.copy(beneath);
       applied = false;
     },
-    apply(enabled: boolean, speed: number, from: number, heading: number, dt: number, stoppingIn: number = Infinity): void {
-      if (!enabled) {
+    apply(enabled: boolean, speed: number, from: number, heading: number, dt: number, stoppingIn: number = Infinity, carry: number = 0): void {
+      if (!enabled && carry <= 0) {
         drive = follow = 0;
         lean.value = lean.velocity = lean.target = 0;
         return;
       }
-      if (dt > 0) {
+      if (enabled && dt > 0) {
         const target: number = Math.min(1, speed / RUNNING_LEAN.fullSpeed) * Math.min(1, stoppingIn / RUNNING_LEAN.brakeTime);
         drive += (target - drive) * -Math.expm1(-dt / RUNNING_LEAN.drive);
         follow += (target - follow) * -Math.expm1(-dt / RUNNING_LEAN.follow);
@@ -53,8 +53,9 @@ export function createRunningLean(chest: Object3D): RunningLean {
         springTo(lean, -Math.max(-1, Math.min(1, rate)) * RUNNING_LEAN.radians);
         stepSpring(lean, dt);
       }
-      const pitch: number = drive * RUNNING_LEAN.forward + (drive - follow) * RUNNING_LEAN.transfer;
-      const bank: number = Math.max(-RUNNING_LEAN.radians, Math.min(RUNNING_LEAN.radians, lean.value));
+      const weight: number = enabled ? 1 : carry;
+      const pitch: number = weight * (drive * RUNNING_LEAN.forward + (drive - follow) * RUNNING_LEAN.transfer);
+      const bank: number = weight * Math.max(-RUNNING_LEAN.radians, Math.min(RUNNING_LEAN.radians, lean.value));
       if (bank === 0 && Math.abs(pitch) < RUNNING_LEAN.rest) return;
       beneath.copy(chest.quaternion);
       const sin: number = Math.sin(heading);

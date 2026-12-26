@@ -71,6 +71,7 @@ export interface WeaponGleam {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
   start(blade: Blade): void;
   step(dt: number): void;
+  signal(blade: Blade, color: Color, progress: number): void;
   clear(): void;
   dispose(): void;
 }
@@ -98,10 +99,11 @@ export function createWeaponGleam(): WeaponGleam {
   const tip: IUniform<Vector3> = { value: new Vector3(0, 1, 0) };
   const sweep: IUniform<number> = { value: 0 };
   const flare: IUniform<number> = { value: 0 };
+  const tint: Color = new Color(WEAPON_GLEAM.tint);
   const material: ShaderMaterial = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { uHilt: hilt, uTip: tip, uColor: { value: new Color(WEAPON_GLEAM.tint) }, uSweep: sweep, uFlare: flare },
+    uniforms: { uHilt: hilt, uTip: tip, uColor: { value: tint }, uSweep: sweep, uFlare: flare },
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
@@ -118,9 +120,19 @@ export function createWeaponGleam(): WeaponGleam {
     shown = null;
     mesh.visible = false;
   };
+  const place = (blade: Blade, time: number): void => {
+    mesh.visible = time >= WEAPON_GLEAM.wait && time < gleamTime() && blade.holder.parent !== null;
+    if (!mesh.visible) return;
+    sweep.value = sweepShare(time);
+    flare.value = flareShare(time);
+    blade.holder.updateWorldMatrix(true, false);
+    hilt.value.copy(blade.hilt).applyMatrix4(blade.holder.matrixWorld);
+    tip.value.copy(blade.tip).applyMatrix4(blade.holder.matrixWorld);
+  };
   return {
     mesh,
     start(blade: Blade): void {
+      tint.setHex(WEAPON_GLEAM.tint);
       shown = blade;
       clock = 0;
       mesh.visible = false;
@@ -132,12 +144,11 @@ export function createWeaponGleam(): WeaponGleam {
         clear();
         return;
       }
-      mesh.visible = clock >= WEAPON_GLEAM.wait;
-      sweep.value = sweepShare(clock);
-      flare.value = flareShare(clock);
-      shown.holder.updateWorldMatrix(true, false);
-      hilt.value.copy(shown.hilt).applyMatrix4(shown.holder.matrixWorld);
-      tip.value.copy(shown.tip).applyMatrix4(shown.holder.matrixWorld);
+      place(shown, clock);
+    },
+    signal(blade: Blade, color: Color, progress: number): void {
+      tint.copy(color);
+      place(blade, progress * gleamTime());
     },
     clear,
     dispose(): void {

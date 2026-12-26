@@ -22,6 +22,8 @@ export const BODY_GATHER = {
   tremble: 0.014,
   trembleFrom: 0.6,
   trembleRate: 108,
+  breath: 0.06,
+  heldBreath: 0.25,
   gritFrom: 0.35,
   gritBehind: 0.35,
 } as const;
@@ -73,6 +75,13 @@ export function trembleAt(windup: number, elapsed: number): number {
   return BODY_GATHER.tremble * gatherMost(windup) * share * Math.sin(elapsed * BODY_GATHER.trembleRate);
 }
 
+export function strainAt(windup: number, elapsed: number): number {
+  const hold: number = windup * BODY_GATHER.downBy;
+  const span: number = windup - hold - BODY_GATHER.lead;
+  if (span < BODY_GATHER.heldBreath) return 0;
+  return BODY_GATHER.breath * Math.sin(Math.PI * smooth((elapsed - hold) / span));
+}
+
 export function gathering(view: ActorView, scale: number): ActorView {
   const { rig } = view;
   const { gather: look } = rig.def;
@@ -117,14 +126,18 @@ export function gathering(view: ActorView, scale: number): ActorView {
   const pose = (options: SyncOptions): void => {
     const at: GatherPose = gatherAt(look, amount.value, scale);
     const ahead: Vec2 = directionOf(turn.y);
-    const aside: number = winding === null || options.reducePhysiqueMotion === true ? 0 : trembleAt(winding.windup, elapsed) * scale;
+    const live: Windup | null = options.reducePhysiqueMotion === true ? null : winding;
+    const braced: boolean = look.arch > 0 || look.coil > 0;
+    const aside: number = live === null || braced ? 0 : trembleAt(live.windup, elapsed) * scale;
     turnAbout(rig.root, middle * at.tall, at.tip, 0);
     rig.root.position.x += ahead.z * aside - ahead.x * at.back;
     rig.root.position.z -= ahead.x * aside + ahead.z * at.back;
     rig.root.scale.x *= at.wide;
     rig.root.scale.y *= at.tall;
     rig.root.scale.z *= at.long;
-    if (options.seen && (at.dip !== 0 || at.arch !== 0 || at.coil !== 0)) chest.apply(turn.y, at);
+    if (!options.seen || (at.dip === 0 && at.arch === 0 && at.coil === 0)) return;
+    const effort: number = live === null || !braced ? 0 : strainAt(live.windup, elapsed);
+    chest.apply(turn.y, effort === 0 ? at : { arch: at.arch * (1 - effort), coil: at.coil * (1 + effort), dip: at.dip + effort });
   };
 
   return {

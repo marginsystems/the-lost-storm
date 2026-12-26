@@ -9,6 +9,7 @@ import { createFloorMaterial } from './floor-material.ts';
 import type { ShapedFloor } from './floor-stack.ts';
 import { surfaceLayer } from './floor-stack.ts';
 import { groundInView } from './ground-runs.ts';
+import { WATER_SHEETS } from './rain-steps.ts';
 import { floorArraySizeNow, floorRoughness, floorSources } from './surfaces.ts';
 
 export const GROUND_INDEX = { narrowLimit: 65535 } as const;
@@ -23,7 +24,7 @@ function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): Floor
   for (const id of floor.surfaces) {
     const def: SurfaceDef | undefined = content.surfaces.get(id);
     if (def === undefined) return null;
-    layers.push({ tint: def.tint, shade: floor.blends.includes(id) ? floor.blendShade : 1, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow, still: def.still === true });
+    layers.push({ tint: def.tint, shade: floor.blends.includes(id) ? floor.blendShade : 1, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow, still: def.still === true, sheet: WATER_SHEETS.has(id) && def.still !== true });
   }
   const layerOf = (id: string): number => surfaceLayer(floor, id) ?? 0;
   const fringeOrder: number[] = floor.fringeOrder.toSorted((a: number, b: number): number => compareFringes(content, floor.fringes[a] ?? '', floor.fringes[b] ?? ''));

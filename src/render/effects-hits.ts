@@ -10,6 +10,8 @@ import { deathElementOf } from './death-bursts.ts';
 import type { GroundStains, StainLook } from './ground-stains.ts';
 import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, stainOf } from './ground-stains.ts';
 import { landingTreads, takeTreads, type Tread, treadMotes, wetFloor } from './heavy-tread.ts';
+import { disturbWater, WAKE } from './rain-steps.ts';
+import { GLOW_CLOCK } from './surface-glow.ts';
 import type { HitBurst } from './hit-burst.ts';
 import { shakeMotes, takeShakes } from './notice-shake.ts';
 import type { RootHolds } from './root-hold.ts';
@@ -76,7 +78,10 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       wait: GROUND_STAINS.wait,
     });
   };
-  const tread = (foot: Tread, world: World): void => burst.scatter(foot.x, foot.z, treadMotes(foot, wetFloor(world), density(), Math.random));
+  const tread = (foot: Tread, world: World): void => {
+    disturbWater(world.zone, foot.x, foot.z, foot.dirX, foot.dirZ, GLOW_CLOCK.value, WAKE.heavy);
+    burst.scatter(foot.x, foot.z, treadMotes(foot, wetFloor(world), density(), Math.random));
+  };
   return {
     heftReach(weight: number): number {
       return 1 + HITS.heftReach * weight;
@@ -111,6 +116,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
         if (event.skill.leap !== null) for (const foot of landingTreads(event.origin, event.direction)) tread(foot, world);
         return;
       }
+      disturbWater(world.zone, down.x, down.z, down.dirX, down.dirZ, GLOW_CLOCK.value, WAKE.impact);
       burst.scatter(down.x, down.z, slamMotes(down, density(), Math.random));
       for (const crack of down.cracks) stains.lay(CRACKS, { ...crack, dirX: down.dirX, dirZ: down.dirZ, strength: 1 });
     },

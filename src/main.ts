@@ -112,7 +112,7 @@ async function start(): Promise<void> {
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   stage.applyGraphics(gameSettings.preset(), gameSettings.get().graphics.display);
-  const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
+  const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas), undefined, 'adventure');
   const loader: GLTFLoader = createModelLoader();
   const privateClips: Promise<PrivateClips> = startPrivateAssets(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader), content.rigs.values());
   const dresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressed(content, dress, material);

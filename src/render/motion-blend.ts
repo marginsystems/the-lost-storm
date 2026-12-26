@@ -1,6 +1,7 @@
 import { AnimationClip, type AnimationAction } from 'three';
 
 const MOTION = {
+  heldPoses: 4,
   windupBias: 0.26,
   coilBias: 1.7,
   coilFull: 0.8,
@@ -46,12 +47,36 @@ function retire(action: AnimationAction): void {
 
 export function motionBlend(initial: AnimationAction): MotionBlend {
   const layers: Map<AnimationAction, number> = new Map([[initial, 1]]);
-  const echoes: Map<AnimationAction, AnimationAction> = new Map();
+  const echoes: Map<AnimationAction, AnimationAction[]> = new Map();
   let target: AnimationAction = initial;
   let stand: AnimationAction | null = null;
   let strideWeight: number = 1;
   let span: number = 0;
   let elapsed: number = 0;
+
+  const hold = (action: AnimationAction, incoming: number): void => {
+    const pool: AnimationAction[] = echoes.get(action) ?? [];
+    let echo: AnimationAction | undefined;
+    let held: number = Infinity;
+    for (const candidate of pool) {
+      const weight: number = layers.get(candidate) ?? 0;
+      if (weight >= held) continue;
+      echo = candidate;
+      held = weight;
+    }
+    if (echo === undefined || (held > 0 && pool.length < MOTION.heldPoses)) {
+      const clip: AnimationClip = action.getClip();
+      echo = action.getMixer().clipAction(new AnimationClip(clip.name, clip.duration, clip.tracks, clip.blendMode));
+      pool.push(echo);
+      echoes.set(action, pool);
+      held = 0;
+    }
+    if (incoming >= held) echo.time = action.time;
+    echo.enabled = true;
+    echo.paused = true;
+    echo.setEffectiveWeight(held + incoming).play();
+    layers.set(echo, held + incoming);
+  };
 
   const advance = (step: number): void => {
     if (elapsed >= span && stand === null) return;
@@ -83,18 +108,7 @@ export function motionBlend(initial: AnimationAction): MotionBlend {
       for (const action of layers.keys()) layers.set(action, action.getEffectiveWeight());
       let incoming: number = layers.get(next) ?? 0;
       if (restart && incoming > 0) {
-        let echo: AnimationAction | undefined = echoes.get(next);
-        if (echo === undefined) {
-          const clip: AnimationClip = next.getClip();
-          echo = next.getMixer().clipAction(new AnimationClip(clip.name, clip.duration, clip.tracks, clip.blendMode));
-          echoes.set(next, echo);
-        }
-        const held: number = layers.get(echo) ?? 0;
-        if (incoming >= held) echo.time = next.time;
-        echo.enabled = true;
-        echo.paused = true;
-        echo.setEffectiveWeight(held + incoming).play();
-        layers.set(echo, held + incoming);
+        hold(next, incoming);
         incoming = 0;
       }
       layers.set(next, incoming);
