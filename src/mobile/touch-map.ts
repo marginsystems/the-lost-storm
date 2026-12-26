@@ -2,7 +2,7 @@ import type { Vec2 } from '../../sim/math.ts';
 import type { FlaskDef } from '../../sim/content/flasks.ts';
 import type { ManaShows, SkillDef } from '../../sim/content/types.ts';
 import { usable } from '../../sim/world/hud.ts';
-import type { PlayerState, SkillCommand, WalkCommand } from '../../sim/world/types.ts';
+import type { PlayerState, SkillCommand, StopCommand, WalkCommand } from '../../sim/world/types.ts';
 import { key } from '../../sim/text/translate.ts';
 
 export const TOUCH = {
@@ -84,8 +84,8 @@ export function stickDirection(reading: StickReading, yaw: number): Vec2 | null 
   return { x: Math.cos(yaw) * sx + Math.sin(yaw) * sy, z: -Math.sin(yaw) * sx + Math.cos(yaw) * sy };
 }
 
-export function stickMove(from: Vec2, direction: Vec2 | null, wasMoving: boolean): WalkCommand | null {
-  if (direction === null) return null;
+export function stickMove(from: Vec2, direction: Vec2 | null, wasMoving: boolean): WalkCommand | StopCommand | null {
+  if (direction === null) return wasMoving ? { type: 'stop' } : null;
   return { type: 'walk', held: wasMoving, dest: { x: from.x + direction.x * TOUCH.stickReach, z: from.z + direction.z * TOUCH.stickReach } };
 }
 

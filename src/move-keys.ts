@@ -32,14 +32,9 @@ export function createKeyWalk(yaw: number): KeyWalk {
   let moving: boolean = false;
   return {
     step(keys: MoveKeys, from: Vec2): (WalkCommand | StopCommand)[] {
-      const move: WalkCommand | null = stickMove(from, keysDirection(keys, yaw), moving);
-      if (move !== null) {
-        moving = true;
-        return [move];
-      }
-      if (!moving) return [];
-      moving = false;
-      return [{ type: 'stop' }];
+      const move = stickMove(from, keysDirection(keys, yaw), moving);
+      moving = move?.type === 'walk';
+      return move === null ? [] : [move];
     },
   };
 }

@@ -120,7 +120,9 @@ function gateFor(parts: PlayFrameParts, gpuQueued: number, parting: boolean): Fr
 }
 
 function collectCommands({ input, touch, queue, tracker, watching }: PlayFrameParts, gate: FrameGate, dt: number): void {
-  const collected: Command[] = gate.collect ? [...input.collect(dt), ...touch.collect(dt)] : [];
+  if (!gate.collect) return;
+  const touchCommands: Command[] = touch.collect(dt);
+  const collected: Command[] = [...input.collect(dt), ...touchCommands];
   if (!gate.queue || watching !== null) return;
   queue.push(...collected);
   for (const command of collected) tracker.command(command);

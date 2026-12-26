@@ -48,7 +48,19 @@ void test('a small push inside the dead zone moves nothing', (): void => {
 void test('a stick move heads a fixed reach ahead and is held after the first one', (): void => {
   const first = stickMove({ x: 1, z: 2 }, { x: 1, z: 0 }, false);
   assert.deepEqual(first, { type: 'walk', held: false, dest: { x: 1 + TOUCH.stickReach, z: 2 } });
-  assert.equal(stickMove({ x: 1, z: 2 }, { x: 1, z: 0 }, true)?.held, true);
+  const continued = stickMove({ x: 1, z: 2 }, { x: 1, z: 0 }, true);
+  assert.ok(continued?.type === 'walk' && continued.held);
+});
+
+void test('centering a held stick brakes once and tilting again starts a new walk', (): void => {
+  let moving: boolean = false;
+  const steps = [40, 32, 3, 0, -31].map((dx: number): string => {
+    const move = stickMove({ x: 0, z: 0 }, stickDirection(readStick(dx, 0), YAW), moving);
+    moving = move?.type === 'walk';
+    if (move?.type === 'walk') return move.held ? 'held' : 'start';
+    return move?.type ?? 'idle';
+  });
+  assert.deepEqual(steps, ['start', 'held', 'stop', 'idle', 'start']);
 });
 
 void test('auto aim takes the nearest living enemy in front and ignores the dead and the far', (): void => {

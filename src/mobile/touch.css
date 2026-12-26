@@ -8,6 +8,7 @@ body.touch {
 }
 
 body.touch .hud-panel,
+body.touch .target-info,
 body.touch .pause-card {
   touch-action: pan-y;
   overscroll-behavior: contain;
@@ -419,6 +420,22 @@ body.touch .hud-dialogue {
 
 body.touch .hud-dialogue.open {
   transform: none;
+}
+
+[data-ph-details-tight] body.touch:has(.target-info.visible) :is(.hud-hint, .hud-notice, .social-toasts) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.touch:has(.target-info.visible) .hud.ph-details-on-chip > .hideout-chat:not(.unfolded),
+body.touch:has(.target-info.visible) .hud.ph-details-on-sheet > .hideout-chat.unfolded,
+body.touch:has(.target-info.visible) .hud.ph-details-on-emotes .emote-bar {
+  display: none;
+}
+
+body.touch.ph-talking .target-info,
+body.touch.ph-talking .target-inspect {
+  display: none;
 }
 
 body.touch.ph-talking .tc-stick,

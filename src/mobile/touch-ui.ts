@@ -19,6 +19,8 @@ import type { Hud } from '../hud/hud-api.ts';
 import { FINGER } from '../hud/hint-glyph.ts';
 import { iconSvg } from '../hud/icons.ts';
 import type { Input } from '../input.ts';
+import { beginWorldPress } from './world-press.ts';
+import type { WorldPress } from './world-press.ts';
 import type { ItemNames } from '../render/item-names.ts';
 import { INPUT } from '../input.ts';
 import { createBrowserStore } from '../storage.ts';
@@ -29,6 +31,7 @@ import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
 import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
 import type { PhoneEmotes } from './phone-emotes.ts';
 import { phoneEmotes } from './phone-emotes.ts';
+import { coveredByDetails } from './phone-details.ts';
 import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { readSafe, SAFE_AREA } from './safe-area.ts';
@@ -36,6 +39,7 @@ import { arrivedSkills, TOUCH_ARRIVAL } from './touch-arrival.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
+import { createButtonPresses } from './button-presses.ts';
 import type { TouchMenu } from './touch-menu.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
@@ -72,7 +76,7 @@ export interface TouchControls {
 
 type Track =
   | { readonly kind: 'stick'; readonly ox: number; readonly oy: number; readonly at: number; moved: boolean; reading: StickReading }
-  | { readonly kind: 'world'; readonly ox: number; readonly oy: number; readonly at: number; x: number; y: number }
+  | { readonly kind: 'world'; x: number; y: number }
   | { readonly kind: 'button'; readonly index: number };
 
 function placeRect(element: HTMLElement, rect: Rect | undefined): void {
@@ -136,6 +140,16 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-target-x', layout.target.x);
   set('--ph-target-y', layout.target.y);
   set('--ph-target-w', layout.target.w);
+  const details: Rect | null = layout.details;
+  target.toggleAttribute('data-ph-details', details !== null);
+  target.toggleAttribute('data-ph-details-tight', details !== null && (overlaps(details, layout.toast) || overlaps(details, layout.hint)));
+  if (details !== null) {
+    set('--ph-details-x', details.x - layout.target.x);
+    set('--ph-details-y', details.y - layout.target.y);
+    set('--ph-details-w', details.w);
+    set('--ph-details-bottom', details.y + details.h - layout.target.y);
+    set('--ph-details-min', Math.min(details.h, PHONE.detailsMinHeight));
+  }
   set('--ph-invite-x', layout.invite.x);
   set('--ph-invite-y', layout.invite.y);
   set('--ph-invite-w', layout.invite.w);
@@ -238,8 +252,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   let views: ButtonView[] = [];
   let shownSignature: string = '';
   const tracks: Map<number, Track> = new Map<number, Track>();
-  const fresh: Set<number> = new Set<number>();
-  const lifted: Set<number> = new Set<number>();
+  const presses = createButtonPresses();
+  const { lifted } = presses;
   let repeat: number = 0;
   let moving: boolean = false;
   let stopPending: boolean = false;
@@ -256,7 +270,12 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     applyPhoneLayout(document.documentElement, hudRoot, layout, width, height);
     const dock: ChatDock | null = chatDock(screen, layout);
     applyChatDock(document.documentElement, hudRoot, dock, height);
-    applyPhoneEmotes(document.documentElement, hudRoot, phoneEmotes(screen, layout, HIDEOUT_EMOTES.length, dock === null ? [] : [dock.chip, dock.sheet]), height);
+    const emotes: PhoneEmotes | null = phoneEmotes(screen, layout, HIDEOUT_EMOTES.length, dock === null ? [] : [dock.chip, dock.sheet]);
+    applyPhoneEmotes(document.documentElement, hudRoot, emotes, height);
+    const covered = coveredByDetails(layout.details, dock, emotes);
+    hudRoot.classList.toggle('ph-details-on-chip', covered.chip);
+    hudRoot.classList.toggle('ph-details-on-sheet', covered.sheet);
+    hudRoot.classList.toggle('ph-details-on-emotes', covered.emotes);
     for (const view of views) if (view.spec.kind === 'attack') placeRect(view.root, layout.attack);
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
@@ -307,7 +326,10 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     shownBar = [...world.player.bar];
     for (const dropped of plan.dropped) {
       const gone: ButtonView | undefined = shown.get(dropped);
-      if (gone !== undefined) retire(gone.root);
+      if (gone !== undefined) {
+        presses.drop(gone.spec);
+        retire(gone.root);
+      }
     }
     views = specs.map((spec: TouchButton, index: number): ButtonView => {
       const kept: ButtonView | undefined = shown.get(buttonKey(spec));
@@ -322,12 +344,6 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       const index: number = movedIndex(before, after, track.index);
       if (index < 0) tracks.delete(id);
       else tracks.set(id, { kind: 'button', index });
-    }
-    const pressed: number[] = [...fresh];
-    fresh.clear();
-    for (const index of pressed) {
-      const moved: number = movedIndex(before, after, index);
-      if (moved >= 0) fresh.add(moved);
     }
     place();
   };
@@ -358,11 +374,10 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     stick.classList.remove('on');
   };
 
-  let walking: number | null = null;
-  const endWalk = (): void => {
-    if (walking === null) return;
-    walking = null;
-    input.releaseHold();
+  let worldPress: WorldPress | null = null;
+  const cancelPress = (): void => {
+    worldPress?.cancel();
+    worldPress = null;
   };
 
   const release = (pointerId: number, x: number, y: number, cancelled: boolean): void => {
@@ -372,19 +387,22 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const now: number = performance.now();
     switch (track.kind) {
       case 'stick':
-        if (!cancelled && !track.moved && isTap(x - track.ox, y - track.oy, now - track.at)) input.tap(track.ox, track.oy);
+        if (!cancelled && world.dialogue === null && !track.moved && isTap(x - track.ox, y - track.oy, now - track.at)) input.tap(track.ox, track.oy);
         else if (moving) stopPending = true;
         moving = false;
         restStick();
         return;
       case 'world':
-        if (pointerId === walking) endWalk();
+        if (pointerId === worldPress?.pointerId) {
+          if (cancelled) worldPress.cancel();
+          else worldPress.finish(x, y, now);
+          worldPress = null;
+        }
         if (worldTracks().length < 2) pinch = null;
         return;
       case 'button': {
         const view: ButtonView | undefined = views[track.index];
-        view?.root.classList.remove('down');
-        if (view !== undefined && view.spec.kind !== 'flask') lifted.add(view.spec.slot);
+        if (view !== undefined && presses.release(view.spec, cancelled)) view.root.classList.remove('down');
         return;
       }
     }
@@ -398,11 +416,11 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     if (view !== undefined) {
       view.root.classList.add('down');
       tracks.set(event.pointerId, { kind: 'button', index });
-      fresh.add(index);
+      presses.press(view.spec);
       return;
     }
     const now: number = performance.now();
-    if (startsStick(event.clientX, window.innerWidth, stickTrack() !== null, worldTracks().length)) {
+    if (world.dialogue === null && startsStick(event.clientX, window.innerWidth, stickTrack() !== null, worldTracks().length)) {
       tracks.set(event.pointerId, { kind: 'stick', ox: event.clientX, oy: event.clientY, at: now, moved: false, reading: { x: 0, y: 0, magnitude: 0 } });
       stick.classList.add('on');
       const rect: DOMRect = layer.getBoundingClientRect();
@@ -412,19 +430,18 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     }
     for (const [id, track] of tracks) {
       if (track.kind !== 'stick' || !joinsPinch(track.moved, now - track.at)) continue;
-      tracks.set(id, { kind: 'world', ox: track.ox, oy: track.oy, at: Number.NEGATIVE_INFINITY, x: track.ox, y: track.oy });
+      tracks.set(id, { kind: 'world', x: track.ox, y: track.oy });
       restStick();
     }
-    tracks.set(event.pointerId, { kind: 'world', ox: event.clientX, oy: event.clientY, at: now, x: event.clientX, y: event.clientY });
+    tracks.set(event.pointerId, { kind: 'world', x: event.clientX, y: event.clientY });
     const fingers = worldTracks();
     const [a, b] = fingers;
-    if (fingers.length === 1 && pinch === null && world.dialogue === null) {
-      walking = event.pointerId;
-      input.holdAt(event.clientX, event.clientY);
-      learnedMove();
+    if (fingers.length === 1 && pinch === null) {
+      worldPress = beginWorldPress(input, world, event.pointerId, event.clientX, event.clientY, now);
+      if (world.dialogue === null) learnedMove();
     }
     if (fingers.length === 2 && a !== undefined && b !== undefined) {
-      endWalk();
+      cancelPress();
       pinch = Math.hypot(a.x - b.x, a.y - b.y);
     }
   });
@@ -447,7 +464,6 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     if (track.kind !== 'world') return;
     track.x = event.clientX;
     track.y = event.clientY;
-    if (event.pointerId === walking) input.moveHold(event.clientX, event.clientY);
     const [a, b] = worldTracks();
     if (pinch === null || a === undefined || b === undefined) return;
     const spread: number = Math.hypot(a.x - b.x, a.y - b.y);
@@ -462,13 +478,9 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
 
   const reset = (): void => {
     for (const view of views) view.root.classList.remove('down');
-    for (const track of tracks.values()) {
-      const view: ButtonView | undefined = track.kind === 'button' ? views[track.index] : undefined;
-      if (view !== undefined && view.spec.kind !== 'flask') lifted.add(view.spec.slot);
-    }
+    presses.reset();
     tracks.clear();
-    fresh.clear();
-    endWalk();
+    cancelPress();
     pinch = null;
     if (moving) stopPending = true;
     moving = false;
@@ -486,13 +498,14 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       repeat -= dt;
       const tick: boolean = repeat <= 0;
       if (tick) repeat = TOUCH.repeatSeconds;
-      const pressedNow: Set<number> = new Set<number>(fresh);
-      fresh.clear();
-      const heldButtons: Set<number> = new Set<number>();
-      for (const track of tracks.values()) if (track.kind === 'button') heldButtons.add(track.index);
+      const pressedNow = presses.take();
+      if (worldPress !== null) {
+        const finger = tracks.get(worldPress.pointerId);
+        if (finger?.kind === 'world') worldPress.update(finger.x, finger.y, performance.now());
+      }
 
       if (world.dialogue !== null) {
-        if (views.some((view: ButtonView, index: number): boolean => view.spec.kind === 'attack' && pressedNow.has(index))) commands.push({ type: 'advance' });
+        if (views.some((view: ButtonView): boolean => view.spec.kind === 'attack' && pressedNow.has(buttonKey(view.spec)))) commands.push({ type: 'advance' });
         return commands;
       }
 
@@ -505,11 +518,9 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
         stopPending = false;
         commands.push({ type: 'stop' });
       }
-      if (direction !== null) {
-        const move = stickMove(player.pos, direction, moving);
-        if (move !== null) commands.push(move);
-        moving = true;
-      }
+      const move = stickMove(player.pos, direction, moving);
+      if (move !== null) commands.push(move);
+      moving = move?.type === 'walk';
       const cast = (slot: number, skill: SkillDef | null | undefined = player.skills[slot]): SkillCommand => {
         const press = skill?.press ?? null;
         if (glidesWith(press)) return { type: 'skill', slot, aim: glideAim(player.pos, direction), targetId: null };
@@ -518,18 +529,17 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
         return aimedSkill(slot, player.pos, ahead, autoAimTarget(world.monsters, player.pos, ahead));
       };
 
-      views.forEach((view: ButtonView, index: number): void => {
-        const isFresh: boolean = pressedNow.has(index);
-        const isHeld: boolean = heldButtons.has(index);
+      views.forEach((view: ButtonView): void => {
+        const isFresh: boolean = pressedNow.has(buttonKey(view.spec));
+        const isHeld: boolean = presses.held(view.spec);
         if (view.spec.kind !== 'flask' && !view.spec.filled) return;
+        if (isFresh && view.spec.kind !== 'flask') presses.hold(view.spec, commands);
         switch (view.spec.kind) {
           case 'attack':
-            if (isFresh) commands.push({ type: 'hold', slot: view.spec.slot, down: true });
             if (isFresh || (isHeld && tick && player.skills[view.spec.slot]?.press === null)) commands.push(cast(view.spec.slot));
             return;
           case 'skill': {
             const skill: SkillDef | undefined = player.skills[view.spec.slot] ?? undefined;
-            if (isFresh) commands.push({ type: 'hold', slot: view.spec.slot, down: true });
             const ready: boolean = readyToRepeat(player, skill);
             if (isFresh || (isHeld && tick && ready)) commands.push(cast(view.spec.slot));
             return;
@@ -546,7 +556,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       for (const slot of lifted) commands.push({ type: 'hold', slot, down: false });
       lifted.clear();
       const holding = player.action;
-      if (holding !== null && holding.slot !== null && holding.skill.press !== null && views.some((view: ButtonView, index: number): boolean => heldButtons.has(index) && view.spec.kind !== 'flask' && view.spec.slot === holding.slot)) {
+      if (holding !== null && holding.slot !== null && holding.skill.press !== null && views.some((view: ButtonView): boolean => view.spec.kind !== 'flask' && view.spec.slot === holding.slot && presses.held(view.spec))) {
         commands.push({ type: 'steer', aim: cast(holding.slot, holding.skill).aim });
       }
       return commands;

@@ -15,7 +15,8 @@ import { Vector2 } from 'three';
 import type { Vector3 } from 'three';
 import type { InputCamera } from './input.ts';
 import { clickFloor, clickHeight } from './render/terrain-sight.ts';
-import { stickMove } from './mobile/touch-map.ts';
+import { stickMove, TOUCH } from './mobile/touch-map.ts';
+import { beginWorldPress } from './mobile/world-press.ts';
 import type { SlotDefault } from './settings/bindings.ts';
 import { at, clickOn, DT, floorAhead, heroCamera, inputContent as content, LEFT, noPlayers, RIGHT, rig, run, screenOf, SLOTS, VIEW } from '../test/input-support.ts';
 import type { PlayerHooks, Rig } from '../test/input-support.ts';
@@ -187,6 +188,63 @@ void test('one phone tap closes the guide\'s one-line lesson and completes the o
   run(setup, 0.1, (): boolean => false);
   assert.equal(world.dialogue, null);
   assert.equal(world.player.quests['wardens_lesson'], 1);
+});
+
+void test('a short world press on either half of the phone advances the current line only', (): void => {
+  for (const x of [100, 700]) {
+    const world = talkingToGuide();
+    const { input } = rig(world);
+    const press = beginWorldPress(input, world, 1, x, 200, 0);
+    press.update(x, 200, TOUCH.pinchJoinMs);
+    assert.equal(input.collect(DT).length, 0);
+    press.finish(x, 200, TOUCH.pinchJoinMs + 1);
+    assert.equal(input.collect(DT).filter((command: Command): boolean => command.type === 'advance').length, 1);
+  }
+});
+
+void test('a phone tap cannot fall through a conversation that ended under the finger', (): void => {
+  const world = talkingToGuide();
+  const { input } = rig(world);
+  const press = beginWorldPress(input, world, 1, 600, 200, 0);
+  stepWorld(world, [{ type: 'advance' }], DT);
+  assert.equal(world.dialogue, null);
+  press.finish(600, 200, 40);
+  assert.deepEqual(input.collect(DT), []);
+});
+
+void test('a second finger can start a pinch without sending the hero walking', (): void => {
+  const world = hideoutWorld();
+  const { input } = rig(world);
+  const point = floorAhead(world);
+  const press = beginWorldPress(input, world, 1, point.x, point.z, 0);
+  press.update(point.x, point.z, TOUCH.pinchJoinMs - 1);
+  press.cancel();
+  press.finish(point.x, point.z, TOUCH.pinchJoinMs);
+  assert.deepEqual(input.collect(DT), []);
+  const held = beginWorldPress(input, world, 2, point.x, point.z, 0);
+  held.update(point.x, point.z, TOUCH.pinchJoinMs);
+  assert.ok(input.collect(DT).some((command: Command): boolean => command.type === 'move'));
+  held.finish(point.x, point.z, TOUCH.tapMs);
+  assert.ok(input.collect(DT).every((command: Command): boolean => command.type !== 'move'));
+});
+
+void test('a held world press uses the latest finger position, including a lift before input collection', (): void => {
+  for (const lift of [false, true]) {
+    const world: World = hideoutWorld();
+    const { input } = rig(world);
+    const start: Vec2 = screenOf(world, { x: world.player.pos.x - 4, z: world.player.pos.z });
+    const end: Vec2 = floorAhead(world);
+    const press = beginWorldPress(input, world, 1, start.x, start.z, 0);
+    const sample: Vec2 = lift ? start : end;
+    press.update(sample.x, sample.z, TOUCH.pinchJoinMs);
+    if (lift) press.finish(end.x, end.z, TOUCH.pinchJoinMs + 1);
+    const move = input.collect(DT).find((command: Command): boolean => command.type === 'move');
+    assert.ok(move?.type === 'move');
+    assert.ok(Math.abs(move.dest.x - world.player.pos.x - 3) < 0.001);
+    assert.ok(Math.abs(move.dest.z - world.player.pos.z - 3) < 0.001);
+    if (!lift) press.finish(end.x, end.z, TOUCH.pinchJoinMs + 2);
+    assert.ok(input.collect(DT).every((command: Command): boolean => command.type !== 'move'));
+  }
 });
 
 function hideoutWorld(): World {

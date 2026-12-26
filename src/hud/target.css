@@ -265,6 +265,19 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
   transform: translateY(2px) rotate(225deg);
 }
 
+[data-ph-details] body.touch .target-info {
+  --details-top: clamp(var(--ph-details-y), calc(100% + 6px), calc(var(--ph-details-bottom) - var(--ph-details-min)));
+  position: absolute;
+  box-sizing: border-box;
+  left: var(--ph-details-x);
+  top: var(--details-top);
+  width: var(--ph-details-w);
+  max-height: min(32dvh, 240px, calc(var(--ph-details-bottom) - var(--details-top)));
+  margin-top: 0;
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+
 body.touch .target-level {
   display: none;
 }
