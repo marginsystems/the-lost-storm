@@ -2,10 +2,11 @@ import { NodeIO, type Accessor, type Document, type Material, type Mesh, type Pr
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, prune, quantize } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { Vector3 } from 'three';
 import { beard, BEARDS, jawSurface } from './man-beard.ts';
 import { HAIR_COVERAGE, paintHair } from './man-hair-atlas.ts';
 import { installGroom } from './man-hair-groom.ts';
-import { flowingHair, LONG_STYLES, sweptHair } from './man-swept-hair.ts';
+import { flowingHair, LONG_STYLES, settleCrown, sweptHair } from './man-swept-hair.ts';
 
 const MODEL = {
   target: 'public/models/wear/man/hair.glb',
@@ -54,10 +55,17 @@ async function main(): Promise<void> {
     const parted: boolean = name === 'Hair_SimpleParted' || name === 'Hair_Man_SidePart';
     const part = piece(hair, name);
     const position = part.getAttribute('POSITION');
-    if (position === null) throw new Error('Missing side locks');
+    const normals = part.getAttribute('NORMAL');
+    if (position === null || normals === null) throw new Error('Missing side locks');
     for (let i: number = 0; i < position.getCount(); i += 1) {
       const [x = 0, y = 0, z = 0]: number[] = position.getElement(i, []);
-      if (Math.abs(x) >= 0.064 && z >= 0 && y < 1.711) {
+      if (name === 'Hair_SimpleParted' && y > 1.81) {
+        const point = new Vector3(x, y, z).multiplyScalar(1000);
+        const normal = new Vector3().fromArray(normals.getElement(i, []));
+        settleCrown(point, normal);
+        position.setElement(i, point.multiplyScalar(0.001).toArray());
+        normals.setElement(i, normal.toArray());
+      } else if (Math.abs(x) >= 0.064 && z >= 0 && y < 1.711) {
         position.setElement(i, [x * 0.95, 1.711 - 0.15 * (1.711 - y), z + 0.001]);
       } else if (parted && Math.abs(x) > 0.045 && z < -0.04 && y < 1.675) {
         position.setElement(i, [x, 1.675 - 0.27 * (1.675 - y), z]);

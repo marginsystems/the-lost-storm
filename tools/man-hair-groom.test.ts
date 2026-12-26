@@ -27,6 +27,20 @@ void test('combed locks stay on their own atlas and clear the eyes', (): void =>
   }
 });
 
+function peak(groom: Groom): number {
+  let height: number = 0;
+  for (const { point } of groom.vertices) height = Math.max(height, point.y);
+  return height;
+}
+
+void test('the short cut keeps the forehead clear and has a lower crown than the raised quiff', (): void => {
+  const short: Groom = sweptHair(false);
+  for (const { point } of short.vertices) {
+    if (point.z > 75 && Math.abs(point.x) < 40) assert.ok(point.y > 1748);
+  }
+  assert.ok(peak(short) < peak(sweptHair(true)) - 10);
+});
+
 const jaw = (a: number, p: number): Vector3 => new Vector3().setFromSphericalCoords(100, Math.PI / 2 + p * Math.PI / 180, a * Math.PI / 180).add(new Vector3(0, 1665, -10));
 
 void test('facial hair conforms to the chin and leaves room for the lips', (): void => {

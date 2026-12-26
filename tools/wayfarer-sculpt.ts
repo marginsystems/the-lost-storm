@@ -7,27 +7,27 @@ interface Stroke {
 }
 
 const PLANES: readonly Stroke[] = [
-  { at: [20, 1591], width: [16, 14], move: [1.75, -1.4, 0.85] },
-  { at: [4, 1584], width: [14, 9], move: [0, 1.15, 0.5] },
-  { at: [0, 1599], width: [4, 7], move: [0, 0, -0.75] },
-  { at: [48, 1612], width: [17, 21], move: [1.65, -0.6, 0.1] },
+  { at: [22, 1592], width: [19, 16], move: [4.3, -3.7, 2.1] },
+  { at: [4, 1584], width: [16, 12], move: [0, 1.45, 2.15] },
+  { at: [0, 1599], width: [5, 8], move: [0, 0, -1.15] },
+  { at: [49, 1613], width: [20, 24], move: [5.9, -2.9, 0.75] },
   { at: [49, 1653], width: [16, 18], move: [-0.35, 0, -1.4] },
   { at: [49, 1671], width: [17, 11], move: [1.15, 0.75, 1.55] },
-  { at: [23, 1624], width: [12, 8], move: [1.1, 0, -0.55] },
-  { at: [7, 1627], width: [8, 3], move: [0, -0.18, 0.65] },
-  { at: [0, 1616], width: [13, 3.8], move: [0, 0.22, 0.55] },
+  { at: [24, 1624], width: [13, 9], move: [1.6, -1.48, -0.75] },
+  { at: [7, 1627], width: [8, 3], move: [0, -0.67, -0.2] },
+  { at: [0, 1616], width: [13, 3.8], move: [0, 0.99, -0.42] },
   { at: [0, 1654], width: [11, 7], move: [0, 0.3, -1.5] },
   { at: [6, 1672], width: [5, 11], move: [-0.5, 0, 0.42] },
   { at: [13, 1652], width: [5, 5], move: [-0.48, 0.2, -0.25] },
-  { at: [10, 1712], width: [9, 9], move: [0, 0, 1.15] },
+  { at: [10, 1712], width: [9, 9], move: [0, -0.95, 1.75] },
 ];
 
 const FACE = {
   front: [5, 48],
   centre: 9,
-  asymmetric: [26, 1624, 10, 5, 0.6],
-  lid: [34, 1702, 12.5, 3.1, 1.24],
-  lower: [33, 1691, 11, 2.9, 0.38],
+  asymmetric: [26, 1624, 10, 5, 0.27],
+  lid: [34, 1702, 13, 3.6, 1.95],
+  lower: [33, 1691, 11, 3.4, 1.05],
 } as const;
 
 export function ease(from: number, to: number, value: number): number {
@@ -60,7 +60,7 @@ export function sculpt([x, y, z]: Point): Point {
 const EYE = {
   x: 33.776, y: 1698.57, z: 65.96, radius: 14.96,
   arc: 0.31,
-  iris: [0.518, 0.502], width: 11.75, height: 10.9,
+  iris: [0.518, 0.502], width: 10.24, height: 9.4,
   convergence: 0.95, down: 0.8,
 } as const;
 
@@ -69,7 +69,7 @@ const LIDS = {
   depth: [60, 69],
   edge: 1694.2, tilt: 0.117, curve: 0.009,
   upper: [1702.3, 1711], lower: [1683, 1691.75],
-  lashTrim: 0.28, lashLine: 1701.6, width: 1.65, slope: 0.35,
+  lashTrim: 0.41, lashLine: 1700.7, width: 1.65, slope: 0.35,
   skinLift: 1.52, lashLift: 1.97, overlap: 0.26,
 } as const;
 
@@ -129,7 +129,7 @@ export function expression(point: Point, part: Surface, emotion: Expression): Po
   const corner: number = front * bell(a - 25, 13) * bell(y - 1623, 11);
   const side: number = Math.sign(x) * ease(0, 8, a);
   if (emotion === 'serious') {
-    return [x - 2.2 * inner * side, y - 5.2 * inner - corner + 1.75 * cheek, z + 1.65 * inner];
+    return [x - 2.2 * inner * side, y - 2.95 * inner - 0.65 * corner + 1.75 * cheek, z + 1.65 * inner];
   }
   if (emotion === 'eyes_happy') return [x, y + 4 * cheek + 9 * brow * ease(9, 42, x), z + 1.7 * cheek];
   return [x + 0.8 * corner * side, y + (1.12 + 0.46 * side) * corner + 0.48 * cheek, z - 0.4 * corner];

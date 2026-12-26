@@ -2,11 +2,11 @@ import type { Accessor, Primitive } from '@gltf-transform/core';
 import { noise } from './mage-face-paint.ts';
 import { faceIndices, weldedNormals } from './mage-face-shape.ts';
 import { blank, required } from './mage-worn-parts.ts';
-import { ease, type Point } from './wayfarer-sculpt.ts';
+import { bell, ease, type Point } from './wayfarer-sculpt.ts';
 
 const BROW = {
-  from: 9.3, to: 60, rise: 4.9, dip: 7.7, centre: 1711.45,
-  thick: 4.2, margin: 0.7, depth: 3.7,
+  from: 8.5, to: 59.7, rise: 7.35, dip: 4.45, centre: 1708.7,
+  thick: 5.56, margin: 1.14, depth: 3.9,
   rows: 8, steps: 38, hairs: 54, segments: 4,
   lashV: 0.8, trim: 25, mm: 1000,
 } as const;
@@ -19,14 +19,15 @@ interface Vertex {
 
 function strand(x: number, side: number, offset: number, lift: number): Vertex {
   const t: number = (x - BROW.from) / (BROW.to - BROW.from);
-  const root: number = 0.22 + 0.78 * Math.sqrt(ease(-0.035, 0.086, t));
-  const tail: number = 1 - ease(0.63, 1.02, t) * 0.96;
-  const arch: number = BROW.centre + (BROW.rise + side * 0.72) * ease(-0.15, 0.75, t) - BROW.dip * ease(0.6, 1.05, t);
+  const root: number = 0.51 + 0.49 * Math.sqrt(ease(-0.024, 0.093, t));
+  const tail: number = 1 - ease(0.79, 1.04, t) * 0.71;
+  const arch: number = BROW.centre + (BROW.rise + side * 0.28) * ease(-0.19, 0.93, t) - BROW.dip * ease(0.85, 1.035, t);
   const thick: number = (BROW.thick + BROW.margin * Math.sin(t * Math.PI * 1.3)) * root * tail;
   const v: number = Math.min(0.78, Math.max(0.01, 0.39 - 0.33 * offset));
-  const depth: number = 95.2 - x * 0.12 - 0.0024 * x ** 2 - 0.0095 * Math.max(x - 31, 0) ** 2 - 0.09 * Math.max(x - 51, 0) ** 2;
-  const z: number = depth - BROW.depth * (1 - root * (1 - Math.min(1, offset ** 2) * 0.89)) + lift;
-  const y: number = arch + offset * thick + (noise(x * 0.56, v * 3) - 0.5) * 0.38;
+  const depth: number = 95.3 - x * 0.119 - 0.0024 * x ** 2 - 0.0095 * Math.max(x - 31, 0) ** 2 - 0.092 * Math.max(x - 51, 0) ** 2;
+  const ridge: number = bell(x - 37, 15) * ease(0.62, -0.72, offset);
+  const z: number = depth + 2.1 * ridge - BROW.depth * (1 - root * (1 - Math.min(1, offset ** 2) * 0.84)) + lift;
+  const y: number = arch + offset * thick + (noise(x * 0.56, v * 3) - 0.5) * 0.68;
   return { position: [side * x / BROW.mm, y / BROW.mm, z / BROW.mm], u: Math.max(0.01, Math.min(0.99, t)), v };
 }
 
@@ -44,7 +45,7 @@ function groom(side: number, points: Vertex[], indices: number[]): void {
     }
   }
   strip(BROW.steps, BROW.rows, (t: number, v: number): Vertex => {
-    const x: number = BROW.from + (BROW.to - BROW.from) * t + 1.1 * v * (1 - t);
+    const x: number = BROW.from + (BROW.to - BROW.from) * t + 1.8 * v * (1 - 1.7 * t);
     return strand(x, side, v, 0);
   });
   for (let i: number = 0; i < BROW.hairs; i += 1) {
@@ -52,12 +53,11 @@ function groom(side: number, points: Vertex[], indices: number[]): void {
     const u: number = ((i + random(3)) / BROW.hairs) ** 1.42;
     const x: number = BROW.from + u * (BROW.to - BROW.from - 8);
     const run: number = 2 + 6 * ease(0, 0.36, u) + 2.2 * random(8);
-    const heading: number = random(28) < 0.16 ? -1 : 1;
-    const begin: number = 0.54 * random(18) * heading;
-    const end: number = (0.98 + random(12) * (heading > 0 ? 0.24 : 0.11)) * heading;
+    const begin: number = 0.62 * random(18) - 0.17;
+    const end: number = 0.95 + random(12) * 0.34;
     strip(BROW.segments, 1, (t: number, v: number): Vertex => {
-      const offset: number = begin + (end - begin) * (1 - (1 - t) ** 1.6) + v * (0.088 - 0.084 * t);
-      return strand(x + run * t, side, offset, 0.12 + 1.12 * t);
+      const offset: number = begin + (end - begin) * (1 - (1 - t) ** 1.6) + v * (0.153 - 0.149 * t);
+      return strand(x + run * t, side, offset, 0.17 + 1.16 * t);
     });
   }
 }

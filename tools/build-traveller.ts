@@ -36,8 +36,11 @@ function mount(document: Document, name: string, fabric: string, materials: Read
     });
     const body: Skinned = joined(key, fitted);
     const colors: number[] = [];
-    for (const { cut, color } of pieces) {
-      for (let i: number = 0; i < cut.positions.length; i += 3) colors.push(...color.toArray());
+    for (const { cut, color, wear } of pieces) {
+      for (let i: number = 0; i < cut.positions.length; i += 3) {
+        const level: number = wear?.[i / 3] ?? 1;
+        colors.push(color.r * level, color.g * level, color.b * level);
+      }
     }
     if (body.positions.length > 3 * 65535) throw new Error(`Too many vertices for ${name} ${key}`);
     const part: Primitive = primitiveOf(document, buffer, body, required(materials.get(key), key));

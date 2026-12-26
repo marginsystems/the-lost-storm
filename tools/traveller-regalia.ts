@@ -8,6 +8,7 @@ export interface Ornament {
   readonly color: Color;
   readonly pin?: Vector3;
   readonly collar?: boolean;
+  readonly wear?: readonly number[];
 }
 
 type Pair = readonly [number, number];
@@ -34,17 +35,19 @@ type Fold = readonly [width: number, front: number, back: number, low: number, h
 
 const COLLAR = {
   around: 64, roll: 2, undulation: 3, facing: 2.8, inner: 3.7,
-  scarlet: '#a93e2b', under: '#722f28', storm: '#305366',
+  graphite: '#29333e', binding: '#41484a', under: '#222930', storm: '#305366',
+  abrasion: { streak: 49, warp: 71, nap: 381, grain: 237, variation: 0.14, edge: 0.34 },
+  insert: { width: 52, curve: 13, crease: 2.4, waves: 4 },
+  nape: { room: 9, flare: 34, fold: 0.45, lip: 0.82 },
+  placket: [[1526, 48], [1504, 58], [1484, 68], [1464, 76], [1440, 81], [1418, 83], [1408, 66]],
   traveller: [
-    [56, 22, 93, 1558, 1617], [61, 27, 96, 1566, 1629], [68, 33, 104, 1569, 1635],
-    [76, 42, 111, 1561, 1637], [80, 47, 116, 1553, 1638], [83, 55, 122, 1544, 1639],
-    [87, 62, 132, 1536, 1639], [93, 70, 141, 1538, 1641], [98, 79, 147, 1536, 1640],
-    [102, 85, 151, 1533, 1637], [103, 89, 152, 1528, 1634], [102, 87, 151, 1524, 1631],
-    [106, 89, 153, 1519, 1626], [111, 97, 158, 1514, 1619], [112, 99, 160, 1509, 1614],
-    [110, 96, 158, 1505, 1609], [115, 101, 161, 1502, 1603], [121, 109, 166, 1496, 1597],
-    [122, 112, 167, 1490, 1593], [120, 111, 165, 1486, 1589], [126, 117, 170, 1480, 1583],
-    [132, 120, 171, 1475, 1575], [135, 122, 172, 1471, 1569], [134, 121, 170, 1467, 1561],
-    [127, 113, 167, 1465, 1555], [103, 68, 109, 1458, 1504],
+    [57, 23, 93, 1552, 1600], [63, 26, 98, 1560, 1616], [69, 32, 105, 1566, 1625],
+    [75, 38, 112, 1565, 1627], [81, 44, 118, 1558, 1626], [86, 48, 123, 1550, 1621],
+    [91, 53, 130, 1546, 1615], [93, 54, 134, 1542, 1610], [92, 52, 135, 1540, 1606],
+    [96, 55, 139, 1533, 1602], [100, 62, 142, 1527, 1598], [103, 67, 146, 1524, 1592],
+    [105, 68, 148, 1521, 1588], [104, 66, 148, 1518, 1585], [108, 70, 152, 1512, 1582],
+    [113, 76, 156, 1507, 1577], [115, 78, 157, 1503, 1571], [116, 79, 157, 1500, 1565],
+    [115, 77, 155, 1497, 1559], [112, 71, 149, 1495, 1554], [96, 47, 105, 1484, 1509],
   ],
   tunic: [
     [59, 24, 94, 1552, 1605], [65, 29, 101, 1561, 1611], [73, 40, 109, 1563, 1619],
@@ -158,7 +161,29 @@ function bandOnShoulder(soup: Soup): Ornament[] {
   return details;
 }
 
-function scarf(formal: boolean): Ornament[] {
+function placket(): Ornament {
+  const { width, curve, crease, waves } = COLLAR.insert;
+  const grid: Vector3[][] = COLLAR.placket.map(([y, z]: Pair): Vector3[] => steps(WORK.widthSteps).map((unit: number): Vector3 => {
+    const side: number = 2 * unit - 1;
+    return new Vector3(side * width, y, z - side * side * curve + crease * Math.cos(side * waves)).multiplyScalar(MM);
+  }));
+  return piece(sheet('lining', { grid, facing: 1 }, WORK.weave), COLLAR.graphite);
+}
+
+function weathered(part: ClothPart): Ornament {
+  const { streak, warp, nap, grain, variation, edge } = COLLAR.abrasion;
+  const wear: number[] = [];
+  for (let i: number = 0; i < part.positions.length; i += 3) {
+    const { x, y, z } = new Vector3().fromArray(part.positions, i);
+    const fade: number = Math.sin(streak * x + Math.sin(y * warp)) * Math.cos(warp * z - y * streak);
+    const scuff: number = Math.sin(nap * y - grain * z + Math.sin(grain * x));
+    const raised: number = Math.max(0, part.normals[i + 1] ?? 0);
+    wear.push(1 + variation * (fade + scuff) + edge * raised * raised);
+  }
+  return { ...piece(part, COLLAR.graphite), wear };
+}
+
+function neckGuard(formal: boolean): Ornament[] {
   const lines: readonly Fold[] = formal ? COLLAR.traveller : COLLAR.tunic;
   const grid: Vector3[][] = lines.map(([width, front, back, low, high]: Fold, index: number): Vector3[] => {
     const layer: number = index / (lines.length - 1);
@@ -166,23 +191,27 @@ function scarf(formal: boolean): Ornament[] {
       const angle: number = (t - 0.5) * Math.PI * 2;
       const forward: number = Math.cos(angle);
       const side: number = Math.sin(angle);
-      const crease: number = COLLAR.undulation * Math.sin(5 * angle + layer * 2) + Math.cos(8 * angle - layer) * COLLAR.roll;
+      const crease: number = (formal ? 0.47 : 1) * (COLLAR.undulation * Math.sin(5 * angle + layer * 2) + Math.cos(8 * angle - layer) * COLLAR.roll);
       const bias: number = (1 - forward) * 0.5;
       const bow: number = smooth(0.43, 0.8, layer) * side * side;
       const depth: number = mix(front, -back, bias) + forward * bow * 8;
-      const rise: number = formal ? 12 + layer * 19 + bow * 4 : 14;
+      const rise: number = formal ? 11 + layer * 25 + bow * 3 : 14;
       const seat: number = smooth(0.35, 0.92, layer) * smooth(0.26, 0.81, -forward);
-      const height: number = mix(low, high, bias) - (formal ? 28 : 19) * seat + rise * side * side + 6 * side * Math.sin(layer * 6 + 2 * forward) + crease;
-      return new Vector3(side * (width + crease), height, depth + (formal ? 19 : 12) * seat + forward * crease).multiplyScalar(MM);
+      const twist: number = formal ? 9 * Math.sin(layer * 4 + 1.8 * forward) : 6 * Math.sin(layer * 6 + 2 * forward);
+      const height: number = mix(low, high, bias) - (formal ? 29 : 19) * seat + rise * side * side + twist * side + crease;
+      const nape = COLLAR.nape;
+      const room: number = formal ? nape.room * smooth(0, 0.32, -forward) * smooth(0, 0.3, layer) : 0;
+      const flare: number = formal ? smooth(0.08, 0.68, -forward) * smooth(nape.fold, nape.lip, layer) : 0;
+      return new Vector3(side * (width + crease + room), height - 6 * flare, depth + (formal ? 21 : 12) * seat + forward * crease - room - flare * nape.flare).multiplyScalar(MM);
     });
   });
   const cloth: ClothPart = sheet('lining', { grid: [...grid, grid[0] ?? []], facing: 1 }, WORK.weave);
   const edge = (offset: number): Vector3[] => grid.at(offset)?.slice(1) ?? [];
   return [
-    piece(cloth, formal ? COLLAR.scarlet : COLLAR.storm),
-    piece(piping('trim', edge(-4), COLLAR.facing * MM, true), formal ? PIGMENT.braid : PIGMENT.bronze),
+    formal ? weathered(cloth) : piece(cloth, COLLAR.storm),
+    piece(piping(formal ? 'strap' : 'trim', edge(-4), COLLAR.facing * MM, true), formal ? COLLAR.binding : PIGMENT.bronze),
     piece(piping('lining', edge(2), COLLAR.inner * MM, true), formal ? COLLAR.under : PIGMENT.cove),
-  ].map(({ cut, color }: Ornament): Ornament => ({ cut, color, collar: true }));
+  ].map(({ cut, color, wear }: Ornament): Ornament => wear === undefined ? { cut, color, collar: true } : { cut, color, wear, collar: true });
 }
 
 function gusset(): Ornament {
@@ -211,13 +240,13 @@ function traveller(soup: Soup): Ornament[] {
   trim.push(...signet({ at: on(clasp.x, clasp.y, clasp.lift), normal: new Vector3(clasp.side, 0.06, 1).normalize() }, clasp.radius));
   trim.push(...signet({ at: rear(0, WORK.lower, 1.5), normal: new Vector3(0, 0, -1) }, WORK.seal.span));
   for (const x of clasp.pair) trim.push(rivet({ at: on(x, WORK.lower, -0.8).setX(-x * MM), normal: new Vector3(-0.52, 0, 1).normalize() }, 5, PIGMENT.bright));
-  return [...trim, ...scarf(true)];
+  return [...trim, placket(), ...neckGuard(true)];
 }
 
 function tunic(soup: Soup): Ornament[] {
   const on: Facing = face(soup, WORK.front);
   const { holes, start, step, x, lift, width } = WORK.laces;
-  const details: Ornament[] = scarf(false);
+  const details: Ornament[] = neckGuard(false);
   for (let index: number = 0; index < holes; index += 1) {
     const y: number = start + index * step;
     details.push(...both([rivet({ at: on(x, y, lift - 2), normal: new Vector3(0, 0, 1) }, 7, PIGMENT.bright)]));

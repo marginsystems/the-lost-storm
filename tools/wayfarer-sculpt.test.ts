@@ -29,3 +29,17 @@ void test('a glance rotates both eyes in concert while the pupil stays centred i
     assert.deepEqual(expression(front, 'eye', 'close_eyes'), front);
   }
 });
+
+void test('the jaw broadens on both sides without moving the neck or disturbing the lip line in combat', (): void => {
+  for (const sign of [-1, 1]) {
+    const jaw: Point = restPoint([49 * sign, 1613, 50], 'skin');
+    const chin: Point = restPoint([22 * sign, 1592, 70], 'skin');
+    const neck: Point = [40 * sign, 1580, -10];
+    assert.ok(jaw[0] * sign > 53 && jaw[1] < 1613);
+    assert.ok(chin[0] * sign > 25 && chin[1] < 1590);
+    assert.deepEqual(restPoint(neck, 'skin'), neck);
+    const lip: Point = restPoint([24 * sign, 1624, 82], 'skin');
+    const firm: Point = expression(lip, 'skin', 'serious');
+    assert.ok(firm[1] < lip[1] && firm[1] > lip[1] - 1);
+  }
+});

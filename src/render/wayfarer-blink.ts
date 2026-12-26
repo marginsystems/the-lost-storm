@@ -6,7 +6,7 @@ import { isMesh } from './rest-looks.ts';
 const BLINK = { close: 76, open: 124, pauses: [3200, 4700, 3650, 5900] } as const;
 const EXPRESSION = {
   focusHold: 850, engage: 88, release: 380, settle: 65, maxStep: 150,
-  rest: 0.39, smile: 0.52, brow: 0.22, period: 19200, shift: 105,
+  smile: 0.18, brow: 0.055, period: 19200, shift: 105,
   glances: [
     { start: 2130, end: 3080, across: 0.36, up: 0.08 },
     { start: 5630, end: 6990, across: -0.24, up: -0.11 },
@@ -138,7 +138,7 @@ export function createWayfarerBlink(root: Object3D): Blink {
       const lift: number = Math.sin(Math.PI * (now % EXPRESSION.period) / EXPRESSION.period) ** 4;
       pose.close_eyes = amount;
       pose.serious = focus;
-      pose.mouth_smile_01 = relaxed * (EXPRESSION.rest + EXPRESSION.smile * lift);
+      pose.mouth_smile_01 = relaxed * lift * EXPRESSION.smile;
       pose.eyes_happy = relaxed * lift * EXPRESSION.brow;
       glance(now, pose, relaxed);
       for (const { values, shape, index } of authored) values[index] = pose[shape];

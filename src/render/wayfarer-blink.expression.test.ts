@@ -46,7 +46,7 @@ void test('the man firms his brow in combat, rests after recovery and keeps his 
   assert.ok(weight(2) < 0.1);
   for (let t: number = 3000; t < 5100; t += 16) face.update(t);
   assert.ok(weight(0) < 0.01);
-  assert.ok(weight(2) > 0.35);
+  assert.ok(weight(2) > 0 && weight(2) < 0.1);
   for (let t: number = 5100; t < 15000; t += 16) {
     face.update(t, false, true);
     if (t > 5600) assert.ok(weight(1) > 0.99);
@@ -66,5 +66,19 @@ void test('a blink during combat closes the eyelids without releasing the brow o
   assert.ok((head.morphTargetInfluences?.[0] ?? 0) > 0.99);
   assert.equal(head.morphTargetInfluences?.[1], 1);
   assert.deepEqual(eyes.morphTargetInfluences, [0, 0]);
+  face.dispose();
+});
+
+void test('the resting face starts neutral and only softens slightly through the idle cycle', (): void => {
+  const head: Mesh = part('Head', ['mouth_smile_01', 'eyes_happy']);
+  const face = createWayfarerBlink(head);
+  face.update(0);
+  assert.deepEqual(head.morphTargetInfluences, [0, 0]);
+  for (let t: number = 0; t <= 19200; t += 50) {
+    face.update(t);
+    const [smile = -1, brow = -1] = head.morphTargetInfluences ?? [];
+    assert.ok(smile >= 0 && smile < 0.2);
+    assert.ok(brow >= 0 && brow < 0.06);
+  }
   face.dispose();
 });
