@@ -147,6 +147,12 @@ function wrapTurn(angle: number): number {
   return wrapped;
 }
 
+export function toRecovery(actor: Actor, action: ActionState): void {
+  settleTurn(actor, action);
+  action.phase = 'recovery';
+  action.timeLeft = Math.max(0, action.timeLeft) + action.recovery;
+}
+
 export function settleTurn(actor: Actor, action: ActionState): void {
   if (action.turned === 0) return;
   actor.facing = wrapTurn(actor.facing + action.turned);

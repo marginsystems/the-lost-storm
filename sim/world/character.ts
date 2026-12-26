@@ -16,6 +16,7 @@ import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
 import { monsterXpScale } from './monster-xp.ts';
+import { toRecovery } from './momentum.ts';
 import { lootOwner } from './party.ts';
 import { swornVows, vowMods } from './vow-rules.ts';
 import { shapedHere } from './run-state.ts';
@@ -87,6 +88,20 @@ export function addToInventory(world: World, item: ItemInstance, hero: PlayerSta
   return true;
 }
 
+function refreshEquipment(world: World, player: PlayerState): void {
+  const dependsOnGear = (skill: SkillDef): boolean => {
+    const damage = world.content.skills.get(skill.form)?.damage;
+    return damage?.dpsSupport !== undefined || damage?.dpsFalloff !== undefined || damage?.shortfall !== undefined;
+  };
+  if (player.pivot !== null && dependsOnGear(player.pivot.skill)) player.pivot = null;
+  const action = player.action;
+  if (action !== null && action.phase !== 'recovery' && dependsOnGear(action.skill)) {
+    toRecovery(player, action);
+    player.combo = null;
+  }
+  refreshHero(world, player);
+}
+
 export function equipFromInventory(world: World, inventoryIndex: number, player: PlayerState = world.player): void {
   const item: ItemInstance | null = player.inventory[inventoryIndex] ?? null;
   if (item === null) return;
@@ -106,7 +121,7 @@ export function equipFromInventory(world: World, inventoryIndex: number, player:
   }
   player.inventory[inventoryIndex] = player.equipped[slot];
   player.equipped[slot] = item;
-  refreshHero(world, player);
+  refreshEquipment(world, player);
 }
 
 export function unequip(world: World, slot: ItemSlot, player: PlayerState = world.player): void {
@@ -121,7 +136,7 @@ export function unequip(world: World, slot: ItemSlot, player: PlayerState = worl
     return;
   }
   player.equipped[slot] = null;
-  refreshHero(world, player);
+  refreshEquipment(world, player);
 }
 
 export function dropFromInventory(world: World, inventoryIndex: number, player: PlayerState = world.player): void {

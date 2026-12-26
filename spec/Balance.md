@@ -30,6 +30,34 @@ Millwheel, Whirling Cleave and Quarrel use a shortfall share that scales with eq
 
 Millwheel also checks expected channel damage per second above level 32. The target increases by 900 per level to 16,200. Multiplying it by the base turn interval and dividing by attack speed and the expected critical multiplier gives an equivalent noncritical hit. Use the larger of the two targets so the same gap is covered only once. Momentum and temporary increases to turn rate remain additional rewards. When either base damage or expected throughput rises, the uncovered portion of the gap preserves an upgrade benefit.
 
+### Sustained attack damage
+
+The two optional rules in `data/skills.json` apply to the final form of an attack after weapon, tree and power modifiers. They use the mean hit including expected critical damage, multiplied by the expected Echoes contribution. A held Echoes bonus already in the weapon coefficient counts once.
+
+For a discrete attack the reference period is the longer of its unmodified-speed animation and its resolved cooldown. Speed remains a separate reward. Two speeds that both need twelve simulation ticks should deal the same damage per shot. Combos, charging and chain jumps scale the resolved hit normally. A channel carries fractional time between pulses, so its period uses the actual interval divided by attack speed. Momentum can still accelerate it further.
+
+`dpsSupport` converts a target rate into a normal hit using that period. With a weapon, three permanent powers and enough points spent, 85% of any shortfall is added to both ends of the flat damage range. Partial investment scales the share down. If the attack also qualifies for the earlier hit allowance, only the larger bonus applies.
+
+| Attack | Begins above level | Target gain per level | Maximum target |
+|---|---:|---:|---:|
+| Cleave | 10 | 300 | 3,000 |
+| Heaving Cleave | 10 | 180 | 1,800 |
+| Spell Strike | 25 | 1,120 | 28,000 |
+| Firewheel | 30 | 825 | 16,500 |
+
+`dpsFalloff` measures the rate after support. Above the threshold, only the excess earns the listed fraction. For example, a rate of 12,000 against a threshold of 9,800 with 15% retained gives 10,130. The same scale applies to the weapon coefficient and flat damage, preserving their proportions. Thresholds interpolate linearly between the early and base levels, stay constant below the first point and grow above the base level by the level ratio raised to the listed power.
+
+| Attack | Early threshold at level 20 | Base level | Base threshold | Power | Excess retained |
+|---|---:|---:|---:|---:|---:|
+| Cleave | — | 36 | 5,500 | 4 | 12% |
+| Whirling Cleave | 1,800 | 36 | 3,200 | 4 | 12% |
+| Millwheel | 1,900 | 36 | 9,800 | 2 | 15% |
+| Fanned Quarrel | — | 20 | 2,500 | 2.4 | 18% |
+
+Successfully equipping or removing an item interrupts an attack using a gear-dependent allowance or falloff during a pending turn, windup or channel. It preserves recovery time. This prevents a bonus calculated with one piece of gear from being used with the next.
+
+These rates describe the direct hit. A proc, an enemy moving out of reach, overkill or time spent casting other skills can change actual results. Use the seeded single and pack fights to measure those interactions.
+
 ## Why the cost scales
 
 The first turn costs four mana. Each later turn pays and refunds in proportion to its scheduled interval divided by the base interval. At 0.32 seconds, sustained empty spins spend 12.5 mana per second. Contact returns 1.875 per second and killing every turn returns another 3.125. Even with five mana per second regeneration, that leaves 2.5 per second net drain. Unbroken Rhythm reduces the base cost by 20%. Skill resolution rounds 3.2 to three before computing the refund multiplier of 3/4. With a kill and capped regeneration the return is 2.8 per turn, leaving 0.2 drain. External grants such as flasks, other triggered powers and level-ups are separate. Gear rolls are unchanged.

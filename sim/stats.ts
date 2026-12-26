@@ -246,24 +246,58 @@ export function cooldownAtLevel(content: Content, skill: SkillDef, hero: SkillPr
 export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): SkillDef {
   const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
   const skill = modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
-  const rule = skill.damage.shortfall;
-  if (rule === undefined || stats === undefined || level <= rule.startLevel) return skill;
+  if (stats === undefined) return skill;
+  const { dpsSupport, dpsFalloff, shortfall: rule } = skill.damage;
+  if (rule === undefined && dpsSupport === undefined && dpsFalloff === undefined) return skill;
+  const coverage = (start: number, count: number): number => Math.min(
+    1,
+    allocated.length / (start * content.chart.pointsPerLevel),
+    powers.filter((power: PowerDef): boolean => power.family !== '').length / count,
+  );
   const castScale: number = skill.echo > 0 ? 1 + skill.echoShare : 1;
+  const cycle: number = skill.press?.type === 'channel'
+    ? skill.press.interval / (skill.scalesWithAttackSpeed ? effectiveAttackSpeed(stats) : 1)
+    : Math.max(skill.windup + skill.recovery, skill.cooldown, MIN_CYCLE);
+  const damage = skill.damage;
+  let bonus: number = 0;
+  if (dpsSupport !== undefined && held !== null && level > dpsSupport.startLevel) {
+    const rate: number = Math.min(dpsSupport.limit, (level - dpsSupport.startLevel) * dpsSupport.perLevel);
+    const target: number = rate * cycle / (castScale * Math.max(1, critFactor(stats)));
+    bonus = Math.max(0, target - normalHit(stats, skill)) * dpsSupport.share * coverage(dpsSupport.startLevel, dpsSupport.fullAtPowers);
+  }
+  if (rule !== undefined && level > rule.startLevel) {
+    const share: number = rule.fullAtPowers === undefined ? 1 : coverage(rule.startLevel, rule.fullAtPowers);
+    bonus = Math.max(bonus, shortfallBonus(skill, stats, level, castScale, rule) * share);
+  }
+  const lifted: SkillDef = bonus === 0 ? skill : { ...skill, damage: { ...damage, flatMin: damage.flatMin + bonus, flatMax: damage.flatMax + bonus } };
+  if (dpsFalloff === undefined) return lifted;
+  const rate: number = expectedHit(stats, lifted) * castScale / cycle;
+  const threshold: number = falloffThreshold(dpsFalloff, level);
+  if (rate <= threshold) return lifted;
+  const scale: number = (threshold + (rate - threshold) * dpsFalloff.retained) / rate;
+  return { ...lifted, damage: {
+    ...lifted.damage,
+    weaponPercent: lifted.damage.weaponPercent * scale,
+    flatMin: lifted.damage.flatMin * scale,
+    flatMax: lifted.damage.flatMax * scale,
+  } };
+}
+
+function falloffThreshold(rule: NonNullable<SkillDef['damage']['dpsFalloff']>, level: number): number {
+  if (level >= rule.baseLevel) return rule.threshold * (level / rule.baseLevel) ** rule.exponent;
+  if (rule.early === undefined) return rule.threshold;
+  const progress: number = Math.max(0, level - rule.early.level) / (rule.baseLevel - rule.early.level);
+  return rule.early.threshold + progress * (rule.threshold - rule.early.threshold);
+}
+
+function shortfallBonus(skill: SkillDef, stats: StatBlock, level: number, castScale: number, rule: NonNullable<SkillDef['damage']['shortfall']>): number {
   const perCast: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel);
   const channel = rule.channelDps;
   const rate: number = channel === undefined ? 0 : Math.min(channel.limit, Math.max(0, level - channel.startLevel) * channel.perLevel);
   const speed: number = skill.scalesWithAttackSpeed ? effectiveAttackSpeed(stats) : 1;
   const perTurn: number = skill.press?.type === 'channel' ? rate * skill.press.interval / (speed * Math.max(1, critFactor(stats))) : 0;
   const target: number = Math.max(perCast, perTurn) / castScale;
-  const coverage: number = rule.fullAtPowers === undefined ? 1 : Math.min(
-    1,
-    allocated.length / (rule.startLevel * content.chart.pointsPerLevel),
-    powers.filter((power: PowerDef): boolean => power.family !== '').length / rule.fullAtPowers,
-  );
-  const damage = skill.damage;
-  const bonus: number = Math.max(0, target - normalHit(stats, skill)) * rule.share * coverage;
-  if (bonus === 0) return skill;
-  return { ...skill, damage: { ...damage, flatMin: damage.flatMin + bonus, flatMax: damage.flatMax + bonus } };
+  return Math.max(0, target - normalHit(stats, skill)) * rule.share;
 }
 
 export function resolveLeft(content: Content, parent: SkillDef, left: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], held: string | null = ANY_WEAPON, level: number = 1): SkillDef {
@@ -305,7 +339,15 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     delivery,
     press: scaledPress(skill.press, duration),
     vfx: widerWave(skill.vfx, area),
-    damage: { ...(skill.damage.shortfall === undefined ? {} : { shortfall: skill.damage.shortfall }), type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: (skill.damage.flatMin + growth) * damageScale, flatMax: (skill.damage.flatMax + growth) * damageScale },
+    damage: {
+      ...(skill.damage.shortfall === undefined ? {} : { shortfall: skill.damage.shortfall }),
+      ...(skill.damage.dpsSupport === undefined ? {} : { dpsSupport: skill.damage.dpsSupport }),
+      ...(skill.damage.dpsFalloff === undefined ? {} : { dpsFalloff: skill.damage.dpsFalloff }),
+      type: skill.damage.type,
+      weaponPercent: skill.damage.weaponPercent * damageScale,
+      flatMin: (skill.damage.flatMin + growth) * damageScale,
+      flatMax: (skill.damage.flatMax + growth) * damageScale,
+    },
     cooldown,
     manaCost,
     knockback: pulled(skill, sum),

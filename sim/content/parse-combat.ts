@@ -75,9 +75,10 @@ export function skillHarm(source: Fields, where: string): SkillHarm {
   const damage: Fields = fields(source['damage'], `${where}.damage`);
   const type: DamageType = damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`);
   const growth = damageGrowth(damage, where);
+  const rates = attackRates(damage, where + '.damage');
   if (growth.shortfall?.channelDps !== undefined && fields(source['press'], where + '.press')['type'] !== 'channel') throw new ContentError(where, 'a channel damage target requires a channel');
   return {
-    damage: { ...growth, type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    damage: { ...growth, ...rates, type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
     element: source['element'] === undefined ? type : choice(source, 'element', SKILL_ELEMENTS, where),
     lifeStrike: source['lifeStrike'] === undefined ? 0 : fraction(source, 'lifeStrike', where),
   };
@@ -349,10 +350,49 @@ export function combatProblems(content: Content): string[] {
   return problems;
 }
 
+function powerCount(rule: Fields, where: string): number {
+  const count: number = positive(rule, 'fullAtPowers', where);
+  if (!Number.isSafeInteger(count)) throw new ContentError(where + '.fullAtPowers', 'expected a whole number of powers');
+  return count;
+}
+
+function partialShare(rule: Fields, key: string, where: string): number {
+  const value: number = fraction(rule, key, where);
+  if (value === 1) throw new ContentError(where + '.' + key, 'expected a fraction strictly between zero and one');
+  return value;
+}
+
+function attackRates(damage: Fields, where: string): Pick<SkillDamage, 'dpsSupport' | 'dpsFalloff'> {
+  const low: string = where + '.dpsSupport';
+  const high: string = where + '.dpsFalloff';
+  const support = damage['dpsSupport'] === undefined ? null : fields(damage['dpsSupport'], low);
+  const falloff = damage['dpsFalloff'] === undefined ? null : fields(damage['dpsFalloff'], high);
+  const early = falloff?.['early'] === undefined ? null : fields(falloff['early'], high + '.early');
+  const start = early === null ? null : { level: positive(early, 'level', high + '.early'), threshold: positive(early, 'threshold', high + '.early') };
+  if (falloff !== null && start !== null && (start.level >= positive(falloff, 'baseLevel', high) || start.threshold > positive(falloff, 'threshold', high))) {
+    throw new ContentError(high + '.early', 'expected an earlier level and a nondecreasing threshold');
+  }
+  return {
+    ...(support === null ? {} : { dpsSupport: {
+      startLevel: positive(support, 'startLevel', low),
+      perLevel: positive(support, 'perLevel', low),
+      limit: positive(support, 'limit', low),
+      share: partialShare(support, 'share', low),
+      fullAtPowers: powerCount(support, low),
+    } }),
+    ...(falloff === null ? {} : { dpsFalloff: {
+      ...(start === null ? {} : { early: start }),
+      baseLevel: positive(falloff, 'baseLevel', high),
+      threshold: positive(falloff, 'threshold', high),
+      exponent: positive(falloff, 'exponent', high),
+      retained: partialShare(falloff, 'retained', high),
+    } }),
+  };
+}
+
 function damageGrowth(damage: Fields, where: string): Pick<SkillDamage, 'flatPerLevel' | 'fullGrowthLevel' | 'shortfall'> {
   const rule = damage['shortfall'] === undefined ? null : fields(damage['shortfall'], where + '.shortfall');
-  const count = rule?.['fullAtPowers'] === undefined ? null : positive(rule, 'fullAtPowers', where + '.shortfall');
-  if (count !== null && !Number.isSafeInteger(count)) throw new ContentError(where + '.shortfall.fullAtPowers', 'expected a whole number of powers');
+  const count = rule?.['fullAtPowers'] === undefined ? null : powerCount(rule, where + '.shortfall');
   const rate = rule?.['channelDps'] === undefined ? null : fields(rule['channelDps'], where + '.shortfall.channelDps');
   const bonus = rule === null ? {} : { shortfall: {
     startLevel: positive(rule, 'startLevel', where),

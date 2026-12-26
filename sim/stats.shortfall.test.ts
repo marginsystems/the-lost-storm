@@ -77,7 +77,13 @@ void test('channel help accounts for turn speed and expected critical damage whi
     const skill = resolveSkill(world.content, shapeSkill('cleave_millwheel'), spent, powers, [], null, {}, 50, stats);
     assert.ok(skill.press?.type === 'channel');
     const target: number = Math.max(2200, 16200 * skill.press.interval / (speed * (1 + (crit - 1) / 2)));
-    assert.ok(Math.abs(skill.damage.flatMin - (target - base.damageMin * skill.damage.weaponPercent) * 0.9) < 0.001);
+    const weapon: number = base.damageMin * shapeSkill('cleave_millwheel').damage.weaponPercent;
+    const allowance: number = (target - weapon) * 0.9;
+    const perSecond: number = (weapon + allowance) * speed * (1 + (crit - 1) / 2) / skill.press.interval;
+    const threshold: number = 9800 * (50 / 36) ** 2;
+    const scale: number = perSecond > threshold ? (threshold + (perSecond - threshold) * 0.15) / perSecond : 1;
+    assert.ok(Math.abs(skill.damage.flatMin - allowance * scale) < 0.001);
+    assert.ok(Math.abs(base.damageMin * skill.damage.weaponPercent - weapon * scale) < 0.001);
     return expectedHit(stats, skill) * speed / skill.press.interval;
   };
   assert.ok(cast(1.1, 2) > cast(1, 2));

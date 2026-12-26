@@ -24,7 +24,7 @@ import { raiseFallen } from './revive.ts';
 import { mendAllies } from './heal.ts';
 import { braceThrough } from './poise.ts';
 import { rankSize } from './ranks.ts';
-import { feedMomentum, glidesWith, MOMENTUM, momentumOf, momentumStep, settleTurn, spendMomentum } from './momentum.ts';
+import { feedMomentum, glidesWith, MOMENTUM, momentumOf, momentumStep, settleTurn, spendMomentum, toRecovery } from './momentum.ts';
 import type { MomentumStep } from './momentum.ts';
 import { resolveBeam, resolveBlink, resolveChain } from './shapes.ts';
 import { aimChannel, beginChannel, drawCapacity, endChannels } from './channels.ts';
@@ -457,12 +457,6 @@ function land(world: World, actor: Actor, action: ActionState): void {
   actor.pos.z = target.z;
   actor.motion = 'lunge';
   action.travelLeft = 0;
-}
-
-function toRecovery(actor: Actor, action: ActionState): void {
-  settleTurn(actor, action);
-  action.phase = 'recovery';
-  action.timeLeft = Math.max(0, action.timeLeft) + action.recovery;
 }
 
 function stepChannel(world: World, actor: Actor, action: ActionState): void {
