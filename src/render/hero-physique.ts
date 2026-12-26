@@ -12,6 +12,7 @@ interface FrameShape {
   readonly hipY: readonly [number, number, number];
   readonly armX: readonly [number, number, number, number];
   readonly armZ: number;
+  readonly forearm?: typeof FOREARM;
   readonly legX: number;
 }
 
@@ -49,6 +50,11 @@ const FRAME: Readonly<Record<CreatorFrame | 'mage', FrameShape>> = {
 };
 
 const TRAVELLER = { shoulders: 0.64, chest: 0.38, arms: 0.68 } as const;
+const FOREARM = {
+  elbow: 0.447, cuff: 0.526, peak: 0.548, wrist: 0.63, width: 0.114,
+  y: 1.451, z: -0.079, bend: 0.485, hand: 0.642, offset: 0.016,
+} as const;
+const TRAVELLER_FRAME: FrameShape = { ...FRAME.man, forearm: FOREARM };
 
 const SHAPE = {
   bounds: 0.065,
@@ -124,6 +130,8 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
   const [torsoLo, torsoHi] = SHAPE.torsoX;
   const [legLo, legStart, legEnd, legHi] = SHAPE.legY;
   const [legSideLo, legSideHi] = SHAPE.legSide;
+  const forearm = frame.forearm;
+  const fullness: number = (1 + w.arms) * 0.5;
   for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
     const x: number = rest.getX(vertex);
     const y: number = rest.getY(vertex);
@@ -140,14 +148,22 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
     const waist: number = w.waist * strength * band(waistLo, waistMid, waistHi, y) * torso;
     const hip: number = w.hips * strength * band(hipLo, hipMid, hipHi, y) * torso;
     const arm: number = w.arms * strength * plateau(armXLo, armXStart, armXEnd, armXHi, across) * (mage ? smooth(0.93, 1.01, y) : shoulderBand);
+    let armY: number = (y - frame.shoulderY[1] + (mage ? (across - 0.14) * 0.61 : 0)) * SHAPE.armWidth * arm;
+    let armZ: number = (z - frame.armZ) * SHAPE.armWidth * arm;
+    if (forearm !== undefined && across > forearm.elbow && across < forearm.wrist && shoulderBand > 0) {
+      const gain: number = forearm.width * fullness * plateau(forearm.elbow, forearm.cuff, forearm.peak, forearm.wrist, across);
+      const centreZ: number = forearm.z + forearm.offset * smooth(forearm.bend, forearm.hand, across);
+      armY += (y - forearm.y) * gain;
+      armZ += (z - centreZ) * gain;
+    }
     const leg: number = w.legs * strength * (mage ? plateau(0.18, 0.43, 0.715, 0.858, y) : plateau(legLo, legStart, legEnd, legHi, y)) * smooth(legSideLo, legSideHi, across);
     position.setXYZ(
       vertex,
       x + sign * SHAPE.shoulderSpan * shoulder + x * (SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
         + (x - sign * frame.legX) * SHAPE.legWidth * leg,
-      y + (y - frame.shoulderY[1] + (mage ? (across - 0.14) * 0.61 : 0)) * SHAPE.armWidth * arm,
+      y + armY,
       z + depth * (SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
-        + (z - frame.armZ) * SHAPE.armWidth * arm,
+        + armZ,
     );
   }
   position.needsUpdate = true;
@@ -216,7 +232,7 @@ export function createHeroPhysique(frame: string, value: BodyProportions | undef
   if (value === undefined && !traveller) return null;
   if (frame !== 'man' && frame !== 'woman' && frame !== 'mage') return null;
   const shared: boolean = value === undefined;
-  const shape: FrameShape = FRAME[frame];
+  const shape: FrameShape = traveller && frame === 'man' ? TRAVELLER_FRAME : FRAME[frame];
   const meshes: Map<SkinnedMesh, ShapedMesh> = new Map();
   let current: BodyProportions = weights(value ?? DEFAULT_PROPORTIONS, traveller);
   const detach = (mesh: SkinnedMesh): void => {

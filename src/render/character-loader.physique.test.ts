@@ -12,7 +12,7 @@ import type { ActorPose } from './actor-pose.ts';
 import { skinnedMeshes } from './wearables.ts';
 import { isShadowCaster } from './shadow-caster.ts';
 
-const REST = { chest: 0, thigh: 1, head: 2, shoulder: 3, waist: 4, hips: 5, arm: 6, hand: 7, foot: 8 } as const;
+const REST = { chest: 0, thigh: 1, head: 2, shoulder: 3, waist: 4, hips: 5, arm: 6, hand: 7, foot: 8, forearm: 9 } as const;
 const POINTS = [
   0.065, 1.33, 0.12,
   0.17, 0.77, 0.04,
@@ -23,6 +23,7 @@ const POINTS = [
   0.38, 1.44, 0.026,
   0.68, 1.44, -0.03,
   0.09, 0.05, 0.04,
+  0.54, 1.49, -0.03,
 ];
 const DT: number = 1 / 60;
 const APPEARANCE = { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false } as const;
@@ -34,9 +35,10 @@ function skin(root: Group): SkinnedMesh {
   bone.name = 'spine';
   const geometry: BufferGeometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(POINTS), 3));
-  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(36), 4));
-  geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array(Array.from({ length: 36 }, (_, index: number): number => index % 4 === 0 ? 1 : 0)), 4));
-  geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const slots: number = POINTS.length / 3 * 4;
+  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(slots), 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array(Array.from({ length: slots }, (_, index: number): number => index % 4 === 0 ? 1 : 0)), 4));
+  geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8, 6, 9, 7]);
   const mesh: SkinnedMesh = new SkinnedMesh(geometry, new MeshStandardMaterial());
   root.add(bone, mesh);
   mesh.bind(new Skeleton([bone]));
@@ -125,6 +127,7 @@ void test('clothes and the shared shadow get the same proportions through a ward
   const { rig, body, source, second } = made('man');
   const view = createActorView(rig, 1, 0);
   const standard: Vector3 = vertex(body, REST.chest);
+  const forearm: Vector3 = vertex(body, REST.forearm);
   rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, chest: 65, waist: 25, arms: 82 } });
   rig.setWear(['traveller_coat'], []);
   const caster: SkinnedMesh = must(skinnedMeshes(rig.model).find(isShadowCaster), 'caster');
@@ -135,12 +138,17 @@ void test('clothes and the shared shadow get the same proportions through a ward
   second.setWear(['traveller_coat'], []);
   const secondCaster: SkinnedMesh = must(skinnedMeshes(second.model).find(isShadowCaster), 'second caster');
   assert.deepEqual(vertex(secondCaster, REST.chest), standard);
+  assert.deepEqual(vertex(secondCaster, REST.forearm), forearm);
+  assert.ok(vertex(body, REST.forearm).z > forearm.z);
   assert.notEqual(resting, standard.z);
   view.sync(DT, { ...STILL, motion: 'stride', gait: 7.6 }, OPTIONS);
+  assert.deepEqual(vertex(first, REST.forearm), vertex(body, REST.forearm));
   close(vertex(first, REST.chest).z, resting);
   rig.setWear(['linen_shirt'], []);
   const shirt: SkinnedMesh = must(skinnedMeshes(rig.model).find((mesh: SkinnedMesh): boolean => mesh !== body && mesh !== caster && mesh !== first), 'shirt');
   view.sync(DT, { ...STILL, busy: true }, OPTIONS);
+  assert.deepEqual(vertex(shirt, REST.forearm), vertex(body, REST.forearm));
+  assert.deepEqual(vertex(caster, REST.forearm), vertex(body, REST.forearm));
   close(vertex(shirt, REST.chest).z, resting);
   close(vertex(caster, REST.chest).z, resting);
   rig.dispose();
