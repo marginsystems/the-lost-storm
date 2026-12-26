@@ -98,6 +98,7 @@ function delivery(value: unknown, where: string): Delivery {
     radius: numeric(source, 'radius', where),
     range: numeric(source, 'range', where),
     ...(source['oncePerVolley'] === undefined ? {} : { oncePerVolley: flag(source, 'oncePerVolley', where) }),
+    ...(source['sideDamageShare'] === undefined ? {} : { sideDamageShare: fraction(source, 'sideDamageShare', where) }),
     pierce: numeric(source, 'pierce', where),
     count: numeric(source, 'count', where),
     ...(source['fan'] === undefined ? {} : { fan: nonNegative(source, 'fan', where) }),

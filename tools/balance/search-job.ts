@@ -5,14 +5,15 @@ import type { ItemSlot } from '../../sim/content/types.ts';
 import { readBuild } from '../../sim/rl/build.ts';
 import type { Equipment } from '../../sim/world/types.ts';
 import type { Candidate } from './search-build.ts';
-import { POLICIES } from './search-fight.ts';
-import type { Fight, Policy } from './search-fight.ts';
+import { ENCOUNTERS, POLICIES } from './search-fight.ts';
+import type { Encounter, Fight, Policy } from './search-fight.ts';
 
 export interface FightJob {
   readonly level: number;
   readonly candidate: Candidate;
   readonly seed: number;
   readonly pack: boolean;
+  readonly encounter?: Encounter;
   readonly policy: Policy;
 }
 
@@ -68,6 +69,7 @@ export function readFightMessage(value: unknown): FightMessage {
       candidate: readCandidate(job['candidate'], 'job.candidate'),
       seed: numeric(job, 'seed', 'job'),
       pack: flag(job, 'pack', 'job'),
+      ...(job['encounter'] === undefined ? {} : { encounter: choice(job, 'encounter', ENCOUNTERS, 'job') }),
       policy: choice(job, 'policy', POLICIES, 'job'),
     },
   };

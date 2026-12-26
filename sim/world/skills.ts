@@ -240,6 +240,8 @@ function launch(world: World, projectile: ProjectileState): void {
 
 function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence, echo: boolean): void {
   const bolts: readonly VolleyBolt[] = volleyBolts(delivery);
+  const primary: number = Math.floor((bolts.length - 1) / 2);
+  const side: SkillDef = sharedSkill(skill, delivery.sideDamageShare ?? 1);
   const sharedHits: number[] = [];
   const order: readonly number[] = volleyOrder(bolts.length, delivery.interval);
   order.forEach((index: number, rank: number): void => {
@@ -254,7 +256,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       from: { x: origin.x, z: origin.z },
       team: offence.team,
       faction: offence.faction,
-      skill,
+      skill: bolt.shares || index === primary ? skill : side,
       damageMin: offence.damageMin,
       damageMax: offence.damageMax,
       damagePercent: offence.damagePercent,

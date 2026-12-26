@@ -248,7 +248,8 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
   const skill = modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
   const rule = skill.damage.shortfall;
   if (rule === undefined || stats === undefined || level <= rule.startLevel) return skill;
-  const target: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel);
+  const castScale: number = skill.echo > 0 ? 1 + skill.echoShare : 1;
+  const target: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel) / castScale;
   const damage = skill.damage;
   const bonus: number = Math.max(0, target - normalHit(stats, skill)) * rule.share;
   if (bonus === 0) return skill;

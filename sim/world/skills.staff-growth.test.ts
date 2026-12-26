@@ -21,7 +21,7 @@ void test('Spell Strike closes part of the normal hit gap while retaining gains 
   const strong = offence(900);
   const basic: number = 105 + 2 + 19 * 13;
   const boosted: number = expectedHit(low, strike(20, low));
-  assert.ok(Math.abs(boosted - (basic + (770 - basic) * 0.8)) < 0.001);
+  assert.ok(Math.abs(boosted - (basic + (1130 - basic) * 0.9)) < 0.001);
   assert.ok(expectedHit(higher, strike(20, higher)) > boosted);
   assert.equal(expectedHit(strong, strike(20, strong)), 945 + 2 + 19 * 13);
   assert.equal(strike(10, low).damage.flatMin, 1 + 9 * 13 / 2);

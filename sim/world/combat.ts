@@ -402,7 +402,6 @@ export function ignite(world: World, offence: Offence, target: Actor, skill: Ski
   if (held !== null && held.source === skill.id) {
     held.perTick = Math.max(held.perTick, perTick);
     held.ticksLeft = ticks;
-    held.tickLeft = skill.burn.tick;
   } else if (held !== null && held.perTick * held.ticksLeft >= perTick * ticks) {
     return;
   } else {

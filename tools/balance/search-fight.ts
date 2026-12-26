@@ -1,6 +1,6 @@
 import type { Content } from '../../sim/content/types.ts';
 import { distance, normalize } from '../../sim/math.ts';
-import { emptyArena } from '../../sim/rl/arena.ts';
+import { emptyArena, spawnSpot } from '../../sim/rl/arena.ts';
 import { BUILD } from '../../sim/rl/build.ts';
 import { readyBuild } from '../../sim/rl/build-hero.ts';
 import { DUEL_KIT } from '../../sim/rl/kit.ts';
@@ -15,6 +15,9 @@ import type { Candidate } from './search-build.ts';
 export type Policy = 'rotation' | 'primary' | 'kite' | 'kiteRotation';
 
 export const POLICIES: readonly Policy[] = ['rotation', 'primary', 'kite', 'kiteRotation'];
+
+export const ENCOUNTERS = ['boss', 'ranged'] as const;
+export type Encounter = typeof ENCOUNTERS[number];
 
 export interface Fight {
   readonly policy: Policy;
@@ -31,7 +34,14 @@ export interface Fight {
   readonly score: number;
 }
 
-const TRIAL = { seconds: 8, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, survival: 0.25 } as const;
+const TRIAL = { seconds: 8, extendedSeconds: 20, near: 2, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, survival: 0.25 } as const;
+
+const TARGETS = {
+  single: { monster: 'unfinished_colossus', count: 1 },
+  pack: { monster: 'unfinished_brute', count: 6 },
+  boss: { monster: 'first_to_stop', count: 1 },
+  ranged: { monster: 'storm_drake', count: 6 },
+} as const;
 
 function attack(hero: PlayerState, target: MonsterState, turn: number, policy: Policy): Command[] {
   const commands: Command[] = [];
@@ -56,20 +66,25 @@ function attack(hero: PlayerState, target: MonsterState, turn: number, policy: P
   return commands;
 }
 
-export function progressRate(fraction: number, clear: boolean, seconds: number): number {
-  return fraction / (clear ? seconds : TRIAL.seconds);
+export function progressRate(fraction: number, clear: boolean, seconds: number, secondsLimit: number = TRIAL.seconds): number {
+  return fraction / (clear ? seconds : secondsLimit);
 }
 
-export function fight(content: Content, level: number, candidate: Candidate, seed: number, pack: boolean, policy: Policy): Fight {
+export function combatScore(rate: number, secondsLimit: number, remainingLife: number): number {
+  return Math.log1p(rate * secondsLimit) * (1 + TRIAL.survival * remainingLife);
+}
+
+export function fight(content: Content, level: number, candidate: Candidate, seed: number, pack: boolean, policy: Policy, encounter?: Encounter): Fight {
   const world = emptyArena(content, seed, level);
   readyBuild(world, candidate.build, DUEL_KIT, seed, level);
   const hero = world.player;
   hero.equipped = { ...candidate.gear };
   refreshPlayer(world);
   refillHero(world);
-  const monster: string = pack ? 'unfinished_brute' : 'unfinished_colossus';
-  const count: number = pack ? 6 : 1;
-  const foes = spawnPackNear(world, monster, count, { x: hero.pos.x + 2, z: hero.pos.z });
+  const secondsLimit: number = encounter === undefined ? TRIAL.seconds : TRIAL.extendedSeconds;
+  const { monster, count } = TARGETS[encounter ?? (pack ? 'pack' : 'single')];
+  const at = encounter === undefined ? { x: hero.pos.x + TRIAL.near, z: hero.pos.z } : spawnSpot(world, world.rng);
+  const foes = spawnPackNear(world, monster, count, at);
   if (foes.length !== count) throw new Error('Missing targets for ' + monster);
   for (const enemy of foes) {
     enemy.spawnTime = 0;
@@ -80,11 +95,11 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   let turn: number = 0;
   let heldAt: number = 0;
   const casts: string[] = [];
-  while (hero.alive && frames < TRIAL.seconds * TRIAL.fps) {
+  while (hero.alive && frames < secondsLimit * TRIAL.fps) {
     const target = foes.filter((enemy: MonsterState): boolean => enemy.alive).toSorted((a: MonsterState, b: MonsterState): number => distance(a.pos, hero.pos) - distance(b.pos, hero.pos))[0];
     if (target === undefined) break;
     let commands: Command[] = [];
-    if (hero.action === null && hero.intent.type !== 'attack') {
+    if (hero.action === null && hero.pivot === null && hero.intent.type !== 'attack') {
       commands = attack(hero, target, turn, policy);
     } else if (hero.action !== null && hero.held.length > 0 && frames % TRIAL.decide === 0) {
       commands = frames - heldAt >= TRIAL.hold
@@ -99,15 +114,15 @@ export function fight(content: Content, level: number, candidate: Candidate, see
       }
     }
     if (started) heldAt = frames;
-    if (started || (hero.intent.type !== 'attack' && commands.some((command: Command): boolean => command.type === 'skill'))) turn += 1;
+    if (started || (hero.pivot === null && hero.intent.type !== 'attack' && commands.some((command: Command): boolean => command.type === 'skill'))) turn += 1;
     frames += 1;
   }
   const clear: boolean = foes.every((enemy: MonsterState): boolean => !enemy.alive);
   const damage: number = life - foes.reduce((sum: number, enemy: MonsterState): number => sum + Math.max(0, enemy.life), 0);
   const seconds: number = frames / TRIAL.fps;
   const remainingLife: number = hero.alive ? hero.life / hero.maxLife : 0;
-  const score: number = damage / life + (clear ? 1 - seconds / TRIAL.seconds : 0) + TRIAL.survival * remainingLife;
-  const rate: number = progressRate(damage / life, clear, seconds);
+  const rate: number = progressRate(damage / life, clear, seconds, secondsLimit);
+  const score: number = combatScore(rate, secondsLimit, remainingLife);
   if (![score, hero.mana, damage, remainingLife, life, rate].every(Number.isFinite)) throw new Error('Invalid combat result for ' + JSON.stringify(candidate));
   return { policy, monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, targetLife: life, rate, casts, score };
 }

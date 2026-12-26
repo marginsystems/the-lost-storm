@@ -3,6 +3,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
+import { median, reportRows, SCENARIOS } from './diagnostics.ts';
 import { search } from './evolve.ts';
 import type { Report, Settings } from './evolve.ts';
 import { openPool } from './search-pool.ts';
@@ -18,32 +19,43 @@ const totals = (labels: readonly string[]): string => ['strong', 'weak', 'unconf
 
 function summary(report: Report): string {
   const { settings, history, validation } = report;
-  function families(label: string): string {
+  const repeated = validation.filter((row): boolean => row.confirmed.length > 0);
+  const families = (label: string): string => {
     const counts = new Map<number, number>();
     for (const row of validation) {
-      if (row.label !== label) continue;
+      if (!row.confirmed.some((alert: string): boolean => alert.endsWith(' ' + label))) continue;
       const id: number = must(history[row.id], 'candidate').founderId;
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
     return counts.size === 0 ? 'none' : [...counts].map(([id, count]): string => '#' + id + ' (' + count + ')').join(', ');
-  }
+  };
   const rows: string[] = [
     '# Balance Lab search', '',
     'Level ' + settings.level + ' · ' + history.length + ' builds · ' + settings.rounds + ' rounds · seed ' + settings.seed, '',
     'Composite score · ' + totals(validation.map((row): string => row.label)), '',
     'Clear rate · ' + totals(validation.map((row): string => row.rateLabel)), '',
-    'Composite flags grouped by founding build, with counts in parentheses. Related builds share gear or skills and can magnify a single weakness.', '',
+    'Repeated alerts · ' + repeated.length + ' builds · ' + new Set(repeated.map((row): number => must(history[row.id], 'candidate').founderId)).size + ' starting families', '',
     'Strong families · ' + families('strong'), '',
     'Weak families · ' + families('weak'), '',
-    'Flags require a score more than 30% above or below the initial cohort median on all three fresh seeds. Every candidate replays the strategies selected by median score over three training seeds. Rate measures the geometric mean of boss and pack progress per second, separately from survival. The table shows up to 40 builds from each end of the composite ranking. The full results are in search.json.', '',
-    '| Build | Founder | Result | Median ratio | Rate flag | Boss / pack strategy | Weapon | Skills | Legendary gear | Parent · score change | Mutations |',
-    '|---|---|---|---:|---|---|---|---|---|---|---|',
+    'A flag requires all three seeds to differ from their founder medians by over 30% for pace or score, or 30 percentage points of life for survival. Repeated alerts persist across two independent sets. A build can be fast in one encounter and slow in another.', '',
+    '## Encounter checks', '',
+    'The second set also tests a longer boss fight and a ranged pack. Policies are frozen from training. Extended encounters are separate probes and do not determine the main ranking.', '',
+    '| Encounter | Pace | Survival | Clears | Deaths |',
+    '|---|---|---|---:|---:|',
   ];
-  for (const row of new Set([...validation.slice(0, 40), ...validation.slice(-40)])) {
+  for (const scenario of SCENARIOS) {
+    const group = validation.map((row) => must(row.retest.scenarios.find((result): boolean => result.scenario === scenario), scenario));
+    rows.push('| ' + [scenario, totals(group.map((result): string => result.pace)), totals(group.map((result): string => result.survival)), group.reduce((sum: number, result): number => sum + result.clears, 0), group.reduce((sum: number, result): number => sum + result.deaths, 0)].join(' | ') + ' |');
+  }
+  rows.push('', '## Builds', '', 'The table keeps the top and bottom 40 builds and fills up to 100 rows with additional repeated alerts. Alerts appear first. Casts list skills actually started in the original validation fights. Full loadouts and per-seed results are in search.json.', '',
+    '| Build | Founder | Result | Median ratio | Rate | Repeated alerts | Single / pack plan | Weapon | Casts | Legendary gear | Parent · score change | Mutations |',
+    '|---|---|---|---:|---|---|---|---|---|---|---|---|',
+  );
+  for (const row of reportRows(validation)) {
     const entry = must(history[row.id], 'candidate');
-    const { build, gear } = entry.candidate;
+    const { gear } = entry.candidate;
     const powers = Object.values(gear).flatMap((item): string[] => item?.rarity === 'stormtouched' ? [item.base] : []);
-    rows.push('| ' + [row.id, entry.founderId, row.label, row.ratio.toFixed(2), row.rateLabel, row.plan.join(' / '), gear.weapon?.base, build.skills.join(', '), powers.join(', '), row.parentDelta === null ? 'founder' : String(entry.parent) + ' · ' + row.parentDelta.toFixed(3), row.changes.join(', ')].join(' | ') + ' |');
+    rows.push('| ' + [row.id, entry.founderId, row.label, row.ratio.toFixed(2), row.rateRatios.length === 0 ? 'unavailable' : median(row.rateRatios).toFixed(2) + ' ' + row.rateLabel, row.confirmed.join(', '), row.plan.join(' / '), gear.weapon?.base, [...new Set(row.fights.flatMap((fight): readonly string[] => fight.casts))].join(', '), powers.join(', '), row.parentDelta === null ? 'founder' : String(entry.parent) + ' · ' + row.parentDelta.toFixed(3), row.changes.join(', ')].join(' | ') + ' |');
   }
   rows.push('', '## One-skill comparisons', '', 'The highest and lowest validated builds keep the same equipment and passives. Both sides use the active rotation on five new paired seeds. Positive values favor the replacement. The change is measured in raw score points.', '');
   if (report.swaps.length === 0) rows.push('Neither extreme had a spare unlocked skill.');
