@@ -1,3 +1,4 @@
+import { thirdLevel } from './first-steps.ts';
 import type { ObjectiveGift, QuestDef, RarityDef } from '../../sim/content/types.ts';
 import { t, tn } from '../../sim/text/translate.ts';
 import type { GateRoad } from '../../sim/world/gate-road.ts';
@@ -50,8 +51,9 @@ export function createRoadBar(root: HTMLElement): RoadBar {
       const road: GateRoad | null = gateRoad(world, quest);
       setClass(element, 'visible', road !== null);
       if (road === null) return;
-      setHalves(name, roadLine(road));
-      const share: string = road.share.toFixed(ROAD_BAR.digits);
+      const milestone = quest.toward === undefined ? null : thirdLevel(world);
+      setHalves(name, milestone?.line ?? roadLine(road));
+      const share: string = (milestone?.share ?? road.share).toFixed(ROAD_BAR.digits);
       if (share === shown) return;
       shown = share;
       near.style.setProperty('--near', share);

@@ -1,3 +1,5 @@
+import { createBrowserStore } from '../storage.ts';
+import { earnMark } from './storm-marks.ts';
 import type { ActDef, MonsterDef } from '../../sim/content/types.ts';
 import { t } from '../../sim/text/translate.ts';
 import type { WorldEvent } from '../../sim/world/types.ts';
@@ -56,6 +58,7 @@ export interface HudEvents {
 }
 
 export function createHudEvents(deps: HudEventsDeps): HudEvents {
+  const markStore = createBrowserStore();
   const { api, banners, notices, globes, tailwind, fps, skillBar, flasks, xp, progress, quests, dialogue, barks, bagFull, hints, overlays }: HudEventsDeps = deps;
   return {
     handle(events: readonly WorldEvent[]): void {
@@ -178,6 +181,11 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
           }
 
+          case 'moment_ended': {
+            const message: string | null = earnMark(markStore, new Date(), event.outcome, event.heroes, api.world.player.id);
+            if (message !== null) notices.say(message);
+            break;
+          }
           case 'glitch_start':
           case 'glitch_end':
           case 'glitch_word':
@@ -186,7 +194,6 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'moment_mark':
           case 'moment_strike':
           case 'moment_woke':
-          case 'moment_ended':
           case 'item_found':
           case 'item_identified':
           case 'moment_gone':

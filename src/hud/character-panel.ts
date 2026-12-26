@@ -1,3 +1,5 @@
+import { createBrowserStore } from '../storage.ts';
+import { markRecord } from './storm-marks.ts';
 import { liveCharacterSheet } from '../../sim/character-sheet.ts';
 import type { CharacterSheet, SheetBonus, SkillOffence } from '../../sim/character-sheet.ts';
 import type { HudContext, PanelView } from './context.ts';
@@ -183,6 +185,8 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   let bonusKey: string = '';
 
   label('cs-heading wide', t('Record'), element);
+  const markStore = createBrowserStore();
+  const daily: HTMLDivElement = el('div', 'cs-name', element);
   const recordList: HTMLDivElement = el('div', 'cs-record', element);
   const shareRow: HTMLDivElement = el('div', 'cs-share', element);
   attachBuildShareButtons(shareRow, (): World => context.api.world);
@@ -210,6 +214,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   });
 
   const aimRecord = (): void => {
+    setText(daily, markRecord(markStore, new Date()), false);
     record = ownRecord(context.api.world);
     const lines: readonly RecordLine[] = recordLines(record);
     recordViews.forEach((view: RecordView, index: number): void => {

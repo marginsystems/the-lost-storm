@@ -11,7 +11,7 @@ import { setFlags } from '../../sim/world/story.ts';
 import type { GroundItem, MomentState, World } from '../../sim/world/types.ts';
 import { echoesOf, slay, standAt } from '../../test/moment-support.ts';
 import { must, worldIn } from '../../test/support.ts';
-import { firstSteps, levelGoal } from './first-steps.ts';
+import { firstSteps, levelGoal, thirdLevel } from './first-steps.ts';
 
 const content: Content = loadContent();
 const DT: number = 1 / 30;
@@ -34,7 +34,7 @@ for (const hero of ['man', 'woman']) {
   });
 }
 
-void test('the Hall fight earns a point and the optional XP line counts down until level two', (): void => {
+void test('the Hall fight earns a point and the optional XP line counts down through level two', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 5);
   standAt(world, { x: 14, z: 30 });
   stepWorld(world, [], DT);
@@ -54,6 +54,15 @@ void test('the Hall fight earns a point and the optional XP line counts down unt
   assert.equal(levelGoal(world, goal), `Fight nearby packs · ${left} XP to level 2`);
   grantXp(world, left - 1);
   assert.equal(levelGoal(world, goal), 'Fight nearby packs · 1 XP to level 2');
+  grantXp(world, 1);
+  const next: number = xpToNextLevel(content.player.xp, 2);
+  assert.equal(levelGoal(world, goal), `${next} XP to level 3 · +2 skill points`);
+  grantXp(world, next - 1);
+  assert.equal(levelGoal(world, goal), '1 XP to level 3 · +2 skill points');
+  assert.equal(thirdLevel(world)?.share, (next - 1) / next);
+  world.player.alive = false;
+  assert.equal(thirdLevel(world), null);
+  world.player.alive = true;
   grantXp(world, 1);
   assert.equal(levelGoal(world, goal), '');
 });

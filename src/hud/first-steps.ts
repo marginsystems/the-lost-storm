@@ -13,9 +13,21 @@ export function firstSteps(world: World, objective: ObjectiveDef): string | null
   return name === undefined ? null : t('Pick up the {weapon}', { weapon: name });
 }
 
+export function thirdLevel(world: World): { line: string; share: number } | null {
+  const player = world.player;
+  if (player.level !== 2 || !player.alive || world.zone.moments?.combat !== true) return null;
+  const needed: number = xpToNextLevel(world.content.player.xp, player.level);
+  const xp: number = Math.ceil(needed - player.xp);
+  if (xp <= 0) return null;
+  const points: number = world.content.chart.pointsPerLevel;
+  return { line: t('{xp} XP to level 3 · +{points} skill points', { xp, points }), share: player.xp / needed };
+}
+
 export function levelGoal(world: World, objective: ObjectiveDef | null): string {
   const player = world.player;
-  if (objective?.type !== 'reach' || world.zone.moments?.combat !== true || !player.alive || player.level !== 1 || player.xp <= 0) return '';
+  if (objective?.type !== 'reach') return '';
+  if (world.player.level === 2) return thirdLevel(world)?.line ?? '';
+  if (world.zone.moments?.combat !== true || !player.alive || player.level !== 1 || player.xp <= 0) return '';
   const remaining: number = Math.ceil(xpToNextLevel(world.content.player.xp, player.level) - player.xp);
   return remaining > 0 ? t('Fight nearby packs · {xp} XP to level 2', { xp: remaining }) : '';
 }
