@@ -5,6 +5,8 @@ import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { must } from '../../test/support.ts';
 import { founder, offspring } from './search-build.ts';
 import type { Candidate } from './search-build.ts';
+import { focusKey, primaryForm } from './search-focus.ts';
+import type { Focus } from './search-focus.ts';
 import { fight, POLICIES } from './search-fight.ts';
 import type { Fight, Policy } from './search-fight.ts';
 import type { FightJob } from './search-job.ts';
@@ -18,6 +20,7 @@ export interface Settings {
   readonly level: number;
   readonly rounds: number;
   readonly width: number;
+  readonly focus?: Focus;
 }
 
 type Plan = readonly [Policy, Policy];
@@ -298,14 +301,16 @@ export async function validate(content: Content, settings: Settings, history: re
 }
 
 export async function search(content: Content, settings: Settings, fightAll: FightAll = inTurn(content)): Promise<Report> {
-  const { seed, level, width, rounds } = settings;
+  const { seed, level, width, rounds, focus } = settings;
+  if (focus !== undefined && focus.founders.length !== width) throw new Error('Focused search needs one founder per width slot');
   const rng = createRng(seed === PANEL_SEED ? seed + 0x80000000 : seed);
   const history: Entry[] = [];
   const drafts: Draft[] = [];
   const seen = new Set<string>();
   function add(candidate: Candidate, generation: number, parent: number | null, kind: string): boolean {
-    const key: string = JSON.stringify(candidate);
+    const key: string = focus === undefined ? JSON.stringify(candidate) : focusKey(candidate);
     if (seen.has(key)) return false;
+    if (focus !== undefined && primaryForm(content, level, candidate) !== focus.primary) return false;
     seen.add(key);
     const id: number = history.length + drafts.length;
     const founderId: number = parent === null ? id : must(history[parent], 'parent').founderId;
@@ -321,7 +326,8 @@ export async function search(content: Content, settings: Settings, fightAll: Fig
   }
   for (let i = 0; i < width; i += 1) {
     const weapon: string = must(DUEL_KIT.weapons[i % DUEL_KIT.weapons.length], 'weapon');
-    add(founder(content, rng, level, weapon), 0, null, 'founder');
+    const candidate = focus === undefined ? founder(content, rng, level, weapon) : must(focus.founders[i], 'founder');
+    if (!add(candidate, 0, null, 'founder') && focus !== undefined) throw new Error('Founder ' + i + ' repeats or does not use ' + focus.primary);
   }
   await play();
   function extremes(): Entry[] {

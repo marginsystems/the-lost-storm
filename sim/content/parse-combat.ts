@@ -367,6 +367,7 @@ function attackRates(damage: Fields, where: string): Pick<SkillDamage, 'dpsSuppo
   const high: string = where + '.dpsFalloff';
   const support = damage['dpsSupport'] === undefined ? null : fields(damage['dpsSupport'], low);
   const falloff = damage['dpsFalloff'] === undefined ? null : fields(damage['dpsFalloff'], high);
+  const combined = falloff?.['withHitCasts'] === undefined ? null : fields(falloff['withHitCasts'], high + '.withHitCasts');
   const early = falloff?.['early'] === undefined ? null : fields(falloff['early'], high + '.early');
   const start = early === null ? null : { level: positive(early, 'level', high + '.early'), threshold: positive(early, 'threshold', high + '.early') };
   if (falloff !== null && start !== null && (start.level >= positive(falloff, 'baseLevel', high) || start.threshold > positive(falloff, 'threshold', high))) {
@@ -386,6 +387,10 @@ function attackRates(damage: Fields, where: string): Pick<SkillDamage, 'dpsSuppo
       threshold: positive(falloff, 'threshold', high),
       exponent: positive(falloff, 'exponent', high),
       retained: partialShare(falloff, 'retained', high),
+      ...(combined === null ? {} : { withHitCasts: {
+        threshold: positive(combined, 'threshold', high + '.withHitCasts'),
+        exponent: positive(combined, 'exponent', high + '.withHitCasts'),
+      } }),
     } }),
   };
 }

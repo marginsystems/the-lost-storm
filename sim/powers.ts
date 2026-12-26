@@ -1,11 +1,11 @@
-import type { BuffEffect, CastEffect, Content, EmpowerEffect, FamilyDef, ItemBaseDef, ItemSlot, PowerDef, PowerTrigger, PowerTriggerDef, RarityDef, RestoreEffect, SkillDef, SkillMod, SkillTarget, SkillTreeNodeDef, SkillVariant, StatMod } from './content/types.ts';
+import type { BuffEffect, CastEffect, Content, EmpowerEffect, FamilyDef, ItemBaseDef, ItemSlot, PowerDef, PowerTrigger, PowerTriggerDef, RarityDef, RestoreEffect, SkillDef, SkillMod, SkillTreeNodeDef, SkillVariant, StatMod } from './content/types.ts';
 import type { DeepVow } from './content/vow-types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { familyComplete, familyPieces } from './content/power-rules.ts';
 import { baseOf, rarityOf } from './items.ts';
 import type { ReadonlyVec2 } from './math.ts';
 import { directionOf } from './math.ts';
-import { allocatedNodes, channelCast, inGroup, resolveLeft, resolveSkill } from './stats.ts';
+import { allocatedNodes, channelCast, resolveLeft, resolveSkill, scaleHit, sharedDamage, skillMatches } from './stats.ts';
 import type { Actor, BuffState, EmpowerState, Equipment, ItemInstance, PlayerState, PowerState, World } from './world/types.ts';
 import { addFlaskCharges } from './world/flask-charges.ts';
 import { findHero } from './world/heroes.ts';
@@ -43,8 +43,9 @@ export function wornPowers(content: Content, equipped: Equipment): PowerDef[] {
 
 export function heldPowers(content: Content, equipped: Equipment, state: PowerState): PowerDef[] {
   const worn: PowerDef[] = wornPowers(content, equipped);
-  if (state.empowers.length === 0) return worn;
-  return [...worn, { family: '', text: '', skillMods: state.empowers.flatMap((held: EmpowerState): readonly SkillMod[] => held.skillMods), variants: [], triggers: [] }];
+  if (state.empowers.length === 0 && (state.sworn?.length ?? 0) === 0) return worn;
+  const triggers = (state.sworn ?? []).flatMap((vow: DeepVow): readonly PowerTriggerDef[] => vow.triggers);
+  return [...worn, { family: '', text: '', skillMods: state.empowers.flatMap((held: EmpowerState): readonly SkillMod[] => held.skillMods), variants: [], triggers }];
 }
 
 export function wornVariants(content: Content, equipped: Equipment): SkillVariant[] {
@@ -70,14 +71,7 @@ export function wouldPassLimit(content: Content, equipped: Equipment, item: Item
   return others + 1 > rarity.wornLimit;
 }
 
-function nameMatches(content: Content, target: SkillTarget, name: string): boolean {
-  return target.type === 'skill' ? target.skill === name : inGroup(content, target.group, name);
-}
-
-export function skillMatches(content: Content, target: SkillTarget | null, skill: SkillDef): boolean {
-  if (target === null) return true;
-  return nameMatches(content, target, skill.id) || nameMatches(content, target, skill.form);
-}
+export { skillMatches };
 
 function targetMatches(content: Content, trigger: PowerTriggerDef, target: Actor | null): boolean {
   switch (trigger.target) {
@@ -95,14 +89,12 @@ export function leftBehind(world: World, sourceId: number, parent: SkillDef, lef
   return resolveLeft(world.content, parent, left, hero.allocated, heldPowers(world.content, hero.equipped, hero.powers), hero.wielding, hero.level);
 }
 
-function sharedDamage(skill: SkillDef, share: number | undefined): SkillDef {
-  return share === undefined ? skill : { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share } };
-}
-
 function cast(world: World, player: PlayerState, effect: CastEffect, event: PowerEvent, trigger: PowerTriggerDef): void {
   const def: SkillDef | undefined = world.content.skills.get(effect.skill);
   if (def === undefined) return;
-  const skill: SkillDef = sharedDamage(resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats), effect.weaponShare);
+  const resolved: SkillDef = sharedDamage(resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats), effect.weaponShare);
+  const scale: number | undefined = event.on === 'hit' && trigger.target === 'any' ? event.skill.damage.hitTriggerScale : undefined;
+  const skill: SkillDef = scale === undefined ? resolved : scaleHit(resolved, scale);
   const origin: ReadonlyVec2 = effect.at === 'caster' ? player.pos : event.at;
   const facing: ReadonlyVec2 = directionOf(player.facing);
   world.echoes.push({

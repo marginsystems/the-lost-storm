@@ -16,6 +16,8 @@ export interface Candidate {
   readonly gear: Equipment;
 }
 
+export const SEARCH_BUDGET = { skills: 4, powers: 3 } as const;
+
 function pick<T>(rng: Rng, options: readonly T[]): T {
   return must(options[rng.int(0, options.length - 1)], 'empty search pool');
 }
@@ -40,7 +42,7 @@ function roll(content: Content, rng: Rng, level: number, weapon: string, gear: E
 
 function fill(content: Content, rng: Rng, level: number, build: Build): Build {
   const spare = barChoices(content, build.route, level).filter((id: string): boolean => !build.skills.includes(id));
-  const skills: string[] = [...build.skills, ...shuffle(rng, spare)].slice(0, 4);
+  const skills: string[] = [...build.skills, ...shuffle(rng, spare)].slice(0, SEARCH_BUDGET.skills);
   if (build.route.length !== buildPoints(content, level)) throw new Error('unspent points');
   return mustBeLegal(content, DUEL_KIT, { ...build, skills }, 'search', level);
 }
@@ -49,7 +51,7 @@ export function founder(content: Content, rng: Rng, level: number, weapon: strin
   const route = growRoute(content, rng, [], buildPoints(content, level), weaponGroupId(content, weapon));
   const build = fill(content, rng, level, { name: 'Search', weapon, route, skills: [], hero: null });
   const gear = emptyEquipment();
-  const legendary = new Set(shuffle(rng, ITEM_SLOTS).slice(0, 3));
+  const legendary = new Set(shuffle(rng, ITEM_SLOTS).slice(0, SEARCH_BUDGET.powers));
   for (const slot of ITEM_SLOTS) roll(content, rng, level, weapon, gear, slot, legendary.has(slot));
   return { build, gear };
 }

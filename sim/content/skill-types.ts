@@ -72,6 +72,7 @@ export const SKILL_ELEMENTS = ['physical', 'storm', 'frost', 'fire', 'shadow', '
 export type SkillElement = (typeof SKILL_ELEMENTS)[number];
 
 export interface SkillDamage {
+  readonly hitTriggerScale?: number;
   readonly dpsSupport?: {
     readonly startLevel: number;
     readonly perLevel: number;
@@ -85,6 +86,7 @@ export interface SkillDamage {
     readonly threshold: number;
     readonly exponent: number;
     readonly retained: number;
+    readonly withHitCasts?: { readonly threshold: number; readonly exponent: number };
   };
   readonly shortfall?: {
     readonly startLevel: number;

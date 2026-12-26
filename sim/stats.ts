@@ -1,3 +1,4 @@
+import type { FollowUp } from './content/minion-types.ts';
 import type { PressDef } from './content/shape-types.ts';
 import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ProjectileDelivery, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
@@ -136,6 +137,12 @@ export function inGroup(content: Content, group: string, skill: string): boolean
   return content.chart.groups.some((entry: ChartGroup): boolean => entry.id === group && entry.skills.includes(skill));
 }
 
+export function skillMatches(content: Content, target: SkillTarget | null, skill: SkillDef): boolean {
+  if (target === null) return true;
+  return target.type === 'skill' ? target.skill === skill.id || target.skill === skill.form
+    : inGroup(content, target.group, skill.id) || inGroup(content, target.group, skill.form);
+}
+
 export function modTargets(content: Content, mod: SkillMod, through: readonly string[]): boolean {
   const target: SkillTarget = mod.target;
   return target.type === 'skill' ? through.includes(target.skill) : through.some((skill: string): boolean => inGroup(content, target.group, skill));
@@ -254,7 +261,7 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
     allocated.length / (start * content.chart.pointsPerLevel),
     powers.filter((power: PowerDef): boolean => power.family !== '').length / count,
   );
-  const castScale: number = skill.echo > 0 ? 1 + skill.echoShare : 1;
+  const castScale: number = skill.followUps.reduce((total: number, follow: FollowUp): number => total + follow.share, 1) + (skill.echo > 0 ? skill.echoShare : 0);
   const cycle: number = skill.press?.type === 'channel'
     ? skill.press.interval / (skill.scalesWithAttackSpeed ? effectiveAttackSpeed(stats) : 1)
     : Math.max(skill.windup + skill.recovery, skill.cooldown, MIN_CYCLE);
@@ -273,11 +280,39 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
   if (dpsFalloff === undefined) return lifted;
   const rate: number = expectedHit(stats, lifted) * castScale / cycle;
   const threshold: number = falloffThreshold(dpsFalloff, level);
-  if (rate <= threshold) return lifted;
-  return scaleHit(lifted, (threshold + (rate - threshold) * dpsFalloff.retained) / rate);
+  const direct: number = falloffScale(rate, threshold, dpsFalloff.retained);
+  const reduced: SkillDef = direct === 1 ? lifted : scaleHit(lifted, direct);
+  const combined = dpsFalloff.withHitCasts;
+  if (combined === undefined) return reduced;
+  const period: number = skill.echo > 0 ? cycle / 2 : cycle;
+  let casts: number = 0;
+  for (const source of [...placed, ...powers]) {
+    for (const trigger of source.triggers) {
+      const effect = trigger.effect;
+      if (trigger.on !== 'hit' || trigger.target !== 'any' || effect.type !== 'cast' || !skillMatches(content, trigger.skill, skill)) continue;
+      const spell = content.skills.get(effect.skill);
+      if (spell === undefined) continue;
+      const cast = modded(content, chainFrom(content, spell, placed, allocated, powers, worn, chosen), spell, placed, powers, held, { allocated, level });
+      casts += expectedHit(stats, sharedDamage(cast, effect.weaponShare)) / Math.max(trigger.cooldown, period * trigger.every);
+    }
+  }
+  if (casts === 0) return reduced;
+  const budget: number = combined.threshold * Math.max(1, level / dpsFalloff.baseLevel) ** combined.exponent;
+  const scale: number = falloffScale(rate * direct + casts, budget, dpsFalloff.retained);
+  if (scale === 1) return reduced;
+  const scaled: SkillDef = scaleHit(reduced, scale);
+  return { ...scaled, damage: { ...scaled.damage, hitTriggerScale: scale } };
 }
 
-function scaleHit(skill: SkillDef, scale: number): SkillDef {
+function falloffScale(rate: number, threshold: number, retained: number): number {
+  return rate <= threshold ? 1 : (threshold + (rate - threshold) * retained) / rate;
+}
+
+export function sharedDamage(skill: SkillDef, share: number | undefined): SkillDef {
+  return share === undefined ? skill : { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share } };
+}
+
+export function scaleHit(skill: SkillDef, scale: number): SkillDef {
   const damage = skill.damage;
   return { ...skill, damage: {
     ...damage,

@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import { median, reportRows, SCENARIOS } from './diagnostics.ts';
 import { search } from './evolve.ts';
+import { readFocus } from './search-focus.ts';
 import type { Fight } from './search-fight.ts';
 import type { Report, Settings } from './evolve.ts';
 import { openPool } from './search-pool.ts';
@@ -18,7 +19,11 @@ function integer(raw: string | undefined, fallback: number, min: number, max: nu
 
 const totals = (labels: readonly string[]): string => ['strong', 'weak', 'unconfirmed', 'unavailable'].map((label: string): string => String(labels.filter((value: string): boolean => value === label).length) + ' ' + label).join(', ');
 
-function summary(report: Report): string {
+function shellPath(path: string): string {
+  return "'" + path.replaceAll("'", "'\\''") + "'";
+}
+
+function summary(report: Report, output: string): string {
   const { settings, history, validation } = report;
   const repeated = validation.filter((row): boolean => row.confirmed.length > 0);
   const families = (label: string): string => {
@@ -78,22 +83,28 @@ function summary(report: Report): string {
     rows.push('| Build | Removed | Added | Median change |', '|---|---|---|---:|');
     for (const swap of report.swaps) rows.push('| ' + [swap.id, swap.removed, swap.added, swap.medianDelta.toFixed(3)].join(' | ') + ' |');
   }
-  rows.push('', 'Reproduce at this revision with `node tools/balance/search.ts ' + [settings.seed, settings.level, settings.rounds, settings.width].join(' ') + '`.', '', 'In search.json, history[build ID] contains the route, gear rolls, parent and training fights. Validation contains the independent fights and ratios.', '');
+  const replay: string = settings.focus === undefined ? '' : ' ' + shellPath(join(output, 'replay')) + ' ' + shellPath(join(output, 'focus.json'));
+  if (settings.focus !== undefined) rows.push('', 'Primary form held at ' + settings.focus.primary + '. Use the saved focus.json to repeat this search.');
+  rows.push('', 'Reproduce at this revision with `node tools/balance/search.ts ' + [settings.seed, settings.level, settings.rounds, settings.width].join(' ') + replay + '`.', '', 'In search.json, history[build ID] contains the route, gear rolls, parent and training fights. Validation contains the independent fights and ratios.', '');
   return rows.join('\n');
 }
 
 const content = loadContent();
+const level: number = integer(process.argv[3], 20, 10, content.player.xp.maxLevel);
+const input: string | undefined = process.argv[7];
 const settings: Settings = {
   seed: integer(process.argv[2], 31415, 1, 2147483647),
-  level: integer(process.argv[3], 20, 10, content.player.xp.maxLevel),
+  level,
+  ...(input === undefined ? {} : { focus: readFocus(content, level, JSON.parse(readFileSync(input, 'utf8'))) }),
   rounds: integer(process.argv[4], 4, 1, 100),
   width: integer(process.argv[5], 12, 4, 128),
 };
 const dir: string = process.argv[6] ?? 'simulate-out/search';
 const pool: FightPool = openPool(availableParallelism());
 const report: Report = await search(content, settings, pool.fightAll).finally(pool.close);
-const markdown: string = summary(report);
+const markdown: string = summary(report, dir);
 mkdirSync(dir, { recursive: true });
+if (settings.focus !== undefined) writeFileSync(join(dir, 'focus.json'), JSON.stringify(settings.focus, null, 2));
 writeFileSync(join(dir, 'search.json'), JSON.stringify(report, null, 2));
 writeFileSync(join(dir, 'summary.md'), markdown);
 process.stdout.write(markdown);

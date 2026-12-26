@@ -499,7 +499,8 @@ function finishWindup(world: World, actor: Actor, action: ActionState): void {
     action.timeLeft += action.recovery;
   }
   resolveImpact(world, actor, action, skill);
-  if (actor.kind === 'player' && firePowers(world, actor, { on: 'use', skill: action.skill, target: null, at: from })) refreshHero(world, actor);
+  const at: ReadonlyVec2 = skill.delivery.type === 'blink' ? actor.pos : from;
+  if (actor.kind === 'player' && firePowers(world, actor, { on: 'use', skill: action.skill, target: null, at })) refreshHero(world, actor);
 }
 
 export function stepPivot(world: World, actor: Actor, dt: number): void {

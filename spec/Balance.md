@@ -44,6 +44,7 @@ For a discrete attack the reference period is the longer of its unmodified-speed
 | Heaving Cleave | 10 | 180 | 1,800 |
 | Millwheel | 15 | 380 | 1,900 |
 | Spell Strike | 25 | 1,120 | 28,000 |
+| Heavy Quarrel | 30 | 800 | 16,000 |
 | Firewheel | 30 | 825 | 16,500 |
 
 `dpsFalloff` measures the rate after support. Above the threshold, only the excess earns the listed fraction. For example, a rate of 12,000 against a threshold of 9,800 with 15% retained gives 10,130. The same scale applies to the weapon coefficient and flat damage, preserving their proportions. Thresholds interpolate linearly between the early and base levels, stay constant below the first point and grow above the base level by the level ratio raised to the listed power.
@@ -55,6 +56,13 @@ For a discrete attack the reference period is the longer of its unmodified-speed
 | Millwheel | 1,900 | 36 | 9,800 | 2 | 15% |
 | Firewheel | 2,400 | 36 | 11,000 | 2 | 15% |
 | Fanned Quarrel | — | 20 | 2,500 | 2.4 | 18% |
+| Ghost Wave | — | 20 | 1,000 | 3 | 15% |
+
+Count a cast's main hit, the damage shares of any follow-ups and the share of an extra echo once each. Ghost Wave's five returning waves add 1.17 hits. A 2.8 second cast with a 3,200 expected hit would deliver 2,480 damage per second on a target caught by all six waves. At level 20 that becomes 1,222 per second. A cast already below the threshold keeps its full damage.
+
+Whirling Cleave with damaging on-hit spells also has a combined rate threshold (`withHitCasts`). Start with its direct rate after falloff. For each unrestricted on-hit spell from equipped powers, allocated nodes or sworn vows, add one expected spell hit divided by the longer of its trigger cooldown and the time needed to reach its hit count against one enemy. An echo counts as another contact for this calculation. Use the resolved spell's weapon share and the unmodified attack period. This is a reference rate before crowd size, attack speed, burns or additional triggered chains.
+
+The combined threshold is 9,600 through level 36, then grows with the level ratio raised to 2.4. Keep 12% of the excess and apply the resulting factor once to the swing and its on-hit spells. Manual casts, trigger counts, cooldowns and control effects stay the same. Powers triggered on use of a blink land at the actual destination, including when the blink stops short.
 
 Successfully equipping or removing an item interrupts an attack using a gear-dependent allowance or falloff during a pending turn, windup or channel. It preserves recovery time. This prevents a bonus calculated with one piece of gear from being used with the next.
 
@@ -65,6 +73,8 @@ The rates above describe the direct hit. When a momentum channel triggers anothe
 At 1.6 attack speed Millwheel takes 0.2 seconds per turn before momentum. A Thunderclap every third pulse gets 0.6 / 4 of its usual direct damage. Forked has its own 0.6 second cooldown, so its Forkline gets 0.6 / 0.9. Both examples assume unmodified spell cooldowns.
 
 Heavy Quarrel reaches full charge after 0.48 seconds with a 1.6× radius. Its 0.8 second cooldown starts with the windup. After the 0.36 second recovery, a full shot takes 0.84 seconds from start to ready. For a button hold of `t` seconds the bolt fires at `s = min(0.48, max(0.12, t))` before tick rounding. The windup sets the earliest release and a full charge fires automatically. The damage multiplier per second is `(1 + 1.4 × s / 0.48) / max(0.8, s + 0.36)`. Full charge gives the best sustained damage in that model. A full bolt still deals 2.4 times the base hit.
+
+Heavy Quarrel's support uses the uncharged rate and the 0.8 second reference period. At level 50 the target corresponds to 12,800 expected damage per shot including critical hits and echoes. A fully invested character closes 85% of the gap before the charge multiplier. A shot already above the target stays unchanged.
 
 ## Why the cost scales
 
@@ -85,6 +95,12 @@ From the root of a clean checkout with dependencies installed, run the default l
 ```sh
 node tools/balance/search.ts
 node tools/balance/search.ts 31415 50 8 24 simulate-out/my-search
+```
+
+An optional sixth argument starts from a saved group and keeps one primary form throughout mutation. For example, to search Heavy Quarrel, save a JSON object with `"primary": "quarrel_heave"` and a `founders` array of 12 different level-50 `history[i].candidate` objects from a search report. Each must resolve to Heavy Quarrel and have a legal route, a full equipment set and three powered items. The array length must match the width. The control panel still includes all weapon groups. The output includes a copy of `focus.json` for replay.
+
+```sh
+node tools/balance/search.ts 31415 50 4 12 simulate-out/heavy focus.json
 ```
 
 Arguments in order are seed, level, rounds, width and output directory. Default values are 31415, 20, 4, 12 and simulate-out/search. The manual workflow defaults to 8 rounds of 24. The search evaluates up to width × (1 + rounds) unique builds before confirmation. Large budgets take longer and can exceed the workflow time limit. For a replay, check out the same commit and use the command in summary.md. Use a new folder for each run you want to retain.
