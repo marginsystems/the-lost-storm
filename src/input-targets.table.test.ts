@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Vector2 } from 'three';
+import { loadContent } from '../sim/content/content.ts';
+import type { ZoneProp } from '../sim/content/types.ts';
+import type { Vec2 } from '../sim/math.ts';
+import type { World } from '../sim/world/types.ts';
+import { enterZone } from '../sim/world/zones.ts';
+import { must, worldIn, zoneOf } from '../test/support.ts';
+import { createGroundTargets } from './input-targets.ts';
+import type { GroundTargets } from './input-targets.ts';
+
+void test('the unlocked Descent Table accepts clicks on its long top and raised candles without taking the floor beside it', (): void => {
+  const world: World = worldIn(loadContent(), 'hideout', 13);
+  const index: number = world.zone.props.findIndex((prop: ZoneProp): boolean => prop.prop === 'descent_table');
+  const candles: ZoneProp = must(world.zone.props[index], 'Descent Table');
+  const floor: Vec2 = { x: candles.x - 1, z: candles.z - 1 };
+  let top: Vec2 = { x: candles.x, z: candles.z + 1.5 };
+  let overUi: boolean = false;
+  let high: Vec2 | null = null;
+  const targets: GroundTargets = createGroundTargets(world, new Vector2(), { placeAt: (): null => null }, (): boolean => overUi, (y: number): Vec2 | null => y === candles.y ? top : high);
+  assert.equal(targets.stationAt(floor), null);
+  world.player.visited.push('under_hall');
+  assert.equal(targets.stationAt(floor)?.index, index);
+  top = { x: candles.x - 1, z: candles.z };
+  assert.equal(targets.stationAt(floor), null);
+  high = candles;
+  assert.equal(targets.stationAt(floor)?.index, index);
+  overUi = true;
+  assert.equal(targets.stationAt(floor), null);
+  overUi = false;
+  enterZone(world, zoneOf(world.content, 'hall_of_time'), { type: 'start' });
+  assert.equal(targets.stationAt(floor), null);
+});

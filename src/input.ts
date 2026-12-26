@@ -260,7 +260,8 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     return hooks.playerAt(((pointer.x + 1) / 2) * rect.width, ((1 - pointer.y) / 2) * rect.height);
   };
 
-  const targets: GroundTargets = createGroundTargets(world, pointer, hooks, (): boolean => !pointerInside || hud.isPointerOverUi());
+  const atHeight = (height: number): Vec2 | null => camera.groundPoint(pointer, (x: number, z: number): number => liftAt(world.zone, x, z) + height);
+  const targets: GroundTargets = createGroundTargets(world, pointer, hooks, (): boolean => !pointerInside || hud.isPointerOverUi(), atHeight);
 
   const reading = (): InputReading => ({ click: lastClick, held: INPUT.mouseButtons.filter((mouseButton: MouseButton): boolean => bindings.isHeld(mouseButton.binding)).map((mouseButton: MouseButton): string => mouseButton.name), inside: pointerInside, overUi, toggled: toggled === null ? null : (world.player.skills[toggled.slot]?.name ?? null), movement: settings.get().movement === 'keys' && !touching ? 'keys' : 'click' });
   hud.readInput((): string => describeInput(reading()) + (hooks.network?.() ?? ''));
@@ -320,7 +321,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const ground: Vec2 | null = groundHit === null ? null : { x: groundHit.x, z: groundHit.z };
       const picked: PickCandidate | null = pickActors(groundHit);
       const target: MonsterState | PlayerState | null = picked?.kind === 'monster' ? (world.monsters.find((monster: MonsterState): boolean => monster.id === picked.id) ?? world.heroes.find((hero: PlayerState): boolean => hero.id === picked.id) ?? null) : null;
-      const person: NpcState | null = picked?.kind === 'npc' ? (world.npcs.find((npc: NpcState): boolean => npc.id === picked.id) ?? null) : picked === null && pointerInside && !overUi ? vaultKeeperAt(world, ground, (height: number): Vec2 | null => camera.groundPoint(pointer, (x: number, z: number): number => liftAt(world.zone, x, z) + height)) : null;
+      const person: NpcState | null = picked?.kind === 'npc' ? (world.npcs.find((npc: NpcState): boolean => npc.id === picked.id) ?? null) : picked === null && pointerInside && !overUi ? vaultKeeperAt(world, ground, atHeight) : null;
       hoveredId = target?.id ?? person?.id ?? null;
       const other: string | null = target === null && person === null ? playerAt() : null;
       hooks.hoverPlayer(other);

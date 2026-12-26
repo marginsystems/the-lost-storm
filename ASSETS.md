@@ -420,6 +420,27 @@ node tools/phone-models.ts
 |---|---|---|---|
 | `public/models/phone/characters/dawn-mage.glb` | A phone's copy of the Mage's body and hair | `public/models/characters/dawn-mage.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
 | `public/models/phone/characters/man.glb` | A phone's copy of the man's head | `public/models/characters/man.glb`, listed above | CC0 1.0 |
+| `public/models/phone/cave/rock_chunk_a.glb` | Phone copy of rock chunk a | `public/models/cave/rock_chunk_a.glb` | CC0 1.0 |
+| `public/models/phone/cave/rock_chunk_b.glb` | Phone copy of rock chunk b | `public/models/cave/rock_chunk_b.glb` | CC0 1.0 |
+| `public/models/phone/cave/scree_shards.glb` | Phone copy of scree shards | `public/models/cave/scree_shards.glb` | CC0 1.0 |
+| `public/models/phone/props/axe.glb` | Phone copy of axe | `public/models/props/axe.glb` | CC0 1.0 |
+| `public/models/phone/props/barrel.glb` | Phone copy of barrel | `public/models/props/barrel.glb` | CC0 1.0 |
+| `public/models/phone/props/basket.glb` | Phone copy of basket | `public/models/props/basket.glb` | CC0 1.0 |
+| `public/models/phone/props/bowl.glb` | Phone copy of bowl | `public/models/props/bowl.glb` | CC0 1.0 |
+| `public/models/phone/props/branches.glb` | Phone copy of branches | `public/models/props/branches.glb` | CC0 1.0 |
+| `public/models/phone/props/brass_pot.glb` | Phone copy of brass pot | `public/models/props/brass_pot.glb` | CC0 1.0 |
+| `public/models/phone/props/chest.glb` | Phone copy of chest | `public/models/props/chest.glb` | CC0 1.0 |
+| `public/models/phone/props/crate_a.glb` | Phone copy of crate a | `public/models/props/crate_a.glb` | CC0 1.0 |
+| `public/models/phone/props/crate_b.glb` | Phone copy of crate b | `public/models/props/crate_b.glb` | CC0 1.0 |
+| `public/models/phone/props/fire_pit.glb` | Phone copy of fire pit | `public/models/props/fire_pit.glb` | CC0 1.0 |
+| `public/models/phone/props/hammer.glb` | Phone copy of hammer | `public/models/props/hammer.glb` | CC0 1.0 |
+| `public/models/phone/props/jug.glb` | Phone copy of jug | `public/models/props/jug.glb` | CC0 1.0 |
+| `public/models/phone/props/lantern.glb` | Phone copy of lantern | `public/models/props/lantern.glb` | CC0 1.0 |
+| `public/models/phone/props/pot.glb` | Phone copy of pot | `public/models/props/pot.glb` | CC0 1.0 |
+| `public/models/phone/props/stool.glb` | Phone copy of stool | `public/models/props/stool.glb` | CC0 1.0 |
+| `public/models/phone/props/stump.glb` | Phone copy of stump | `public/models/props/stump.glb` | CC0 1.0 |
+| `public/models/phone/props/table.glb` | Phone copy of table | `public/models/props/table.glb` | CC0 1.0 |
+| `public/models/phone/world/descent.glb` | Phone copy of descent | `public/models/world/descent.glb` | MIT |
 | `public/models/phone/characters/wight_man.glb` | A phone's copy of the wight's skull | `public/models/characters/wight_man.glb`, listed above | CC BY 4.0 |
 | `public/models/phone/wear/mage/crops.glb` | A phone's copy of the Mage's short outfits | `public/models/wear/mage/crops.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base outfit and CC0 1.0 for the original armour geometry and textures |
 | `public/models/phone/wear/mage/default.glb` | A phone's copy of the Mage's starting outfit | `public/models/wear/mage/default.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
@@ -683,6 +704,7 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/descent.glb` | Descent Table candles and embroidered runner | Original woven diamond and tide dial design for this game, draped over the table with 2048 × 1024 colour, tangent normal and packed material maps. Uses the candle assembly above. | MIT |
 | `public/models/world/column.glb` | Round column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column_broken.glb` | Broken column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/dead_tree_large.glb` | Winter English oak (Quercus robur) | Built by `blender/build_environment.py` | MIT |
@@ -847,7 +869,14 @@ Keep the existing tablet shelves and tally stones entries in `data/footprints.js
 
 ## Props from Poly Haven
 
-Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
+Models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, initially shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
+
+The Hideout refresh keeps the compressed meshes, UVs, node transforms, alpha and material factors from `dbfca1a69`. Replace the embedded images from the original [Poly Haven](https://polyhaven.com/models) assets at the following resolutions. The rows below and in the cave section give the asset IDs and authors.
+
+- 2048 × 2048 for `table` and `chest`.
+- 1024 × 1024 for both the frame and glass of `lantern`, plus `barrel`, `crate_a`, `crate_b`, `stool`, `fire_pit`, `branches`, `stump`, `axe`, `hammer`, `basket`, `bowl`, `pot`, `jug` and `brass_pot`. The same resolution applies to `cave/rock_chunk_a`, `cave/rock_chunk_b` and `cave/scree_shards`.
+
+Match each image name to its original glTF diffuse, OpenGL tangent normal or ARM file at that tier. For roughness-only slots pack the source Rough map into green with red at 255 and blue at zero. Encode to WebP at quality 91 with smart subsampling and keep the original texture bindings. Set material extras `heroSurface` to true to retain authored roughness and use anisotropic filtering. Rebuild mobile variants with `node tools/phone-models.ts`.
 
 Rocks 1, 2, and 4 in Rock Moss Set 01 use 2,155 triangles together, down from 2,563. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep the existing outlines in `data/footprints.json` for their placement and collision.
 
@@ -1054,7 +1083,7 @@ node tools/bake-zone-light.ts --stale
 
 ## Surface textures
 
-Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Each is the 1k JPEG download resized with `cwebp`: colour and normal map at 1024 pixels for ground and walls and 512 for the rest, and the occlusion, roughness and metalness map at 512. `data/surfaces.json` turns them into surfaces with a tile size and a tint.
+Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Most use 1k JPEG downloads resized with `cwebp`, with 1024 pixel colour and normal maps for ground and walls and 512 for the rest. The Hideout's planks, iron, plaster, burlap, leather, bark, worn marble and dark stone use 1024 pixel colour, OpenGL normal and ARM maps at WebP quality 91, with 512 pixel half copies. These use the original 1k downloads except for Hessian 230, resized from 2k. `data/surfaces.json` turns them into surfaces with a tile size and a tint.
 
 The copies in `public/textures/half/` are the same textures at half the size, for the mobile quality tier. `tools/half-textures.sh` makes them with `sips` and `cwebp`:
 

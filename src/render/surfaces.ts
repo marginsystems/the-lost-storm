@@ -1,5 +1,5 @@
 import type { Material, Texture } from 'three';
-import { Color, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
+import { Color, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
 import type { Content, PropDef, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import { renderBudget, texturePath } from '../mobile/quality.ts';
 import { shrinkTexture } from '../mobile/textures.ts';
@@ -21,6 +21,7 @@ import { floorArraySize } from './floor-arrays.ts';
 
 export const SURFACES = {
   anisotropy: 4,
+  heroAnisotropy: 16,
   overlayOffset: -2,
   metalFrom: 0.5,
   matteRoughness: 1,
@@ -222,19 +223,36 @@ export function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial):
   return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
 }
 
+function propFinish(material: MeshStandardMaterial): void {
+  if (material.userData['heroSurface'] !== true) {
+    matte(material);
+    return;
+  }
+  for (const map of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap, material.aoMap]) {
+    if (map === null) continue;
+    const generate: boolean = map.mipmaps.length === 0;
+    if (map.anisotropy === SURFACES.heroAnisotropy && map.minFilter === LinearMipmapLinearFilter && map.magFilter === LinearFilter && map.generateMipmaps === generate) continue;
+    map.anisotropy = SURFACES.heroAnisotropy;
+    map.minFilter = LinearMipmapLinearFilter;
+    map.magFilter = LinearFilter;
+    map.generateMipmaps = generate;
+    map.needsUpdate = true;
+  }
+}
+
 export function dressedProp(content: Content, dress: Readonly<Record<string, string>>, material: Material, dressing: PropDressing): Material {
   const surfaceId: string | undefined = dress[material.name];
   const def: SurfaceDef | undefined = surfaceId === undefined ? undefined : content.surfaces.get(surfaceId);
   if (def !== undefined) return propSurfaceMaterial(def, dressing);
-  const plain: Material = matte(material);
-  if (!(plain instanceof MeshStandardMaterial)) return plain;
+  if (!(material instanceof MeshStandardMaterial)) return material;
   const lift: boolean = dressing.lift === true;
   const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${paintKey(dressing)}`;
-  const known: Map<string, MeshStandardMaterial> = ownLooks.get(plain) ?? new Map<string, MeshStandardMaterial>();
-  ownLooks.set(plain, known);
+  const known: Map<string, MeshStandardMaterial> = ownLooks.get(material) ?? new Map<string, MeshStandardMaterial>();
+  ownLooks.set(material, known);
   const cached: MeshStandardMaterial | undefined = known.get(key);
   if (cached !== undefined) return cached;
-  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) }));
+  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(material.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) }));
+  propFinish(own);
   own.color.multiplyScalar(gainOf(dressing));
   known.set(key, own);
   return own;
