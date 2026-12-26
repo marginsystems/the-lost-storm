@@ -74,8 +74,10 @@ export interface SkillHarm {
 export function skillHarm(source: Fields, where: string): SkillHarm {
   const damage: Fields = fields(source['damage'], `${where}.damage`);
   const type: DamageType = damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`);
+  const growth = damageGrowth(damage, where);
+  if (growth.shortfall?.channelDps !== undefined && fields(source['press'], where + '.press')['type'] !== 'channel') throw new ContentError(where, 'a channel damage target requires a channel');
   return {
-    damage: { ...damageGrowth(damage, where), type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    damage: { ...growth, type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
     element: source['element'] === undefined ? type : choice(source, 'element', SKILL_ELEMENTS, where),
     lifeStrike: source['lifeStrike'] === undefined ? 0 : fraction(source, 'lifeStrike', where),
   };
@@ -349,11 +351,20 @@ export function combatProblems(content: Content): string[] {
 
 function damageGrowth(damage: Fields, where: string): Pick<SkillDamage, 'flatPerLevel' | 'fullGrowthLevel' | 'shortfall'> {
   const rule = damage['shortfall'] === undefined ? null : fields(damage['shortfall'], where + '.shortfall');
+  const count = rule?.['fullAtPowers'] === undefined ? null : positive(rule, 'fullAtPowers', where + '.shortfall');
+  if (count !== null && !Number.isSafeInteger(count)) throw new ContentError(where + '.shortfall.fullAtPowers', 'expected a whole number of powers');
+  const rate = rule?.['channelDps'] === undefined ? null : fields(rule['channelDps'], where + '.shortfall.channelDps');
   const bonus = rule === null ? {} : { shortfall: {
     startLevel: positive(rule, 'startLevel', where),
     perLevel: positive(rule, 'perLevel', where),
     limit: positive(rule, 'limit', where),
     share: fraction(rule, 'share', where),
+    ...(count === null ? {} : { fullAtPowers: count }),
+    ...(rate === null ? {} : { channelDps: {
+      startLevel: positive(rate, 'startLevel', where + '.shortfall.channelDps'),
+      perLevel: positive(rate, 'perLevel', where + '.shortfall.channelDps'),
+      limit: positive(rate, 'limit', where + '.shortfall.channelDps'),
+    } }),
   } };
   if (damage['flatPerLevel'] === undefined && damage['fullGrowthLevel'] === undefined) return bonus;
   const flatPerLevel: number = nonNegative(damage, 'flatPerLevel', where);

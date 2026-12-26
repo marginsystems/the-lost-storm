@@ -27,7 +27,7 @@ class FakeThread extends EventEmitter {
 
   answer(): void {
     const { index, job }: FightMessage = must(this.asked.shift(), 'a fight to answer');
-    const fight: Fight = { policy: job.policy, monster: 'dummy', seed: job.seed, clear: true, seconds: 1, remainingLife: 1, mana: 0, damage: 1, targetLife: 1, rate: 1, casts: [], score: 1 };
+    const fight: Fight = { policy: job.policy, monster: 'dummy', seed: job.seed, clear: true, seconds: 1, remainingLife: 1, incoming: 0, enemyCasts: 0, flaskUses: 0, mana: 0, damage: 1, targetLife: 1, rate: 1, casts: [], score: 1 };
     this.emit('message', { index, fight });
   }
 }

@@ -5,6 +5,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import { median, reportRows, SCENARIOS } from './diagnostics.ts';
 import { search } from './evolve.ts';
+import type { Fight } from './search-fight.ts';
 import type { Report, Settings } from './evolve.ts';
 import { openPool } from './search-pool.ts';
 import type { FightPool } from './search-pool.ts';
@@ -29,23 +30,37 @@ function summary(report: Report): string {
     }
     return counts.size === 0 ? 'none' : [...counts].map(([id, count]): string => '#' + id + ' (' + count + ')').join(', ');
   };
+  const confirmed = (metric: string): string => ['strong', 'weak'].map((label: string): string => String(validation.filter((row): boolean => row.confirmed.includes(metric + ' ' + label)).length) + ' ' + label).join(', ');
   const rows: string[] = [
     '# Balance Lab search', '',
     'Level ' + settings.level + ' · ' + history.length + ' builds · ' + settings.rounds + ' rounds · seed ' + settings.seed, '',
-    'Composite score · ' + totals(validation.map((row): string => row.label)), '',
-    'Clear rate · ' + totals(validation.map((row): string => row.rateLabel)), '',
+    'Six-seed composite · ' + confirmed('composite'), '',
+    'Six-seed clear rate · ' + confirmed('rate'), '',
+    'Initial composite score · ' + totals(validation.map((row): string => row.label)), '',
+    'Initial clear rate · ' + totals(validation.map((row): string => row.rateLabel)), '',
     'Repeated alerts · ' + repeated.length + ' builds · ' + new Set(repeated.map((row): number => must(history[row.id], 'candidate').founderId)).size + ' starting families', '',
     'Strong families · ' + families('strong'), '',
     'Weak families · ' + families('weak'), '',
-    'A flag requires all three seeds to differ from their founder medians by over 30% for pace or score, or 30 percentage points of life for survival. Repeated alerts persist across two independent sets. A build can be fast in one encounter and slow in another.', '',
+    'The reference panel has ' + report.controls.length + ' independent builds split evenly across weapon groups. On the first three seeds their typical score is ' + median(report.medians).toFixed(3) + ' (median of medians), compared to ' + median(report.founderMedians.medians).toFixed(3) + ' for the search founders.', '',
+    'A flag requires all three seeds to differ from their reference medians by over 30% for pace or score, or 30 percentage points of life for survival. Repeated alerts persist across two independent sets. A build can be fast in one encounter and slow in another.', '',
     '## Encounter checks', '',
-    'The second set also tests a longer boss fight and a ranged pack. Policies are frozen from training. Extended encounters are separate probes and do not determine the main ranking.', '',
-    '| Encounter | Pace | Survival | Clears | Deaths |',
-    '|---|---|---|---:|---:|',
+    'The retest adds a 60-second phased boss with starter flasks and evasion, and three separated pairs of ranged enemies for 20 seconds. Both are level-scaled stress tests. The First to Stop appears at level 36 in the campaign. Incoming damage is the median fraction of maximum life lost before healing, summed per fight. Extended results do not determine the core ranking.', '',
+    '| Encounter | Pace | Survival | Clears | Deaths | Timeouts | Median progress | Incoming damage | Untouched |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|',
   ];
   for (const scenario of SCENARIOS) {
     const group = validation.map((row) => must(row.retest.scenarios.find((result): boolean => result.scenario === scenario), scenario));
-    rows.push('| ' + [scenario, totals(group.map((result): string => result.pace)), totals(group.map((result): string => result.survival)), group.reduce((sum: number, result): number => sum + result.clears, 0), group.reduce((sum: number, result): number => sum + result.deaths, 0)].join(' | ') + ' |');
+    const fights = group.flatMap((result): readonly Fight[] => result.fights);
+    const percent = (read: (fight: Fight) => number): string => (100 * median(fights.map(read))).toFixed(1) + '%';
+    rows.push('| ' + [
+      scenario, totals(group.map((result): string => result.pace)), totals(group.map((result): string => result.survival)),
+      fights.filter((fight: Fight): boolean => fight.clear).length,
+      fights.filter((fight: Fight): boolean => fight.remainingLife === 0).length,
+      fights.filter((fight: Fight): boolean => !fight.clear && fight.remainingLife > 0).length,
+      percent((fight: Fight): number => fight.damage / fight.targetLife),
+      percent((fight: Fight): number => fight.incoming),
+      fights.filter((fight: Fight): boolean => fight.incoming === 0).length,
+    ].join(' | ') + ' |');
   }
   rows.push('', '## Builds', '', 'The table keeps the top and bottom 40 builds and fills up to 100 rows with additional repeated alerts. Alerts appear first. Casts list skills actually started in the original validation fights. Full loadouts and per-seed results are in search.json.', '',
     '| Build | Founder | Result | Median ratio | Rate | Repeated alerts | Single / pack plan | Weapon | Casts | Legendary gear | Parent · score change | Mutations |',

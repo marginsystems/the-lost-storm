@@ -77,6 +77,8 @@ export interface SkillDamage {
     readonly perLevel: number;
     readonly limit: number;
     readonly share: number;
+    readonly fullAtPowers?: number;
+    readonly channelDps?: { readonly startLevel: number; readonly perLevel: number; readonly limit: number };
   };
   readonly flatPerLevel?: number;
   readonly fullGrowthLevel?: number;

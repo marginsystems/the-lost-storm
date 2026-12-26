@@ -34,9 +34,10 @@ void test('extended encounter jobs reproduce the same ranged pack and phased bos
   const boss: Fight = playFight(content, readFightMessage({ index: 0, job }).job);
   assert.equal(boss.monster, 'first_to_stop');
   assert.deepEqual(boss, fight(content, level, candidate, seed, false, 'rotation', 'boss'));
-  assert.equal(boss.seconds, 20);
+  assert.ok(boss.seconds <= 60);
+  assert.ok(boss.incoming > 0 && boss.enemyCasts > 0);
   assert.ok(boss.damage > 0);
-  assert.equal(boss.rate, boss.damage / boss.targetLife / 20);
+  assert.equal(boss.rate, boss.damage / boss.targetLife / (boss.clear ? boss.seconds : 60));
   assert.equal(progressRate(0.25, false, 2, 20), 0.25 / 20);
   const ranged: Fight = playFight(content, readFightMessage({ index: 1, job: { ...job, pack: true, encounter: 'ranged' } }).job);
   const drake = must(content.monsters.get('storm_drake'), 'drake');

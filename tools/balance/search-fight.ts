@@ -1,3 +1,6 @@
+import { flaskCommands } from '../../sim/bot-plan.ts';
+import { arenaPlan } from '../../sim/rl/demo.ts';
+import { evadeSlam, rangedPacks } from './encounters.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { distance, normalize } from '../../sim/math.ts';
 import { emptyArena, spawnSpot } from '../../sim/rl/arena.ts';
@@ -26,6 +29,9 @@ export interface Fight {
   readonly clear: boolean;
   readonly seconds: number;
   readonly remainingLife: number;
+  readonly incoming: number;
+  readonly enemyCasts: number;
+  readonly flaskUses: number;
   readonly mana: number;
   readonly damage: number;
   readonly targetLife: number;
@@ -34,7 +40,7 @@ export interface Fight {
   readonly score: number;
 }
 
-const TRIAL = { seconds: 8, extendedSeconds: 20, near: 2, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, survival: 0.25 } as const;
+const TRIAL = { seconds: 8, rangedSeconds: 20, bossSeconds: 60, near: 2, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, survival: 0.25 } as const;
 
 const TARGETS = {
   single: { monster: 'unfinished_colossus', count: 1 },
@@ -81,10 +87,12 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   hero.equipped = { ...candidate.gear };
   refreshPlayer(world);
   refillHero(world);
-  const secondsLimit: number = encounter === undefined ? TRIAL.seconds : TRIAL.extendedSeconds;
+  const supplies = encounter === 'boss' ? arenaPlan(world) : null;
+  if (supplies !== null) world.zone = { ...world.zone, waypoint: null };
+  const secondsLimit: number = encounter === undefined ? TRIAL.seconds : encounter === 'boss' ? TRIAL.bossSeconds : TRIAL.rangedSeconds;
   const { monster, count } = TARGETS[encounter ?? (pack ? 'pack' : 'single')];
-  const at = encounter === undefined ? { x: hero.pos.x + TRIAL.near, z: hero.pos.z } : spawnSpot(world, world.rng);
-  const foes = spawnPackNear(world, monster, count, at);
+  const foes = encounter === 'ranged' ? rangedPacks(world, monster, count)
+    : spawnPackNear(world, monster, count, encounter === 'boss' ? spawnSpot(world, world.rng) : { x: hero.pos.x + TRIAL.near, z: hero.pos.z });
   if (foes.length !== count) throw new Error('Missing targets for ' + monster);
   for (const enemy of foes) {
     enemy.spawnTime = 0;
@@ -95,6 +103,9 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   let turn: number = 0;
   let heldAt: number = 0;
   const casts: string[] = [];
+  let incoming: number = 0;
+  let enemyCasts: number = 0;
+  let flaskUses: number = 0;
   while (hero.alive && frames < secondsLimit * TRIAL.fps) {
     const target = foes.filter((enemy: MonsterState): boolean => enemy.alive).toSorted((a: MonsterState, b: MonsterState): number => distance(a.pos, hero.pos) - distance(b.pos, hero.pos))[0];
     if (target === undefined) break;
@@ -106,15 +117,21 @@ export function fight(content: Content, level: number, candidate: Candidate, see
         ? hero.held.map((slot: number): Command => ({ type: 'hold', slot, down: false }))
         : [{ type: 'steer', aim: { ...target.pos } }];
     }
+    const evasion = supplies === null ? null : evadeSlam(world, target, commands);
+    if (evasion !== null) commands = evasion;
+    if (supplies !== null) commands.push(...flaskCommands(world, supplies));
     let started: boolean = false;
     for (const event of stepWorld(world, commands, 1 / TRIAL.fps)) {
+      if (event.type === 'damage' && event.targetId === hero.id) incoming += (event.dealt ?? event.amount) / hero.maxLife;
+      if (event.type === 'skill_start' && foes.some((enemy: MonsterState): boolean => enemy.id === event.actorId)) enemyCasts += 1;
+      if (event.type === 'flask_used') flaskUses += 1;
       if (event.type === 'skill_start' && event.actorId === hero.id) {
         casts.push(event.skill.name);
         started = true;
       }
     }
     if (started) heldAt = frames;
-    if (started || (hero.pivot === null && hero.intent.type !== 'attack' && commands.some((command: Command): boolean => command.type === 'skill'))) turn += 1;
+    if (started || (evasion === null && hero.pivot === null && hero.intent.type !== 'attack' && commands.some((command: Command): boolean => command.type === 'skill'))) turn += 1;
     frames += 1;
   }
   const clear: boolean = foes.every((enemy: MonsterState): boolean => !enemy.alive);
@@ -124,5 +141,5 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   const rate: number = progressRate(damage / life, clear, seconds, secondsLimit);
   const score: number = combatScore(rate, secondsLimit, remainingLife);
   if (![score, hero.mana, damage, remainingLife, life, rate].every(Number.isFinite)) throw new Error('Invalid combat result for ' + JSON.stringify(candidate));
-  return { policy, monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, targetLife: life, rate, casts, score };
+  return { policy, monster, seed, clear, seconds, remainingLife, incoming, enemyCasts, flaskUses, mana: hero.mana, damage, targetLife: life, rate, casts, score };
 }

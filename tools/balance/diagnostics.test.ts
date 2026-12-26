@@ -7,7 +7,7 @@ import type { Fight } from './search-fight.ts';
 function samples(rate: number, remainingLife: number): Fight[] {
   return [1, 2, 3].map((seed: number): Fight => ({
     policy: 'primary', seed, rate, remainingLife, monster: 'target', seconds: 8,
-    mana: 0, damage: rate * 8, targetLife: 1, casts: [], clear: false, score: combatScore(rate, 8, remainingLife),
+    incoming: 0, enemyCasts: 0, flaskUses: 0, mana: 0, damage: rate * 8, targetLife: 1, casts: [], clear: false, score: combatScore(rate, 8, remainingLife),
   }));
 }
 

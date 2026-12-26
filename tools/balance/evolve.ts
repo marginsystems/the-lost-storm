@@ -71,7 +71,17 @@ interface Swap {
   readonly medianDelta: number;
 }
 
+type Planned = Pick<Entry, 'candidate' | 'plan'>;
+
+interface Control {
+  readonly candidate: Candidate;
+  readonly plan: Plan;
+  readonly fights: readonly Fight[];
+}
+
 export interface Report {
+  readonly controls: readonly Control[];
+  readonly founderMedians: Pick<Report, 'medians' | 'rateMedians'>;
   readonly swaps: readonly Swap[];
   readonly settings: Settings;
   readonly history: readonly Entry[];
@@ -89,11 +99,12 @@ interface Recheck {
 }
 
 interface Sample {
-  readonly founder: boolean;
+  readonly control: boolean;
   readonly id: number;
   readonly trials: readonly Measurement[];
 }
 
+const PANEL_SEED: number = 0xba1a4ce;
 const RETEST_OFFSETS = [11, 12, 13] as const;
 const MUTATIONS = ['gear', 'node or skill', 'route and bar', 'gear and tree'] as const;
 
@@ -197,17 +208,16 @@ async function swapsFor(content: Content, settings: Settings, entries: readonly 
   });
 }
 
-async function replay(settings: Settings, history: readonly Entry[], offsets: readonly number[], fightAll: FightAll): Promise<readonly Sample[]> {
-  const replays = await measureAll(settings.level, history.flatMap((entry: Entry): Trial[] => offsets.map((offset: number): Trial => ({ candidate: entry.candidate, seed: settings.seed + offset, plan: entry.plan }))), fightAll);
-  return history.map((entry: Entry, index: number): Sample => ({
-    founder: entry.generation === 0,
-    id: entry.id,
+async function replay(settings: Settings, history: readonly Planned[], count: number, offsets: readonly number[], fightAll: FightAll): Promise<readonly Sample[]> {
+  const replays = await measureAll(settings.level, history.flatMap((entry: Planned): Trial[] => offsets.map((offset: number): Trial => ({ candidate: entry.candidate, seed: settings.seed + offset, plan: entry.plan }))), fightAll);
+  return history.map((_: Planned, index: number): Sample => ({
+    control: index >= count,
+    id: index,
     trials: replays.slice(index * offsets.length, (index + 1) * offsets.length),
   }));
 }
 
-function references(samples: readonly Sample[]): Pick<Report, 'medians' | 'rateMedians'> {
-  const controls = samples.filter((row: Sample): boolean => row.founder);
+function references(controls: readonly Sample[]): Pick<Report, 'medians' | 'rateMedians'> {
   const values = (key: 'score' | 'rate'): number[] => VALIDATION_OFFSETS.map((_offset: number, index: number): number =>
     median(controls.map((row: Sample): number => must(row.trials[index], 'control')[key])));
   return { medians: values('score'), rateMedians: values('rate') };
@@ -222,23 +232,37 @@ function comparisons(samples: readonly Sample[], extended: readonly Fight[]): Di
     const slot: number = scenario === 'pack' || scenario === 'ranged' ? 1 : 0;
     const groups = samples.map((row: Sample): Fight[] => row.trials.map((trial: Measurement, seed: number): Fight =>
       must(extra ? extended[row.id * size + seed * 2 + slot] : trial.fights[slot], scenario)));
-    const controls = groups.filter((_group: Fight[], index: number): boolean => must(samples[index], 'sample').founder);
+    const controls = groups.filter((_group: Fight[], index: number): boolean => must(samples[index], 'sample').control);
     for (const [id, group] of groups.entries()) must(results[id], 'diagnoses').push(diagnose(scenario, group, controls));
   }
   return results;
 }
 
-async function validate(content: Content, settings: Settings, history: readonly Entry[], fightAll: FightAll): Promise<Pick<Report, 'validation' | 'medians' | 'rateMedians' | 'swaps'>> {
-  const measured = await replay(settings, history, VALIDATION_OFFSETS, fightAll);
-  const repeated = await replay(settings, history, RETEST_OFFSETS, fightAll);
-  const extended = await fightAll(history.flatMap((entry: Entry): FightJob[] => RETEST_OFFSETS.flatMap((offset: number): FightJob[] =>
+export function referencePanel(content: Content, level: number): Candidate[] {
+  const rng = createRng(PANEL_SEED);
+  return Array.from({ length: 8 }, (): Candidate[] => DUEL_KIT.weapons.map((weapon: string): Candidate => founder(content, rng, level, weapon))).flat();
+}
+
+export async function validate(content: Content, settings: Settings, history: readonly Entry[], fightAll: FightAll): Promise<Pick<Report, 'controls' | 'founderMedians' | 'validation' | 'medians' | 'rateMedians' | 'swaps'>> {
+  const panel = referencePanel(content, settings.level);
+  const training = await measureAll(settings.level, panel.map((candidate: Candidate): Trial => ({ candidate, seed: 0x90000000, plan: null })), fightAll);
+  const players = [...history, ...panel.map((candidate: Candidate, index: number): Planned => ({ candidate, plan: must(training[index], 'control').plan }))];
+  const measured = await replay(settings, players, history.length, VALIDATION_OFFSETS, fightAll);
+  const repeated = await replay(settings, players, history.length, RETEST_OFFSETS, fightAll);
+  const extended = await fightAll(players.flatMap((entry: Planned): FightJob[] => RETEST_OFFSETS.flatMap((offset: number): FightJob[] =>
     [false, true].map((pack: boolean): FightJob => ({ level: settings.level, candidate: entry.candidate, seed: settings.seed + offset, pack, policy: entry.plan[pack ? 1 : 0], encounter: pack ? 'ranged' : 'boss' })))));
-  const { medians, rateMedians } = references(measured);
+  const founderMedians = references(measured.filter((row: Sample): boolean => history[row.id]?.generation === 0));
+  const { medians, rateMedians } = references(measured.slice(history.length));
   if (medians.some((score: number): boolean => score <= 0)) throw new Error('No positive reference score');
-  const second = references(repeated);
+  const second = references(repeated.slice(history.length));
   const initial = comparisons(measured, []);
   const later = comparisons(repeated, extended);
-  const validation = measured.map(({ id, trials }: Sample): Finding => {
+  const controls = players.slice(history.length).map((entry: Planned, index: number): Control => {
+    const id: number = history.length + index;
+    const fights = [...must(initial[id], 'control'), ...must(later[id], 'control')].flatMap((row: Diagnosis): readonly Fight[] => row.fights);
+    return { candidate: entry.candidate, plan: entry.plan, fights };
+  });
+  const validation = measured.slice(0, history.length).map(({ id, trials }: Sample): Finding => {
     const ratios = ratiosOf(trials.map((trial: Measurement): number => trial.score), medians);
     const rateRatios = ratiosOf(trials.map((trial: Measurement): number => trial.rate), rateMedians);
     const scenarios = must(initial[id], 'initial diagnostics');
@@ -270,12 +294,12 @@ async function validate(content: Content, settings: Settings, history: readonly 
   }).toSorted((a: Finding, b: Finding): number => b.ratio - a.ratio);
   const extremes: readonly Entry[] = [validation[0], validation.at(-1)].flatMap((row: Finding | undefined): Entry[] => row === undefined ? [] : [must(history[row.id], 'extreme')]);
   const swaps: readonly Swap[] = await swapsFor(content, settings, extremes, fightAll);
-  return { validation, medians, rateMedians, swaps };
+  return { controls, founderMedians, validation, medians, rateMedians, swaps };
 }
 
 export async function search(content: Content, settings: Settings, fightAll: FightAll = inTurn(content)): Promise<Report> {
   const { seed, level, width, rounds } = settings;
-  const rng = createRng(seed);
+  const rng = createRng(seed === PANEL_SEED ? seed + 0x80000000 : seed);
   const history: Entry[] = [];
   const drafts: Draft[] = [];
   const seen = new Set<string>();

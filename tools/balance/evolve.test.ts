@@ -7,9 +7,11 @@ import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { weaponGroupId } from '../../sim/rl/tree-build.ts';
 import { must } from '../../test/support.ts';
 import { progressRate } from './search-fight.ts';
-import { classify, inTurn, search } from './evolve.ts';
+import { classify, inTurn, referencePanel, search } from './evolve.ts';
+import { median } from './diagnostics.ts';
 import type { FightAll } from './evolve.ts';
 import type { Fight } from './search-fight.ts';
+import type { Candidate } from './search-build.ts';
 import type { FightJob } from './search-job.ts';
 
 void test('clear rate scales with speed and early death cannot shorten the damage window', (): void => {
@@ -34,6 +36,18 @@ void test('a replayable generation descends from both tails with legal gear, ski
   const result = await search(content, settings);
   assert.deepEqual(await search(content, settings, backwards), result);
   assert.equal(result.history.length, 12);
+  const reference = referencePanel(content, settings.level);
+  assert.deepEqual(result.controls.map((row): Candidate => row.candidate), reference);
+  for (const weapon of DUEL_KIT.weapons) assert.equal(reference.filter((candidate): boolean => candidate.build.weapon === weapon).length, 8);
+  assert.equal(result.controls.length, 32);
+  assert.ok(result.controls.every((control): boolean => control.fights.length === 18));
+  const firstSeed = result.controls.map((control): number => {
+    const both = control.fights.filter((trial: Fight): boolean => trial.seed === settings.seed + 1);
+    assert.equal(both.length, 2);
+    return both.reduce((sum: number, trial: Fight): number => sum + trial.score, 0) / 2;
+  });
+  assert.equal(result.medians[0], median(firstSeed));
+  assert.notDeepEqual(result.medians, result.founderMedians.medians);
   assert.deepEqual(new Set(result.validation.map((row): number => row.id)), new Set(result.history.map((entry): number => entry.id)));
   const parents = result.history.slice(4, 8).map((child): number => must(child.parent, 'parent'));
   assert.equal(new Set(parents).size, 4);
@@ -81,4 +95,17 @@ void test('a replayable generation descends from both tails with legal gear, ski
     assert.equal(row.rateLabel, classify(row.rateRatios));
     assert.equal(row.parentDelta === null, row.id < settings.width);
   }
+});
+
+void test('choosing the reference seed cannot replay the panel as the search founders', async (): Promise<void> => {
+  const content = loadContent();
+  const settings = { level: 20, width: 4, rounds: 1, seed: 0xba1a4ce };
+  const panel = referencePanel(content, settings.level);
+  const firstBatch: FightAll = (jobs: readonly FightJob[]): Promise<readonly Fight[]> => {
+    const candidates = [...new Set(jobs.map((job: FightJob): Candidate => job.candidate))];
+    assert.equal(candidates.length, settings.width);
+    assert.notDeepEqual(candidates, panel.slice(0, settings.width));
+    return Promise.reject(new Error('checked founders'));
+  };
+  await assert.rejects(search(content, settings, firstBatch), /checked founders/);
 });

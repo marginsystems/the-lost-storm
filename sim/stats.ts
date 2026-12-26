@@ -249,9 +249,19 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
   const rule = skill.damage.shortfall;
   if (rule === undefined || stats === undefined || level <= rule.startLevel) return skill;
   const castScale: number = skill.echo > 0 ? 1 + skill.echoShare : 1;
-  const target: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel) / castScale;
+  const perCast: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel);
+  const channel = rule.channelDps;
+  const rate: number = channel === undefined ? 0 : Math.min(channel.limit, Math.max(0, level - channel.startLevel) * channel.perLevel);
+  const speed: number = skill.scalesWithAttackSpeed ? effectiveAttackSpeed(stats) : 1;
+  const perTurn: number = skill.press?.type === 'channel' ? rate * skill.press.interval / (speed * Math.max(1, critFactor(stats))) : 0;
+  const target: number = Math.max(perCast, perTurn) / castScale;
+  const coverage: number = rule.fullAtPowers === undefined ? 1 : Math.min(
+    1,
+    allocated.length / (rule.startLevel * content.chart.pointsPerLevel),
+    powers.filter((power: PowerDef): boolean => power.family !== '').length / rule.fullAtPowers,
+  );
   const damage = skill.damage;
-  const bonus: number = Math.max(0, target - normalHit(stats, skill)) * rule.share;
+  const bonus: number = Math.max(0, target - normalHit(stats, skill)) * rule.share * coverage;
   if (bonus === 0) return skill;
   return { ...skill, damage: { ...damage, flatMin: damage.flatMin + bonus, flatMax: damage.flatMax + bonus } };
 }
@@ -371,9 +381,12 @@ function normalHit(stats: StatBlock, skill: SkillDef): number {
   return weapon + flat;
 }
 
+function critFactor(stats: StatBlock): number {
+  return 1 + Math.min(1, stats.critChance) * (stats.critMultiplier - 1);
+}
+
 export function expectedHit(stats: StatBlock, skill: SkillDef): number {
-  const crit: number = 1 + Math.min(1, stats.critChance) * (stats.critMultiplier - 1);
-  return normalHit(stats, skill) * crit;
+  return normalHit(stats, skill) * critFactor(stats);
 }
 
 export function damagePerSecond(stats: StatBlock, skill: SkillDef): number {

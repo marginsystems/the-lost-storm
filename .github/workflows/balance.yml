@@ -34,7 +34,7 @@ jobs:
       - name: Evolve and recheck every build
         env:
           SEED: ${{ inputs.seed || 31415 }}
-          LEVELS: ${{ inputs.level || '20 50 80' }}
+          LEVELS: ${{ inputs.level || '20 36 50 80' }}
           ROUNDS: ${{ inputs.rounds || 4 }}
           WIDTH: ${{ inputs.width || 12 }}
         run: |
