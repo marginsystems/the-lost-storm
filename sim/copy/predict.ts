@@ -1,5 +1,5 @@
 import type { Vec2 } from '../math.ts';
-import { distance } from '../math.ts';
+import { clamp, distance } from '../math.ts';
 import { heldIn, holdHero } from '../world/bubble.ts';
 import { keepOutOfWards } from '../world/wards.ts';
 import { holdBehindWalls } from '../world/walls.ts';
@@ -13,6 +13,8 @@ import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
 export const PREDICT = {
   stepMs: 1000 / 30,
   maxLeadMs: 125,
+  maxSilentTicks: 5,
+  clockBlend: 0.25,
   oneWayShare: 0.5,
   maxReplayMs: 600,
   rttBlend: 0.25,
@@ -53,6 +55,21 @@ interface Pending {
 interface Base {
   readonly footing: Footing;
   readonly at: number;
+  readonly walkAt: number;
+  readonly simulationMs: number;
+}
+
+function walkStart(before: Base | null, simulationMs: number, at: number, lead: number): number {
+  const target: number = at - lead;
+  if (before === null || simulationMs <= before.simulationMs) return target;
+  const expected: number = before.walkAt + (simulationMs - before.simulationMs);
+  const drift: number = clamp(expected - target, -PREDICT.stepMs, PREDICT.stepMs);
+  return clamp(target + drift * (1 - PREDICT.clockBlend), at - PREDICT.maxLeadMs, at);
+}
+
+interface Projection {
+  readonly pos: Vec2;
+  readonly walking: boolean;
 }
 
 export interface Predictor {
@@ -180,6 +197,7 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
   let live: boolean = false;
   let offset: Vec2 = { x: 0, z: 0 };
   let shownAt: number | null = null;
+  let projected: Projection | null = null;
 
   const leadMs = (): number => Math.min((rtt ?? 0) * PREDICT.oneWayShare, PREDICT.maxLeadMs);
 
@@ -188,15 +206,18 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
     putFooting(hero, from.footing);
     if (hero.action !== null) predictChannel(world, hero, steps, from.at - lead, at);
     if (!follows(hero) || steps.some(blocksWalk)) return { x: hero.pos.x, z: hero.pos.z };
-    let time: number = Math.max(at - PREDICT.maxReplayMs, Math.min(from.at - lead, steps[0]?.at ?? at));
+    const until: number = lead > 0 ? Math.min(at, from.at + PREDICT.maxSilentTicks * PREDICT.stepMs) : at;
+    const first: number = lead > 0 ? from.walkAt : clamp(steps.find((step: Pending): boolean => step.outcome !== null)?.at ?? from.at, from.at - PREDICT.maxLeadMs, from.at);
+    let time: number = Math.max(until - PREDICT.maxReplayMs, first);
     for (const step of steps) {
+      if (step.at > until) break;
       if (step.outcome === null) continue;
       advance(world, hero, Math.max(0, step.at - time));
       time = Math.max(time, step.at);
       const outcome: Outcome = distance(hero.pos, step.outcome.from) > PREDICT.rerouteDistance ? (steer(world, hero, step.command) ?? step.outcome) : step.outcome;
       settled(outcome, hero);
     }
-    advance(world, hero, Math.max(0, at - time));
+    advance(world, hero, Math.max(0, until - time));
     return { x: hero.pos.x, z: hero.pos.z };
   };
 
@@ -240,6 +261,9 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
       if (ack === null) {
         live = false;
         base = null;
+        projected = null;
+        rtt = null;
+        shownAt = null;
         pending = [];
         offset = { x: 0, z: 0 };
         return;
@@ -247,14 +271,18 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
       const previousLead: number = leadMs();
       const before: Base | null = base;
       const steps: Pending[] = pending;
-      const fresh: Base = { footing: footingOf(world.player), at };
       const answered: Pending | undefined = steps.findLast((step: Pending): boolean => step.seq !== null && step.seq <= ack);
       if (answered !== undefined) rtt = rtt === null ? at - answered.at : rtt + (at - answered.at - rtt) * PREDICT.rttBlend;
+      const simulationMs: number = world.time * 1000;
+      const walkAt: number = walkStart(previousLead > 0 ? before : null, simulationMs, at, leadMs());
+      const fresh: Base = { footing: footingOf(world.player), at, walkAt, simulationMs };
       pending = steps.filter((step: Pending): boolean => step.seq === null || step.seq > ack);
       forget(at);
       if (live && before !== null) {
-        const was: Vec2 = replay(world, before, steps, at, previousLead);
+        const walking: boolean = follows(world.player);
+        const was: Vec2 = projected !== null && projected.walking !== walking ? projected.pos : replay(world, before, steps, at, previousLead);
         const now: Vec2 = replay(world, fresh, pending, at);
+        projected = { pos: now, walking };
         offset = { x: offset.x + was.x - now.x, z: offset.z + was.z - now.z };
         const correction: number = Math.hypot(offset.x, offset.z);
         if (correction > PREDICT.snapDistance) {
@@ -273,10 +301,12 @@ export function createPredictor(onSnap?: (metres: number) => void): Predictor {
       const keep: number = Math.exp((-PREDICT.settlePerSecond * since) / 1000);
       offset = { x: offset.x * keep, z: offset.z * keep };
       const shown: Vec2 = replay(world, base, pending, at);
+      projected = { pos: shown, walking: follows(world.player) };
       world.player.pos = { x: shown.x + offset.x, z: shown.z + offset.z };
     },
     reset(): void {
       live = false;
+      projected = null;
       rtt = null;
       base = null;
       pending = [];
