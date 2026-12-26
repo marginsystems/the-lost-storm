@@ -1,6 +1,6 @@
 import type { BufferGeometry, InterleavedBufferAttribute, SkinnedMesh } from 'three';
 import { BufferAttribute, DynamicDrawUsage, Sphere } from 'three';
-import { BODY_PARTS, NEUTRAL_PROPORTION } from '../../sim/appearance.ts';
+import { BODY_PARTS, DEFAULT_PROPORTIONS, NEUTRAL_PROPORTION } from '../../sim/appearance.ts';
 import type { BodyPart, BodyProportions, CreatorFrame } from '../../sim/appearance.ts';
 import { shareWearGeometry } from './wearables.ts';
 
@@ -48,6 +48,8 @@ const FRAME: Readonly<Record<CreatorFrame | 'mage', FrameShape>> = {
   },
 };
 
+const TRAVELLER = { shoulders: 0.64, chest: 0.38, arms: 0.68 } as const;
+
 const SHAPE = {
   bounds: 0.065,
   shoulderSpan: 0.029,
@@ -70,6 +72,7 @@ type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 interface ShapedMesh {
   readonly source: BufferGeometry;
+  readonly geometry: BufferGeometry;
   readonly rest: Attribute;
   readonly position: BufferAttribute;
 }
@@ -95,17 +98,18 @@ function plateau(lo: number, start: number, end: number, hi: number, value: numb
   return smooth(lo, start, value) * (1 - smooth(end, hi, value));
 }
 
-function amount(value: number): number {
-  return Math.min(1, Math.max(-1, (value - NEUTRAL_PROPORTION) / NEUTRAL_PROPORTION));
+function amount(value: number, middle: number = 0): number {
+  const offset: number = Math.min(1, Math.max(-1, (value - NEUTRAL_PROPORTION) / NEUTRAL_PROPORTION));
+  return offset + middle * (1 - Math.abs(offset));
 }
 
-function weights(values: BodyProportions): BodyProportions {
+function weights(values: BodyProportions, traveller: boolean): BodyProportions {
   return {
-    shoulders: amount(values.shoulders),
-    chest: amount(values.chest),
+    shoulders: amount(values.shoulders, traveller ? TRAVELLER.shoulders : 0),
+    chest: amount(values.chest, traveller ? TRAVELLER.chest : 0),
     waist: amount(values.waist),
     hips: amount(values.hips),
-    arms: amount(values.arms),
+    arms: amount(values.arms, traveller ? TRAVELLER.arms : 0),
     legs: amount(values.legs),
   };
 }
@@ -172,21 +176,54 @@ function applyKept(dressed: ShapedMesh, frame: FrameShape, w: BodyProportions): 
   shapedPositions.set(dressed.source, { frame, weights: w, array: Float32Array.from(dressed.position.array) });
 }
 
-export function createHeroPhysique(frame: string, value: BodyProportions): HeroPhysique | null {
+const travellerShapes: WeakMap<BufferGeometry, ShapedMesh> = new WeakMap();
+
+function releaseShape(geometry: BufferGeometry): void {
+  for (const name of Object.keys(geometry.attributes)) {
+    if (name !== 'position') geometry.deleteAttribute(name);
+  }
+  geometry.morphAttributes = {};
+  geometry.setIndex(null);
+  geometry.dispose();
+}
+
+function shapeMesh(source: BufferGeometry, rest: Attribute, frame: FrameShape, w: BodyProportions, shared: boolean): ShapedMesh {
+  const known: ShapedMesh | undefined = shared ? travellerShapes.get(source) : undefined;
+  if (known !== undefined) return known;
+  const position: BufferAttribute = new BufferAttribute(new Float32Array(rest.count * 3), 3);
+  const geometry: BufferGeometry = shareWearGeometry(source);
+  for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
+  geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
+  geometry.setAttribute('position', position);
+  const dressed: ShapedMesh = { source, geometry, rest, position };
+  if (shared) {
+    apply(dressed, frame, w);
+    travellerShapes.set(source, dressed);
+    const release = (): void => {
+      source.removeEventListener('dispose', release);
+      travellerShapes.delete(source);
+      releaseShape(geometry);
+    };
+    source.addEventListener('dispose', release);
+  } else {
+    position.setUsage(DynamicDrawUsage);
+    applyKept(dressed, frame, w);
+  }
+  return dressed;
+}
+
+export function createHeroPhysique(frame: string, value: BodyProportions | undefined, traveller: boolean): HeroPhysique | null {
+  if (value === undefined && !traveller) return null;
   if (frame !== 'man' && frame !== 'woman' && frame !== 'mage') return null;
+  const shared: boolean = value === undefined;
   const shape: FrameShape = FRAME[frame];
   const meshes: Map<SkinnedMesh, ShapedMesh> = new Map();
-  let current: BodyProportions = weights(value);
+  let current: BodyProportions = weights(value ?? DEFAULT_PROPORTIONS, traveller);
   const detach = (mesh: SkinnedMesh): void => {
     const dressed: ShapedMesh | undefined = meshes.get(mesh);
     if (dressed === undefined) return;
     meshes.delete(mesh);
-    for (const name of Object.keys(mesh.geometry.attributes)) {
-      if (name !== 'position') mesh.geometry.deleteAttribute(name);
-    }
-    mesh.geometry.morphAttributes = {};
-    mesh.geometry.setIndex(null);
-    mesh.geometry.dispose();
+    if (!shared) releaseShape(dressed.geometry);
     mesh.geometry = dressed.source;
     if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius -= SHAPE.bounds;
   };
@@ -197,16 +234,8 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
       const rest: Attribute | undefined = source.attributes['position'];
       if (rest === undefined) return;
       if (Object.keys(source.morphAttributes).length > 0 && (frame !== 'mage' || !source.morphTargetsRelative || mesh.name.startsWith('hair'))) return;
-      const position: BufferAttribute = new BufferAttribute(new Float32Array(rest.count * 3), 3).setUsage(DynamicDrawUsage);
-      const geometry: BufferGeometry = shareWearGeometry(source);
-      for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
-      geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
-      geometry.morphAttributes = { ...source.morphAttributes };
-      geometry.morphTargetsRelative = source.morphTargetsRelative;
-      geometry.setAttribute('position', position);
-      const dressed: ShapedMesh = { source, rest, position };
-      applyKept(dressed, shape, current);
-      mesh.geometry = geometry;
+      const dressed: ShapedMesh = shapeMesh(source, rest, shape, current, shared);
+      mesh.geometry = dressed.geometry;
       meshes.set(mesh, dressed);
       if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius += SHAPE.bounds;
     },
@@ -215,7 +244,8 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
       return meshes.get(mesh)?.source ?? mesh.geometry;
     },
     set(values: BodyProportions): void {
-      const changed: BodyProportions = weights(values);
+      if (shared) return;
+      const changed: BodyProportions = weights(values, traveller);
       if (sameWeights(changed, current)) return;
       current = changed;
       for (const mesh of meshes.values()) applyKept(mesh, shape, current);

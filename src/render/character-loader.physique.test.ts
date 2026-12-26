@@ -67,7 +67,7 @@ function made(frame: 'man', portrait: boolean = false): Made {
   }
   const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables };
   const rig: RigInstance = instantiateRig(loaded, library, { ...APPEARANCE, secondaryMotion: portrait, appearance: DEFAULT_APPEARANCE }, 'together');
-  const second: RigInstance = instantiateRig(loaded, library, { ...APPEARANCE, appearance: DEFAULT_APPEARANCE }, 'together');
+  const second: RigInstance = instantiateRig(loaded, library, APPEARANCE, 'together');
   const body: SkinnedMesh = must(skinnedMeshes(rig.model).find((mesh: SkinnedMesh): boolean => !isShadowCaster(mesh)), 'body');
   return { source, rig, second, body };
 }
@@ -87,8 +87,12 @@ void test('each slider shapes its own region of the man and leaves the head, han
   for (const frame of ['man'] as const) {
     const { body, source, rig } = made(frame);
     for (const [part, index] of samples) {
-      const rest: Vector3 = vertex(source, index);
-      assert.deepEqual(vertex(body, index), rest);
+      const rest: Vector3 = vertex(body, index);
+      const original: Vector3 = vertex(source, index);
+      if (part === 'shoulders') assert.ok(rest.x - original.x > 0.012 && rest.x - original.x < 0.023);
+      else if (part === 'arms') assert.ok(rest.z - original.z > 0.008 && rest.z - original.z < 0.016);
+      else if (part === 'chest') assert.ok(rest.z - original.z > 0 && rest.z - original.z < 0.006);
+      else assert.deepEqual(rest, original);
       rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, [part]: 100 } });
       const atMax: Vector3 = vertex(body, index);
       const delta: number = atMax.distanceTo(rest);
@@ -96,8 +100,11 @@ void test('each slider shapes its own region of the man and leaves the head, han
       if (part === 'chest') assert.ok(atMax.z - rest.z < 0.012, frame);
       for (const still of [REST.head, REST.hand, REST.foot]) assert.deepEqual(vertex(body, still), vertex(source, still), frame);
       rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, [part]: 0 } });
-      close(vertex(body, index).distanceTo(rest), delta);
+      const atMin: Vector3 = vertex(body, index);
+      assert.ok(atMin.distanceTo(rest) > 0.002);
+      close(atMin.distanceTo(rest) + delta, atMin.distanceTo(atMax));
       rig.setAppearance(DEFAULT_APPEARANCE);
+      assert.deepEqual(vertex(body, index), rest);
     }
   }
 });
@@ -117,6 +124,7 @@ void test('the male hero blinks independently and reduced motion immediately ope
 void test('clothes and the shared shadow get the same proportions through a wardrobe change, stride and attack', (): void => {
   const { rig, body, source, second } = made('man');
   const view = createActorView(rig, 1, 0);
+  const standard: Vector3 = vertex(body, REST.chest);
   rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, chest: 65, waist: 25, arms: 82 } });
   rig.setWear(['traveller_coat'], []);
   const caster: SkinnedMesh = must(skinnedMeshes(rig.model).find(isShadowCaster), 'caster');
@@ -126,7 +134,8 @@ void test('clothes and the shared shadow get the same proportions through a ward
   close(vertex(caster, REST.chest).z, resting);
   second.setWear(['traveller_coat'], []);
   const secondCaster: SkinnedMesh = must(skinnedMeshes(second.model).find(isShadowCaster), 'second caster');
-  close(vertex(secondCaster, REST.chest).z, vertex(source, REST.chest).z);
+  assert.deepEqual(vertex(secondCaster, REST.chest), standard);
+  assert.notEqual(resting, standard.z);
   view.sync(DT, { ...STILL, motion: 'stride', gait: 7.6 }, OPTIONS);
   close(vertex(first, REST.chest).z, resting);
   rig.setWear(['linen_shirt'], []);

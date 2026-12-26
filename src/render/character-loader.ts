@@ -322,7 +322,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const man: boolean = def.id === 'hero_man';
   const animateFace: boolean = man && look.secondaryMotion === true && look.ghost === null;
   const appearance: AppearanceMaterials | undefined = selected !== undefined || animateFace ? createAppearanceMaterials(selected, man) : undefined;
-  const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
+  const physique: HeroPhysique | null = createHeroPhysique(def.frame, selected === undefined ? undefined : bodyProportions(selected), man);
   const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.enemy !== undefined && MONSTER_FINISHES.get(look.enemy.id)?.zoneLight === true)) && look.ghost === null;
   const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
