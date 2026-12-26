@@ -398,7 +398,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       clips.advance(step);
       const movingSecondary: boolean = options.seen && !dead && !posing && !actor.held && !spinning && actor.flightTime === undefined;
       const sourcePose: boolean = actor.busy || acting !== null || oneShot > 0 || flinchLeft > 0;
-      rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose);
+      rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose, dead);
       const canLean: boolean = weighted && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;

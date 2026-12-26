@@ -14,6 +14,7 @@ const SECONDARY = {
   headGain: 0.65,
   pitchGain: 0.9,
   hair: { side: 0.016, depth: 0.014, byRear: [-0.095, -0.025], bySide: [0.055, 0.10], length: 0.1, minimum: 0.12 },
+  fringe: { side: 0.0044, lift: 0.0026, depth: 0.0013, front: [0.077, 0.093], hairline: [1.743, 1.785], temples: [0.022, 0.052] },
   cloth: {
     side: 0.008, depth: 0.006, byRear: [-0.13, -0.05], bySide: [0.08, 0.19],
     hem: [0.96, 1.145], shortHem: [1.065, 1.19], shortSpan: 0.1, shortTop: 1.245,
@@ -111,6 +112,17 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
       side[vertex * 3] = SECONDARY.pendant.swing * length;
       depth[vertex * 3 + 2] = -SECONDARY.pendant.lift * length;
       flexes ||= length > 0;
+      continue;
+    }
+    if (hair && frame === 'man' && position.getY(vertex) >= root) {
+      const fringe = SECONDARY.fringe;
+      const tip: number = smooth(...fringe.front, position.getZ(vertex))
+        * (1 - smooth(...fringe.hairline, position.getY(vertex)))
+        * (1 - smooth(...fringe.temples, Math.abs(position.getX(vertex))));
+      flexes ||= tip > SECONDARY.hair.minimum;
+      side[vertex * 3] = -fringe.side * tip;
+      depth[vertex * 3 + 1] = -fringe.lift * tip;
+      depth[vertex * 3 + 2] = -fringe.depth * tip;
       continue;
     }
     const span: number = 1 - smooth(from, to, position.getY(vertex));

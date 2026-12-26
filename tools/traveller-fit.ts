@@ -1,0 +1,75 @@
+import type { Accessor, Document, Node, Primitive } from '@gltf-transform/core';
+import { Vector3 } from 'three';
+import { fitOver, followSkin, type FitOptions, type Influence, type PreparedBody } from './fit-over.ts';
+import { softened } from './mage-tailor.ts';
+import { smooth, type ClothPart } from './mage-cloth-shape.ts';
+import { held, jointIn, required, type Shares, type Skinned } from './mage-worn-parts.ts';
+
+const COLLAR: FitOptions = { gap: 0.007, depth: 0.019, reach: 0.031, blend: 0.012, follow: 0.026 };
+
+const CALF = {
+  low: 0.479, high: 0.569, leg: 0.092, centre: -0.051, width: 0.648, depth: 0.818,
+} as const;
+
+const SHOULDER = {
+  lower: 1.419, upper: 1.495, start: 0.168, end: 0.214, fold: 0.016, drop: 0.023,
+} as const;
+const SAMPLE = 0.0005;
+
+export function fitCollar(cut: ClothPart, neck: PreparedBody, follow: (at: Vector3) => Shares, joints: readonly string[]): Skinned {
+  const fitted: ClothPart = softened({ ...cut, positions: fitOver(cut.positions, cut.indices, neck, COLLAR) });
+  return held(fitted, (at: Vector3): Shares => {
+    const shares: Influence[] = Array.from(follow(at), ([joint, weight]: [string, number]): Influence => ({ joint, weight }));
+    const worn: Influence[] = required(followSkin(at.toArray(), [shares], neck, COLLAR)[0], 'collar influences');
+    return new Map(worn.map(({ joint, weight }: Influence): [string, number] => [joint, weight]));
+  }, (bone: string): number => jointIn(joints, bone));
+}
+
+function settle(point: Vector3): Vector3 {
+  const { x, y } = point;
+  const side: number = smooth(SHOULDER.start, SHOULDER.end, Math.abs(x));
+  const turn: number = side * smooth(SHOULDER.lower, SHOULDER.upper, y);
+  point.x = x - Math.sign(x) * turn * SHOULDER.fold;
+  point.y = y - turn * SHOULDER.drop;
+  return point;
+}
+
+function tuck(point: Vector3): Vector3 {
+  const { x, y, z } = point;
+  const cx: number = Math.sign(x) * CALF.leg;
+  const share: number = 1 - smooth(CALF.low, CALF.high, y);
+  point.x = x + (cx - x) * (1 - CALF.width) * share;
+  point.z = z + (CALF.centre - z) * (1 - CALF.depth) * share;
+  return point;
+}
+
+function shape(part: Primitive, adjust: (point: Vector3) => Vector3): void {
+  const pos: Accessor = required(part.getAttribute('POSITION'), 'garment');
+  const normal: Accessor = required(part.getAttribute('NORMAL'), 'garment normals');
+  for (let index: number = 0; index < pos.getCount(); index += 1) {
+    const at: Vector3 = new Vector3().fromArray(pos.getElement(index, []));
+    const fitted: Vector3 = adjust(at.clone());
+    if (fitted.equals(at)) continue;
+    const gradient = (axis: number): Vector3 => {
+      const plus: Vector3 = at.clone().setComponent(axis, at.getComponent(axis) + SAMPLE);
+      const minus: Vector3 = at.clone().setComponent(axis, at.getComponent(axis) - SAMPLE);
+      return adjust(plus).sub(adjust(minus));
+    };
+    const dx: Vector3 = gradient(0);
+    const dy: Vector3 = gradient(1);
+    const dz: Vector3 = gradient(2);
+    const n: Vector3 = new Vector3().fromArray(normal.getElement(index, []));
+    const tilt: Vector3 = dy.clone().cross(dz).multiplyScalar(n.x).addScaledVector(dz.clone().cross(dx), n.y).addScaledVector(dx.clone().cross(dy), n.z);
+    pos.setElement(index, fitted.toArray());
+    normal.setElement(index, tilt.normalize().toArray());
+  }
+}
+
+export function tailorFit(document: Document): void {
+  const nodes: readonly Node[] = document.getRoot().listNodes();
+  for (const node of nodes) {
+    const name: string = node.getName();
+    if (name !== 'Peasant_Legs' && name !== 'Traveller_Body') continue;
+    for (const part of required(node.getMesh(), name).listPrimitives()) shape(part, name === 'Peasant_Legs' ? tuck : settle);
+  }
+}

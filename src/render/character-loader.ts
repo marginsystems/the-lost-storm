@@ -90,7 +90,7 @@ export interface RigInstance {
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
   setAppearance(appearance: HeroAppearance): void;
   restoreSecondaryMotion?(this: void): void;
-  stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void;
+  stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean, fallen?: boolean): void;
   stepWear(dt: number): void;
   sharedLook(): boolean;
   setFlash(color: Color, amount: number, from?: ReadonlyVec2 | null): void;
@@ -394,11 +394,11 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     cloth?.reset();
     dynamics?.refresh();
   };
-  const stepMotion: RigInstance['stepSecondaryMotion'] = look.ghost !== null && dynamics !== null ? (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => dynamics.step(dt, reduced === true) : dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
+  const stepMotion: RigInstance['stepSecondaryMotion'] = look.ghost !== null && dynamics !== null ? (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => dynamics.step(dt, reduced === true) : dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean, fallen?: boolean): void => {
     face?.step(dt, reduced === true, sourcePose === true);
     if (eyelids !== null) {
       blinkTime = reduced === true ? 0 : blinkTime + dt * PORTRAIT.millisecondsPerSecond;
-      eyelids.update(blinkTime);
+      eyelids.update(blinkTime, sourcePose, fallen);
     }
     dynamics?.step(dt, reduced === true);
     secondary?.step(dt, gait, turn, reduced);
