@@ -251,7 +251,7 @@ function materialFor(kind: LifeKind): Material {
     case 'moth':
       break;
   }
-  return animated(new MeshBasicMaterial({ color: colour, transparent: true, opacity: LIFE_VIEW.moth.opacity, depthWrite: false, side: DoubleSide }), kind.form, uniforms);
+  return animated(new MeshBasicMaterial({ color: colour, transparent: true, opacity: LIFE_VIEW.moth.opacity, depthWrite: false, side: DoubleSide, forceSinglePass: true }), kind.form, uniforms);
 }
 
 interface Herd {
@@ -372,6 +372,7 @@ export function createLifeView(rules: LifeRules, groups: readonly LifeGroup[], d
           visible += 1;
         }
         herd.mesh.count = visible;
+        herd.mesh.visible = visible > 0;
         if (visible === 0) continue;
         herd.mesh.instanceMatrix.needsUpdate = true;
         herd.pose.needsUpdate = true;

@@ -1,3 +1,5 @@
+import { fullSizeReads } from './glsl-loop-support.ts';
+
 export function unsafeGlsl(source: string): string[] {
   const problems: string[] = [];
   for (const match of source.matchAll(/pow\(\s*([A-Za-z_]\w*)\s*,/g)) {
@@ -8,5 +10,6 @@ export function unsafeGlsl(source: string): string[] {
   for (const match of source.matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)) {
     if (Number(match[1]) >= Number(match[2])) problems.push(`smoothstep with edges out of order: ${match[0]}`);
   }
+  problems.push(...fullSizeReads(source));
   return problems;
 }

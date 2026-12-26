@@ -91,7 +91,7 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
     rain.setWeather(zone.weather);
   };
   applyWeather(world.zone);
-  const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), quality.tier.frameRate);
+  const renderScale: RenderScale = createRenderScale(stage.pixelRatio, quality.tier.frameRate);
   const blades: BladeSwings = createBladeSwings(stage.scene);
   const effects: MomentEffects = effectsFor(parts, particles, weather, blades);
   const ward: Ward = createWard(stage.scene);

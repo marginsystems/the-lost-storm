@@ -213,7 +213,7 @@ export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4)
 
 let unseen: ShaderMaterial | null = null;
 
-function unseenMaterial(): ShaderMaterial {
+export function unseenMaterial(): ShaderMaterial {
   unseen ??= new ShaderMaterial({ vertexShader: SHADOW_CASTER.offScreen, fragmentShader: SHADOW_CASTER.noColour, colorWrite: false, depthWrite: false, depthTest: false, side: DoubleSide });
   return unseen;
 }

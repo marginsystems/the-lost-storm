@@ -1,7 +1,7 @@
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
 import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
-import { MathUtils, Plane, Raycaster, Vector3 } from 'three';
+import { MathUtils, Plane, Quaternion, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
 import type { AccentPose, CameraAccent } from './camera-accent.ts';
 import { sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
@@ -25,6 +25,7 @@ export const CAMERA = {
   followRate: 11,
   arrival: { nearer: 0.17, rate: 3.4 },
   lookHeight: -1.2,
+  turnNoise: 1e-9,
 } as const;
 
 export interface ShotPose {
@@ -64,6 +65,10 @@ export function zoomTarget(wanted: number, wheelDelta: number): number {
   return Math.min(CAMERA.maxDistance, Math.max(CAMERA.minDistance, wanted * (1 + wheelDelta * CAMERA.zoomStep)));
 }
 
+function turnBetween(from: Quaternion, to: Quaternion): number {
+  return Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y), Math.abs(from.z - to.z), Math.abs(from.w - to.w));
+}
+
 export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, reducedMotion?: () => boolean): IsoCamera {
   const motion = reducedMotion === undefined ? watchMotion() : null;
   const isReduced = (): boolean => (reducedMotion === undefined ? motion?.reduced === true : reducedMotion());
@@ -75,6 +80,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
   const raycaster: Raycaster = new Raycaster();
   const hit: Vector3 = new Vector3();
   const projected: Vector3 = new Vector3();
+  const heldTurn: Quaternion = new Quaternion();
   let distance: number = CAMERA.distance;
   let wantedDistance: number = CAMERA.distance;
   let accent: CameraAccent = stillAccent();
@@ -130,6 +136,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
     camera.position.set(lookX + offset.x * reach, lookY + offset.y * reach, lookZ + offset.z * reach);
     camera.up.set(0, 1, 0);
     camera.lookAt(lookX, lookY, lookZ);
+    if (turnBetween(heldTurn, camera.quaternion) > CAMERA.turnNoise) heldTurn.copy(camera.quaternion);
+    else camera.quaternion.copy(heldTurn);
     camera.updateMatrixWorld();
   };
 

@@ -54,13 +54,23 @@ export const DEFAULT_GRAPHICS: GraphicsSettings = { quality: 'high', showFps: fa
 export const DEFAULT_HELD_SKILLS: HeldSkills = 'hold';
 export const DEFAULT_SETTINGS: Settings = { loot: {}, graphics: DEFAULT_GRAPHICS, controls: {}, movement: DEFAULT_MOVEMENT, heldSkills: DEFAULT_HELD_SKILLS };
 
-const LOW_GPU_RENDERER: RegExp = /swiftshader|microsoft basic render|llvmpipe|software rasterizer|intel(?:\(r\))?\s+hd\s+graphics|intel(?:\(r\))?\s+uhd\s+graphics\s+6[01]\d\b/i;
-const MEDIUM_GPU_RENDERER: RegExp = /intel(?:\(r\))?\s+(?:uhd|iris|graphics\b)|amd\s+radeon\s*\(?\s*tm\s*\)?\s+graphics\b/i;
+const LOW_GPUS: readonly RegExp[] = [
+  /swiftshader|microsoft basic render|llvmpipe|software rasterizer/i,
+  /intel(?:\(r\))?\s+(?:u?hd\s+graphics|iris)/i,
+  /radeon\s*(?:\(tm\)\s*)?(?:r[2-7]|(?:rx\s+)?vega\s+\d+)\s+graphics\b/i,
+  /geforce\s+(?:gt\s+)?[2-9]\d\dm?x?\b/i,
+];
+const MEDIUM_GPUS: readonly RegExp[] = [
+  /intel(?:\(r\))?\s+graphics\b/i,
+  /radeon\s*(?:\(tm\)\s*)?(?:graphics\b|\d{3}m\b|(?:rx\s+)?5[2-5]0x?\b)/i,
+  /geforce\s+(?:gt\s+1\d{3}|mx\s?\d{3})\b/i,
+];
 
 export function defaultGraphicsForGpu(renderer: string | null): GraphicsSettings {
   if (renderer === null) return DEFAULT_GRAPHICS;
-  if (LOW_GPU_RENDERER.test(renderer)) return { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false };
-  if (MEDIUM_GPU_RENDERER.test(renderer)) return { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false };
+  const named = (list: readonly RegExp[]): boolean => list.some((name: RegExp): boolean => name.test(renderer));
+  if (named(LOW_GPUS)) return { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false };
+  if (named(MEDIUM_GPUS)) return { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false };
   return DEFAULT_GRAPHICS;
 }
 

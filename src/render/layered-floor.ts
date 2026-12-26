@@ -74,7 +74,7 @@ export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor
       try {
         const baked: FloorArrays = bakeFloorArrays(renderer, sources, floorArraySizeNow());
         state.arrays = baked;
-        look.useArrays(baked.colour, baked.detail);
+        look.useArrays(baked.colour, baked.detail, baked.size);
         mesh.visible = true;
       } catch (error: unknown) {
         warnInConsole(`The floor of ${zone.id} could not be drawn into its texture arrays: ${error instanceof Error ? error.message : String(error)}`);

@@ -141,6 +141,9 @@ export interface PerfWindowBody {
   readonly worst: number;
   readonly over: readonly number[];
   readonly stallMs: number;
+  readonly workMs: number;
+  readonly gpuMs: number | null;
+  readonly queued: number;
   readonly monsters: number;
   readonly hidden: boolean;
   readonly draws: number;

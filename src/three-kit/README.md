@@ -128,6 +128,16 @@ Edits `lights_fragment_begin` so point lights without shadows are read in one re
 
 Frame time on an M2, the two versions taking turns in one scene, before and after: Hideout 25.9 to 24.0 ms, Bleeding Street fight 33.9 to 32.4 ms, Holding Vault fight 42.1 to 39.1 ms.
 
+### quiet-lamps.ts
+
+Stops three sending the place of a lamp that is off. The scene keeps a fixed set of point lights so that no program is linked in play (18 on low, 20 on medium), and in play 11 to 13 of them are dark. three still works out where each stands as the camera sees it, so every camera move changed all of them, and every lit shader (about 41) was sent every one again. `quietLamps(renderer, scene)` runs after the draw. It finds the list of lamps the renderer keeps for the scene, and gives each lamp's place its own `applyMatrix4`: a lamp with no colour always stands at the same point, so three finds nothing new to send, and a lit lamp is placed exactly as before. No shader reads the place of a lamp with no colour (`point-light-loop.ts` passes it over), so the picture does not change. Nothing is switched off through `visible`, which would change the number of lamps every program is built for.
+
+Commands per frame sent to the graphics card, before and after, with `shadow-only.ts`, the empty pools hidden and the camera's rounding noise held: hero running in the Hideout on low 3,216 to 2,474 and on medium 4,145 to 3,283, for the same number of draws. The anchor test fails when three places lamps another way or stops keeping one list for the scene.
+
+### shadow-only.ts
+
+Draws a material into the shadow map and nowhere else. Every person and monster has one simple shape that throws its whole shadow. It must not show in the picture, but three has no way to say so: the shape was drawn a second time with the picture, by a shader that throws every point away, and still cost a shader switch, its joints and a draw call. `shadowOnly(renderer.shadowMap, material)` wraps the shadow map's `render` so the material is visible for that pass only, and `during(draw)` hides it for the rest of the frame. three picks what the picture shows before it draws the shadow map and asks the material again for each shadow, so the shadows are the same. A draw outside `during`, such as the warm-up, sees the material as before. The anchor test fails when three changes that order.
+
 ### safe-normals.ts
 
 Edits `normal_fragment_begin` and `normal_fragment_maps` so `normalize( vNormal )` and `normalize( tbn * mapN )` fall back to a finite normal instead of producing `NaN` when opposite vertex normals interpolate through zero or a degenerate UV collapses a tangent frame. On every well-formed triangle the length is near 1 and the result is identical.

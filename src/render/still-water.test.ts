@@ -91,7 +91,7 @@ void test('the water follows its own layer and the slot its edge is kept in, in 
 void test('each part of the water runs after what it reads: the floor is mixed, then the water lies on it, then the light falls, then it shines', (): void => {
   const source: string = whole(floorShader(layout([DRY, LAKE], [1])).fragmentShader);
   const order: readonly number[] = [
-    'float floorCut =', 'floorAlbedo = mix( floorAlbedo, floorBlend.albedo, cover );', 'float stillShape =', 'diffuseColor.rgb *= floorAlbedo * vFloorShade;', 'float roughnessFactor = floorRough;',
+    'float floorCut =', 'floorAlbedo += floorBase.albedo * floorLeft;', 'float stillShape =', 'diffuseColor.rgb *= floorAlbedo * vFloorShade;', 'float roughnessFactor = floorRough;',
     'normal = normalize( tbn * floorNormal );', 'float stillLip =', 'vec3 totalDiffuse =', 'vec3 outgoingLight =', 'vec3 stillLight =', 'outgoingLight += stillMirror * stillCover;', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
   ].map((part: string): number => source.indexOf(part));
   assert.ok(order.every((at: number): boolean => at >= 0), order.join(' '));

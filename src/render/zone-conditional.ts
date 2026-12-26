@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Material, Object3D } from 'three';
 import { Mesh, MeshStandardMaterial } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropDef, ZoneDef, ZoneProp } from '../../sim/content/types.ts';
@@ -48,6 +48,12 @@ export function propWidth(def: PropDef): number {
   return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
 }
 
+export function fadeable<T extends Material>(material: T): T {
+  material.transparent = true;
+  material.forceSinglePass = true;
+  return material;
+}
+
 export async function raiseConditional(conditional: Conditional, { loader, content, zone, dressing, occluders, hold }: ConditionalPlace): Promise<void> {
   const { def, placed } = conditional;
   const gltf: LoadedModel = await loadModel(loader, def.model);
@@ -70,7 +76,7 @@ export async function raiseConditional(conditional: Conditional, { loader, conte
     } else {
       return;
     }
-    for (const material of own) material.transparent = true;
+    for (const material of own) fadeable(material);
     if (isTall(def.height)) {
       for (const material of own) withCutaway(material, propWidth(def));
       occluders.push(child);

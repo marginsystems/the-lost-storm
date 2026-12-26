@@ -9,7 +9,7 @@ const HEADER: PerfHeader = { play: 'ab'.repeat(16), build: 'b1', device: 'phone'
 const FACTS: PerfFactsBody = { quality: 'low', lensWater: false, dpr: 3, viewport: [390, 844], touch: true, cores: 6, memoryGb: null, gpuVendor: 'Apple Inc.', gpuRenderer: 'Apple GPU' };
 
 function window(at: number): PerfWindowBody {
-  return { at, end: 'time', zone: 'hideout', ms: 60_000, frames: 3600, histogram: [0, 0, 0, 3600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], p50: 16.5, p95: 16.5, p99: 16.5, worst: 17, over: [0, 0, 0, 0], stallMs: 0, monsters: 0, hidden: false, draws: 1, triangles: 1, textures: 1, geometries: 1, canvas: [1, 1], pixelRatio: 1, lost: 0, restored: 0, rearms: 0, offers: 0 };
+  return { at, end: 'time', zone: 'hideout', ms: 60_000, frames: 3600, histogram: [0, 0, 0, 3600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], p50: 16.5, p95: 16.5, p99: 16.5, worst: 17, over: [0, 0, 0, 0], stallMs: 0, workMs: 4, gpuMs: 6, queued: 1, monsters: 0, hidden: false, draws: 1, triangles: 1, textures: 1, geometries: 1, canvas: [1, 1], pixelRatio: 1, lost: 0, restored: 0, rearms: 0, offers: 0 };
 }
 
 function filled(count: number): PerfOutbox {

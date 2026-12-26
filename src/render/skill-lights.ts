@@ -151,7 +151,7 @@ export const SKILL_LIGHT_FRAGMENT_BODY: string = [
   `    slDelta.y *= ${SKILL_LIGHTS.verticalScale.toFixed(2)};`,
   '    float slDist = length( slDelta ) * slPos.w;',
   '    if ( slDist < 1.0 ) {',
-  '      float slTap = texture2D( uSkillLightLut, vec2( slDist, 0.5 ) ).r;',
+  '      float slTap = textureLod( uSkillLightLut, vec2( slDist, 0.5 ), 0.0 ).r;',
   '      skillBounce += uSkillLightCol[ slIndex ].rgb * ( slTap * slTap * uSkillLightCol[ slIndex ].a * mix( 1.0, slAxis.w, slAlong ) );',
   '    }',
   '  }',

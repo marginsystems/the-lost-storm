@@ -112,6 +112,7 @@ function batch(geometry: PlaneGeometry, material: ShaderMaterial): Batch {
   made.mesh.frustumCulled = false;
   made.mesh.renderOrder = LOOT_LIGHT.renderOrder;
   made.mesh.count = 0;
+  made.mesh.visible = false;
   return made;
 }
 
@@ -132,6 +133,7 @@ function write(target: Batch, lit: Lit, glow: number, shade: number, y: number, 
 
 function flush(target: Batch): void {
   target.mesh.count = target.count;
+  target.mesh.visible = target.count > 0;
   if (target.count === 0) return;
   target.mesh.instanceMatrix.needsUpdate = true;
   target.tint.needsUpdate = true;

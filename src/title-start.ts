@@ -248,6 +248,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     tier: (): QualityName => boot.mobile.quality.tier.name,
     detail: (): LobbyDetail => lobbyDetail(services.gameSettings.preset()),
     restore: (): void => stage.resize(),
+    wholeCanvas: (): void => stage.wholeCanvas(),
     clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
     showFps: (): boolean => services.gameSettings.get().graphics.showFps,
     qualityTier: parts.qualityTier,

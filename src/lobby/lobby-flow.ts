@@ -91,6 +91,7 @@ export interface LobbyFlowParts {
   readonly detail: () => LobbyDetail;
   readonly warmPacer: FramePacer;
   readonly restore: () => void;
+  readonly wholeCanvas: () => void;
   readonly clearOut: () => Promise<void>;
   readonly showFps: () => boolean;
   readonly qualityTier: () => string;
@@ -478,6 +479,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       fps.frame(performance.now(), active, busy);
       if (!active) return false;
       if (veil.closed && held && undrawn === 0) return true;
+      parts.wholeCanvas();
       const shown: boolean = stage.render(parts.renderer, dt, parts.tier(), window.devicePixelRatio);
       if (shown && undrawn > 0) {
         undrawn -= 1;

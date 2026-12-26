@@ -281,7 +281,7 @@ function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, dr
     extras.perf.afterRender();
   }
   const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
-  const moved: boolean = renderScale.fit(adaptive ? stage.renderer.getPixelRatio() : 1);
+  const moved: boolean = renderScale.fit(adaptive ? stage.pixelRatio : 1);
   if (!adaptive) return;
   const work = { intervalMs: time.interval, workMs: performance.now() - time.now, gpuQueued: time.gpuQueued };
   if ((!travel.transition.blocking && !firstFallback && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
@@ -319,6 +319,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   return {
     frame(now: number, firstFallback: boolean): void {
       if (!pace.due(now)) return;
+      const began: number = performance.now();
       const time: FrameTime = timeAt(now);
       const parting: boolean = leaving.step(parts.session.playing, parts.session.covering);
       const gate: FrameGate = gateFor(parts, time.gpuQueued, parting);
@@ -338,6 +339,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       updateAround(parts, time, gate, presenting);
       renderFrame(parts, time, gate, draw, firstFallback);
       parts.saves.frame(time.dt);
+      parts.extras.perf.worked(performance.now() - began, time.gpuQueued);
     },
     resume(): void {
       last = performance.now();

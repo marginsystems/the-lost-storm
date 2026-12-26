@@ -131,6 +131,7 @@ export function createParticles(scene: Scene): ParticleSystem {
   const points: Points = new Points(geometry, material);
   points.frustumCulled = false;
   points.renderOrder = 10;
+  points.visible = false;
   scene.add(points);
 
   let density: number = 1;
@@ -215,12 +216,14 @@ export function createParticles(scene: Scene): ParticleSystem {
         active.needsUpdate = true;
       }
       geometry.setDrawRange(0, count);
+      points.visible = count > 0;
       resting = count === 0;
     },
     clear(): void {
       lives.fill(0);
       alphas.fill(0);
       geometry.setDrawRange(0, 0);
+      points.visible = false;
       resting = true;
     },
   };

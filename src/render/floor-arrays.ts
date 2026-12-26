@@ -4,7 +4,6 @@ import { LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, Orthographi
 export const FLOOR_ARRAYS = {
   size: 1024,
   smallSize: 512,
-  anisotropy: 8,
 } as const;
 
 export interface FloorSource {
@@ -16,6 +15,7 @@ export interface FloorSource {
 export interface FloorArrays {
   readonly colour: Texture;
   readonly detail: Texture;
+  readonly size: number;
   dispose(): void;
 }
 
@@ -49,7 +49,6 @@ function arrayTarget(size: number, depth: number, colour: boolean): WebGLArrayRe
   const target: WebGLArrayRenderTarget = new WebGLArrayRenderTarget(size, size, depth, { type: UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, colorSpace: colour ? SRGBColorSpace : NoColorSpace });
   target.texture.wrapS = RepeatWrapping;
   target.texture.wrapT = RepeatWrapping;
-  target.texture.anisotropy = FLOOR_ARRAYS.anisotropy;
   return target;
 }
 
@@ -95,6 +94,7 @@ export function bakeFloorArrays(renderer: WebGLRenderer, sources: readonly Floor
   return {
     colour: colour.texture,
     detail: detail.texture,
+    size,
     dispose(): void {
       colour.dispose();
       detail.dispose();

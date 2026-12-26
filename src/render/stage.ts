@@ -54,8 +54,14 @@ import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
+import type { CanvasScale } from './canvas-scale.ts';
+import { createCanvasScale } from './canvas-scale.ts';
 import type { SeenShadows } from '../three-kit/seen-shadows.ts';
 import { seenShadows } from '../three-kit/seen-shadows.ts';
+import type { ShadowOnly } from '../three-kit/shadow-only.ts';
+import { shadowOnly } from '../three-kit/shadow-only.ts';
+import { quietLamps } from '../three-kit/quiet-lamps.ts';
+import { unseenMaterial } from './shadow-caster.ts';
 import { drawSeenCells } from './still-cells.ts';
 import { glsl } from './glsl.ts';
 
@@ -141,6 +147,8 @@ export interface Stage {
   applyGraphics(preset: GraphicsPreset, display?: Display): void;
   graphicsInfo(): string;
   resize(): void;
+  readonly pixelRatio: number;
+  wholeCanvas(): void;
   render(): void;
   lookKey(next: GraphicsPreset, display?: Display): string;
   inLook<T>(next: GraphicsPreset, display: Display, work: () => T): T;
@@ -186,6 +194,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
   renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, canvas.clientWidth, canvas.clientHeight));
+  const sized: CanvasScale = createCanvasScale(renderer);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = CustomToneMapping;
   renderer.toneMappingExposure = STAGE.exposure;
@@ -247,6 +256,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   storm.shadow.normalBias = 0.04;
   storm.shadow.radius = STAGE.shadowSoftness;
   const seen: SeenShadows = seenShadows(storm);
+  const casters: ShadowOnly = shadowOnly(renderer.shadowMap, unseenMaterial());
   scene.add(storm);
   scene.add(storm.target);
 
@@ -285,7 +295,6 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   let spareUsed: boolean = false;
   let aheadSamples: number | null = null;
   let sceneTarget: WebGLRenderTarget | null = null;
-  let renderScale: number = 1;
   let finish: Pass | null = null;
   let builtBloom: boolean = false;
   let builtFinish: Pass | null = null;
@@ -311,9 +320,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     if (width === 0 || height === 0) return;
     const automatic: number = Math.min(pixelRatioCap, pixelRatioFor(tier, window.devicePixelRatio, width, height));
     const ratio: number = displayRatio(display.resolution, automatic, window.devicePixelRatio);
-    renderer.setPixelRatio(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)));
+    sized.fit(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)));
     renderer.setSize(width, height, false);
-    composer?.setPixelRatio(renderer.getPixelRatio() * renderScale);
+    composer?.setPixelRatio(sized.drawn);
     composer?.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -446,7 +455,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     applyGraphics(next: GraphicsPreset, options: Display = AUTO_DISPLAY): void {
       display = options;
-      if (display.resolution !== 'auto') renderScale = 1;
+      if (display.resolution !== 'auto') sized.scaleTo(1);
       preset = next;
       apply();
     },
@@ -475,18 +484,18 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       return passes.compile(spare);
     },
     resize,
+    get pixelRatio(): number { return sized.whole; },
+    wholeCanvas: (): void => sized.forLobby(),
     applyQuality(next: QualityTier): void {
       tier = next;
       apply();
     },
     setRenderScale(scale: number): void {
-      if (display.resolution !== 'auto' || scale === renderScale) return;
-      renderScale = scale;
-      composer?.setPixelRatio(renderer.getPixelRatio() * renderScale);
+      if (display.resolution === 'auto' && sized.scaleTo(scale)) composer?.setPixelRatio(sized.drawn);
     },
     drawnScene(): DrawnScene {
       const { width, height }: { readonly width: number; readonly height: number } = sceneTarget ?? canvas;
-      return { width: Math.floor(width), height: Math.floor(height), pixelRatio: renderer.getPixelRatio() * renderScale };
+      return { width: Math.floor(width), height: Math.floor(height), pixelRatio: sized.drawn };
     },
     sceneSize(out: Vector2): Vector2 {
       if (composer === null || sceneTarget === null) return renderer.getDrawingBufferSize(out);
@@ -504,6 +513,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     render(): void {
       nextPoseTick();
+      sized.forScene();
       if (composer === null || sceneTarget === null) renderer.getDrawingBufferSize(drawing);
       else drawing.set(sceneTarget.width, sceneTarget.height);
       const now: number = performance.now();
@@ -513,7 +523,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000);
       drawSeenCells(camera, storm, (): void =>
-        seen.during(camera, (): void => {
+        seen.during(camera, (): void => casters.during((): void => {
           if (composer === null) renderer.render(scene, camera);
           else if (temporal === null) composer.render();
           else {
@@ -524,8 +534,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
               temporal.restore(camera);
             }
           }
-        }),
+        })),
       );
+      quietLamps(renderer, scene);
       if (spareUsed) dropSpare();
       gpu.mark();
       if (!tier.releaseOtherZones) holdPrograms(renderer);

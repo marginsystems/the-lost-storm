@@ -147,12 +147,12 @@ void main() {
   float start = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   for (int index = 0; index < 10; index += 1) {
     float y = PLANE - 0.1 - (float(index) + start) * 0.75;
-    float away = y - u_camera.y;
-    if (away < 0.3) continue;
+    float ahead = step(0.3, y - u_camera.y);
+    float away = max(y - u_camera.y, 0.3);
     vec3 at = vec3(plane.x * away + u_camera.x, y, plane.y * away + EYE + u_camera.z);
     float tall = 3.2 + sqrt(max(HALF * HALF - at.x * at.x, 0.0)) + (at.y - PLANE) * 0.2;
     float dusty = 0.45 + 1.1 * noise(vec2(at.x * 0.11 + u_time * 0.013, at.z * 0.09 + at.y * 0.05 - u_time * 0.03));
-    sum += spill(at) * (1.0 - smoothstep(tall - 1.0, tall + 0.9, at.z)) * dusty * exp((at.y - PLANE) * 0.2);
+    sum += ahead * spill(at) * (1.0 - smoothstep(tall - 1.0, tall + 0.9, at.z)) * dusty * exp((at.y - PLANE) * 0.2);
   }
   vec3 light = pack(GAP * sum * 0.022 * u_dawn * (1.0 - u_clear) * (1.0 - u_mist));
   o_colour = vec4(light, dot(light, vec3(0.3333)));

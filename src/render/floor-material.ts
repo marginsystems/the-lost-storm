@@ -1,11 +1,11 @@
 import { patchLandscape } from './landscape.ts';
 import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'three';
-import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2 } from 'three';
+import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { FLOOR_STACK } from './floor-stack.ts';
 import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { GLOW_CLOCK, GLOW_HELPERS, glowFragment, glowKey } from './surface-glow.ts';
-import { clampedWet, GROUND_EDGE, groundEdgeReach, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
+import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
 import type { WetGroundParts } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
@@ -21,7 +21,12 @@ export const FLOOR_MATERIAL = {
   greyWeight: 0.333,
   greyLeast: 0.02,
   occlusion: 1.12,
-  blockReach: 1.5,
+  faint: 0.02,
+} as const;
+
+export const FLOOR_SIZE = {
+  stretch: 0.6,
+  least: 1e-10,
 } as const;
 
 export interface FloorLayerLook {
@@ -46,7 +51,7 @@ export interface FloorLayout {
 
 export interface FloorMaterial {
   readonly material: MeshStandardMaterial;
-  useArrays(colour: Texture, detail: Texture): void;
+  useArrays(colour: Texture, detail: Texture, size: number): void;
 }
 
 function onePixel(r: number, g: number, b: number): DataTexture {
@@ -61,12 +66,12 @@ const FULL_LIGHT: DataTexture = onePixel(255, 255, 255);
 export function glowLayerFunction(index: number, glow: SurfaceGlow): string {
   const body: string = glowFragment(glow)
     .replaceAll('#ifdef USE_MAP', '#if 1')
-    .replace(/texture2D\( map, ([A-Za-z_]\w*), ([^()]+?) \)/g, 'floorMapBias( $1, layerId, $2 )')
-    .replace(/texture2D\( map, ([A-Za-z_]\w*) \)/g, 'floorMap( $1, layerId )')
+    .replace(/texture2D\( map, ([A-Za-z_]\w*), ([^()]+?) \)/g, 'floorMap( $1, layerId, layerLevel + $2 )')
+    .replace(/texture2D\( map, ([A-Za-z_]\w*) \)/g, 'floorMap( $1, layerId, layerLevel )')
     .replaceAll('vMapUv', 'layerUv')
     .replaceAll('diffuseColor.rgb *=', 'albedo *=')
     .replaceAll('totalEmissiveRadiance +=', 'glow +=');
-  return `void floorGlow${index}( vec2 layerUv, float layerId, float groundShare, float groundCut, inout vec3 albedo, inout vec3 glow ) {\n${body}\n}`;
+  return `void floorGlow${index}( vec2 layerUv, float layerId, float layerLevel, float groundShare, float groundCut, inout vec3 albedo, inout vec3 glow ) {\n${body}\n}`;
 }
 
 function tinted(layer: FloorLayerLook): SurfaceGlow | null {
@@ -79,7 +84,7 @@ function hasLava(layout: FloorLayout): boolean {
 
 function glowDispatch(layout: FloorLayout): string {
   return layout.layers
-    .map((layer: FloorLayerLook, index: number): string => (tinted(layer) === null ? '' : `  if ( layer == ${index} ) floorGlow${index}( layerUv, id, share, cut, albedo, glow );`))
+    .map((layer: FloorLayerLook, index: number): string => (tinted(layer) === null ? '' : `  if ( layer == ${index} ) floorGlow${index}( layerUv, id, level, share, cut, albedo, glow );`))
     .filter((line: string): boolean => line !== '')
     .join('\n');
 }
@@ -119,25 +124,12 @@ function lavaSlot(low: string, high: string): readonly string[] {
   ];
 }
 
-function reachOf(value: string): string {
-  return `fwidth( ${value} ) * ${glsl(FLOOR_MATERIAL.blockReach)}`;
-}
-
-function blockReach(layout: FloorLayout): readonly string[] {
-  if (layout.tiled) return [];
-  return [`float floorCutReach = ${groundEdgeReach()};`, ...SLOT_LANES.map((lane: string): string => `vec4 ${lane}Reach = ${reachOf(lane)} + floorCutReach;`)];
-}
-
-function slotReach(low: string, high: string): string {
-  return `( slot < ${FLOOR_STACK.lanes} ? ${low}Reach[ slot ] : ${high}Reach[ slot - ${FLOOR_STACK.lanes} ] )`;
-}
-
 function slotMix(mix: SlotMix): string {
   const { name, count, low, high, layers, order, tiled, lava } = mix;
   const cover: string = `float cover = part ? weight * smoothstep( cut - ${glsl(GROUND_EDGE.soft)}, cut + ${glsl(GROUND_EDGE.soft)}, share ) : 1.0;`;
   const layer: string = `FloorLayer ${name} = floorLayer( ${layers}[ slot ], share, cut );`;
   return [
-    `for ( int step = 0; step < ${count}; step ++ ) {`,
+    `for ( int step = ${count - 1}; step >= 0; step -- ) {`,
     `  int slot = int( ${order}[ step ] + 0.5 );`,
     `  float weight = slot < ${FLOOR_STACK.lanes} ? ${low}[ slot ] : ${high}[ slot - ${FLOOR_STACK.lanes} ];`,
     `  if ( weight <= ${glsl(FLOOR_MATERIAL.least)} ) continue;`,
@@ -145,17 +137,50 @@ function slotMix(mix: SlotMix): string {
     `  bool part = weight < ${glsl(FLOOR_MATERIAL.solidFrom)};`,
     '  float share = part ? weight : 1.0;',
     '  float cut = part ? floorCut : 0.0;',
+    ...(tiled && !lava ? [`  if ( floorLeft * weight <= ${glsl(FLOOR_MATERIAL.faint)} ) continue;`] : []),
     ...(tiled ? [`  ${layer}`, `  share += floorRelief * ${glsl(GROUND_EDGE.grain)} * 4.0 * share * ( 1.0 - share );`] : []),
     `  ${cover}`,
-    ...(lava ? [`  lavaCrust = lava.x > 0.0 ? max( lavaCrust, weight ) : lavaCrust * ( 1.0 - cover );`] : []),
-    ...(tiled ? [] : [`  if ( part && weight + ${slotReach(low, high)} <= cut - ${glsl(GROUND_EDGE.soft)} ) continue;`, `  ${layer}`]),
-    `  floorAlbedo = mix( floorAlbedo, ${name}.albedo, cover );`,
-    `  floorRough = mix( floorRough, ${name}.rough, cover );`,
-    `  floorAo = mix( floorAo, ${name}.ao, cover );`,
-    `  floorNormal = mix( floorNormal, ${name}.normal, cover );`,
-    `  floorGlow = mix( floorGlow, ${name}.glow, cover );`,
+    ...(lava ? ['  if ( lava.x > 0.0 ) lavaCrust = max( lavaCrust, weight * lavaBare );', '  else lavaBare *= 1.0 - cover;'] : []),
+    '  float shown = floorLeft * cover;',
+    `  if ( shown <= ${glsl(FLOOR_MATERIAL.faint)} ) continue;`,
+    ...(tiled ? [] : [`  ${layer}`]),
+    ...laid(name, 'shown').map((line: string): string => `  ${line}`),
+    '  floorLeft -= shown;',
     '}',
   ].join('\n');
+}
+
+function laid(name: string, share: string): readonly string[] {
+  return [
+    `floorAlbedo += ${name}.albedo * ${share};`,
+    `floorRough += ${name}.rough * ${share};`,
+    `floorAo += ${name}.ao * ${share};`,
+    `floorNormal += ${name}.normal * ${share};`,
+    `floorGlow += ${name}.glow * ${share};`,
+  ];
+}
+
+function baseMix(): readonly string[] {
+  return [
+    `if ( floorLeft > ${glsl(FLOOR_MATERIAL.faint)} ) {`,
+    '  FloorLayer floorBase = floorLayer( vFloorSolid, 1.0, 0.0 );',
+    ...laid('floorBase', 'floorLeft').map((line: string): string => `  ${line}`),
+    '} else {',
+    '  float floorWhole = 1.0 / ( 1.0 - floorLeft );',
+    '  floorAlbedo *= floorWhole;',
+    '  floorRough *= floorWhole;',
+    '  floorAo *= floorWhole;',
+    '  floorGlow *= floorWhole;',
+    '}',
+  ];
+}
+
+export function floorSpanBody(): readonly string[] {
+  return [
+    'vec2 floorAcross = dFdx( vGroundXZ );',
+    'vec2 floorDown = dFdy( vGroundXZ );',
+    `floorSpan = 0.5 * log2( max( max( abs( floorAcross.x * floorDown.y - floorAcross.y * floorDown.x ), max( dot( floorAcross, floorAcross ), dot( floorDown, floorDown ) ) * ${glsl(FLOOR_SIZE.stretch)} ), ${FLOOR_SIZE.least.toFixed(10)} ) );`,
+  ];
 }
 
 export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
@@ -174,10 +199,8 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     parts.head,
     'uniform mediump sampler2DArray uFloorColour;',
     'uniform mediump sampler2DArray uFloorDetail;',
-    `uniform float uLayerScale[ ${most} ];`,
-    `uniform vec3 uLayerTint[ ${most} ];`,
-    `uniform float uLayerRough[ ${most} ];`,
-    `uniform float uLayerNormal[ ${most} ];`,
+    `uniform vec4 uLayerLook[ ${most} ];`,
+    `uniform vec3 uLayerMap[ ${most} ];`,
     `uniform float uFringeLayer[ ${slots} ];`,
     `uniform float uBlendLayer[ ${slots} ];`,
     `uniform float uFringeOrder[ ${slots} ];`,
@@ -192,9 +215,10 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     'float groundBreak;',
     'float groundPuddle;',
     'float groundWobble;',
+    'float floorSpan;',
     ...(layout.tiled ? ['float floorRelief;'] : []),
-    'vec4 floorMap( vec2 uv, float id ) { return texture( uFloorColour, vec3( uv, id ) ); }',
-    'vec4 floorMapBias( vec2 uv, float id, float bias ) { return texture( uFloorColour, vec3( uv, id ), bias ); }',
+    'vec4 floorMap( vec2 uv, float id, float level ) { return textureLod( uFloorColour, vec3( uv, id ), level ); }',
+    'vec4 floorDetail( vec2 uv, float id, float level ) { return textureLod( uFloorDetail, vec3( uv, id ), level ); }',
     GLOW_HELPERS,
     ...(lava ? [`uniform vec2 uLayerLava[ ${most} ];`, lavaHelpers(renderBudget().name)] : []),
     ...(hasStill(layout) ? stillHead() : []),
@@ -202,19 +226,23 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     'struct FloorLayer { vec3 albedo; float rough; float ao; vec3 normal; vec3 glow; };',
     'FloorLayer floorLayer( float id, float share, float cut ) {',
     '  int layer = int( id + 0.5 );',
-    '  vec2 layerUv = vGroundXZ * uLayerScale[ layer ];',
+    '  vec4 look = uLayerLook[ layer ];',
+    '  vec3 lie = uLayerMap[ layer ];',
+    '  vec2 layerUv = vGroundXZ * lie.x;',
     '  vec2 turnedUv = groundTurned( layerUv );',
-    '  vec4 texel = mix( floorMap( layerUv, id ), floorMap( turnedUv, id ), groundBreak );',
-    `  vec4 mean = floorMapBias( layerUv, id, ${glsl(w.crackBlur)} );`,
+    '  float level = floorSpan + lie.z;',
+    `  float turnedLevel = level + ${glsl(Math.log2(w.breakStretch))};`,
+    '  vec4 texel = mix( floorMap( layerUv, id, level ), floorMap( turnedUv, id, turnedLevel ), groundBreak );',
+    `  vec4 mean = floorMap( layerUv, id, level + ${glsl(w.crackBlur)} );`,
     ...(layout.tiled ? ['  floorRelief = clamp( dot( texel.rgb - mean.rgb, vec3( 3.0 ) ), -1.0, 1.0 );'] : []),
     `  float crack = ( 1.0 - smoothstep( ${glsl(w.crackFrom)}, ${glsl(w.crackTo)}, dot( texel.rgb, vec3( ${glsl(FLOOR_MATERIAL.greyWeight)} ) ) / max( dot( mean.rgb, vec3( ${glsl(FLOOR_MATERIAL.greyWeight)} ) ), ${glsl(FLOOR_MATERIAL.greyLeast)} ) ) ) * ${wet};`,
-    `  vec3 albedo = uLayerTint[ layer ] * texel.rgb * mix( 1.0, ${glsl(w.crackDarken)}, crack ) * mix( 1.0, ${glsl(w.puddleDarken)}, groundPuddle );`,
-    '  float rough = uLayerRough[ layer ] * groundWobble;',
+    `  vec3 albedo = look.rgb * texel.rgb * mix( 1.0, ${glsl(w.crackDarken)}, crack ) * mix( 1.0, ${glsl(w.puddleDarken)}, groundPuddle );`,
+    '  float rough = look.a * groundWobble;',
     `  rough = mix( rough, rough * ${glsl(w.crackGloss)}, crack );`,
     `  rough = mix( rough, ${glsl(w.puddleGloss)}, groundPuddle );`,
-    '  vec4 plain = texture( uFloorDetail, vec3( layerUv, id ) );',
-    '  vec2 tilt = mix( plain.rg, texture( uFloorDetail, vec3( turnedUv, id ) ).rg, groundBreak ) * 2.0 - 1.0;',
-    '  vec3 normal = vec3( tilt * uLayerNormal[ layer ], sqrt( max( 0.0, 1.0 - dot( tilt, tilt ) ) ) );',
+    '  vec4 plain = floorDetail( layerUv, id, level );',
+    '  vec2 tilt = mix( plain.rg, floorDetail( turnedUv, id, turnedLevel ).rg, groundBreak ) * 2.0 - 1.0;',
+    '  vec3 normal = vec3( tilt * lie.y, sqrt( max( 0.0, 1.0 - dot( tilt, tilt ) ) ) );',
     '  vec3 glow = vec3( 0.0 );',
     glowDispatch(layout),
     '  return FloorLayer( albedo, rough, plain.b, normal, glow );',
@@ -228,7 +256,8 @@ function lavaStart(): readonly string[] {
     ...SLOT_LANES.map((lane: string): string => `vec4 ${lane}X = dFdx( ${lane} );\nvec4 ${lane}Y = dFdy( ${lane} );`),
     'vec2 lavaGround = uLayerLava[ int( vFloorSolid + 0.5 ) ];',
     `bool lavaFlooded = lavaGround.x > ${glsl((LAVA_KIND.vein + LAVA_KIND.pool) / 2)};`,
-    'float lavaCrust = lavaGround.x > 0.0 && ! lavaFlooded ? 1.0 : 0.0;',
+    'float lavaCrust = 0.0;',
+    'float lavaBare = 1.0;',
     `vec3 lavaPool = lavaFlooded ? vec3( ( 1.0 - floorCut ) * ${glsl(LAVA.poolReach)}, lavaGround.y, 1.0 ) : vec3( ${glsl(LAVA.dry)}, 0.0, 0.0 );`,
     'vec2 lavaRise = vec2( 0.0 );',
   ];
@@ -244,17 +273,18 @@ export function floorBody(layout: FloorLayout): string {
     `groundPuddle = smoothstep( ${glsl(w.puddleFrom)}, ${glsl(w.puddleTo)}, groundFbm( vGroundXZ * ${glsl(w.puddleScale)} + 41.3 ) ) * ${wet};`,
     `groundWobble = 1.0 + ( groundNoise( vGroundXZ * ${glsl(w.roughScale)} + 7.7 ) - 0.5 ) * ${glsl(w.roughSpread * 2)};`,
     `float floorCut = mix( ${glsl(e.low)}, ${glsl(e.high)}, groundFbm( vGroundXZ * ${glsl(e.scale)} + 3.7 ) );`,
-    'FloorLayer floorBase = floorLayer( vFloorSolid, 1.0, 0.0 );',
-    'vec3 floorAlbedo = floorBase.albedo;',
-    'float floorRough = floorBase.rough;',
-    'float floorAo = floorBase.ao;',
-    'vec3 floorNormal = floorBase.normal;',
-    'vec3 floorGlow = floorBase.glow;',
+    ...floorSpanBody(),
+    'float floorLeft = 1.0;',
+    'vec3 floorAlbedo = vec3( 0.0 );',
+    'float floorRough = 0.0;',
+    'float floorAo = 0.0;',
+    'vec3 floorNormal = vec3( 0.0 );',
+    'vec3 floorGlow = vec3( 0.0 );',
     ...(lava ? lavaStart() : []),
-    ...blockReach(layout),
-    slotMix({ name: 'floorFringe', count: layout.fringeOrder.length, low: 'vFringeLow', high: 'vFringeHigh', layers: 'uFringeLayer', order: 'uFringeOrder', tiled: layout.tiled, lava }),
     slotMix({ name: 'floorBlend', count: layout.blendOrder.length, low: 'vBlendLow', high: 'vBlendHigh', layers: 'uBlendLayer', order: 'uBlendOrder', tiled: layout.tiled, lava }),
-    ...(lava ? ['lavaPass( vGroundXZ, lavaSightline, lavaStepX, lavaStepY, lavaCrust, vec2( lavaPool.x, lavaPool.y / max( lavaPool.z, 0.001 ) ), lavaRise, floorAlbedo, floorRough, floorNormal, floorGlow );'] : []),
+    slotMix({ name: 'floorFringe', count: layout.fringeOrder.length, low: 'vFringeLow', high: 'vFringeHigh', layers: 'uFringeLayer', order: 'uFringeOrder', tiled: layout.tiled, lava }),
+    ...baseMix(),
+    ...(lava ? ['if ( lavaGround.x > 0.0 && ! lavaFlooded ) lavaCrust = max( lavaCrust, lavaBare );', 'lavaPass( vGroundXZ, lavaSightline, lavaStepX, lavaStepY, lavaCrust, vec2( lavaPool.x, lavaPool.y / max( lavaPool.z, 0.001 ) ), lavaRise, floorAlbedo, floorRough, floorNormal, floorGlow );'] : []),
     ...(hasStill(layout) ? stillBody(stillLayers(layout)) : []),
     'diffuseColor.rgb *= floorAlbedo * vFloorShade;',
   ].join('\n');
@@ -315,17 +345,26 @@ function lavaLayer(layer: FloorLayerLook | undefined): Vector2 {
   return glow === null ? new Vector2() : new Vector2(lavaKind(glow.lit), glow.cover);
 }
 
+function layerLook(layer: FloorLayerLook | undefined): Vector4 {
+  const { r, g, b }: Color = new Color(layer?.tint ?? '#ffffff').multiplyScalar(layer?.shade ?? 1);
+  return new Vector4(r, g, b, layer?.roughness ?? 0);
+}
+
+function layerMap(layer: FloorLayerLook | undefined, size: number): Vector3 {
+  return layer === undefined ? new Vector3() : new Vector3(layer.scale, layer.normalScale, Math.log2(layer.scale * size));
+}
+
 export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   const colour: IUniform<Texture | null> = { value: null };
   const detail: IUniform<Texture | null> = { value: null };
   const most: number = FLOOR_STACK.most;
+  const mapFor = (size: number): Vector3[] => Array.from({ length: most }, (_: unknown, at: number): Vector3 => layerMap(layout.layers[at], size));
+  const map: IUniform<Vector3[]> = { value: mapFor(1) };
   const uniforms: Record<string, IUniform> = {
     uFloorColour: colour,
     uFloorDetail: detail,
-    uLayerScale: { value: padded(layout.layers.map((layer: FloorLayerLook): number => layer.scale), most) },
-    uLayerTint: { value: Array.from({ length: most }, (_: unknown, at: number): Color => new Color(layout.layers[at]?.tint ?? '#ffffff').multiplyScalar(layout.layers[at]?.shade ?? 1)) },
-    uLayerRough: { value: padded(layout.layers.map((layer: FloorLayerLook): number => layer.roughness), most) },
-    uLayerNormal: { value: padded(layout.layers.map((layer: FloorLayerLook): number => layer.normalScale), most) },
+    uLayerLook: { value: Array.from({ length: most }, (_: unknown, at: number): Vector4 => layerLook(layout.layers[at])) },
+    uLayerMap: map,
     uFringeLayer: { value: padded(layout.fringes, FLOOR_STACK.slots) },
     uBlendLayer: { value: padded(layout.blends, FLOOR_STACK.slots) },
     uFringeOrder: { value: padded(layout.fringeOrder, FLOOR_STACK.slots) },
@@ -349,9 +388,10 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   patchZoneLightMaterial(material);
   return {
     material,
-    useArrays(colourArray: Texture, detailArray: Texture): void {
+    useArrays(colourArray: Texture, detailArray: Texture, size: number): void {
       colour.value = colourArray;
       detail.value = detailArray;
+      map.value = mapFor(size);
     },
   };
 }

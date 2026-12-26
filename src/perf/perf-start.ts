@@ -12,6 +12,8 @@ import { createFrameSampler } from './frame-sampler.ts';
 import type { FrameSampler, PerfEvent } from './frame-sampler.ts';
 import { createFreezeWatch } from './freeze-watch.ts';
 import type { FreezeWatch, LongFrame } from './freeze-watch.ts';
+import type { GpuTimer } from './gpu-timer.ts';
+import { createGpuTimer } from './gpu-timer.ts';
 import { watchLongFrames } from './long-frames.ts';
 import { answered, due, emptyOutbox, queued, takeBatch } from './perf-outbox.ts';
 import type { PerfHeader, PerfOutbox, Taken } from './perf-outbox.ts';
@@ -40,13 +42,14 @@ export interface PerfReports {
   frame(now: number): void;
   beforeRender(now: number): void;
   afterRender(): void;
+  worked(ms: number, gpuQueued: number): void;
   note(event: PerfEvent): void;
   left(): void;
 }
 
 function nothing(): void {}
 
-const SILENT: PerfReports = { frame: nothing, beforeRender: nothing, afterRender: nothing, note: nothing, left: nothing };
+const SILENT: PerfReports = { frame: nothing, beforeRender: nothing, afterRender: nothing, worked: nothing, note: nothing, left: nothing };
 
 function liveMonsters(world: World): number {
   let live: number = 0;
@@ -73,8 +76,13 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   if (client === null) return SILENT;
   const crashes: CrashWatch = startCrashWatch({ serverUrl: deps.serverUrl, build: deps.build, renderer: deps.renderer, world: deps.world, tier: (): string => deps.tier(), report: (events: readonly PlayerEventBody[]): void => deps.report(events) });
   const freezes: FreezeWatch = startFreezeWatch(deps);
-  const info: WebGLInfo = deps.renderer.info;
+  let info: WebGLInfo = deps.renderer.info;
   const canvas: HTMLCanvasElement = deps.renderer.domElement;
+  const freshTimer = (): GpuTimer => {
+    const context: WebGLRenderingContext | WebGL2RenderingContext = deps.renderer.getContext();
+    return createGpuTimer(context instanceof WebGL2RenderingContext ? context : null);
+  };
+  let timer: GpuTimer = freshTimer();
   let box: PerfOutbox = emptyOutbox(performance.now());
   let facts: PerfFactsBody | null = null;
   let measuring: boolean = false;
@@ -108,11 +116,17 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   });
   window.addEventListener('pagehide', (): void => finish('page'));
   canvas.addEventListener('webglcontextlost', (): void => sampler.note('lost'));
-  canvas.addEventListener('webglcontextrestored', (): void => sampler.note('restored'));
+  canvas.addEventListener('webglcontextrestored', (): void => {
+    sampler.note('restored');
+    info = deps.renderer.info;
+    timer = freshTimer();
+  });
   return {
     frame(now: number): void {
       const live: boolean = deps.inPlay() && document.visibilityState === 'visible';
       sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world));
+      const spent: number | null = timer.take();
+      if (spent !== null) sampler.timed(spent);
       freezes.frame(now, live);
       crashes.frame(now);
       if (box.queue.length > 0) pump(false);
@@ -125,14 +139,17 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
       held = true;
       info.autoReset = false;
       info.reset();
+      timer.begin();
     },
     afterRender(): void {
       if (!measuring) return;
       measuring = false;
+      timer.end();
       sampler.measured({ draws: info.render.calls, triangles: info.render.triangles, textures: info.memory.textures, geometries: info.memory.geometries, ...deps.drawn() });
       held = false;
       info.autoReset = true;
     },
+    worked: (ms: number, gpuQueued: number): void => sampler.worked(ms, gpuQueued),
     note: (event: PerfEvent): void => sampler.note(event),
     left: (): void => finish('left'),
   };

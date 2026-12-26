@@ -30,6 +30,8 @@ export interface FrameSampler {
   frame(now: number, live: boolean, zone: string, monsters: number): void;
   wantsMeasure(now: number): boolean;
   measured(sample: RenderSample): void;
+  worked(ms: number, queued: number): void;
+  timed(gpuMs: number): void;
   note(event: PerfEvent): void;
   hidden(): void;
   end(now: number, reason: PerfEnd): void;
@@ -57,6 +59,15 @@ function fineWidth(index: number): number {
 function protocolBucket(low: number): number {
   const found: number = EDGES.findIndex((edge: number): boolean => low < edge);
   return found === -1 ? EDGES.length : found;
+}
+
+function hundredths(value: number): number {
+  return Math.round(value * FRAME_SAMPLER.hundredths) / FRAME_SAMPLER.hundredths;
+}
+
+function middle(values: readonly number[]): number | null {
+  const sorted: readonly number[] = values.toSorted((one: number, other: number): number => one - other);
+  return sorted[Math.floor(sorted.length / 2)] ?? null;
 }
 
 function tenths(value: number): number {
@@ -110,6 +121,10 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
   let triangles: number = 0;
   let render: RenderSample = NO_RENDER;
   let measuredAt: number = -Infinity;
+  let workFrames: number = 0;
+  let workSpent: number = 0;
+  let queuedSum: number = 0;
+  const gpuTimes: number[] = [];
 
   const reset = (): void => {
     fine.fill(0);
@@ -123,6 +138,10 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
     hiddenSeen = false;
     draws = 0;
     triangles = 0;
+    workFrames = 0;
+    workSpent = 0;
+    queuedSum = 0;
+    gpuTimes.length = 0;
   };
 
   const close = (now: number, reason: PerfEnd): void => {
@@ -131,6 +150,8 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
       reset();
       return;
     }
+    const gpuMs: number | null = middle(gpuTimes);
+    const perFrame = (sum: number): number => (workFrames === 0 ? 0 : hundredths(sum / workFrames));
     const [p50 = 0, p95 = 0, p99 = 0] = FRAME_SAMPLER.quantiles.map((quantile: number): number => tenths(fineQuantile(fine, frames, quantile, worst)));
     emit({
       at: Math.max(0, Math.round(now)),
@@ -145,6 +166,9 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
       worst: tenths(worst),
       over: Array.from(over),
       stallMs: tenths(longestRun),
+      workMs: perFrame(workSpent),
+      gpuMs: gpuMs === null ? null : hundredths(gpuMs),
+      queued: perFrame(queuedSum),
       monsters: monstersPeak,
       hidden: hiddenSeen || reason === 'hidden',
       draws,
@@ -152,7 +176,7 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
       textures: render.textures,
       geometries: render.geometries,
       canvas: [render.width, render.height],
-      pixelRatio: Math.round(render.pixelRatio * FRAME_SAMPLER.hundredths) / FRAME_SAMPLER.hundredths,
+      pixelRatio: hundredths(render.pixelRatio),
       lost: events.lost,
       restored: events.restored,
       rearms: events.rearm,
@@ -200,6 +224,15 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
       render = sample;
       if (sample.draws > draws) draws = sample.draws;
       if (sample.triangles > triangles) triangles = sample.triangles;
+    },
+    worked(ms: number, queued: number): void {
+      if (last === null) return;
+      workFrames += 1;
+      workSpent += ms;
+      queuedSum += queued;
+    },
+    timed(gpuMs: number): void {
+      if (last !== null) gpuTimes.push(gpuMs);
     },
     note(event: PerfEvent): void {
       events[event] += 1;
