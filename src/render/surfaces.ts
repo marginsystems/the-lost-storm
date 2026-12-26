@@ -45,12 +45,7 @@ export function matte(material: Material): Material {
 
 export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed' | 'feather';
 
-interface Loading {
-  readonly texture: Texture;
-  readonly done: Promise<void>;
-}
-
-const textures: Map<string, Loading> = new Map<string, Loading>();
+const textures: Map<string, SharedImage> = new Map<string, SharedImage>();
 const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
 const images: SharedImages = createSharedImages(
   (url: string, loaded: (texture: Texture) => void, failed: () => void): Texture => bitmaps.load(url, loaded, failed),
@@ -75,15 +70,16 @@ export function surfacePath(path: string): string {
 
 function loadTexture(path: string, metres: number, colour: boolean): Texture {
   const key: string = textureKey(path, metres);
-  const cached: Loading | undefined = textures.get(key);
+  const cached: SharedImage | undefined = textures.get(key);
   if (cached !== undefined) return cached.texture;
-  const { texture, done }: SharedImage = images.use(assetUrl(surfacePath(path)));
+  const loading: SharedImage = images.use(assetUrl(surfacePath(path)));
+  const { texture } = loading;
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.repeat.set(1 / metres, 1 / metres);
   texture.anisotropy = SURFACES.anisotropy;
   texture.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
-  textures.set(key, { texture, done });
+  textures.set(key, loading);
   return texture;
 }
 
@@ -94,10 +90,21 @@ function surfaceTexture(def: SurfaceDef, path: string, colour: boolean): Texture
   return loadTexture(path, def.metres, colour);
 }
 
+async function wholeTextures(keys: ReadonlySet<string>): Promise<boolean> {
+  const found: readonly boolean[] = await Promise.all([...keys].map((key: string): Promise<boolean> => textures.get(key)?.whole() ?? Promise.resolve(true)));
+  return found.every((whole: boolean): boolean => whole);
+}
+
+export function surfacesWhole(ids: Iterable<string>): Promise<boolean> {
+  const keys: Set<string> = new Set<string>();
+  for (const id of ids) for (const key of surfaceTextures.get(id) ?? []) keys.add(key);
+  return wholeTextures(keys);
+}
+
 export async function floorSources(defs: readonly SurfaceDef[]): Promise<FloorSource[]> {
   const made: FloorSource[] = defs.map((def: SurfaceDef): FloorSource => ({ colour: surfaceTexture(def, def.color, true), normal: def.normal === null ? null : surfaceTexture(def, def.normal, false), orm: def.orm === null ? null : surfaceTexture(def, def.orm, false) }));
   const keys: string[] = defs.flatMap((def: SurfaceDef): string[] => [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres)));
-  await Promise.all(keys.map((key: string): Promise<void> => textures.get(key)?.done ?? Promise.resolve()));
+  await wholeTextures(new Set<string>(keys));
   return made;
 }
 
@@ -240,17 +247,11 @@ export function dressed(content: Content, dress: Readonly<Record<string, string>
 }
 
 export async function preloadSurfaces(content: Content, ids: ReadonlySet<string>): Promise<void> {
-  const needed: Set<Promise<void>> = new Set<Promise<void>>();
   for (const id of ids) {
     const def: SurfaceDef | undefined = content.surfaces.get(id);
-    if (def === undefined) continue;
-    surfaceMaterial(def, 'solid');
-    for (const key of surfaceTextures.get(id) ?? []) {
-      const loading: Loading | undefined = textures.get(key);
-      if (loading !== undefined) needed.add(loading.done);
-    }
+    if (def !== undefined) surfaceMaterial(def, 'solid');
   }
-  await Promise.all(needed);
+  await surfacesWhole(ids);
 }
 
 export function keptTextureKeys(materialTextures: readonly (readonly string[])[], surfaceOwned: ReadonlyMap<string, ReadonlySet<string>>, keep: ReadonlySet<string>): Set<string> {

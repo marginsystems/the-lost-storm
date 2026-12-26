@@ -11,6 +11,7 @@ import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { ShaderShare, ShadersLeft } from './shader-share.ts';
 import { shownLights } from './next-lights.ts';
 import { hiddenDecals, safeToRebuild } from './next-look-objects.ts';
+import { unlitOf } from './lit-materials.ts';
 import { createShaderShare, lookingOn } from './shader-share.ts';
 import type { Linking } from '../three-kit/link-ready.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
@@ -559,6 +560,10 @@ function unbuilt(drawables: readonly Object3D[], lit: string): Object3D[] {
   });
 }
 
+function pickProgramAgain(object: Object3D): void {
+  for (const material of unlitOf(materialsOf(object))) material.needsUpdate = true;
+}
+
 export async function compileAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active, atOnce: number = WARM_UP.linksInView): Promise<void> {
   const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
   const left: readonly Object3D[] = unbuilt(drawables, stage.lit);
@@ -568,7 +573,9 @@ export async function compileAhead(compiler: ShaderCompiler, scene: Scene, light
     if (object === undefined) return;
     await pacer.next();
     if (!live()) return;
-    await Promise.allSettled([compileOnce(compiler, stage, camera, object)]);
+    const built: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
+    pickProgramAgain(object);
+    await Promise.allSettled([built]);
     await build();
   };
   await Promise.all(Array.from({ length: atOnce }, build));
@@ -576,7 +583,15 @@ export async function compileAhead(compiler: ShaderCompiler, scene: Scene, light
 
 export async function drawAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
   const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
-  await drawInView(compiler, stage, camera, surveyOf(drawables), pacer, live, createWarmLooks(compiler.drawnWith));
+  const ahead: ShaderCompiler = {
+    ...compiler,
+    drawOnce: (target: Object3D, viewer: Camera): void => {
+      target.traverseVisible(pickProgramAgain);
+      compiler.drawOnce(target, viewer);
+      target.traverseVisible(pickProgramAgain);
+    },
+  };
+  await drawInView(ahead, stage, camera, surveyOf(drawables), pacer, live, createWarmLooks(compiler.drawnWith));
 }
 
 export interface NextLook {

@@ -17,6 +17,7 @@ import type { MomentView } from './moment-view.ts';
 import type { MomentCompiler } from './moment-warm.ts';
 import { createMomentView } from './moment-view.ts';
 import type { FramePacer } from './paced-work.ts';
+import { PACED_WORK } from './paced-work.ts';
 import type { ParticleSystem } from './particles.ts';
 
 const loaded: Content = loadContent();
@@ -119,8 +120,8 @@ function underAny(object: Object3D, roots: ReadonlySet<Object3D>): boolean {
   return false;
 }
 
-function momentView(library: CharacterLibrary, scene: Scene): MomentView {
-  return createMomentView({ scene, loader: new GLTFLoader(), content, library, dresser: (_dress: Readonly<Record<string, string>>, material: Material): Material => material, tier: QUALITY_TIERS.desktop, particles: PARTICLES, flash: (): void => undefined, trauma: (): void => undefined }, PACER);
+function momentView(library: CharacterLibrary, scene: Scene, pacer: FramePacer = PACER): MomentView {
+  return createMomentView({ scene, loader: new GLTFLoader(), content, library, dresser: (_dress: Readonly<Record<string, string>>, material: Material): Material => material, tier: QUALITY_TIERS.desktop, particles: PARTICLES, flash: (): void => undefined, trauma: (): void => undefined }, pacer);
 }
 
 void test('a moment rig that arrives later is warmed on its own, and the moments warmed before are kept rather than rebuilt', async (): Promise<void> => {
@@ -154,6 +155,42 @@ void test('a moment rig that arrives later is warmed on its own, and the moments
   assert.ok(second.meshes.every((mesh: Object3D): boolean => underAny(mesh, added)), 'the second warm compiled more than the new figures');
   assert.equal(compiler.uploads.filter((texture: Texture): boolean => texture === first).length, 1);
   assert.equal(compiler.uploads.filter((texture: Texture): boolean => texture === later).length, 1);
+});
+
+void test('figures dressed ahead are made one a frame and get their textures, are built for no light yet, and leave the door nothing to do', async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera();
+  const library: CharacterLibrary = { rigs: new Map(), attachments: new Map(), wearables: new Map() };
+  const later: Texture = new Texture();
+  const laterRig: string = 'human_woman';
+  let clock: number = 0;
+  let frames: number = 0;
+  const slow: FramePacer = {
+    now: (): number => {
+      clock += PACED_WORK.frameBudgetMs;
+      return clock;
+    },
+    next: (): Promise<void> => {
+      frames += 1;
+      return Promise.resolve();
+    },
+  };
+  makeReady(library, 'human_elder', new Texture());
+  const view: MomentView = momentView(library, scene, slow);
+  const compiler: FakeCompiler = fakeCompiler();
+
+  await view.warm(compiler, camera);
+  assert.equal(compiler.compiled.length, 1);
+  makeReady(library, laterRig, later);
+  frames = 0;
+  await view.dressAhead(compiler, camera);
+  const added: readonly Object3D[] = rigRootsOf(view, scene).filter((root: Object3D): boolean => root.name === `${RIG_NAME}${laterRig}`);
+  assert.equal(added.length, echoesOf(laterRig));
+  assert.ok(frames >= added.length - 1, `${frames} frames for ${added.length} figures`);
+  assert.equal(compiler.uploads.filter((texture: Texture): boolean => texture === later).length, 1);
+
+  await view.warm(compiler, camera);
+  assert.equal(compiler.compiled.length, 1);
 });
 
 void test('warming again with no new moment rig ready compiles and uploads nothing', async (): Promise<void> => {

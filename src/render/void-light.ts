@@ -1,10 +1,12 @@
 import type { BufferGeometry, IUniform } from 'three';
-import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, PointLight, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ZoneExit } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { EncounterState, ShoreState, World } from '../../sim/world/types.ts';
+import type { LampGlow } from './mist-lamps.ts';
+import { lampGlow } from './mist-lamps.ts';
 import type { WayLight } from './way-light.ts';
 
 export const VOID_LIGHT = {
@@ -38,6 +40,7 @@ export const VOID_LIGHT = {
 
 export interface VoidLight {
   readonly group: Group;
+  readonly fire: LampGlow;
   readonly uniform: IUniform<Vector3>;
   update(world: World, now: number, dt: number): void;
   way(world: World): WayLight | null;
@@ -184,9 +187,8 @@ export function createVoidLight(floor: number): VoidLight {
   const pool: Mesh = new Mesh(poolGeometry, poolMaterial);
   pool.position.y = floor + 0.02;
   pool.renderOrder = VOID_LIGHT.renderOrder;
-  const fire: PointLight = new PointLight(tint, 0, VOID_LIGHT.fireDistance, VOID_LIGHT.fireDecay);
-  fire.position.y = floor + VOID_LIGHT.fireHeight;
-  group.add(column, pool, fire);
+  const fire: LampGlow = lampGlow(VOID_LIGHT.color, VOID_LIGHT.fireDistance, VOID_LIGHT.fireDecay);
+  group.add(column, pool);
   column.visible = false;
   pool.visible = false;
   const uniform: IUniform<Vector3> = { value: new Vector3() };
@@ -195,6 +197,7 @@ export function createVoidLight(floor: number): VoidLight {
 
   return {
     group,
+    fire,
     uniform,
     update(world: World, now: number, dt: number): void {
       const exit: ZoneExit | null = placedLight(world);
@@ -206,7 +209,7 @@ export function createVoidLight(floor: number): VoidLight {
         uniform.value.set(shown.x, shown.z, strength);
         look = lightLook(placeAshore(world, shown));
         const { x, y, z } = firePlace(world.shore?.facing ?? null, look.land);
-        fire.position.set(x, floor + y, z);
+        fire.at.set(shown.x + x, floor + y, shown.z + z);
       } else {
         uniform.value.z = strength;
       }

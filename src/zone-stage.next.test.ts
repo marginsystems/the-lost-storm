@@ -32,7 +32,7 @@ function bench(waiting: RaisedView | null): Bench {
     {
       build: (): Promise<ZoneView> => Promise.resolve(view('build')),
       stand: (raised: RaisedView): ZoneView => view(`stand ${raised.zone.id}`),
-      next: { begin: (): Promise<RaisedView | null> => Promise.resolve(waiting), take: (): Promise<RaisedView | null> => Promise.resolve(waiting) },
+      next: { begin: (): Promise<RaisedView | null> => Promise.resolve(waiting), files: (): Promise<boolean> => Promise.resolve(waiting !== null), take: (): Promise<RaisedView | null> => Promise.resolve(waiting) },
       place: (): PlaceMarkers => {
         log.push('place');
         return markers('markers');
@@ -67,10 +67,21 @@ void test('with nothing raised ahead the area is built at the door', async (): P
   assert.deepEqual(log, ['build', 'place']);
 });
 
-void test('the markers dressed ahead only lend their looks and go once the real ones stand', async (): Promise<void> => {
+void test('the markers dressed ahead lend their looks until the real ones are ready, and go then', async (): Promise<void> => {
   const { zones, log, root } = bench(null);
   assert.deepEqual(await zones.markersAhead(HALL), [root]);
   await zones.raise();
+  assert.deepEqual(log, ['place ahead hall_of_time', 'build', 'place']);
+  zones.prepareNear();
+  zones.prepareNear();
   await zones.raise();
-  assert.deepEqual(log, ['place ahead hall_of_time', 'build', 'place', 'dispose markers ahead', 'build', 'place']);
+  assert.deepEqual(log.slice(3), ['dispose markers ahead', 'build', 'place']);
+});
+
+void test('markers that lent their looks to an area that never got ready go when the next one stands', async (): Promise<void> => {
+  const { zones, log } = bench(null);
+  await zones.markersAhead(HALL);
+  await zones.raise();
+  await zones.raise();
+  assert.deepEqual(log, ['place ahead hall_of_time', 'build', 'place', 'build', 'place', 'dispose markers ahead']);
 });

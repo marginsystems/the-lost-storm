@@ -58,7 +58,7 @@ import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-d
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
-export { forgetModel, hasWear, loadCharacters, loadDroppedWear, loadKeptModel, loadModel, loadNeeds, loadNeedsPaced, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
+export { forgetModel, hasWear, loadCharacters, loadDroppedWear, loadKeptModel, loadModel, loadNeeds, loadNeedsAhead, loadNeedsPaced, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
 
 const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 

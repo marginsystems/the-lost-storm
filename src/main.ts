@@ -367,7 +367,7 @@ async function start(): Promise<void> {
   const steered = (): boolean => pauseBackground() || session.arriving;
   const chosenRig = (): string => heroRig(content, selection.pick.chosen);
   const titleWarm: TitleWarm = createTitleWarm(
-    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, effects, loot, pictures, hud, steered, zones, settings: gameSettings, keepsShaders: (): boolean => !mobile.quality.tier.releaseOtherZones }),
+    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, effects, loot, pictures, hud, steered, zones, settings: gameSettings, quality: mobile.quality }),
     (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen,
   );
   requestAnimationFrame((): void => hud.warm());

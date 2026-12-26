@@ -1,13 +1,15 @@
-import { Group, SpotLight } from 'three';
 import type { Vec2 } from '../../sim/math.ts';
 import type { WakeStage } from '../../sim/world/wake.ts';
 import { wakeFrame, WAKE_SHOT } from '../opening/wake-shot.ts';
 import type { ZoneWake } from '../../sim/content/story-types.ts';
 import { CAMERA } from './iso-camera.ts';
+import type { LampGlow } from './mist-lamps.ts';
+import { lampGlow } from './mist-lamps.ts';
 
 export const WAKE_LIGHT = {
-  key: { color: 0xffe8cd, intensity: 3.0, turnDegrees: -55, elevationDegrees: 42, distance: 4.5, aimHeight: 0.3, angle: 0.66, penumbra: 0.9 },
-  rim: { color: 0x8796ac, intensity: 3.5, turnDegrees: 205, elevationDegrees: 42, distance: 4, aimHeight: 0.5, angle: 0.69, penumbra: 0.92 },
+  key: { color: 0xffe8cd, intensity: 3.0, turnDegrees: -55, elevationDegrees: 42, distance: 4.5 },
+  rim: { color: 0x8796ac, intensity: 3.5, turnDegrees: 205, elevationDegrees: 42, distance: 4 },
+  reach: 12,
 } as const;
 
 interface LampSpec {
@@ -16,9 +18,6 @@ interface LampSpec {
   readonly turnDegrees: number;
   readonly elevationDegrees: number;
   readonly distance: number;
-  readonly aimHeight: number;
-  readonly angle: number;
-  readonly penumbra: number;
 }
 
 export interface LampOffset {
@@ -28,9 +27,8 @@ export interface LampOffset {
 }
 
 export interface WakeLights {
-  readonly group: Group;
-  update(hero: Vec2, floor: number, lit: number, cameraYawDegrees: number): void;
-  dispose(): void;
+  readonly glows: readonly LampGlow[];
+  readonly update: (hero: Vec2, floor: number, lit: number, cameraYawDegrees: number) => void;
 }
 
 function smoother(value: number): number {
@@ -49,37 +47,29 @@ export function lampOffset(spec: LampSpec, cameraYawDegrees: number): LampOffset
   return { x: Math.sin(yaw) * across, y: Math.sin(pitch) * spec.distance, z: Math.cos(yaw) * across };
 }
 
+export function reachShare(away: number): number {
+  return (1 - Math.min(1, away / WAKE_LIGHT.reach) ** 4) ** 2;
+}
+
 interface Lamp {
-  readonly light: SpotLight;
+  readonly glow: LampGlow;
   readonly spec: LampSpec;
 }
 
 function lamp(spec: LampSpec): Lamp {
-  const light: SpotLight = new SpotLight(spec.color, 0, 0, spec.angle, spec.penumbra, 0);
-  light.castShadow = false;
-  return { light, spec };
+  return { glow: lampGlow(spec.color, WAKE_LIGHT.reach, 0), spec };
 }
 
 export function createWakeLights(): WakeLights {
-  const group: Group = new Group();
-  const lamps: Lamp[] = [lamp(WAKE_LIGHT.key), lamp(WAKE_LIGHT.rim)];
-  for (const { light } of lamps) {
-    group.add(light);
-    group.add(light.target);
-  }
+  const lamps: readonly Lamp[] = [lamp(WAKE_LIGHT.key), lamp(WAKE_LIGHT.rim)];
   return {
-    group,
-    update(hero: Vec2, floor: number, lit: number, cameraYawDegrees: number): void {
-      for (const { light, spec } of lamps) {
+    glows: lamps.map(({ glow }: Lamp): LampGlow => glow),
+    update: (hero: Vec2, floor: number, lit: number, cameraYawDegrees: number): void => {
+      for (const { glow, spec } of lamps) {
         const offset: LampOffset = lampOffset(spec, cameraYawDegrees);
-        light.intensity = spec.intensity * lit;
-        light.position.set(hero.x + offset.x, floor + offset.y, hero.z + offset.z);
-        light.target.position.set(hero.x, floor + spec.aimHeight, hero.z);
+        glow.intensity = (spec.intensity * lit) / reachShare(spec.distance);
+        glow.at.set(hero.x + offset.x, floor + offset.y, hero.z + offset.z);
       }
-    },
-    dispose(): void {
-      for (const { light } of lamps) light.dispose();
-      group.removeFromParent();
     },
   };
 }

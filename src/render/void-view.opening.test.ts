@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group, Mesh, ShaderMaterial, Vector4 } from 'three';
+import { Group, Mesh, Scene, ShaderMaterial, Vector4 } from 'three';
 import type { Object3D } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import { makeItem } from '../../sim/world/ledger.ts';
@@ -10,6 +10,7 @@ import type { World } from '../../sim/world/types.ts';
 import { must } from '../../test/support.ts';
 import { WAKE_ARCH, wakeArchLeft } from '../opening/wake-reveal.ts';
 import { MIST } from './mist-field.ts';
+import { createMistLamps } from './mist-lamps.ts';
 import { glimpseUniforms } from './void-glimpse.ts';
 import type { VoidGlimpses } from './void-glimpse.ts';
 import { buildVoidView, VOID_VIEW } from './void-view.ts';
@@ -37,7 +38,7 @@ function walkingGlimpses(arrival: 'new' | 'ashore' | 'return' | 'act-two' | 'jou
     },
     dispose(): void {},
   };
-  const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
+  const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses, createMistLamps(new Scene()));
   const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0 };
   if (arrival === 'return') world.wake = null;
   if (arrival === 'ashore') world.shore = { at: { x: start + 10, z: world.player.pos.z }, facing: { x: 1, z: 0 }, returned: false };
@@ -87,7 +88,7 @@ void test('the wake arch and baked shadows emerge together, keep their alignment
     show(set: number): void { shown.push(set); },
     dispose(): void {},
   };
-  const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
+  const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses, createMistLamps(new Scene()));
   const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0, storm: 1, wakeAir: 1 };
   const receiver = view.group.children.find((node: Object3D): boolean => node instanceof Mesh && node.material instanceof ShaderMaterial && Object.hasOwn(node.material.uniforms, 'uWakeLightAt'));
   assert.ok(receiver instanceof Mesh && receiver.material instanceof ShaderMaterial);

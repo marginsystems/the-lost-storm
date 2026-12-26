@@ -1,11 +1,12 @@
 import type { Camera, IUniform, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, Group, LinearFilter, Mesh, NoBlending, PlaneGeometry, Points, RedFormat, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, Mesh, NoBlending, PlaneGeometry, Points, RedFormat, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
 import type { ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import type { GroundItem, World } from '../../sim/world/types.ts';
 import type { QualityName } from '../mobile/quality.ts';
+import type { GraphicsPreset } from '../settings/settings.ts';
 import type { Eddy, MistDrive, MistField } from './mist-field.ts';
 import { createMistDrive, createMistField, MIST, stepDrive, stepField, wakeRim } from './mist-field.ts';
 import type { WakeRim } from './mist-field.ts';
@@ -28,6 +29,8 @@ import type { WakeLights } from './wake-light.ts';
 import { createWakeLights, wakeCameraYaw, wakeLit } from './wake-light.ts';
 import { WAKE_LAMPS } from './character-loader.ts';
 import { CAMERA } from './iso-camera.ts';
+import type { LampGlow, MistLamps } from './mist-lamps.ts';
+import { lampGlow } from './mist-lamps.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
 import type { WakeWisps } from './wake-wisps.ts';
@@ -118,7 +121,7 @@ export const VOID_VIEW = {
   haze: { near: 7, far: 20 },
   land: { from: -14, to: -7, bank: 26 },
   bankSolid: 0.95,
-  landFlash: { intensity: 18, height: 14, lean: 1 },
+  landFlash: { intensity: 18, height: 14, lean: 1, away: 20 },
   bank: { length: 220, height: 10, back: 17, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
   thinMist: 0.6,
   shadeScale: 0.5,
@@ -210,7 +213,12 @@ export function voidNoiseTexture(): DataTexture {
   return sharedNoise;
 }
 
-export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFloor | null, glimpse: VoidGlimpses | null): ZoneView {
+function aimStrike(glow: LampGlow, hero: Vec2, floor: number, strike: Vector2): void {
+  const { height, lean, away } = VOID_VIEW.landFlash;
+  glow.at.set(hero.x + (strike.x - hero.x) * lean * away, floor + height * away, hero.z + (strike.y - hero.z) * lean * away);
+}
+
+export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFloor | null, glimpse: VoidGlimpses | null, lamps: MistLamps): ZoneView {
   const tier: VoidTier = VOID_VIEW.tiers[quality];
   const defines: Record<string, number | string> = { VOID_OCTAVES: tier.octaves, VOID_EDDIES: MIST.eddies, VOID_NOISE_SIZE: VOID_NOISE.size.toFixed(1) };
   const noiseTexture: DataTexture = voidNoiseTexture();
@@ -250,15 +258,15 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
   const motion: IUniform<number> = { value: 0 };
   const light: VoidLight = createVoidLight(zone.floorHeight);
   group.add(light.group);
-  group.add(wakeLights.group);
+  group.add(lamps.group);
   const wakeWisps: WakeWisps = createWakeWisps(quality, time, body, dither);
   group.add(wakeWisps.mesh);
   if (glimpse !== null) group.add(glimpse.group);
 
   const bankSolid: IUniform<number> = { value: 0 };
   const land: IUniform<Vector3> = { value: new Vector3(VOID_VIEW.land.from, VOID_VIEW.land.to, VOID_VIEW.land.bank) };
-  const landFlash: DirectionalLight = new DirectionalLight(VOID_VIEW.flashColor, 0);
-  group.add(landFlash, landFlash.target);
+  const landFlash: LampGlow = lampGlow(VOID_VIEW.flashColor, 0, 0);
+  const walkingLights: readonly LampGlow[] = [light.fire, landFlash];
   const bank: MistWallView = buildMistWall({ from: { x: -VOID_VIEW.bank.length / 2, z: 0 }, to: { x: VOID_VIEW.bank.length / 2, z: 0 }, height: VOID_VIEW.bank.height }, { color: VOID_VIEW.bank.color, lit: VOID_VIEW.bank.lit, opacity: VOID_VIEW.bank.opacity });
   bank.group.visible = false;
   group.add(bank.group);
@@ -534,8 +542,8 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     },
     wayLight: (world: World): WayLight | null => light.way(world),
     ready: Promise.all([glimpse?.ready, wakeBake.prepare(), wakeGround.ready]).then((): void => undefined),
-    setGraphics(): void {},
-    withLamps: <T>(_lamps: number, work: () => T): T => work(),
+    setGraphics: (preset: GraphicsPreset): void => lamps.show(preset.lights),
+    withLamps: lamps.withLamps,
     update(now: number, dt: number, world: World, focus: ViewFocus): void {
       time.value = now;
       tintStorm(focus.storm ?? 0);
@@ -559,11 +567,11 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
       stepLightning(world, dt);
       bank.update(now, flash.value, onLand);
       landFlash.intensity = flash.value * VOID_VIEW.landFlash.intensity * shoreLook.value.y;
-      landFlash.target.position.set(pos.x, zone.floorHeight, pos.z);
-      landFlash.position.set(pos.x + (lightning.at.x - pos.x) * VOID_VIEW.landFlash.lean, zone.floorHeight + VOID_VIEW.landFlash.height, pos.z + (lightning.at.y - pos.z) * VOID_VIEW.landFlash.lean);
+      aimStrike(landFlash, pos, zone.floorHeight, lightning.at);
       if (glimpse !== null) stepGlimpse(glimpse, world, dt);
       if (wakeArch) wakeAir.value = Math.max(wakeAir.value, (glimpseAlpha / VOID_VIEW.glimpseOpacity) * (1 - shoreLook.value.y));
       light.update(world, now, dt);
+      lamps.update(wakeLights.glows, walkingLights, dt);
       ground.position.set(world.player.pos.x, zone.floorHeight, world.player.pos.z);
       for (const layer of layers) layer.mesh.position.set(world.player.pos.x, layer.mesh.position.y, world.player.pos.z);
       hookScene();
@@ -584,7 +592,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
       fieldTexture.dispose();
       glimpse?.dispose();
       light.dispose();
-      wakeLights.dispose();
+      lamps.dispose();
       wakeBake.dispose();
       WAKE_LAMPS.value = 0;
       wakeWisps.dispose();

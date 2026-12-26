@@ -134,12 +134,14 @@ function startKeep(parts: TitleParts): KeepPrompt | null {
   });
 }
 
+function inBackground(work: () => Promise<void>, what: string): void {
+  onceQuiet((): void => void work().catch((error: unknown): void => warnInConsole(`${what} failed: ${String(error)}`)), TITLE_START.arrivalMs);
+}
+
 function showReady(parts: TitleParts): void {
   const { boot, titleWarm } = parts;
   boot.enter.disabled = false;
-  if (boot.mobile.quality.tier.backgroundInPlay) {
-    onceQuiet((): void => void titleWarm.rest().catch((error: unknown): void => warnInConsole(`Loading the remaining characters failed: ${String(error)}`)), TITLE_START.arrivalMs);
-  }
+  if (boot.mobile.quality.tier.backgroundInPlay) inBackground(titleWarm.rest, 'Loading the remaining characters');
   boot.enter.textContent = enterLabel(parts.save !== null);
   boot.reset.hidden = true;
   boot.title.classList.add('ready');
@@ -161,6 +163,7 @@ function beginPlay(parts: TitleParts): void {
   sound.playUi('title_gone');
   sound.startZoneAmbience();
   parts.zones.preloadNear();
+  if (!boot.mobile.quality.tier.backgroundInPlay) inBackground(parts.titleWarm.crossMist, 'Preparing the area past the mist');
   parts.tracker.entered();
 }
 

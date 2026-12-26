@@ -37,7 +37,7 @@ function bench(): { readonly zones: ZoneStage; readonly here: (() => boolean)[] 
   const zones: ZoneStage = createZoneStage({
     build: (): Promise<ZoneView> => Promise.resolve(plainView()),
     stand: plainView,
-    next: { begin: (): Promise<null> => Promise.resolve(null), take: (): Promise<null> => Promise.resolve(null) },
+    next: { begin: (): Promise<null> => Promise.resolve(null), files: (): Promise<boolean> => Promise.resolve(false), take: (): Promise<null> => Promise.resolve(null) },
     placeAhead: (): MarkersAhead => ({ root: new Group(), markers: plainMarkers() }),
     place: plainMarkers,
     keep: (): void => undefined,

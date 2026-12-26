@@ -64,7 +64,7 @@ function bench(): Bench {
       return Promise.resolve(next);
     },
     stand: (): ZoneView => next,
-    next: { begin: (): Promise<null> => Promise.resolve(null), take: (): Promise<null> => Promise.resolve(null) },
+    next: { begin: (): Promise<null> => Promise.resolve(null), files: (): Promise<boolean> => Promise.resolve(false), take: (): Promise<null> => Promise.resolve(null) },
     placeAhead: (): MarkersAhead => ({ root: next.group, markers: fakeMarkers('markers ahead', log) }),
     place: (): PlaceMarkers => {
       placed += 1;

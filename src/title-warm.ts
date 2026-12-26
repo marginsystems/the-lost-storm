@@ -1,25 +1,30 @@
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
-import type { Equipment, World } from '../sim/world/types.ts';
+import { zoneCharacterNeeds } from '../sim/wear.ts';
+import type { Equipment, PlayerState, World } from '../sim/world/types.ts';
+import type { AreaPrep } from './area-prep.ts';
+import { createAreaPrep } from './area-prep.ts';
 import { followAreas } from './areas-ahead.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { CALM, createStillWatch, fighting, standingStill } from './hud/calm.ts';
+import { createStillWatch, fighting, standingStill } from './hud/calm.ts';
 import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
+import { createMistCrossing, CROSSING, mayDrawAhead, type MistCrossing } from './mist-crossing.ts';
+import type { Quality, QualityTier } from './mobile/quality.ts';
 import type { Actors } from './render/actors.ts';
 import { bagFittings, createGearAhead, type GearAhead } from './render/gear-ahead.ts';
 import { gearCompiler } from './render/gear-ready.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
-import { loadDroppedWear, loadRemainingCharacters } from './render/character-loader.ts';
+import { loadDroppedWear, loadNeedsAhead, loadRemainingCharacters } from './render/character-loader.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
 import type { KeepLoadingDeps } from './render/keep-loading.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
-import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
+import { browserPacer, coverPace, gpuPaced, heldWhile, rested } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
 import type { AheadPace, ShadersAhead } from './render/shaders-ahead.ts';
@@ -44,12 +49,12 @@ export interface TitleWorkDeps {
   readonly actors: Pick<Actors, 'raiseAhead' | 'refreshWear' | 'fitGear'>;
   readonly effects: Pick<MomentEffects, 'momentsAhead'>;
   readonly loot: Pick<LootView, 'standIns' | 'dropStandIns' | 'aheadStandIns'>;
-  readonly zones: Pick<ZoneStage, 'markersAhead' | 'raiseNext' | 'view'>;
+  readonly zones: Pick<ZoneStage, 'markersAhead' | 'nextFiles' | 'raiseNext' | 'view'>;
   readonly settings: Pick<SettingsStore, 'preset'>;
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
-  readonly keepsShaders: () => boolean;
+  readonly quality: Pick<Quality, 'tier'>;
 }
 
 export interface TitleWork {
@@ -61,6 +66,7 @@ export interface TitleWork {
   readonly draw: () => void;
   readonly loadRest: (onTitle: OnTitle) => Promise<void>;
   readonly followHero: (onTitle: OnTitle) => Promise<void>;
+  readonly crossMist: () => Promise<void>;
   readonly warmHud: () => void;
 }
 
@@ -71,6 +77,7 @@ export interface TitleWarm {
   readonly arrive: (report?: ShaderReport) => Promise<void>;
   readonly rest: () => Promise<void>;
   readonly followHero: () => Promise<void>;
+  readonly crossMist: () => Promise<void>;
 }
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {
@@ -84,20 +91,28 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
   const inMist = (): boolean => world.zone.kind === 'void';
   const stoodStill: (ms: number) => boolean = createStillWatch((): boolean => standingStill(world), (): number => performance.now());
-  const paceOf = (onTitle: OnTitle): AheadPace => ({
-    build: heldWhile(calm(), (): boolean => fighting(world)),
-    draw: heldWhile(calm(), (): boolean => !onTitle() && !stoodStill(inMist() ? 0 : CALM.stillMs)),
-    links: inMist() ? WARM_UP.linksAhead : WARM_UP.linksInView,
-  });
-  const held = (): boolean => deps.steered() || fighting(world);
-  const prepareNext = async (pace: AheadPace): Promise<void> => {
-    const zone: ZoneDef | null = await ahead.nextArea(pace, held);
-    if (zone === null) return;
-    await ahead.standIns(zone, pace);
-    await ahead.carried(pace);
-    await ahead.drops(pace);
-    await ahead.drawn();
+  const paceOf = (onTitle: OnTitle): AheadPace => {
+    const { drawsAheadWalking }: QualityTier = deps.quality.tier;
+    const walks = (): boolean => drawsAheadWalking && inMist() && !onTitle();
+    return {
+      build: heldWhile(calm(), (): boolean => fighting(world)),
+      draw: heldWhile(rested(calm(), CROSSING.restMs, walks), (): boolean => !mayDrawAhead({ onTitle: onTitle(), inMist: inMist(), waking: world.wake !== null, drawsAheadWalking, stoodStill })),
+      links: inMist() ? WARM_UP.linksAhead : WARM_UP.linksInView,
+    };
   };
+  const held = (): boolean => deps.steered() || fighting(world);
+  const prepareNext: AreaPrep = createAreaPrep({ ahead, files: zones.nextFiles, here: (): ZoneDef => world.zone, view: (): object => zones.view, held, warn: warnInConsole });
+  const bodiesOf = (zone: ZoneDef): Promise<void> => {
+    const { equipped, hero, appearance }: PlayerState = world.player;
+    return loadNeedsAhead(deps.loader, deps.content, deps.dresser, deps.library, zoneCharacterNeeds(deps.content, zone, equipped, hero, null, appearance), deps.gate);
+  };
+  const crossMist: MistCrossing = createMistCrossing({
+    calm: (): Promise<void> => calm().next(),
+    ahead: (): ZoneDef | null => (inMist() ? nextAreaOf(world) : null),
+    prepare: (zone: ZoneDef): Promise<boolean> => prepareNext(paceOf((): boolean => false), (): Promise<void> => bodiesOf(zone)),
+    pause: (ms: number): Promise<void> => new Promise<void>((resolve: () => void): void => void createBrowserTimers().after(ms, resolve)),
+    warn: warnInConsole,
+  });
   const heroDrops: HeroDrops = createHeroDrops({
     rig: deps.rig,
     load: async (rig: string): Promise<void> => {
@@ -117,7 +132,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   });
   const bagAhead = (onTitle: OnTitle): GearAhead =>
     createGearAhead({
-      wanted: (): readonly Equipment[] => (deps.keepsShaders() ? bagFittings(world) : []),
+      wanted: (): readonly Equipment[] => (deps.quality.tier.releaseOtherZones ? [] : bagFittings(world)),
       place: (): string => world.zone.id,
       fit: (equipped: Equipment, pace: AheadPace): Promise<boolean> => deps.actors.fitGear(equipped, gearCompiler(stage, stage.camera, stage.scene, pace)),
       pace: (): AheadPace => paceOf(onTitle),
@@ -151,12 +166,13 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       await Promise.all([area.then(standInsOf), heroDrops.begin(onTitle)]);
       await ahead.drawn();
       followBag(onTitle);
-      followAreas({ here: (): ZoneDef => world.zone, next: (): ZoneDef | null => nextAreaOf(world), prepare: (): Promise<void> => prepareNext(paceOf(onTitle)), timers: createBrowserTimers(), warn: warnInConsole });
+      followAreas({ here: (): ZoneDef => world.zone, next: (): ZoneDef | null => nextAreaOf(world), prepare: async (): Promise<void> => void (await prepareNext(paceOf(onTitle))), timers: createBrowserTimers(), warn: warnInConsole });
     },
     followHero: (onTitle: OnTitle): Promise<void> => {
       if (bag !== null) followBag(onTitle);
       return heroDrops.follow(onTitle);
     },
+    crossMist,
     warmHud: (): void => deps.hud.warm(),
   };
 }
@@ -194,6 +210,7 @@ export function createTitleWarm(work: TitleWork, onTitle: OnTitle): TitleWarm {
       if (onTitle()) work.warmHud();
     },
     followHero: (): Promise<void> => work.followHero(onTitle),
+    crossMist: work.crossMist,
   };
 }
 

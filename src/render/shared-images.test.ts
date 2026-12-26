@@ -37,10 +37,14 @@ function fake(): Fake {
   return { started, settled, images: createSharedImages(start, (texture: Texture): void => void settled.push(texture)) };
 }
 
-function first(started: readonly Pending[]): Pending {
-  const pending: Pending | undefined = started[0];
+function nth(started: readonly Pending[], index: number): Pending {
+  const pending: Pending | undefined = started[index];
   if (pending === undefined) throw new Error('nothing started loading');
   return pending;
+}
+
+function first(started: readonly Pending[]): Pending {
+  return nth(started, 0);
 }
 
 void test('one file asked for twice is fetched once, and both textures draw from the one image', async (): Promise<void> => {
@@ -93,6 +97,42 @@ void test('the image is let go only when the last texture drawing from it is dis
   assert.equal(images.held(), 0);
   images.use('dirt.webp');
   assert.equal(started.length, 2);
+});
+
+void test('a file that failed is fetched again when somebody asks for the picture, and every texture made before shows it then', async (): Promise<void> => {
+  const { images, started }: Fake = fake();
+  const a: SharedImage = images.use('dirt.webp');
+  const b: SharedImage = images.use('dirt.webp');
+  const early: Promise<boolean> = a.whole();
+  assert.equal(started.length, 1);
+  first(started).fail();
+  assert.equal(await early, false);
+  const again: Promise<boolean> = a.whole();
+  const other: Promise<boolean> = b.whole();
+  assert.equal(started.length, 2);
+  nth(started, 1).arrive(false);
+  assert.deepEqual(await Promise.all([again, other]), [true, true]);
+  for (const { texture } of [a, b]) {
+    assert.deepEqual(texture.image, { width: 4, height: 4 });
+    assert.ok(texture.version > 0);
+  }
+  assert.equal(await a.whole(), true);
+  assert.equal(started.length, 2);
+});
+
+void test('a new texture of a file that failed fetches it again, and a texture let go meanwhile stays let go', async (): Promise<void> => {
+  const { images, started }: Fake = fake();
+  const gone: SharedImage = images.use('dirt.webp');
+  const kept: SharedImage = images.use('dirt.webp');
+  first(started).fail();
+  await kept.done;
+  gone.texture.dispose();
+  const fresh: SharedImage = images.use('dirt.webp');
+  assert.equal(started.length, 2);
+  nth(started, 1).arrive(false);
+  assert.deepEqual(await Promise.all([kept.whole(), fresh.whole(), gone.whole()]), [true, true, false]);
+  assert.equal(gone.texture.version, 0);
+  assert.equal(images.held(), 1);
 });
 
 void test('a file that fails to load still settles, leaving the texture empty and unmarked', async (): Promise<void> => {

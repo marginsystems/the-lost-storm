@@ -1,5 +1,7 @@
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
+import { DIRECT_CALL } from '../three-kit/dark-lights.ts';
+import { FAR_LIGHT } from './far-light.ts';
 import { filledShader } from './glsl.ts';
 import { SHORE_MIRROR } from './shore-mirror.ts';
 import { shoreSeaParts } from './shore-sea-shader.ts';
@@ -314,10 +316,25 @@ const SUN: string = 'getDirectionalLightInfo( directionalLight, directLight );';
 
 const SUNS: string = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
 
-export function shadedLights(): string {
-  return ShaderChunk.lights_fragment_begin
-    .replace(SUN, `${SUN}\n\t\tshoreBlaze += shoreLuma( directLight.color );\n\t\tdirectLight.color *= shoreCast;`)
-    .replace(SUNS, `reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.lampGlint$ ) );\nfloat shoreBlaze = 0.0;\n${SUNS}`);
+const LAMPS = { from: '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', to: '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', read: 'getPointLightInfo( pointLight, geometryPosition, directLight );' } as const;
+
+const SHADED: string = 'shoreBlaze += shoreLuma( directLight.color );\n\t\tdirectLight.color *= shoreCast;';
+
+const APART: string = 'shoreFar += reflectedLight.directSpecular - shoreShine;\n\t\t\treflectedLight.directSpecular = shoreShine;';
+
+function farAsSuns(lamps: string): string {
+  return lamps
+    .replaceAll(LAMPS.read, `${LAMPS.read}\n\t\tshoreShine = reflectedLight.directSpecular;\n\t\tif ( ${FAR_LIGHT.far} ) {\n\t\t\t${SHADED}\n\t\t}`)
+    .replaceAll(DIRECT_CALL, `${DIRECT_CALL}\n\t\tif ( ${FAR_LIGHT.far} ) {\n\t\t\t${APART}\n\t\t}`);
+}
+
+export function shadedLights(chunk: string = ShaderChunk.lights_fragment_begin): string {
+  const from: number = chunk.indexOf(LAMPS.from);
+  const to: number = chunk.indexOf(LAMPS.to, from);
+  if (from < 0 || to < 0) throw new Error('The lights chunk has no point lights to tell the far ones from the near ones');
+  return `${chunk.slice(0, from)}float shoreBlaze = 0.0;\nvec3 shoreShine = vec3( 0.0 );\nvec3 shoreFar = vec3( 0.0 );\n${farAsSuns(chunk.slice(from, to))}${chunk.slice(to)}`
+    .replace(SUN, `${SUN}\n\t\t${SHADED}`)
+    .replace(SUNS, `reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.lampGlint$ ) ) + shoreFar;\n${SUNS}`);
 }
 
 export function patchShoreGround(shader: ShoreGroundShader, parts: ShoreGroundParts): void {

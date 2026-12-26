@@ -20,11 +20,11 @@ import { browserPacer, latestPaced, turnGate } from './render/paced-work.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
 import type { Stage } from './render/stage.ts';
-import { surfacePath } from './render/surfaces.ts';
+import { surfacePath, surfacesWhole } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
 import type { WayLight } from './render/way-light.ts';
 import { wayComing } from './render/way-light.ts';
-import { keptZonesOf, nearZonesOf, nextAreaOf } from './render/zone-assets.ts';
+import { areaToRaise, keptZonesOf, nearZonesOf, zonesToHold, zoneSurfaces } from './render/zone-assets.ts';
 import type { RaisedView, RaisePace, ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, raiseZoneView, releaseOtherZones, standZoneView } from './render/zone-view.ts';
 
@@ -69,6 +69,7 @@ export interface ZoneStage {
   readonly preloadNear: () => void;
   readonly preloadHere: () => void;
   readonly raiseNext: (held: () => boolean) => Promise<RaisedView | null>;
+  readonly nextFiles: () => Promise<boolean>;
   readonly markersAhead: (zone: ZoneDef) => Promise<readonly Object3D[]>;
   readonly prepareNear: () => void;
 }
@@ -85,13 +86,23 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
   const fetchAhead: FetchAhead = createFetchAhead({ keep: keepFile, thrifty: (): boolean => sparesData(navigator) });
   const filesOf = (zone: ZoneDef): AreaFiles => (): ReadonlySet<string> => areaFiles(content, zone, surfacePath);
   const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
+  const pictures = (zone: ZoneDef): Promise<boolean> => surfacesWhole(zoneSurfaces(content, zone));
   return {
-    build: (): Promise<ZoneView> => buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer),
-    stand: (raised: RaisedView): ZoneView => standZoneView(raised, content, scene, quality.tier.name),
+    build: (): Promise<ZoneView> => {
+      void pictures(world.zone);
+      return buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer);
+    },
+    stand: (raised: RaisedView): ZoneView => {
+      void pictures(raised.zone);
+      return standZoneView(raised, content, scene, quality.tier.name);
+    },
     next: createNextArea({
       here: (): ZoneDef => world.zone,
-      next: (): ZoneDef | null => (quality.tier.preloadNearZones ? nextAreaOf(world) : null),
-      fetch: (zone: ZoneDef, live: () => boolean): Promise<void> => preloadZones(loader, content, [zone], gate, live),
+      next: (): ZoneDef | null => areaToRaise(world, quality.tier.raisesNextFrom),
+      fetch: async (zone: ZoneDef, live: () => boolean): Promise<void> => {
+        await preloadZones(loader, content, [zone], gate, live);
+        if (live() && !(await pictures(zone))) throw new Error('some of its pictures did not arrive');
+      },
       raise: (zone: ZoneDef, pace: RaisePace): Promise<RaisedView> => raiseZoneView(loader, content, zone, quality.tier.name, renderer, pace),
       pacer: browserPacer(),
       warn: warnInConsole,
@@ -103,9 +114,8 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
     },
     keep: (): void => keepZones(world.zone, keptNow()),
     release: (): void => {
-      const kept: Set<ZoneDef> = keptNow();
-      releaseOtherZones(content, kept.size === 0 ? new Set<ZoneDef>([world.zone]) : kept);
-      keepZones(world.zone, kept);
+      releaseOtherZones(content, zonesToHold(world, quality.tier.releaseOtherZones, quality.tier.raisesNextFrom));
+      keepZones(world.zone, keptNow());
     },
     preload: (live: () => boolean): void => {
       if (quality.tier.preloadNearZones) load(nearZonesOf(world), gate, live);
@@ -128,6 +138,7 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
   let lit: number | null = null;
   let asked: number = 0;
   let ahead: MarkersAhead | null = null;
+  let lending: MarkersAhead | null = null;
   const preloadNear = (): void => {
     const origin: ZoneView = view;
     parts.preload((): boolean => view === origin);
@@ -157,7 +168,8 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
       parts.release();
       preloadNear();
       markers = parts.place();
-      ahead?.markers.dispose();
+      lending?.markers.dispose();
+      lending = ahead;
       ahead = null;
     },
     settled: (): Promise<void> => Promise.all([view.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined),
@@ -171,6 +183,7 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
     preloadNear,
     preloadHere,
     raiseNext: (held: () => boolean): Promise<RaisedView | null> => parts.next.begin(held),
+    nextFiles: (): Promise<boolean> => parts.next.files(),
     markersAhead: async (zone: ZoneDef): Promise<readonly Object3D[]> => {
       const made: MarkersAhead = parts.placeAhead(zone);
       ahead?.markers.dispose();
@@ -178,6 +191,10 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
       await settledMarkers(made.markers, warnInConsole);
       return [made.root];
     },
-    prepareNear: parts.prepare,
+    prepareNear: (): void => {
+      lending?.markers.dispose();
+      lending = null;
+      parts.prepare();
+    },
   };
 }

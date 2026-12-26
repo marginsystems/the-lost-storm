@@ -80,7 +80,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     warmMoments: (): Promise<void> => moments.warm(compiler, camera),
     async momentsAhead(zone: ZoneDef): Promise<readonly Object3D[]> {
       if (zone.moments === null) return [];
-      await moments.warm(compiler, camera);
+      await moments.dressAhead(compiler, camera);
       return moments.standIns();
     },
     showWarm(x: number, z: number): () => void {

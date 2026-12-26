@@ -4,6 +4,7 @@ import { ShaderLib } from 'three';
 import { threeSource } from '../../test/three-source-support.ts';
 import { skipDarkLights } from '../three-kit/dark-lights.ts';
 import { loopPointLights } from '../three-kit/point-light-loop.ts';
+import { FAR_LIGHT } from './far-light.ts';
 import { NEAR_FIRE, nearFireShare, softNearFires } from './near-fire.ts';
 import { patchPropShader } from './prop-surface.ts';
 
@@ -30,7 +31,7 @@ void test('both ways the game reads a point light are softened, with and without
   const reads: number = looped.split(NEAR_FIRE.read).length;
   assert.equal(reads, 3);
   assert.equal(soft.split('directLight.color /= sqrt').length, reads);
-  assert.ok(soft.split(NEAR_FIRE.read).slice(1).every((after: string): boolean => after.trimStart().startsWith('directLight.color /= sqrt')));
+  assert.ok(soft.split(NEAR_FIRE.read).slice(1).every((after: string): boolean => after.trimStart().startsWith(`if ( ${FAR_LIGHT.near} ) directLight.color /= sqrt`)));
 });
 
 void test('a chunk without point lights is refused', (): void => {

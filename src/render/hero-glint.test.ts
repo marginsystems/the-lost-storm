@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ShaderLib } from 'three';
 import { threeSource } from '../../test/three-source-support.ts';
+import { FAR_LIGHT } from './far-light.ts';
 import { calmGlint, calmGlints, HERO_GLINT, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS, HERO_LIGHT_AT } from './hero-glint.ts';
 import { STAGE } from './stage.ts';
 import { GUARDED_CALL, skipDarkLights } from '../three-kit/dark-lights.ts';
@@ -31,6 +32,7 @@ void test('every point light has its own glint calmed after it has lit the surfa
     assert.equal(loop.split(`glintBefore = reflectedLight.directSpecular;\n\t\t${HERO_GLINT.read}`).length - 1, lights);
     assert.equal(loop.split(`${call}\n\t\tglintNow = reflectedLight.directSpecular - glintBefore;`).length - 1, lights);
     assert.equal(loop.split('distance( pointLight.position, heroGlintAt )').length - 1, lights);
+    assert.equal(loop.split(`if ( ${FAR_LIGHT.near} ) glintNow /= sqrt`).length - 1, lights);
   }
 });
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
+import { settle } from '../test/backend-support.ts';
 import type { Gate } from '../test/next-area-support.ts';
 import { gate, plainRaisedView } from '../test/next-area-support.ts';
 import { zoneOf } from '../test/support.ts';
@@ -26,7 +27,10 @@ interface Bench {
   next: ZoneDef | null;
 }
 
-function bench(broken: boolean = false): Bench {
+const arrived = (): Promise<void> => Promise.resolve();
+const offline = (): Promise<void> => Promise.reject(new Error('offline'));
+
+function bench(files: () => Promise<void> = arrived): Bench {
   const log: string[] = [];
   const paces: RaisePace[] = [];
   const fetching: (() => boolean)[] = [];
@@ -46,7 +50,7 @@ function bench(broken: boolean = false): Bench {
       fetch: (zone: ZoneDef, live: () => boolean): Promise<void> => {
         log.push(`fetch ${zone.id}`);
         fetching.push(live);
-        return broken ? Promise.reject(new Error('offline')) : Promise.resolve();
+        return files();
       },
       raise: async (zone: ZoneDef, pace: RaisePace): Promise<RaisedView> => {
         log.push(`raise ${zone.id}`);
@@ -119,8 +123,7 @@ void test('an area that still comes next stays ready when the hero starts the mi
 void test('a hero at the door before the area is done waits for the rest of it, no longer held back and in bigger steps', async (): Promise<void> => {
   const made: Bench = bench();
   const begun: Promise<RaisedView | null> = made.area.begin((): boolean => true);
-  await Promise.resolve();
-  await Promise.resolve();
+  await settle();
   const pace: RaisePace | undefined = made.paces[0];
   assert.ok(pace !== undefined);
   assert.equal(pace.budget(), PACED_WORK.frameBudgetMs);
@@ -134,12 +137,60 @@ void test('a hero at the door before the area is done waits for the rest of it, 
   assert.equal(await begun, null);
 });
 
+void test('a hero at the door does not wait for the files still on their way, the area is raised at once', async (): Promise<void> => {
+  const { promise: loading }: Gate = gate();
+  const made: Bench = bench((): Promise<void> => loading);
+  made.finish();
+  const begun: Promise<RaisedView | null> = made.area.begin(free);
+  await settle();
+  assert.deepEqual(made.log, ['fetch hall_of_time']);
+  made.here = HALL;
+  made.next = null;
+  assert.equal(await made.area.take(), made.raised);
+  assert.equal(await begun, null);
+  assert.equal(made.fetching[0]?.(), false);
+});
+
+void test('whoever waits for the files of the area hears when all are in, and that they are not when the hero went on or the network broke', async (): Promise<void> => {
+  assert.equal(await bench().area.files(), false);
+  const all: Bench = bench();
+  const raising: Promise<RaisedView | null> = all.area.begin(free);
+  assert.equal(await all.area.files(), true);
+  all.finish();
+  await raising;
+  const { promise: loading, open: load }: Gate = gate();
+  const early: Bench = bench((): Promise<void> => loading);
+  early.finish();
+  const begun: Promise<RaisedView | null> = early.area.begin(free);
+  const files: Promise<boolean> = early.area.files();
+  early.here = HALL;
+  early.next = null;
+  await early.area.take();
+  load();
+  assert.equal(await files, false);
+  await begun;
+  const broken: Bench = bench(offline);
+  const failing: Promise<RaisedView | null> = broken.area.begin(free);
+  assert.equal(await broken.area.files(), false);
+  await failing;
+});
+
+void test('an area whose files did not arrive is asked for again the next time', async (): Promise<void> => {
+  let online: boolean = false;
+  const made: Bench = bench((): Promise<void> => (online ? arrived() : offline()));
+  made.finish();
+  assert.equal(await made.area.begin(free), null);
+  online = true;
+  assert.equal(await made.area.begin(free), made.raised);
+  assert.deepEqual(made.log, ['fetch hall_of_time', 'Raising hall_of_time ahead failed: Error: offline', 'fetch hall_of_time', 'raise hall_of_time']);
+});
+
 void test('with no area to come nothing is raised, and one that fails leaves the door to build it as before', async (): Promise<void> => {
   const none: Bench = bench();
   none.next = null;
   assert.equal(await none.area.begin(free), null);
   assert.deepEqual(none.log, []);
-  const broken: Bench = bench(true);
+  const broken: Bench = bench(offline);
   assert.equal(await broken.area.begin(free), null);
   broken.here = HALL;
   assert.equal(await broken.area.take(), null);

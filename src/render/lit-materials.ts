@@ -13,6 +13,10 @@ function lit(material: Material): boolean {
   );
 }
 
+export function unlitOf(materials: readonly Material[]): readonly Material[] {
+  return materials.filter((material: Material): boolean => !lit(material));
+}
+
 export function allLit(object: Object3D): boolean {
   if (!isMesh(object)) return false;
   const held: Material | Material[] = object.material;

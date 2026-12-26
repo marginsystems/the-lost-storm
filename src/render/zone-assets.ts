@@ -17,6 +17,7 @@ import { exitAllowed } from '../../sim/world/exits.ts';
 import { waitingFlash } from '../../sim/world/flash.ts';
 import { isStair } from '../../sim/world/stair-exit.ts';
 import type { World } from '../../sim/world/types.ts';
+import type { RaisesFrom } from '../mobile/quality.ts';
 import { shoreGroundSurfaces } from '../../sim/content/shore-surfaces.ts';
 
 export function zoneProps(zone: ZoneDef): string[] {
@@ -154,17 +155,31 @@ export function nearZonesOf(world: World): ZoneDef[] {
   return neighbourZones(world.content, world.zone, waitingFlash(world));
 }
 
-export function nextAreaOf(world: World): ZoneDef | null {
-  if (world.zone.kind === 'void') return nearZonesOf(world).find((zone: ZoneDef): boolean => zone.kind !== 'void') ?? null;
-  const open: ZoneDef[] = world.zone.exits
-    .filter((exit: ZoneExit): boolean => !isStair(exit) && !world.player.visited.includes(exit.to) && exitAllowed(world, exit))
+function openAreas(world: World): ZoneDef[] {
+  return world.zone.exits
+    .filter((exit: ZoneExit): boolean => !isStair(exit) && exitAllowed(world, exit))
     .map((exit: ZoneExit): ZoneDef | undefined => world.content.zones.get(exit.to))
     .filter((zone: ZoneDef | undefined): zone is ZoneDef => zone !== undefined && zone.kind !== 'void');
-  return open.find((zone: ZoneDef): boolean => zone.level >= world.zone.level) ?? open[0] ?? null;
+}
+
+export function nextAreaOf(world: World): ZoneDef | null {
+  const open: ZoneDef[] = openAreas(world);
+  if (world.zone.kind === 'void') return open[0] ?? nearZonesOf(world).find((zone: ZoneDef): boolean => zone.kind !== 'void') ?? null;
+  const fresh: ZoneDef[] = open.filter((zone: ZoneDef): boolean => !world.player.visited.includes(zone.id));
+  return fresh.find((zone: ZoneDef): boolean => zone.level >= world.zone.level) ?? fresh[0] ?? null;
+}
+
+export function areaToRaise(world: World, from: RaisesFrom): ZoneDef | null {
+  return from === 'mist' && world.zone.kind !== 'void' ? null : nextAreaOf(world);
 }
 
 export function keptZonesOf(world: World, releaseOthers: boolean): Set<ZoneDef> {
   return cachedZones(world.content, world.zone, releaseOthers, waitingFlash(world));
+}
+
+export function zonesToHold(world: World, releaseOthers: boolean, from: RaisesFrom): Set<ZoneDef> {
+  const ahead: ZoneDef | null = areaToRaise(world, from);
+  return new Set<ZoneDef>([world.zone, ...keptZonesOf(world, releaseOthers), ...(ahead === null ? [] : [ahead])]);
 }
 
 export interface ZoneResources {

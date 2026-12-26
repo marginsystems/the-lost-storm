@@ -1,5 +1,7 @@
 export type QualityName = 'desktop' | 'mobile';
 
+export type RaisesFrom = 'everywhere' | 'mist';
+
 export interface RainBudget {
   readonly near: number;
   readonly mid: number;
@@ -28,6 +30,8 @@ export interface QualityTier {
   readonly maxTextureSize: number;
   readonly maxModelTextureSize: number;
   readonly preloadNearZones: boolean;
+  readonly raisesNextFrom: RaisesFrom;
+  readonly drawsAheadWalking: boolean;
   readonly halfTextures: boolean;
   readonly releaseOtherZones: boolean;
   readonly entryWaitMs: number;
@@ -55,6 +59,8 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     maxTextureSize: 4096,
     maxModelTextureSize: 4096,
     preloadNearZones: true,
+    raisesNextFrom: 'everywhere',
+    drawsAheadWalking: false,
     rain: { near: 140, mid: 9000, far: 7000, splashes: 2600, sprays: 3, mist: 14, lens: true },
     halfTextures: false,
     releaseOtherZones: false,
@@ -80,6 +86,8 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     maxTextureSize: 512,
     maxModelTextureSize: 256,
     preloadNearZones: false,
+    raisesNextFrom: 'mist',
+    drawsAheadWalking: true,
     rain: { near: 24, mid: 2600, far: 1400, splashes: 700, sprays: 1, mist: 6, lens: false },
     halfTextures: true,
     releaseOtherZones: true,

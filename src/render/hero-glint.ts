@@ -1,5 +1,6 @@
 import type { IUniform } from 'three';
 import { ShaderChunk, Vector3 } from 'three';
+import { FAR_LIGHT } from './far-light.ts';
 import { glsl } from './glsl.ts';
 
 interface HeroGlintTuning {
@@ -35,7 +36,7 @@ export function calmGlint(glint: number): number {
 function calm(share: string): string {
   return [
     'glintNow = reflectedLight.directSpecular - glintBefore;',
-    `glintNow /= sqrt( sqrt( 1.0 + pow4( max( max( glintNow.r, glintNow.g ), glintNow.b ) / ${glsl(HERO_GLINT.most)} ) ) );`,
+    `if ( ${FAR_LIGHT.near} ) glintNow /= sqrt( sqrt( 1.0 + pow4( max( max( glintNow.r, glintNow.g ), glintNow.b ) / ${glsl(HERO_GLINT.most)} ) ) );`,
     `if ( distance( pointLight.position, heroGlintAt ) < ${glsl(HERO_GLINT.near)} ) glintNow *= ${share};`,
     'reflectedLight.directSpecular = glintBefore + glintNow;',
   ].join('\n\t\t');

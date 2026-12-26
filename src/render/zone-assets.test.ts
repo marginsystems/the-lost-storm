@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import type { World } from '../../sim/world/types.ts';
+import type { RaisesFrom } from '../mobile/quality.ts';
 import { worldIn } from '../../test/support.ts';
-import { momentSurfaces, neighbourZones, nextAreaOf, zoneModels, zoneProps, zoneSurfaces } from './zone-assets.ts';
+import { areaToRaise, momentSurfaces, neighbourZones, nextAreaOf, zoneModels, zoneProps, zonesToHold, zoneSurfaces } from './zone-assets.ts';
 
 const content: Content = loadContent();
 
@@ -53,6 +54,34 @@ function nextFrom(zone: string, visited: readonly string[], prepare: (world: Wor
 
 void test('from the mist the Hall of Time comes next, also while its way is still shut', (): void => {
   assert.equal(nextFrom('between', []), 'hall_of_time');
+});
+
+void test('from the mist of a later visit the way that is open comes next, not the first one', (): void => {
+  assert.equal(nextFrom('between', ['hall_of_time', 'hideout'], (world: World): void => void (world.player.flags['next_count'] = 'flashed')), 'hideout');
+});
+
+function held(zone: string, releaseOthers: boolean, from: RaisesFrom): Set<string> {
+  return new Set<string>([...zonesToHold(worldIn(content, zone, 1), releaseOthers, from)].map((found: ZoneDef): string => found.id));
+}
+
+void test('a phone in the mist holds on to the Hall it raises there, and to nothing else once it stands in it', (): void => {
+  assert.deepEqual(held('between', true, 'mist'), new Set<string>(['between', 'hall_of_time']));
+  assert.deepEqual(held('hall_of_time', true, 'mist'), new Set<string>(['hall_of_time']));
+});
+
+void test('a computer holds the area it stands in and every one beside it', (): void => {
+  const kept: Set<string> = held('hall_of_time', false, 'everywhere');
+  for (const id of ['hall_of_time', 'hideout']) assert.ok(kept.has(id), id);
+});
+
+function raised(zone: string, from: RaisesFrom): string | null {
+  return areaToRaise(worldIn(content, zone, 1), from)?.id ?? null;
+}
+
+void test('a device that raises only from the mist raises the Hall there and nothing anywhere else', (): void => {
+  assert.equal(raised('between', 'mist'), 'hall_of_time');
+  assert.equal(raised('hall_of_time', 'mist'), null);
+  assert.equal(raised('hall_of_time', 'everywhere'), 'hideout');
 });
 
 void test('elsewhere the first open way the hero has not walked yet comes next, never the mist', (): void => {

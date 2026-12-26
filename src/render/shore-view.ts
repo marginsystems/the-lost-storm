@@ -11,6 +11,7 @@ import { placesFor } from './life-kinds.ts';
 import type { Hero } from './life-motion.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
+import { createMistLamps } from './mist-lamps.ts';
 import type { RuinTide } from './ruin-tide.ts';
 import { createRuinTide, ruinFeet } from './ruin-tide.ts';
 import type { ShorePlace } from './shore-place.ts';
@@ -40,7 +41,7 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
   useTerrain(zone, content.props);
   const voidBounce: ZoneBounce = createZoneBounce(content, zone);
   const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);
-  const empty: ZoneView = buildVoidView(zone, quality, wakeFloor(content, zone), glimpses);
+  const empty: ZoneView = buildVoidView(zone, quality, wakeFloor(content, zone), glimpses, createMistLamps(scene));
   const rocks: ShoreProps = createShoreProps(loader, content, zone.void?.shore ?? null, zone.floorHeight, quality === 'mobile');
   empty.group.add(rocks.group);
   const tide: RuinTide = createRuinTide(ruinFeet(content, zone.void?.glimpses[0] ?? null, WAKE_ARCH.scale), rocks.ruins, zone.floorHeight);

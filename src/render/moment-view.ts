@@ -29,7 +29,8 @@ import { browserPacer, PACED_WORK, workPaced } from './paced-work.ts';
 import { createMomentFigures, MOMENT_FIGURES, STILL, strideFigure } from './moment-figures.ts';
 import type { FigureView, MomentFigures } from './moment-figures.ts';
 import type { MomentCompiler, WarmTarget } from './moment-warm.ts';
-import { warmRootsInTurn } from './moment-warm.ts';
+import { figureTextures, warmRootsInTurn } from './moment-warm.ts';
+import { uploadPaced } from './warm-up.ts';
 
 export const MOMENT_VIEW = {
   domeSegments: 40,
@@ -144,6 +145,10 @@ interface KeptMoment {
   readonly moment: MomentState;
 }
 
+interface KeptFigure extends KeptMoment {
+  readonly figure: MomentFigure;
+}
+
 export interface MomentViewDeps {
   readonly scene: Scene;
   readonly loader: GLTFLoader;
@@ -159,8 +164,9 @@ export interface MomentViewDeps {
 export interface MomentView {
   handle(events: readonly WorldEvent[]): void;
   update(dt: number, world: World): void;
-  prepare(renderer: MomentCompiler, camera: Camera): Promise<void>;
+  prepare(renderer: MomentCompiler, camera: Camera, builds?: boolean): Promise<void>;
   warm(renderer: MomentCompiler, camera: Camera): Promise<void>;
+  dressAhead(renderer: MomentCompiler, camera: Camera): Promise<void>;
   standIns(): readonly Object3D[];
   showWarm(x: number, z: number): () => void;
   clear(): void;
@@ -378,13 +384,18 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     placeAll().catch((): void => undefined);
   };
 
+  const undressed = (entry: MomentEntry, moment: MomentState): MomentFigure[] =>
+    moment.figures.filter((figure: MomentFigure): boolean => !figure.turned && !entry.figures.some((view: FigureView): boolean => view.echo === figure.echo));
+
+  const dressFigure = (entry: MomentEntry, moment: MomentState, figure: MomentFigure): FigureView | null => {
+    const echo: MomentEcho | undefined = moment.def.echoes[figure.echo];
+    const view: FigureView | null = echo === undefined ? null : figures.make(entry.seed, entry.group, figure, echo);
+    if (view !== null) entry.figures.push(view);
+    return view;
+  };
+
   const dressFigures = (entry: MomentEntry, moment: MomentState): void => {
-    for (const figure of moment.figures) {
-      if (figure.turned || entry.figures.some((view: FigureView): boolean => view.echo === figure.echo)) continue;
-      const echo: MomentEcho | undefined = moment.def.echoes[figure.echo];
-      const view: FigureView | null = echo === undefined ? null : figures.make(entry.seed, entry.group, figure, echo);
-      if (view !== null) entry.figures.push(view);
-    }
+    for (const figure of undressed(entry, moment)) dressFigure(entry, moment, figure);
   };
 
   const dispose = (entry: MomentEntry): void => {
@@ -475,18 +486,31 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     entries.clear();
   };
 
-  const dressKept = async (renderer: MomentCompiler, camera: Camera): Promise<void> => {
+  const dressKept = async (renderer: MomentCompiler, camera: Camera, builds: boolean): Promise<void> => {
     const added: Object3D[] = [];
-    const dressNew = ({ entry, moment }: KeptMoment): void => {
-      const before: number = entry.figures.length;
-      dressFigures(entry, moment);
-      for (const figure of entry.figures.slice(before)) {
-        figure.rig.setOpacity(1);
-        added.push(figure.rig.root);
-      }
+    const missing: readonly KeptFigure[] = kept.flatMap(({ entry, moment }: KeptMoment): KeptFigure[] => undressed(entry, moment).map((figure: MomentFigure): KeptFigure => ({ entry, moment, figure })));
+    const dressNew = ({ entry, moment, figure }: KeptFigure): void => {
+      const view: FigureView | null = dressFigure(entry, moment, figure);
+      if (view === null) return;
+      view.rig.setOpacity(1);
+      added.push(view.rig.root);
     };
-    await workPaced(kept, dressNew, pacer, PACED_WORK.frameBudgetMs);
-    if (added.length > 0) await warmRootsInTurn(renderer, added, camera, scene, uploaded, pacer);
+    await workPaced(missing, dressNew, pacer, PACED_WORK.frameBudgetMs);
+    if (added.length === 0) return;
+    if (builds) await warmRootsInTurn(renderer, added, camera, scene, uploaded, pacer);
+    else await uploadPaced(renderer, figureTextures(added), uploaded, pacer);
+  };
+
+  const ready = (renderer: MomentCompiler, camera: Camera, builds: boolean): Promise<void> => {
+    if (warming !== null) return warming;
+    if (kept.length > 0 && warmed?.renderer === renderer && warmed.camera === camera && warmedLoads === loadedCount()) return Promise.resolve();
+    warming = view
+      .prepare(renderer, camera, builds)
+      .catch((): void => undefined)
+      .finally((): void => {
+        warming = null;
+      });
+    return warming;
   };
 
   const view: MomentView = {
@@ -520,11 +544,11 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         entries.delete(id);
       }
     },
-    async prepare(renderer: MomentCompiler, camera: Camera): Promise<void> {
+    async prepare(renderer: MomentCompiler, camera: Camera, builds: boolean = true): Promise<void> {
       warmed = { renderer, camera };
       warmedLoads = loadedCount();
       warmedFigures = figures.readyCount();
-      if (kept.length > 0) return dressKept(renderer, camera);
+      if (kept.length > 0) return dressKept(renderer, camera, builds);
       await loadProps(content.moments.defs.values());
       const warm: KeptMoment[] = [];
       const holder: Group = new Group();
@@ -547,17 +571,8 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       for (const { entry } of warm) entry.group.visible = false;
       kept = warm;
     },
-    warm(renderer: MomentCompiler, camera: Camera): Promise<void> {
-      if (warming !== null) return warming;
-      if (kept.length > 0 && warmed?.renderer === renderer && warmed.camera === camera && warmedLoads === loadedCount()) return Promise.resolve();
-      warming = view
-        .prepare(renderer, camera)
-        .catch((): void => undefined)
-        .finally((): void => {
-          warming = null;
-        });
-      return warming;
-    },
+    warm: (renderer: MomentCompiler, camera: Camera): Promise<void> => ready(renderer, camera, true),
+    dressAhead: (renderer: MomentCompiler, camera: Camera): Promise<void> => ready(renderer, camera, false),
     standIns: (): readonly Object3D[] => kept.map(({ entry }: KeptMoment): Object3D => entry.group),
     showWarm(x: number, z: number): () => void {
       const shown: Object3D[] = kept.map(({ entry }: KeptMoment): Object3D => entry.group);

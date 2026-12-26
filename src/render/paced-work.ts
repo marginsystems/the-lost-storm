@@ -66,6 +66,20 @@ export function heldWhile(pacer: FramePacer, held: () => boolean): FramePacer {
   };
 }
 
+export function rested(pacer: FramePacer, restMs: number, resting: () => boolean): FramePacer {
+  return {
+    now(): number {
+      return pacer.now();
+    },
+    async next(): Promise<void> {
+      await pacer.next();
+      if (!resting()) return;
+      const since: number = pacer.now();
+      await heldWhile(pacer, (): boolean => resting() && pacer.now() - since < restMs).next();
+    },
+  };
+}
+
 export interface GpuWork {
   mark(): number;
   finished(ticket: number): boolean;

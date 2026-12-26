@@ -9,6 +9,7 @@ import { gate } from '../../test/next-area-support.ts';
 import { zoneOf } from '../../test/support.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import { PRESETS } from '../settings/settings.ts';
+import { layOnGround } from './ground-decal.ts';
 import type { FramePacer } from './paced-work.ts';
 import type { AheadPace, AheadStage, RaisedArea, ShadersAhead } from './shaders-ahead.ts';
 import { carriedOver, createShadersAhead } from './shaders-ahead.ts';
@@ -35,7 +36,7 @@ function meshesOf(target: Object3D): Object3D[] {
   return target.children.filter((child: Object3D): boolean => child instanceof Mesh);
 }
 
-function bench(): Bench {
+function bench(fails: () => boolean = free): Bench {
   const scene: Scene = new Scene();
   const area: Group = new Group();
   const hero: Mesh = new Mesh(undefined, new MeshStandardMaterial());
@@ -57,6 +58,7 @@ function bench(): Bench {
       return Promise.resolve(target);
     },
     drawOnce(target: Object3D): void {
+      if (fails()) throw new Error('context lost');
       drawn.push(...meshesOf(target));
     },
     initTexture(): void {},
@@ -69,7 +71,7 @@ function bench(): Bench {
   return { ahead, area, hero, mask, built, drawn, wall, guard, leave };
 }
 
-void test('what goes along to the next area is everything lit outside this one; an unlit effect keeps the shader it has', (): void => {
+void test('what goes along to the next area is everything lit outside this one and the unlit effects out of sight; one on screen keeps the shader it has', (): void => {
   const scene: Scene = new Scene();
   const area: Group = new Group();
   const wall: Mesh = new Mesh(undefined, new MeshStandardMaterial());
@@ -77,11 +79,13 @@ void test('what goes along to the next area is everything lit outside this one; 
   const hero: Group = new Group();
   const coat: Mesh = new Mesh(undefined, new MeshStandardMaterial());
   const halo: Mesh = new Mesh(undefined, new MeshBasicMaterial());
-  hero.add(coat, halo);
+  const glint: Mesh = new Mesh(undefined, new ShaderMaterial());
+  glint.visible = false;
+  hero.add(coat, halo, glint);
   const mist: Mesh = new Mesh(undefined, new ShaderMaterial());
   const litMist: Mesh = new Mesh(undefined, new ShaderMaterial({ lights: true }));
   scene.add(area, hero, mist, litMist);
-  assert.deepEqual(carriedOver(scene, area), [coat, litMist]);
+  assert.deepEqual(carriedOver(scene, area), [coat, glint, litMist]);
 });
 
 void test('in the opening, whose lights are its own, the hero is built ahead for the next area', async (): Promise<void> => {
@@ -110,6 +114,29 @@ void test('an area raised ahead is built and drawn once out of sight, with whoev
   await ahead.drawn();
   assert.deepEqual(built, [wall, guard, hero, mask]);
   assert.deepEqual(drawn, [wall, guard, hero, mask]);
+});
+
+void test('an area that could not be drawn is not whole, until it is raised and drawn again', async (): Promise<void> => {
+  let lost: boolean = true;
+  const { ahead, wall, drawn } = bench((): boolean => lost);
+  await ahead.nextArea(PACE, free);
+  await ahead.drawn();
+  assert.equal(ahead.whole(), false);
+  lost = false;
+  await ahead.nextArea(PACE, free);
+  await ahead.drawn();
+  assert.equal(ahead.whole(), true);
+  assert.deepEqual(drawn, [wall]);
+});
+
+void test('marks that lie on the ground are drawn by a pass of their own and are not built for the lights of the next area', async (): Promise<void> => {
+  const { ahead, area, hero, mask, built } = bench();
+  area.add(new SpotLight(), new SpotLight());
+  layOnGround(hero);
+  await ahead.carried(PACE);
+  assert.deepEqual(built, []);
+  await ahead.drops(PACE);
+  assert.deepEqual(built, [mask]);
 });
 
 void test('with no area raised ahead the hero and the drops are built but never drawn', async (): Promise<void> => {

@@ -443,6 +443,10 @@ function attachmentDefs(content: Content, ids: Iterable<string>): AttachmentDef[
   return defs;
 }
 
+export function keepFirst<T>(known: Map<string, T>, key: string, made: T): void {
+  if (!known.has(key)) known.set(key, made);
+}
+
 function framedWearables(content: Content, keys: Iterable<string>): FramedWearable[] {
   const wanted: Set<string> = new Set<string>(keys);
   const found: FramedWearable[] = [];
@@ -480,35 +484,39 @@ export function loadNeedsPaced(loader: GLTFLoader, content: Content, dresser: Dr
   return loadNeedsNow(loader, content, dresser, library, needs, gate);
 }
 
-async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds, gate: TurnGate = OPEN_GATE): Promise<void> {
+export function loadNeedsAhead(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds, gate: TurnGate): Promise<void> {
+  return loadNeedsNow(loader, content, dresser, library, needs, gate, 'background');
+}
+
+async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<void> {
   const rigIds: string[] = [...needs.rigs].filter((id: string): boolean => !library.rigs.has(id));
   const heldIds: string[] = [...needs.attachments].filter((id: string): boolean => !library.attachments.has(id));
   const unworn: FramedWearable[] = framedWearables(content, needs.wearables).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
   await Promise.all([
     ...rigDefs(content, rigIds).map(async (def: RigDef): Promise<void> => {
-      library.rigs.set(def.id, await loadRig(loader, def));
+      keepFirst(library.rigs, def.id, await loadRig(loader, def, lane === 'background' ? gate : undefined));
     }),
     ...unworn.map(async (worn: FramedWearable): Promise<void> => {
-      library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate));
+      keepFirst(library.wearables, wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, lane));
     }),
     ...attachmentDefs(content, heldIds).map(async (def: AttachmentDef): Promise<void> => {
-      library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate));
+      keepFirst(library.attachments, def.id, await loadAttachment(loader, dresser, def, gate, lane));
     }),
   ]);
 }
 
 function wearLoads(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, wanted: readonly FramedWearable[], gate: TurnGate): NamedLoad[] {
   const unworn: FramedWearable[] = wanted.filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
-  return unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, 'background')) }));
+  return unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => keepFirst(library.wearables, wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, 'background')) }));
 }
 
 export function remainingLoads(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, gate: TurnGate = OPEN_GATE): NamedLoad[] {
   const heldIds: string[] = [...content.attachments.keys()].filter((id: string): boolean => !library.attachments.has(id));
   const rigIds: string[] = [...usedRigs(content)].filter((id: string): boolean => !library.rigs.has(id));
   return [
-    ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => void library.rigs.set(def.id, await loadRig(loader, def, gate)) })),
+    ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => keepFirst(library.rigs, def.id, await loadRig(loader, def, gate)) })),
     ...wearLoads(loader, content, dresser, library, preloadWearables(content), gate),
-    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => void library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate, 'background')) })),
+    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => keepFirst(library.attachments, def.id, await loadAttachment(loader, dresser, def, gate, 'background')) })),
   ];
 }
 

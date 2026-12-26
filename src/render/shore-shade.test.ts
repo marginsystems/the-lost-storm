@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { BoxGeometry, Color, InstancedMesh, ShaderChunk } from 'three';
 import type { ColorRepresentation, Vector2, WebGLRenderTarget } from 'three';
 import { fromShore } from '../../sim/world/shore.ts';
+import { FAR_LIGHT } from './far-light.ts';
 import { shadedLights } from './shore-ground-shader.ts';
 import type { ShadeRenderer, ShoreShade } from './shore-shade.ts';
 import { createShoreShade, shadeSlant } from './shore-shade.ts';
@@ -18,10 +19,14 @@ void test('a shadow on the shore falls away from the storm light whichever way t
   }
 });
 
-void test('the prop shade dims the storm light where three.js reads it, and only there', (): void => {
-  const lines: number = shadedLights().split('directLight.color *= shoreCast;').length - 1;
-  assert.equal(lines, 1);
-  assert.notEqual(shadedLights(), ShaderChunk.lights_fragment_begin);
+void test('the prop shade dims the storm light and a far flash where three.js reads them, and no lamp nearby', (): void => {
+  const lights: string = shadedLights();
+  const before: string[] = lights.split('directLight.color *= shoreCast;').slice(0, -1);
+  assert.equal(before.length, ShaderChunk.lights_fragment_begin.split('getPointLightInfo(').length);
+  before.forEach((text: string, index: number): void => {
+    const read: number = text.lastIndexOf(index === before.length - 1 ? 'getDirectionalLightInfo(' : `if ( ${FAR_LIGHT.far} ) {`);
+    assert.ok(read > text.lastIndexOf('getPointLightInfo('));
+  });
 });
 
 void test('the cap on a lamp\'s highlight sits after the loops that add lamps and before the one that adds the storm light', (): void => {

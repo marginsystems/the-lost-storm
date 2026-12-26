@@ -98,6 +98,20 @@ void test('a queued background fetch that the foreground asks for starts at once
   assert.deepEqual(work.started, ['b1', 'b2', 'b3']);
 });
 
+void test('a file queued twice, once to keep it and once to read it, starts both when the foreground asks for it', async (): Promise<void> => {
+  const lanes: FetchLanes = createFetchLanes(1);
+  const work: Pending = pending();
+  void lanes.run('background', 'b1', work.start('b1'));
+  void lanes.run('background', 'hall', work.start('kept hall'));
+  void lanes.run('background', 'b2', work.start('b2'));
+  void lanes.run('background', 'hall', work.start('hall'));
+  await settled();
+  lanes.promote('hall');
+  await settled();
+  assert.deepEqual(work.started, ['b1', 'kept hall', 'hall']);
+  assert.deepEqual(lanes.busy(), { foreground: 2, background: 1, queued: 1 });
+});
+
 void test('a start that throws rejects its fetch and frees its place', async (): Promise<void> => {
   const lanes: FetchLanes = createFetchLanes(1);
   const work: Pending = pending();

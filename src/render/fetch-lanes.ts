@@ -60,10 +60,9 @@ export function createFetchLanes(backgroundAtOnce: number): FetchLanes {
       });
     },
     promote(key: string): void {
-      const at: number = queue.findIndex((queued: Queued): boolean => queued.key === key);
-      if (at < 0) return;
-      const [queued] = queue.splice(at, 1);
-      queued?.begin('foreground');
+      const wanted: readonly Queued[] = queue.filter((queued: Queued): boolean => queued.key === key);
+      for (const queued of wanted) queue.splice(queue.indexOf(queued), 1);
+      for (const queued of wanted) queued.begin('foreground');
     },
     busy(): LaneCounts {
       return { foreground, background, queued: queue.length };
