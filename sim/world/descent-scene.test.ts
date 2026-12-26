@@ -9,7 +9,8 @@ function pairOf(id: string): readonly string[] {
 void test('the zone a Descent starts from picks its two scenes', (): void => {
   assert.deepEqual(pairOf('under_hall_2'), ['hourfall_cloister', 'hourfall_quarry']);
   assert.deepEqual(pairOf('storm_rim'), ['quarry', 'foundry']);
-  assert.deepEqual(pairOf('still_reach_3'), ['copse', 'quay']);
+  assert.deepEqual(pairOf('still_reach_3'), ['reach_copse', 'reach_quay']);
+  assert.deepEqual(pairOf('open_crossing'), ['copse', 'quay']);
   assert.deepEqual(pairOf('lampbreak_road'), ['market', 'copse']);
   assert.deepEqual(pairOf('dam_of_hours'), ['foundry', 'quay']);
   assert.deepEqual(pairOf('the_landing'), ['market', 'cloister']);

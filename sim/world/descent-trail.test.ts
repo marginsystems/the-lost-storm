@@ -6,11 +6,11 @@ import { composeFloor } from './descent-compose.ts';
 import { PATH } from './descent-path.ts';
 import { wearTrail } from './descent-trail.ts';
 
-void test('the worn route in both Hourfall scenes connects every gate, arena and stair without running up to a drop', (): void => {
+function checkTrails(host: string, expected: readonly string[]): void {
   const surfaces = new Set<string>();
   for (const count of [2, 3]) {
     for (let seed = 1; seed <= 32; seed += 1) {
-      const { tiles, floor, floors, playerStart, stair } = composeFloor('under_hall_3', [], createRng(seed), count, PATH);
+      const { tiles, floor, floors, playerStart, stair } = composeFloor(host, [], createRng(seed), count, PATH);
       const width: number = tiles[0]?.length ?? 0;
       const cell = ({ x, z }: ZonePoint): number => Math.floor(z / PATH.cell) * width + Math.floor(x / PATH.cell);
       const tile = (index: number): string | undefined => tiles[Math.floor(index / width)]?.[index % width];
@@ -30,7 +30,12 @@ void test('the worn route in both Hourfall scenes connects every gate, arena and
       surfaces.add(floors['r'] ?? '');
     }
   }
-  assert.deepEqual(surfaces, new Set(['pale_flagstone', 'hall_dust']));
+  assert.deepEqual(surfaces, new Set(expected));
+}
+
+void test('the worn routes connect every gate, arena and stair without running up to a drop', (): void => {
+  checkTrails('under_hall_3', ['pale_flagstone', 'hall_dust']);
+  checkTrails('still_reach_3', ['cave_pebbles', 'flagstone']);
 });
 
 void test('wear around a court island preserves the hole and the far side of the court', (): void => {

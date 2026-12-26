@@ -6,10 +6,11 @@ import type { ZoneDef } from '../content/types.ts';
 import type { ZonePack, ZoneProp } from '../content/zone-types.ts';
 import { distance } from '../math.ts';
 import { buildDescent, floorOf } from './descent-path.ts';
+import { setting } from './descent-scene.ts';
 import { dressVerge } from './descent-verge.ts';
 
 const content = loadContent();
-const details = new Set([
+const mine = new Set([
   'cave_plank_pile', 'cave_pickaxe_heads', 'cave_moss_a', 'cave_shroom_red',
   'cave_slab_pile', 'cave_shield_broken', 'cave_ribcage', 'cave_chain_coil',
 ]);
@@ -18,12 +19,12 @@ function descent(zone: string, seed: number): ZoneDef {
   return buildDescent(content, must(content.zones.get(zone), zone), { zone, depth: 32, pins: [], route: { layout: 2, seed, choices: [] } });
 }
 
-void test('both Hourfall scenes dress the road shoulders in spaced pairs without crowding any fight or gate', (): void => {
+function checkVerge(host: string, details: ReadonlySet<string>): void {
   const scenes = new Set<string>();
   const seen = new Set<string>();
   for (const seed of [1, 2, 7, 8]) {
-    const zone = descent('under_hall_3', seed);
-    const floor = must(floorOf(zone), 'Hourfall Descent');
+    const zone = descent(host, seed);
+    const floor = must(floorOf(zone), host);
     scenes.add(floor.boundary);
     const groups = zone.props.filter((prop: ZoneProp): boolean => details.has(prop.prop));
     const fixtures = zone.props.filter((prop: ZoneProp): boolean => !details.has(prop.prop));
@@ -60,12 +61,22 @@ void test('both Hourfall scenes dress the road shoulders in spaced pairs without
   }
   assert.equal(scenes.size, 2);
   assert.deepEqual(seen, details);
+}
+
+void test('the mine, woodland and wharf dress the shoulders without crowding any fight or gate', (): void => {
+  checkVerge('under_hall_3', mine);
+  const reach = new Set([
+    'hideout_moss_a', 'withered_sedge', 'branches', 'hideout_moss_b', 'still_shards', 'path_stone',
+    'hideout_plank_pile', 'hideout_chain_coil', 'cave_sack_open', 'basket', 'lampbreak_barrel_wreck', 'pail',
+  ]);
+  for (const prop of reach) assert.ok(!mine.has(prop), prop);
+  checkVerge('still_reach_3', reach);
 });
 
 void test('an isolated verge tile never spills a pair into the road or outside the floor', (): void => {
   const rows = Array.from({ length: 32 }, (): string[] => '    r    '.split(''));
   rows[14] = '    rv   '.split('');
   const props: ZoneProp[] = [];
-  dressVerge(rows, props, [], { forks: [{ cut: 53, left: 3, right: 17, redLeft: true, power: 'swift' }], arena: 3 }, { x: 9, z: 61 }, 2);
+  dressVerge(rows, props, [], { forks: [{ cut: 53, left: 3, right: 17, redLeft: true, power: 'swift' }], arena: 3 }, { x: 9, z: 61 }, 2, setting('under_hall_3', false).trail);
   assert.deepEqual(props, []);
 });

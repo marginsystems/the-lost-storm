@@ -1,3 +1,4 @@
+import type { VergePair } from '../content/descent-scenes.ts';
 import type { ZonePack, ZonePoint, ZoneProp } from '../content/zone-types.ts';
 import { within } from '../math.ts';
 import { terrainHash } from '../nav/terrain.ts';
@@ -6,12 +7,6 @@ import type { Floor, Fork } from './descent-path.ts';
 const VERGE = {
   packClear: 5, startClear: 5, propClear: 3.5, gateClear: 5, arenaClear: 10, groupClear: 12,
   quarterTurn: 90, tilt: 16, fullTurn: 360,
-  pairs: [
-    { main: 'cave_plank_pile', detail: 'cave_pickaxe_heads', spacing: 1.66 },
-    { main: 'cave_moss_a', detail: 'cave_shroom_red', spacing: 1.13 },
-    { main: 'cave_slab_pile', detail: 'cave_shield_broken', spacing: 1.61 },
-    { main: 'cave_ribcage', detail: 'cave_chain_coil', spacing: 1.28 },
-  ],
 } as const;
 
 interface Site {
@@ -20,7 +15,7 @@ interface Site {
   readonly score: number;
 }
 
-export function dressVerge(rows: readonly (readonly string[])[], props: ZoneProp[], packs: readonly ZonePack[], floor: Pick<Floor, 'forks' | 'arena'>, start: ZonePoint, cell: number): void {
+export function dressVerge(rows: readonly (readonly string[])[], props: ZoneProp[], packs: readonly ZonePack[], floor: Pick<Floor, 'forks' | 'arena'>, start: ZonePoint, cell: number, pairs: readonly VergePair[]): void {
   const groups: ZonePoint[] = [];
   const gates: ZonePoint[] = floor.forks.flatMap(({ cut, left, right }: Fork): ZonePoint[] => [{ x: left, z: cut }, { x: right, z: cut }]);
   let previous = -1;
@@ -30,9 +25,9 @@ export function dressVerge(rows: readonly (readonly string[])[], props: ZoneProp
     && !groups.some((group: ZonePoint): boolean => within(group, point, VERGE.groupClear))
     && !props.some((prop: ZoneProp): boolean => within(prop, point, VERGE.propClear));
   const dressSide = (lower: number, upper: number, side: number): void => {
-    const pick = Math.floor(terrainHash(upper, start.x + side, start.z) * VERGE.pairs.length);
-    const next = pick === previous ? (pick + 1) % VERGE.pairs.length : pick;
-    const pair = VERGE.pairs[next];
+    const pick = Math.floor(terrainHash(upper, start.x + side, start.z) * pairs.length);
+    const next = pick === previous ? (pick + 1) % pairs.length : pick;
+    const pair = pairs[next];
     if (pair === undefined) return;
     let best: Site | undefined;
     for (let row = Math.ceil(lower / cell - 0.5); (row + 0.5) * cell < upper; row += 1) {
