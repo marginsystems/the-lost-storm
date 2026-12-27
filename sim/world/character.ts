@@ -34,7 +34,7 @@ export function chartStats(world: World, player: PlayerState, allocated: readonl
   return computeStats(world.content, player.level, player.equipped, allocated, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, bearer), ...temper, ...boons, ...vowMods(player.powers)], player.wielding);
 }
 
-export function refreshHero(world: World, player: PlayerState): void {
+function reckonHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
   player.powers.sworn = player === world.player && world.setAside === null && shapedHere(world) !== null ? swornVows(world.content, world.run) : [];
   player.stats = chartStats(world, player, player.allocated);
@@ -42,7 +42,16 @@ export function refreshHero(world: World, player: PlayerState): void {
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);
   player.mana = Math.min(player.mana, player.stats.maxMana);
+}
+
+export function refreshHero(world: World, player: PlayerState): void {
+  reckonHero(world, player);
   world.events.push({ type: 'character_changed' });
+}
+
+export function refreshPowers(world: World, player: PlayerState): void {
+  reckonHero(world, player);
+  world.events.push({ type: 'powers_changed', hero: player.id });
 }
 
 export function heldForm(content: Content, player: PlayerState, base: SkillDef): SkillDef {

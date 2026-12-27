@@ -18,6 +18,7 @@ export const PRIVATE_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEven
   'explored',
   'checkpoint',
   'flasks_refilled',
+  'powers_changed',
   'tailwind_rise',
   'tailwind_end',
   'notice',

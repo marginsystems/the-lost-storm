@@ -2,7 +2,7 @@ import { auraOf } from '../content/aura-rules.ts';
 import type { AreaAura, AreaExposure } from '../content/shape-types.ts';
 import type { SkillDef, StatMod } from '../content/types.ts';
 import { skillMatches } from '../powers.ts';
-import { refreshHero } from './character.ts';
+import { refreshPowers } from './character.ts';
 import { sameFloor } from './floors.ts';
 import { findHero, sameSide } from './heroes.ts';
 import type { Actor, AreaState, BuffState, EmpowerState, PlayerState, World } from './types.ts';
@@ -45,7 +45,7 @@ export function raiseAura(world: World, area: AreaState): void {
     hero.powers.buffs.push({ key: `${key}:${wielded.weapon}:${index}`, mod, weapon: wielded.weapon, stacks: 1, timeLeft });
   });
   if (aura.skillMods.length > 0) hero.powers.empowers.push({ key, skillMods: aura.skillMods, look: null, timeLeft });
-  refreshHero(world, hero);
+  refreshPowers(world, hero);
 }
 
 export function dropAura(world: World, area: AreaState): void {
@@ -58,7 +58,7 @@ export function dropAura(world: World, area: AreaState): void {
   if (buffs.length === hero.powers.buffs.length && empowers.length === hero.powers.empowers.length) return;
   hero.powers.buffs = buffs;
   hero.powers.empowers = empowers;
-  refreshHero(world, hero);
+  refreshPowers(world, hero);
 }
 
 export function changesHolder(aura: AreaAura | null): boolean {
