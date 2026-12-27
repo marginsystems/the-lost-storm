@@ -103,15 +103,22 @@ function build(): Program | null {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   const gl: WebGL2RenderingContext | null = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
   if (gl === null) return null;
-  GPU.hold(loseContextOf(gl));
+  const release = loseContextOf(gl);
   const vertex: WebGLShader | null = compile(gl, gl.VERTEX_SHADER, VERTEX);
   const fragment: WebGLShader | null = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-  if (vertex === null || fragment === null) return null;
+  if (vertex === null || fragment === null) {
+    release();
+    return null;
+  }
   const program: WebGLProgram = gl.createProgram();
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) return null;
+  if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
+    release();
+    return null;
+  }
+  GPU.hold(release);
   gl.useProgram(program);
   const buffer: WebGLBuffer | null = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -123,14 +130,9 @@ function build(): Program | null {
 }
 
 let shared: Program | null | undefined;
-let lost: boolean = false;
 
 export function ditherRenderer(): DitherRenderer | null {
-  if (shared !== null && shared !== undefined && shared.gl.isContextLost()) lost = true;
-  if (shared === undefined || lost) {
-    shared = build();
-    lost = shared === null || shared.gl.isContextLost();
-  }
+  if (shared === undefined || shared?.gl.isContextLost() === true) shared = build();
   const ready: Program | null = shared;
   if (ready === null) return null;
   const { gl, canvas, program } = ready;

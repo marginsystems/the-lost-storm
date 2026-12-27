@@ -32,6 +32,10 @@ export function deviceBox(cssWidth: number, cssHeight: number, deviceRatio: numb
   return { width: Math.round(cssWidth * ratio), height: Math.round(cssHeight * ratio) };
 }
 
+export function setDitherMark(classes: Pick<DOMTokenList, 'contains' | 'toggle'>, mark: string | null, painted: boolean): void {
+  if (mark !== null && classes.contains(mark) !== painted) classes.toggle(mark, painted);
+}
+
 export function mountDither(host: HTMLElement, options: DitherOptions): DitherLayer {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.className = `${DITHER_LAYER.layerClass} ${options.className}`;
@@ -53,7 +57,7 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
       painted = null;
       canvas.width = 0;
       canvas.height = 0;
-      if (options.marks !== null) host.classList.remove(options.marks);
+      setDitherMark(host.classList, options.marks, false);
       return;
     }
     canvas.width = box.width;
@@ -61,7 +65,7 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
     context.clearRect(0, 0, box.width, box.height);
     context.drawImage(source, 0, 0);
     painted = box;
-    if (options.marks !== null) host.classList.add(options.marks);
+    setDitherMark(host.classList, options.marks, true);
   };
 
   new ResizeObserver((): void => {
@@ -86,6 +90,7 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
       if (painted === null) draw();
     },
     release(): void {
+      wanted = false;
       if (timer !== null) window.clearTimeout(timer);
       timer = null;
       painted = null;

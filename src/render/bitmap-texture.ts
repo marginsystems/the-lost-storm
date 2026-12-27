@@ -26,7 +26,7 @@ async function browserFlipsRows(): Promise<boolean> {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.width = 1;
   canvas.height = 2;
-  const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
+  const context: CanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
   if (context === null) {
     bitmap.close();
     return false;

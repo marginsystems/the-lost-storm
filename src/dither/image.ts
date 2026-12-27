@@ -1,7 +1,7 @@
 import type { PixelBox, RadialLayer } from './paint.ts';
 import type { DitherRenderer } from './gl.ts';
 import { ditherRenderer } from './gl.ts';
-import { deviceBox, DITHER_LAYER } from './layer.ts';
+import { deviceBox, DITHER_LAYER, setDitherMark } from './layer.ts';
 
 export const DITHER_IMAGE = {
   imageType: 'image/png',
@@ -31,7 +31,7 @@ export function mountDitherImage(element: HTMLElement, options: DitherImageOptio
 
   const fail = (): void => {
     painted = null;
-    element.classList.remove(options.marks);
+    setDitherMark(element.classList, options.marks, false);
   };
 
   const show = (blob: Blob | null): void => {
@@ -41,7 +41,7 @@ export function mountDitherImage(element: HTMLElement, options: DitherImageOptio
     }
     const next: string = URL.createObjectURL(blob);
     element.style.setProperty(options.property, `url("${next}")`);
-    element.classList.add(options.marks);
+    setDitherMark(element.classList, options.marks, true);
     if (url !== null) URL.revokeObjectURL(url);
     url = next;
   };
