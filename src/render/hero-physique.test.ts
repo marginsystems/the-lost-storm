@@ -64,3 +64,53 @@ void test('the arm slider keeps its range and never changes a different wearer o
   hero.dispose();
   other.dispose();
 });
+
+void test('the Traveller gains more at the thighs than the calves and keeps clearance at the knees and inseam', (): void => {
+  const source: BufferGeometry = new BufferGeometry();
+  source.setAttribute('position', new BufferAttribute(new Float32Array([
+    0.17, 0.74, 0.04, -0.17, 0.74, 0.04,
+    0.15, 0.335, -0.12, -0.15, 0.335, -0.12,
+    0.15, 0.542, 0.03, 0.14, 0.18, 0.01,
+    0.17, 0.95, 0.08, 0.009, 0.74, -0.04,
+  ]), 3));
+  const body: SkinnedMesh = new SkinnedMesh(source);
+  const hero = must(createHeroPhysique('man', DEFAULT_PROPORTIONS, true), 'Traveller');
+  hero.attach(body);
+  const rest = source.getAttribute('position');
+  const shaped = body.geometry.getAttribute('position');
+  const thigh: number = shaped.getX(0) - rest.getX(0);
+  const calf: number = shaped.getX(2) - rest.getX(2);
+  assert.ok(thigh > 0.005 && thigh < 0.008);
+  assert.ok(calf > 0.002 && calf < thigh * 0.6);
+  assert.ok(shaped.getZ(0) > rest.getZ(0));
+  assert.ok(shaped.getZ(2) < rest.getZ(2));
+  for (const i of [0, 2]) {
+    assert.equal(shaped.getX(i), -shaped.getX(i + 1));
+    assert.equal(shaped.getZ(i), shaped.getZ(i + 1));
+  }
+  for (let i: number = 0; i < rest.count; i += 1) {
+    assert.equal(shaped.getY(i), rest.getY(i));
+    if (i < 4) continue;
+    assert.equal(shaped.getX(i), rest.getX(i));
+    assert.equal(shaped.getZ(i), rest.getZ(i));
+  }
+  const other: SkinnedMesh = new SkinnedMesh(source);
+  const man = must(createHeroPhysique('man', DEFAULT_PROPORTIONS, false), 'other man');
+  man.attach(other);
+  const plain = other.geometry.getAttribute('position');
+  assert.deepEqual(plain.array, rest.array);
+  let lastThigh: number = -Infinity;
+  let lastCalf: number = -Infinity;
+  for (const legs of [0, 25, 49, 50, 51, 75, 100]) {
+    hero.set({ ...DEFAULT_PROPORTIONS, legs });
+    man.set({ ...DEFAULT_PROPORTIONS, legs });
+    assert.ok(shaped.getX(0) > lastThigh && shaped.getX(2) > lastCalf);
+    if (legs === 0) assert.deepEqual(shaped.array, plain.array);
+    if (legs === 100) assert.equal(shaped.getX(0), plain.getX(0));
+    lastThigh = shaped.getX(0);
+    lastCalf = shaped.getX(2);
+  }
+  hero.dispose();
+  man.dispose();
+  source.dispose();
+});

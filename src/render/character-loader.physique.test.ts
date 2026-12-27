@@ -12,7 +12,7 @@ import type { ActorPose } from './actor-pose.ts';
 import { skinnedMeshes } from './wearables.ts';
 import { isShadowCaster } from './shadow-caster.ts';
 
-const REST = { chest: 0, thigh: 1, head: 2, shoulder: 3, waist: 4, hips: 5, arm: 6, hand: 7, foot: 8, forearm: 9 } as const;
+const REST = { chest: 0, thigh: 1, head: 2, shoulder: 3, waist: 4, hips: 5, arm: 6, hand: 7, foot: 8, forearm: 9, calf: 10 } as const;
 const POINTS = [
   0.065, 1.33, 0.12,
   0.17, 0.77, 0.04,
@@ -24,6 +24,7 @@ const POINTS = [
   0.68, 1.44, -0.03,
   0.09, 0.05, 0.04,
   0.54, 1.49, -0.03,
+  0.15, 0.335, -0.115,
 ];
 const DT: number = 1 / 60;
 const APPEARANCE = { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false } as const;
@@ -38,7 +39,7 @@ function skin(root: Group): SkinnedMesh {
   const slots: number = POINTS.length / 3 * 4;
   geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(slots), 4));
   geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array(Array.from({ length: slots }, (_, index: number): number => index % 4 === 0 ? 1 : 0)), 4));
-  geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8, 6, 9, 7]);
+  geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8, 6, 9, 7, 1, 10, 8]);
   const mesh: SkinnedMesh = new SkinnedMesh(geometry, new MeshStandardMaterial());
   root.add(bone, mesh);
   mesh.bind(new Skeleton([bone]));
@@ -62,7 +63,7 @@ function made(frame: 'man', portrait: boolean = false): Made {
   const clips: RigClipSet = { idle, run: idle, gaits: [], hit: [], death: [], rise: null, actions: new Map(), unarmed: null, stances: new Map() };
   const loaded: LoadedRig = { def, template, clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
   const wearables: Map<string, LoadedWearable> = new Map();
-  for (const id of ['traveller_coat', 'linen_shirt']) {
+  for (const id of ['traveller_coat', 'linen_shirt', 'traveller_trousers', 'traveller_boots']) {
     const clothing: SkinnedMesh = skin(new Group());
     const garment = must(content.wearables.get(id), id);
     wearables.set(`${frame}/${id}`, { def: garment, frame, model: id, pieces: [clothing], drawn: [clothing], iconWith: [] });
@@ -94,6 +95,7 @@ void test('each slider shapes its own region of the man and leaves the head, han
       if (part === 'shoulders') assert.ok(rest.x - original.x > 0.012 && rest.x - original.x < 0.023);
       else if (part === 'arms') assert.ok(rest.z - original.z > 0.008 && rest.z - original.z < 0.016);
       else if (part === 'chest') assert.ok(rest.z - original.z > 0 && rest.z - original.z < 0.006);
+      else if (part === 'legs') assert.ok(rest.x - original.x > 0.005 && rest.x - original.x < 0.008);
       else assert.deepEqual(rest, original);
       rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, [part]: 100 } });
       const atMax: Vector3 = vertex(body, index);
@@ -109,6 +111,31 @@ void test('each slider shapes its own region of the man and leaves the head, han
       assert.deepEqual(vertex(body, index), rest);
     }
   }
+});
+
+void test('the Traveller’s trousers, boots and shadow follow the legs through a stride and a change of build', (): void => {
+  const { rig, body, second } = made('man');
+  const view = createActorView(rig, 1, 0);
+  for (const [piece, index] of [['traveller_trousers', REST.thigh], ['traveller_boots', REST.calf]] as const) {
+    rig.setWear([piece], []);
+    second.setWear([piece], []);
+    const meshes = skinnedMeshes(rig.model);
+    const garment = must(meshes.find((mesh: SkinnedMesh): boolean => mesh !== body && !isShadowCaster(mesh)), piece);
+    const shadow = must(meshes.find(isShadowCaster), 'shadow');
+    const shared = must(skinnedMeshes(second.model).find(isShadowCaster), 'default shadow');
+    const start: Vector3 = vertex(body, index);
+    assert.deepEqual(vertex(shared, index), start);
+    rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, legs: 80 } });
+    view.sync(DT, { ...STILL, motion: 'stride', gait: 7.6 }, OPTIONS);
+    assert.ok(vertex(body, index).x > start.x);
+    assert.deepEqual(vertex(garment, index), vertex(body, index));
+    assert.deepEqual(vertex(shadow, index), vertex(body, index));
+    assert.deepEqual(vertex(shared, index), start);
+    rig.setAppearance(DEFAULT_APPEARANCE);
+    assert.deepEqual(vertex(garment, index), start);
+  }
+  rig.dispose();
+  second.dispose();
 });
 
 void test('the male hero blinks independently and reduced motion immediately opens his eyes', (): void => {

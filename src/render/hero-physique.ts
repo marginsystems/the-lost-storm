@@ -54,6 +54,10 @@ const FOREARM = {
   elbow: 0.447, cuff: 0.526, peak: 0.548, wrist: 0.63, width: 0.114,
   y: 1.451, z: -0.079, bend: 0.485, hand: 0.642, offset: 0.016,
 } as const;
+const LEGS = {
+  thigh: [0.56, 0.7, 0.775, 0.92], thighGain: 0.44,
+  calf: [0.195, 0.335, 0.485], calfGain: 0.23, calfZ: -0.055,
+} as const;
 const TRAVELLER_FRAME: FrameShape = { ...FRAME.man, forearm: FOREARM };
 
 const SHAPE = {
@@ -132,6 +136,8 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
   const [legSideLo, legSideHi] = SHAPE.legSide;
   const forearm = frame.forearm;
   const fullness: number = (1 + w.arms) * 0.5;
+  const thighGain: number = LEGS.thighGain * (1 - Math.abs(w.legs));
+  const calfGain: number = LEGS.calfGain * (1 + w.legs);
   for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
     const x: number = rest.getX(vertex);
     const y: number = rest.getY(vertex);
@@ -156,14 +162,20 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
       armY += (y - forearm.y) * gain;
       armZ += (z - centreZ) * gain;
     }
-    const leg: number = w.legs * strength * (mage ? plateau(0.18, 0.43, 0.715, 0.858, y) : plateau(legLo, legStart, legEnd, legHi, y)) * smooth(legSideLo, legSideHi, across);
+    const side: number = smooth(legSideLo, legSideHi, across);
+    let leg: number = w.legs * strength * (mage ? plateau(0.18, 0.43, 0.715, 0.858, y) : plateau(legLo, legStart, legEnd, legHi, y)) * side;
+    let calf: number = 0;
+    if (frame === TRAVELLER_FRAME) {
+      if (y > LEGS.thigh[0] && y < LEGS.thigh[3]) leg += thighGain * plateau(...LEGS.thigh, y) * side;
+      if (y > LEGS.calf[0] && y < LEGS.calf[2]) calf = calfGain * band(...LEGS.calf, y) * side;
+    }
     position.setXYZ(
       vertex,
       x + sign * SHAPE.shoulderSpan * shoulder + x * (SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
-        + (x - sign * frame.legX) * SHAPE.legWidth * leg,
+        + (x - sign * frame.legX) * SHAPE.legWidth * (leg + calf),
       y + armY,
       z + depth * (SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
-        + armZ,
+        + armZ + (z - LEGS.calfZ) * SHAPE.legDepth * calf,
     );
   }
   position.needsUpdate = true;
