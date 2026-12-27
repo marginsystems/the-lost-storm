@@ -1,5 +1,6 @@
 import { PERF_PROTOCOL } from '../backend/api.ts';
 import type { PerfEnd, PerfWindowBody } from '../backend/api.ts';
+import type { SceneGaps } from './scene-gaps.ts';
 
 export const FRAME_SAMPLER = {
   windowMs: 60_000,
@@ -27,7 +28,7 @@ export interface RenderSample {
 }
 
 export interface FrameSampler {
-  frame(now: number, live: boolean, zone: string, monsters: number, deferred?: boolean): void;
+  frame(now: number, live: boolean, zone: string, monsters: number, deferred?: boolean, began?: number): void;
   wantsMeasure(now: number): boolean;
   measured(sample: RenderSample): void;
   worked(ms: number, queued: number): void;
@@ -104,7 +105,7 @@ interface Events {
 
 const NO_RENDER: RenderSample = { draws: 0, triangles: 0, textures: 0, geometries: 0, width: 0, height: 0, pixelRatio: 0 };
 
-export function createFrameSampler(emit: (window: PerfWindowBody) => void): FrameSampler {
+export function createFrameSampler(emit: (window: PerfWindowBody) => void, gaps?: SceneGaps): FrameSampler {
   const fine: Uint32Array = new Uint32Array(FINE_BUCKETS);
   const over: Uint32Array = new Uint32Array(PERF_PROTOCOL.overMs.length);
   const events: Events = { lost: 0, restored: 0, rearm: 0, offer: 0 };
@@ -147,13 +148,14 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
   const close = (now: number, reason: PerfEnd): void => {
     const current: string | null = zone;
     if (current === null || frames < FRAME_SAMPLER.minFrames) {
+      gaps?.close(null);
       reset();
       return;
     }
     const gpuMs: number | null = middle(gpuTimes);
     const perFrame = (sum: number): number => (workFrames === 0 ? 0 : hundredths(sum / workFrames));
     const [p50 = 0, p95 = 0, p99 = 0] = FRAME_SAMPLER.quantiles.map((quantile: number): number => tenths(fineQuantile(fine, frames, quantile, worst)));
-    emit({
+    const window: PerfWindowBody = {
       at: Math.max(0, Math.round(now)),
       end: reason,
       zone: current,
@@ -181,7 +183,9 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
       restored: events.restored,
       rearms: events.rearm,
       offers: events.offer,
-    });
+    };
+    emit(window);
+    gaps?.close(window);
     events.lost = 0;
     events.restored = 0;
     events.rearm = 0;
@@ -190,7 +194,7 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
   };
 
   return {
-    frame(now: number, live: boolean, inZone: string, monsters: number, deferred: boolean = false): void {
+    frame(now: number, live: boolean, inZone: string, monsters: number, deferred: boolean = false, began: number = now): void {
       if (!live) {
         last = null;
         return;
@@ -200,6 +204,7 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
         zone = inZone;
       }
       if (monsters > monstersPeak) monstersPeak = monsters;
+      gaps?.scene(last, now, began, deferred, inZone);
       if (deferred) return;
       const previous: number | null = last;
       last = now;
@@ -228,6 +233,7 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
     },
     worked(ms: number, queued: number): void {
       if (last === null) return;
+      gaps?.worked(ms, queued);
       workFrames += 1;
       workSpent += ms;
       queuedSum += queued;

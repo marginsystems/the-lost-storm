@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
-import { exploreGrid, revealAround } from '../../sim/world/exploration.ts';
+import { exploreGrid, exploredCells, revealAround } from '../../sim/world/exploration.ts';
 import { stepWorld } from '../../sim/world/step.ts';
 import { must, worldIn } from '../../test/support.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
@@ -13,13 +13,16 @@ import { createLayerPixels, LAYER } from './layer.ts';
 import type { LayerPixels, LayerRect } from './layer.ts';
 import { outlineOf, patchesIn } from './outline.ts';
 
+const content = loadContent();
+
 function freshWorld(): World {
   return createWorld(loadContent(), { seed: 1, save: null, opening: true });
 }
 
-void test('a layer paints the whole grid once, then nothing until more is explored', () => {
+void test('a fully explored layer paints the whole grid once and skips unchanged revisions', () => {
   const world: World = freshWorld();
   const pixels: LayerPixels = createLayerPixels();
+  exploredCells(world, world.zone).fill(1);
   const first: LayerRect | null = pixels.update(world);
   assert.deepEqual(first, { column: 0, row: 0, columns: world.grid.columns, rows: world.grid.rows });
   assert.equal(pixels.update(world), null);
@@ -50,12 +53,49 @@ void test('a step into new ground repaints only the cells around it, and matches
 void test('a new grid repaints in full', () => {
   const world: World = freshWorld();
   const pixels: LayerPixels = createLayerPixels();
+  exploredCells(world, world.zone).fill(1);
   pixels.update(world);
   world.grid = { ...world.grid };
   assert.deepEqual(pixels.update(world), { column: 0, row: 0, columns: world.grid.columns, rows: world.grid.rows });
 });
 
-const content = loadContent();
+void test('a fresh Descent traces only revealed patches and clears the previous layer even for a blank new route', (): void => {
+  const host = must(content.zones.get('lava_depths_3'), 'Lava Depths');
+  const world: World = worldIn(content, host.id, 29);
+  const floor = buildDescent(content, host, { zone: host.id, pins: [], depth: 5, route: { layout: 2, seed: 23, choices: [] } });
+  world.zone = floor;
+  world.grid = zoneGrid(content, floor);
+  const cells: Uint8Array = exploredCells(world, floor);
+  const full: LayerPixels = createLayerPixels();
+  cells.fill(1);
+  full.update(world);
+  cells.fill(0);
+  assert.ok(revealAround(world, floor.playerStart));
+  full.update(world);
+  const fresh: LayerPixels = createLayerPixels();
+  const rect: LayerRect = must(fresh.update(world), 'arrival');
+  assert.ok(rect.columns * rect.rows < fresh.columns * fresh.rows / 10);
+  assert.deepEqual(fresh.data, full.data);
+  const all = patchesIn({ column: 0, row: 0, columns: full.columns, rows: full.rows }, full.columns, full.rows);
+  const visible = patchesIn(rect, fresh.columns, fresh.rows);
+  assert.ok(visible.length < all.length / 4);
+  let strokes: number = 0;
+  for (const patch of all) {
+    const lines = outlineOf(full, patch);
+    const traced: boolean = visible.some((p): boolean => p.column === patch.column && p.row === patch.row);
+    assert.deepEqual(traced ? outlineOf(fresh, patch) : { clear: [], faint: [] }, lines);
+    strokes += lines.clear.length + lines.faint.length;
+  }
+  assert.ok(strokes > 0);
+  const old = fresh.data;
+  world.grid = { ...world.grid };
+  cells.fill(0);
+  assert.deepEqual(fresh.update(world), { column: 0, row: 0, columns: 0, rows: 0 });
+  assert.notEqual(fresh.data, old);
+  assert.ok(fresh.data.every((value: number): boolean => value === 0));
+  assert.equal(fresh.update(world), null);
+});
+
 const voidId: string = must([...content.zones.values()].find((zone: ZoneDef): boolean => zone.kind === 'void'), 'void zone').id;
 
 function wallCells(pixels: LayerPixels): number[] {

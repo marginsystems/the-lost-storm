@@ -1,6 +1,7 @@
 import type { WebGLInfo, WebGLRenderer } from 'three';
 import type { PerfEnd, PerfFactsBody, PerfWindowBody, PlayerEventBody } from '../backend/api.ts';
 import { createBrowserPerfClient, pagePlay } from '../backend/browser.ts';
+import { noteInConsole } from '../backend/console-log.ts';
 import type { PerfClient, PerfOutcome } from '../backend/perf-api.ts';
 import type { GraphicsSettings } from '../settings/settings.ts';
 import type { QualityName } from '../mobile/quality.ts';
@@ -15,6 +16,7 @@ import type { FrameStart, FreezeWatch, LongFrame } from './freeze-watch.ts';
 import type { GpuTimer } from './gpu-timer.ts';
 import { createGpuTimer } from './gpu-timer.ts';
 import { watchLongFrames } from './long-frames.ts';
+import { createSceneGaps, SCENE_GAPS, type GapSummary, type SceneGaps } from './scene-gaps.ts';
 import { answered, due, emptyOutbox, queued, takeBatch } from './perf-outbox.ts';
 import type { PerfHeader, PerfOutbox, Taken } from './perf-outbox.ts';
 
@@ -71,9 +73,37 @@ function startFreezeWatch(deps: PerfDeps): FreezeWatch {
   return watch;
 }
 
+function localGaps(deps: PerfDeps): SceneGaps | undefined {
+  if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get(SCENE_GAPS.query) !== '1') return undefined;
+  const gaps: SceneGaps = createSceneGaps((sample: PerfWindowBody, summary: GapSummary): void => {
+    const { zone, ms, frames, p95, p99, end } = sample;
+    const { width, height } = deps.drawn();
+    noteInConsole(`Scene gaps ${JSON.stringify({ zone, ms, frames, p95, p99, end, canvas: [width, height], ...summary })}`);
+  });
+  window.addEventListener('resize', (): void => gaps.resized(performance.now()));
+  return gaps;
+}
+
+function offlineReports(deps: PerfDeps, gaps: SceneGaps | undefined): PerfReports {
+  if (gaps === undefined) return SILENT;
+  const sampler: FrameSampler = createFrameSampler(nothing, gaps);
+  document.addEventListener('visibilitychange', (): void => {
+    if (document.hidden) sampler.end(performance.now(), 'hidden');
+  });
+  return {
+    ...SILENT,
+    frame(start: FrameStart, deferred: boolean): void {
+      sampler.frame(start.now, deps.inPlay() && !document.hidden, deps.world.zone.id, 0, deferred, start.began);
+    },
+    worked: (ms: number, gpuQueued: number): void => sampler.worked(ms, gpuQueued),
+    left: (): void => sampler.end(performance.now(), 'left'),
+  };
+}
+
 export function startPerfReports(deps: PerfDeps): PerfReports {
   const client: PerfClient | null = createBrowserPerfClient(deps.serverUrl);
-  if (client === null) return SILENT;
+  const gaps: SceneGaps | undefined = localGaps(deps);
+  if (client === null) return offlineReports(deps, gaps);
   const crashes: CrashWatch = startCrashWatch({ serverUrl: deps.serverUrl, build: deps.build, renderer: deps.renderer, world: deps.world, tier: (): string => deps.tier(), report: (events: readonly PlayerEventBody[]): void => deps.report(events) });
   const freezes: FreezeWatch = startFreezeWatch(deps);
   let info: WebGLInfo = deps.renderer.info;
@@ -104,7 +134,7 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   };
   const sampler: FrameSampler = createFrameSampler((window: PerfWindowBody): void => {
     box = queued(box, window);
-  });
+  }, gaps);
   const finish = (reason: PerfEnd): void => {
     sampler.end(performance.now(), reason);
     pump(reason !== 'left');
@@ -127,7 +157,7 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
       const { now } = start;
       drawn = false;
       const live: boolean = deps.inPlay() && document.visibilityState === 'visible';
-      sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world), deferred);
+      sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world), deferred, start.began);
       const spent: number | null = timer.take();
       if (spent !== null) sampler.timed(spent);
       freezes.frame(now, live, start);

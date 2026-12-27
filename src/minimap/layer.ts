@@ -113,7 +113,7 @@ function seenAround(seen: Uint8Array, explore: ExploreGrid, x: number, z: number
   return share * share * (3 - 2 * share);
 }
 
-function changedCells(before: Uint8Array, after: Uint8Array, explore: ExploreGrid): LayerRect | null {
+function changedCells(before: Uint8Array | null, after: Uint8Array, explore: ExploreGrid): LayerRect | null {
   let left: number = explore.columns;
   let top: number = explore.rows;
   let right: number = -1;
@@ -121,7 +121,7 @@ function changedCells(before: Uint8Array, after: Uint8Array, explore: ExploreGri
   for (let row: number = 0; row < explore.rows; row += 1) {
     const start: number = row * explore.columns;
     for (let column: number = 0; column < explore.columns; column += 1) {
-      if (before[start + column] === after[start + column]) continue;
+      if ((before === null ? 0 : before[start + column]) === after[start + column]) continue;
       left = Math.min(left, column);
       right = Math.max(right, column);
       top = Math.min(top, row);
@@ -212,15 +212,16 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
         data = new Uint8ClampedArray(columns * rows * LAYER.channels);
         lightField = new Float32Array(columns * rows);
       }
-      if (resized || stampChanged) {
+      if (!resized && stampChanged) {
         drawnSeen = seen.slice();
         const whole: LayerRect = { column: 0, row: 0, columns, rows };
         fill(nav, explore, seen, whole);
         return whole;
       }
-      const cells: LayerRect | null = changedCells(drawnSeen, seen, explore);
-      if (cells === null) return null;
-      drawnSeen.set(seen);
+      const cells: LayerRect | null = changedCells(resized ? null : drawnSeen, seen, explore);
+      if (resized) drawnSeen = seen.slice();
+      else if (cells !== null) drawnSeen.set(seen);
+      if (cells === null) return resized ? { column: 0, row: 0, columns: 0, rows: 0 } : null;
       const rect: LayerRect = navRect(cells, nav, explore);
       fill(nav, explore, seen, rect);
       return rect;
@@ -262,11 +263,12 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
         canvas.height = pixels.rows;
         image = new ImageData(pixels.data, pixels.columns, pixels.rows);
       }
+      width = world.grid.columns * world.grid.cellSize;
+      height = world.grid.rows * world.grid.cellSize;
+      if (rect.columns === 0 || rect.rows === 0) return true;
       const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
       if (context === null) return false;
       context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
-      width = world.grid.columns * world.grid.cellSize;
-      height = world.grid.rows * world.grid.cellSize;
       for (const patch of patchesIn(rect, pixels.columns, pixels.rows)) {
         const id: number = patch.row * pixels.columns + patch.column;
         const lines: OutlineLines = outlineOf(pixels, patch);

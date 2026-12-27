@@ -1,7 +1,6 @@
 import { Vector2 } from 'three';
 import { piecesHolding } from '../../sim/world/count.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
-import { renderBudget } from '../mobile/quality.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
 import { browserTagMeasure, clientBox, createTagSizes } from './tag-sizes.ts';
@@ -215,7 +214,6 @@ export interface BarCanvasFrame extends TagSize {
   readonly left: number;
   readonly top: number;
   readonly scale: number;
-  readonly mobile: boolean;
 }
 
 function canvasSpan(span: number, step: number, limit: number, held: number): number {
@@ -227,23 +225,34 @@ function canvasOrigin(start: number, end: number, span: number, limit: number, h
   return Math.max(0, Math.min(limit - span, Math.floor((start + end - span) / 2)));
 }
 
-export function barCanvasFrame(draws: readonly BarPaint[], view: TagSize, scale: number, mobile: boolean, previous: BarCanvasFrame | null): BarCanvasFrame | null {
+interface BarBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+function barBounds({ state, box, left, top }: BarPaint, scale: number): BarBounds {
+  const margin: number = Math.ceil(BAR_CANVAS.shadowMargin * Math.max(1, scale));
+  const end: number = left + state.width * Math.max(1, state.fill, state.trail);
+  return {
+    left: Math.floor((box === null ? left : Math.min(left, box.x - box.width / 2)) * scale) - margin,
+    right: Math.ceil((box === null ? end : Math.max(end, box.x + box.width / 2)) * scale) + margin,
+    top: Math.floor((box === null ? top : Math.min(top, box.y - box.height / 2)) * scale) - margin,
+    bottom: Math.ceil((top + state.height) * scale) + margin,
+  };
+}
+
+export function barCanvasFrame(draws: readonly BarPaint[], view: TagSize, scale: number, previous: BarCanvasFrame | null): BarCanvasFrame | null {
   if (draws.length === 0 || view.width <= 0 || view.height <= 0) return null;
-  if (!mobile) return { left: 0, top: 0, width: Math.round(view.width * scale), height: Math.round(view.height * scale), scale, mobile };
   const fullWidth: number = Math.ceil(view.width * scale);
   const fullHeight: number = Math.ceil(view.height * scale);
-  const margin: number = Math.ceil(BAR_CANVAS.shadowMargin * Math.max(1, scale));
   let left: number = fullWidth;
   let top: number = fullHeight;
   let right: number = 0;
   let bottom: number = 0;
   for (const draw of draws) {
-    const { state, box } = draw;
-    const barEnd: number = draw.left + state.width * Math.max(1, state.fill, state.trail);
-    const x0: number = Math.floor((box === null ? draw.left : Math.min(draw.left, box.x - box.width / 2)) * scale) - margin;
-    const x1: number = Math.ceil((box === null ? barEnd : Math.max(barEnd, box.x + box.width / 2)) * scale) + margin;
-    const y0: number = Math.floor((box === null ? draw.top : box.y - box.height / 2) * scale) - margin;
-    const y1: number = Math.ceil((draw.top + state.height) * scale) + margin;
+    const { left: x0, right: x1, top: y0, bottom: y1 } = barBounds(draw, scale);
     if (x0 >= fullWidth || x1 <= 0 || y0 >= fullHeight || y1 <= 0) continue;
     left = Math.min(left, Math.max(0, x0));
     top = Math.min(top, Math.max(0, y0));
@@ -251,14 +260,19 @@ export function barCanvasFrame(draws: readonly BarPaint[], view: TagSize, scale:
     bottom = Math.max(bottom, Math.min(fullHeight, y1));
   }
   if (left >= right || top >= bottom) return null;
-  const held: BarCanvasFrame | null = previous?.mobile === true && previous.scale === scale ? previous : null;
+  const held: BarCanvasFrame | null = previous?.scale === scale ? previous : null;
   const width: number = canvasSpan(right - left, BAR_CANVAS.widthStep, fullWidth, held?.width ?? 0);
   const height: number = canvasSpan(bottom - top, BAR_CANVAS.heightStep, fullHeight, held?.height ?? 0);
   return {
     left: canvasOrigin(left, right, width, fullWidth, held?.left ?? 0),
     top: canvasOrigin(top, bottom, height, fullHeight, held?.top ?? 0),
-    width, height, scale, mobile,
+    width, height, scale,
   };
+}
+
+export function barInFrame(draw: BarPaint, frame: BarCanvasFrame): boolean {
+  const bounds: BarBounds = barBounds(draw, frame.scale);
+  return bounds.right > frame.left && bounds.left < frame.left + frame.width && bounds.bottom > frame.top && bounds.top < frame.top + frame.height;
 }
 
 export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBars {
@@ -274,19 +288,19 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   let frame: BarCanvasFrame | null = null;
   let idle: number = 0;
 
-  const fit = (target: CanvasRenderingContext2D, draws: readonly BarDraw[], dt: number): boolean => {
-    const next: BarCanvasFrame | null = barCanvasFrame(draws, rootSize.size(root), window.devicePixelRatio, renderBudget().name === 'mobile', frame);
+  const fit = (target: CanvasRenderingContext2D, draws: readonly BarDraw[], dt: number): BarCanvasFrame | null => {
+    const next: BarCanvasFrame | null = barCanvasFrame(draws, rootSize.size(root), window.devicePixelRatio, frame);
     if (next === null) {
       idle += dt;
-      if (frame?.mobile === true && idle >= BAR_CANVAS.releaseAfter) {
+      if (frame !== null && idle >= BAR_CANVAS.releaseAfter) {
         canvas.width = 1;
         canvas.height = 1;
         frame = null;
       }
-      return false;
+      return null;
     }
     idle = 0;
-    const { width, height, scale, left, top, mobile } = next;
+    const { width, height, scale, left, top } = next;
     if (frame?.width !== width || frame.height !== height) {
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
@@ -294,16 +308,16 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
       target.resetTransform();
       target.clearRect(0, 0, width, height);
     }
-    if (frame?.width !== width || frame.height !== height || frame.scale !== scale || frame.mobile !== mobile) {
-      canvas.style.width = mobile ? `${width / scale}px` : '';
-      canvas.style.height = mobile ? `${height / scale}px` : '';
+    if (frame?.width !== width || frame.height !== height || frame.scale !== scale) {
+      canvas.style.width = `${width / scale}px`;
+      canvas.style.height = `${height / scale}px`;
     }
-    if (frame?.left !== left || frame.top !== top || frame.scale !== scale || frame.mobile !== mobile) {
-      canvas.style.transform = mobile ? `translate(${left / scale}px, ${top / scale}px)` : '';
+    if (frame?.left !== left || frame.top !== top || frame.scale !== scale) {
+      canvas.style.transform = `translate(${left / scale}px, ${top / scale}px)`;
     }
     target.setTransform(scale, 0, 0, scale, -left, -top);
     frame = next;
-    return true;
+    return next;
   };
 
   return {
@@ -352,11 +366,11 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         draws.push({ id: monster.id, state, look, left: point.x - state.width / 2, top, x: point.x, plate, box });
       }
       const clear: ReadonlySet<number> = clearPlates(boxes);
-      const drawn: boolean = fit(context, draws, dt);
+      const painted: BarCanvasFrame | null = fit(context, draws, dt);
       for (const draw of draws) {
         const { state, look, left, top } = draw;
         state.name = approach(state.name, clear.has(draw.id) ? 1 : 0, dt, NAME_PLATES.fadeRate);
-        if (!drawn) continue;
+        if (painted === null || !barInFrame(draw, painted)) continue;
         context.globalAlpha = state.alpha;
         drawBar(context, look, left, top, state);
         if (draw.plate === null || state.name < HEALTH_BARS.gone) continue;
@@ -367,6 +381,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         if (!seen.has(id)) states.delete(id);
       }
       context.globalAlpha = 1;
+      const drawn: boolean = painted !== null;
       if (drawn === shown) return;
       shown = drawn;
       canvas.style.visibility = canvasVisibility(drawn);
