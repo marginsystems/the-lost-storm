@@ -49,6 +49,22 @@ void test('the fine histogram folds into the fixed protocol buckets, which line 
   assert.equal(fineQuantile(fine, 60, 1, 2400), 2400);
 });
 
+void test('the next scene includes the full gap across callbacks deferred under GPU pressure', (): void => {
+  const run: Run = start();
+  frames(run, 12, 16);
+  for (let index: number = 0; index < 6; index += 1) {
+    run.clock.now += 16;
+    run.sampler.frame(run.clock.now, true, 'hideout', 25, true);
+  }
+  frames(run, 1, 16);
+  run.sampler.end(run.clock.now, 'left');
+  const window: PerfWindowBody = only(run);
+  assert.equal(window.frames, 12);
+  assert.equal(window.monsters, 25);
+  assert.equal(window.worst, 112);
+  assert.deepEqual(window.over, [1, 1, 1, 0]);
+});
+
 void test('a steady minute closes as one timed window with its frames, quantiles and render facts', (): void => {
   const run: Run = start();
   run.sampler.frame(run.clock.now, true, 'hideout', 0);

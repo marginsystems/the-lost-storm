@@ -70,6 +70,8 @@ float rainDepth( vec2 p, float wet ) {
 const CONTACTS: string = `
 uniform vec4 uRainSteps[ ${RAIN_STEPS.length} ];
 vec2 rainWakes( vec2 p, float span ) {
+  float resolved = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, span * ${glsl(WAKE.frequency)} );
+  if ( resolved <= 0.0 ) return vec2( 0.0 );
   vec2 slope = vec2( 0.0 );
   for ( int i = 0; i < ${RAIN_STEPS.length}; i++ ) {
     vec4 foot = uRainSteps[ i ];
@@ -84,7 +86,6 @@ vec2 rainWakes( vec2 p, float span ) {
     float wave = cos( ${glsl(WAKE.frequency)} * front ) * exp( -${glsl(WAKE.envelope)} * abs( front ) );
     slope += radial / max( distanceOut, ${glsl(WAKE.least)} ) * energy * wave;
   }
-  float resolved = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, span * ${glsl(WAKE.frequency)} );
   return slope * ${glsl(WAKE.tilt)} * resolved;
 }
 `;
@@ -146,7 +147,7 @@ function rainNormal(kind: RainBed, wet: number): string {
     '  vec2 rainSlope = rainWakes( rainPoint.xz, rainSpan );',
     ...(kind === 'film' ? [] : [
       `  float rainFine = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, rainSpan * ${glsl(SHOWERS.dripWave)} );`,
-      `  rainSlope += rainDrips( rainPoint.xz ) * rainFine * min( 1.0, uRainFall * ${glsl(s.drops)} );`,
+      `  if ( rainFine > 0.0 && uRainFall > 0.0 ) rainSlope += rainDrips( rainPoint.xz ) * rainFine * min( 1.0, uRainFall * ${glsl(s.drops)} );`,
     ]),
     '  normal = normalize( normal - mat3( viewMatrix ) * vec3( rainSlope.x, 0.0, rainSlope.y ) * rainCover );',
     '}',

@@ -5,6 +5,7 @@ import { createFakeClock, createFakeTimers } from '../test/backend-support.ts';
 import { createSceneDraw, FRAME_GATE, frameGate } from './frame-gate.ts';
 import type { FrameGate, FrameState, SceneDraw } from './frame-gate.ts';
 import { FRAME_LOOP, runFrames } from './frame-loop.ts';
+import { RENDER_SCALE } from './render/render-scale.ts';
 
 const PLAYING: FrameState = { playing: true, blocking: false, lost: false, menuOpen: false, hidden: false, presenting: true, covered: false, gpuQueued: 0 };
 
@@ -106,6 +107,24 @@ void test('scene draws resume immediately when the GPU drains and retry if a fen
   assert.equal(draw(retry + 2, full - 1, false), true);
   assert.equal(draw(retry * 3, full, false), false);
   assert.equal(draw(retry * 4, full, false), true);
+});
+
+void test('a burst of animation callbacks cannot pile five scenes onto a busy GPU', (): void => {
+  const draw: SceneDraw = createSceneDraw();
+  let queued: number = 0;
+  for (let now: number = 0; now < FRAME_GATE.retryMs; now += 8) {
+    if (draw(now, queued, false)) queued += 1;
+  }
+  assert.equal(queued, 3);
+  assert.equal(draw(FRAME_GATE.retryMs, queued - 1, false), true);
+});
+
+void test('Auto still reaches its existing deep pressure threshold while native drains earlier', (): void => {
+  const draw: SceneDraw = createSceneDraw();
+  assert.equal(draw(0, RENDER_SCALE.deepQueue - 1, false, true), true);
+  assert.equal(draw(8, RENDER_SCALE.deepQueue, false, true), false);
+  assert.equal(draw(16, RENDER_SCALE.deepQueue - 1, false, false), false);
+  assert.equal(draw(24, RENDER_SCALE.deepQueue - 1, false, true), true);
 });
 
 void test('timer recovery leaves the first draw to the browser and preserves input and world steps', (): void => {

@@ -11,7 +11,7 @@ export interface FenceContext {
 }
 
 export interface GpuQueue {
-  mark(): number;
+  mark(submit?: 'flush' | 'present'): number;
   finished(ticket: number): boolean;
   waiting(): number;
 }
@@ -36,7 +36,7 @@ export function createGpuQueue(context: FenceContext | null): GpuQueue {
     }
   };
   return {
-    mark(): number {
+    mark(submit: 'flush' | 'present' = 'flush'): number {
       if (context === null) return completed;
       const sync: WebGLSync | null = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync === null) {
@@ -45,7 +45,7 @@ export function createGpuQueue(context: FenceContext | null): GpuQueue {
       }
       open.push(sync);
       placed += 1;
-      context.flush();
+      if (submit === 'flush') context.flush();
       return placed;
     },
     finished(ticket: number): boolean {

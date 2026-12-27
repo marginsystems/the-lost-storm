@@ -149,7 +149,7 @@ export interface Stage {
   resize(): void;
   readonly pixelRatio: number;
   wholeCanvas(): void;
-  render(): void;
+  render(submit?: 'flush' | 'present'): void;
   lookKey(next: GraphicsPreset, display?: Display): string;
   inLook<T>(next: GraphicsPreset, display: Display, work: () => T): T;
   compileLook(next: GraphicsPreset, display?: Display): Promise<void>;
@@ -510,7 +510,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       tear = pass;
       apply();
     },
-    render(): void {
+    render(submit: 'flush' | 'present' = 'flush'): void {
       nextPoseTick();
       sized.forScene();
       if (composer === null || sceneTarget === null) renderer.getDrawingBufferSize(drawing);
@@ -537,7 +537,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       );
       quietLamps(renderer, scene);
       if (spareUsed) dropSpare();
-      gpu.mark();
+      gpu.mark(submit);
       if (!tier.releaseOtherZones) holdPrograms(renderer);
     },
     gpu,

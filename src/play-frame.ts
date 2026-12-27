@@ -4,6 +4,7 @@ import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
 import type { BreakState, FrameGate, FrameState, SceneDraw } from './frame-gate.ts';
 import { createSceneDraw, frameGate, sparesFrame, stoppedAtBreak } from './frame-gate.ts';
+import { FRAME_LOOP } from './frame-loop.ts';
 import { element } from './dom-element.ts';
 import type { FramePace } from './frame-pace.ts';
 import { createFramePace } from './frame-pace.ts';
@@ -93,6 +94,7 @@ export interface PlayFrame {
 }
 
 interface FrameTime {
+  readonly firstFallback: boolean;
   readonly now: number;
   readonly began: number;
   readonly seconds: number;
@@ -284,22 +286,26 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   if (parts.watching === null) boot.launch.update(world, dt, gate.queue);
   parts.hurtVignette.show(scene.effects.hurt);
   if (presenting) extras.glitches.update(seconds, dt, gate.queue && !transition.blocking ? worldDt : 0);
-  extras.perf.frame(now);
   portal.gameplay(gate.queue && !session.lobbyOpen, stoppedAtBreak(stopState(parts)));
   tracker.frame(now, session.inWorld && !parts.replaced() && !transition.blocking && document.visibilityState === 'visible');
   if (transition.blocking && transition.presenting) play.hud.rehearse();
 }
 
-function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw, firstFallback: boolean): void {
+function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw): void {
+  const { firstFallback } = time;
   const { services, session, scene, play, extras, travel, stage, portal } = parts;
   const { renderScale } = scene;
-  if (portal.paused() || session.lobby?.render(time.dt) === true || !gate.draw || play.hud.coversScene()) return;
-  if (travel.transition.blocking || draw(time.now, time.gpuQueued, firstFallback)) {
+  const covered: boolean = portal.paused() || session.lobby?.render(time.dt) === true || !gate.draw || play.hud.coversScene();
+  const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
+  const deferred: boolean = !covered && !travel.transition.blocking && !draw(time.now, time.gpuQueued, firstFallback, adaptive);
+  if (!deferred) play.hud.measureFrame(travel.transition.blocking ? 'veiled' : 'shown');
+  extras.perf.frame(time, deferred);
+  if (covered) return;
+  if (!deferred) {
     extras.perf.beforeRender(time.now);
-    stage.render();
+    stage.render(travel.transition.blocking || firstFallback || time.interval >= FRAME_LOOP.fallbackMs ? 'flush' : 'present');
     extras.perf.afterRender();
   }
-  const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
   const moved: boolean = renderScale.fit(adaptive ? stage.pixelRatio : 1);
   if (!adaptive) return;
   const work = { intervalMs: time.interval, workMs: performance.now() - time.began, gpuQueued: time.gpuQueued };
@@ -327,19 +333,19 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     pace.setRate(tier.frameRate);
     scene.renderScale.pace(tier.frameRate);
   });
-  const timeAt = (now: number, began: number): FrameTime => {
+  const timeAt = (now: number, began: number, firstFallback: boolean): FrameTime => {
     const interval: number = last > 0 ? now - last : 0;
     const seconds: number = now / 1000;
     const dt: number = Math.min(PLAY_FRAME.maxSeconds, Math.max(0, (now - last) / 1000));
     if (last > 0) travel.transition.frame(now - last);
     last = now;
-    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued() };
+    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued(), firstFallback };
   };
   return {
     frame(now: number, firstFallback: boolean): void {
       if (!pace.due(now)) return;
       const began: number = performance.now();
-      const time: FrameTime = timeAt(now, began);
+      const time: FrameTime = timeAt(now, began, firstFallback);
       const parting: boolean = leaving.step(parts.session.playing, parts.session.covering);
       const gate: FrameGate = gateFor(parts, time.gpuQueued, parting);
       if (gate.present && !play.hud.coversScene()) {
@@ -356,7 +362,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
         hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
       } else sound.lifePlayback.stopGate();
       updateAround(parts, time, gate, presenting);
-      renderFrame(parts, time, gate, draw, firstFallback);
+      renderFrame(parts, time, gate, draw);
       parts.saves.frame(time.dt);
       parts.extras.perf.worked(performance.now() - began, time.gpuQueued);
     },

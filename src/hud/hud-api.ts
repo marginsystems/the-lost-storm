@@ -53,6 +53,7 @@ export interface HudApi {
 
 export interface Hud {
   readonly targets: FrameTargets;
+  measureFrame(view: FrameView): void;
   update(dt: number, view: FrameView): void;
   readInput(source: () => string): void;
   refreshItems(): void;

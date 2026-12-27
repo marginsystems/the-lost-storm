@@ -402,12 +402,14 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     readInput(source: () => string): void {
       fps.readInput(source);
     },
+    measureFrame(view: FrameView): void {
+      fps.frame(performance.now(), view);
+    },
     update(dt: number, view: FrameView): void {
       if (view === 'shown') painted.clear();
       const world = api.world;
       playerTrade?.update(Date.now());
       party?.update(Date.now());
-      fps.frame(performance.now(), view);
       globes.update(world.player, dt);
       tailwind.update(world.player.tailwind, world.content.tailwind, dt);
       api.auction?.watch(Date.now(), world.service?.kind === 'auction');

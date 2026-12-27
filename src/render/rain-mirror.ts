@@ -171,11 +171,14 @@ export function createRainMirror(samples: number): RainMirror {
       uniforms.uRainMirror.value = target.texture;
       uniforms.uRainOn.value = 1;
       const { autoUpdate, needsUpdate } = renderer.shadowMap;
+      const { matrixWorldAutoUpdate } = scene;
       try {
+        if (!reuse) scene.matrixWorldAutoUpdate = false;
         renderer.shadowMap.autoUpdate = false;
         renderer.shadowMap.needsUpdate = false;
         renderer.render(scene, viewer);
       } finally {
+        scene.matrixWorldAutoUpdate = matrixWorldAutoUpdate;
         renderer.shadowMap.autoUpdate = autoUpdate;
         renderer.shadowMap.needsUpdate = needsUpdate;
         reset();

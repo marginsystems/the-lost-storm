@@ -27,7 +27,7 @@ export interface RenderSample {
 }
 
 export interface FrameSampler {
-  frame(now: number, live: boolean, zone: string, monsters: number): void;
+  frame(now: number, live: boolean, zone: string, monsters: number, deferred?: boolean): void;
   wantsMeasure(now: number): boolean;
   measured(sample: RenderSample): void;
   worked(ms: number, queued: number): void;
@@ -190,7 +190,7 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
   };
 
   return {
-    frame(now: number, live: boolean, inZone: string, monsters: number): void {
+    frame(now: number, live: boolean, inZone: string, monsters: number, deferred: boolean = false): void {
       if (!live) {
         last = null;
         return;
@@ -199,9 +199,10 @@ export function createFrameSampler(emit: (window: PerfWindowBody) => void): Fram
         if (zone !== null) close(now, 'zone');
         zone = inZone;
       }
+      if (monsters > monstersPeak) monstersPeak = monsters;
+      if (deferred) return;
       const previous: number | null = last;
       last = now;
-      if (monsters > monstersPeak) monstersPeak = monsters;
       if (previous === null) return;
       const ms: number = now - previous;
       if (ms <= 0) return;

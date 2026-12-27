@@ -75,6 +75,21 @@ void test('every drawn frame waits in the queue until the GPU has finished it, o
   assert.equal(queue.waiting(), 0);
 });
 
+void test('presenting submits its own fence while offscreen work still flushes immediately', (): void => {
+  const gl: FakeFences = fakeFences();
+  const queue: GpuQueue = createGpuQueue(gl);
+  const screen: number = queue.mark('present');
+  assert.equal(gl.flushes, 0);
+  const upload: number = queue.mark();
+  assert.equal(gl.flushes, 1);
+  assert.equal(queue.waiting(), 2);
+  gl.finish(1);
+  assert.equal(queue.finished(screen), true);
+  assert.equal(queue.finished(upload), false);
+  gl.finish(1);
+  assert.equal(queue.waiting(), 0);
+});
+
 void test('without fences, as on WebGL 1, nothing ever waits', (): void => {
   const queue: GpuQueue = createGpuQueue(null);
   queue.mark();

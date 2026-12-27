@@ -51,6 +51,23 @@ void test('a freeze is reported once its long frame has had time to arrive, with
   ]);
 });
 
+void test('a gap outside script work preserves the queue and callback timing on both sides', (): void => {
+  const at: Bench = bench();
+  play(at, WARM_FRAMES);
+  const from: number = at.now + FRAME;
+  const to: number = from + 200;
+  at.watch.frame(from, true, { now: from, began: from + 3, gpuQueued: 3, firstFallback: false });
+  at.watch.worked(2.4, false);
+  at.watch.frame(to, true, { now: to, began: to, gpuQueued: 1, firstFallback: true });
+  at.watch.worked(45, true);
+  at.watch.longFrame(longFrame(from, to, 11, 0));
+  at.watch.hidden();
+  const fields = at.sent[0]?.fields;
+  assert.equal(fields?.['busy'], 'outside');
+  assert.equal(fields['what'], 'prev 2ms skip q3>1 lag 3>0ms timer FrameRequestCallback step');
+  assert.equal(fields['ms'], 200);
+});
+
 void test('a report fits what the server accepts', (): void => {
   const at: Bench = bench();
   play(at, WARM_FRAMES);

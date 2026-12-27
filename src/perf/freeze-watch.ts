@@ -41,13 +41,22 @@ export interface FreezeDeps {
   report(event: PlayerEventBody): void;
 }
 
+export interface FrameStart {
+  readonly now: number;
+  readonly began: number;
+  readonly gpuQueued: number;
+  readonly firstFallback: boolean;
+}
+
 export interface FreezeWatch {
-  frame(now: number, live: boolean): void;
+  frame(now: number, live: boolean, start?: FrameStart): void;
+  worked(ms: number, drawn: boolean): void;
   longFrame(frame: LongFrame): void;
   hidden(): void;
 }
 
 interface Freeze {
+  readonly timing: string;
   readonly from: number;
   readonly to: number;
   readonly usual: number;
@@ -90,7 +99,7 @@ function freezeEvent(freeze: Freeze, why: Blame): PlayerEventBody {
       usual_ms: Math.round(freeze.usual),
       busy: why.busy,
       script_ms: Math.round(why.scriptMs),
-      what: printable(why.what),
+      what: printable(why.busy === 'outside' || why.busy === 'unknown' ? freeze.timing + why.what : why.what),
       during: printable(freeze.during),
       monsters: freeze.monsters,
       skipped: freeze.skipped,
@@ -103,6 +112,9 @@ export function createFreezeWatch(deps: FreezeDeps): FreezeWatch {
   let longFrames: LongFrame[] = [];
   let slot: number = 0;
   let last: number | null = null;
+  let prior: FrameStart | undefined;
+  let workMs: number | null = null;
+  let rendered: boolean = false;
   let pending: Freeze | null = null;
   let reported: number = 0;
   let reportedAt: number = -Infinity;
@@ -113,7 +125,7 @@ export function createFreezeWatch(deps: FreezeDeps): FreezeWatch {
     pending = null;
     deps.report(freezeEvent(freeze, blame(freeze.from, freeze.to, deps.explains ? longFrames : null)));
   };
-  const froze = (from: number, to: number, usual: number): void => {
+  const froze = (from: number, to: number, usual: number, before: FrameStart | undefined, start: FrameStart | undefined, spent: number | null): void => {
     if (reported >= FREEZE_WATCH.perPage || to - reportedAt < FREEZE_WATCH.spacingMs) {
       skipped += 1;
       return;
@@ -121,12 +133,22 @@ export function createFreezeWatch(deps: FreezeDeps): FreezeWatch {
     settle();
     reported += 1;
     reportedAt = to;
-    pending = { from, to, usual, at: deps.clock(), zone: deps.zone(), monsters: deps.monsters(), during: deps.during(from), skipped };
+    const timing: string = before === undefined || start === undefined || spent === null ? ''
+      : `prev ${Math.round(spent)}ms ${rendered ? 'draw' : 'skip'} q${before.gpuQueued}>${start.gpuQueued} lag ${Math.round(before.began - from)}>${Math.round(start.began - to)}ms ${start.firstFallback ? 'timer ' : ''}`;
+    pending = { from, to, usual, at: deps.clock(), zone: deps.zone(), monsters: deps.monsters(), during: deps.during(from), skipped, timing };
     skipped = 0;
   };
   return {
-    frame(now: number, live: boolean): void {
+    worked(ms: number, drawn: boolean): void {
+      workMs = ms;
+      rendered = drawn;
+    },
+    frame(now: number, live: boolean, start?: FrameStart): void {
       const previous: number | null = last;
+      const before: FrameStart | undefined = prior;
+      const spent: number | null = workMs;
+      prior = start;
+      workMs = null;
       last = live ? now : null;
       if (pending !== null && now - pending.to >= FREEZE_WATCH.settleMs) settle();
       if (!live || previous === null) return;
@@ -134,7 +156,7 @@ export function createFreezeWatch(deps: FreezeDeps): FreezeWatch {
       if (ms <= 0 || ms >= FREEZE_WATCH.asleepMs) return;
       if (ms >= FREEZE_WATCH.freezeMs && recent.length >= FREEZE_WATCH.leastFrames) {
         const usual: number = usualFrame(recent);
-        if (ms >= usual * FREEZE_WATCH.timesUsual) froze(previous, now, usual);
+        if (ms >= usual * FREEZE_WATCH.timesUsual) froze(previous, now, usual, before, start, spent);
       }
       recent[slot] = ms;
       slot = (slot + 1) % FREEZE_WATCH.recentFrames;

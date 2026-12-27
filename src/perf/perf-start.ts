@@ -11,7 +11,7 @@ import { buildId, readDeviceFacts } from './device-facts.ts';
 import { createFrameSampler } from './frame-sampler.ts';
 import type { FrameSampler, PerfEvent } from './frame-sampler.ts';
 import { createFreezeWatch } from './freeze-watch.ts';
-import type { FreezeWatch, LongFrame } from './freeze-watch.ts';
+import type { FrameStart, FreezeWatch, LongFrame } from './freeze-watch.ts';
 import type { GpuTimer } from './gpu-timer.ts';
 import { createGpuTimer } from './gpu-timer.ts';
 import { watchLongFrames } from './long-frames.ts';
@@ -39,7 +39,7 @@ export interface PerfDeps {
 }
 
 export interface PerfReports {
-  frame(now: number): void;
+  frame(start: FrameStart, deferred: boolean): void;
   beforeRender(now: number): void;
   afterRender(): void;
   worked(ms: number, gpuQueued: number): void;
@@ -86,6 +86,7 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   let box: PerfOutbox = emptyOutbox(performance.now());
   let facts: PerfFactsBody | null = null;
   let measuring: boolean = false;
+  let drawn: boolean = false;
   let held: boolean = false;
   const header = (): PerfHeader => ({ play: pagePlay().id, build: buildId(deps.build), device: deps.touch ? 'phone' : 'desktop', tier: deps.tier() });
   const deliver = async (taken: Taken): Promise<void> => {
@@ -122,16 +123,19 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
     timer = freshTimer();
   });
   return {
-    frame(now: number): void {
+    frame(start: FrameStart, deferred: boolean): void {
+      const { now } = start;
+      drawn = false;
       const live: boolean = deps.inPlay() && document.visibilityState === 'visible';
-      sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world));
+      sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world), deferred);
       const spent: number | null = timer.take();
       if (spent !== null) sampler.timed(spent);
-      freezes.frame(now, live);
+      freezes.frame(now, live, start);
       crashes.frame(now);
       if (box.queue.length > 0) pump(false);
     },
     beforeRender(now: number): void {
+      drawn = true;
       if (held) info.autoReset = true;
       held = false;
       measuring = info.autoReset && sampler.wantsMeasure(now);
@@ -149,7 +153,10 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
       held = false;
       info.autoReset = true;
     },
-    worked: (ms: number, gpuQueued: number): void => sampler.worked(ms, gpuQueued),
+    worked(ms: number, gpuQueued: number): void {
+      sampler.worked(ms, gpuQueued);
+      freezes.worked(ms, drawn);
+    },
     note: (event: PerfEvent): void => sampler.note(event),
     left: (): void => finish('left'),
   };
