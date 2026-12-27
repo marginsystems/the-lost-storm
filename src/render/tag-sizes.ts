@@ -9,7 +9,7 @@ export interface TagSizes<T extends object> {
 
 export interface TagMeasure<T extends object> {
   measure(tag: T): TagSize;
-  watch(tag: T, changed: () => void): void;
+  watch(tag: T, changed: (size?: TagSize) => void): void;
 }
 
 export function createTagSizes<T extends object>(how: TagMeasure<T>): TagSizes<T> {
@@ -22,8 +22,13 @@ export function createTagSizes<T extends object>(how: TagMeasure<T>): TagSizes<T
       const measured: TagSize = how.measure(tag);
       known.set(tag, measured);
       stale.delete(tag);
-      if (cached === undefined) how.watch(tag, (): void => {
-        stale.add(tag);
+      if (cached === undefined) how.watch(tag, (size?: TagSize): void => {
+        if (size !== undefined && size.width > 0 && size.height > 0) {
+          known.set(tag, size);
+          stale.delete(tag);
+        } else {
+          stale.add(tag);
+        }
       });
       return measured;
     },
@@ -40,16 +45,23 @@ export function clientBox(tag: HTMLElement): TagSize {
   return { width: tag.clientWidth, height: tag.clientHeight };
 }
 
+function observedBorderBox(entry: ResizeObserverEntry): TagSize | undefined {
+  const box: ResizeObserverSize | undefined = entry.borderBoxSize[0];
+  if (box === undefined || box.inlineSize <= 0 || box.blockSize <= 0) return undefined;
+  return { width: Math.round(box.inlineSize), height: Math.round(box.blockSize) };
+}
+
 export function browserTagMeasure(read: BoxRead = borderBox): TagMeasure<HTMLElement> {
-  const listeners: WeakMap<Element, () => void> = new WeakMap<Element, () => void>();
+  const listeners: WeakMap<Element, (size?: TagSize) => void> = new WeakMap<Element, (size?: TagSize) => void>();
+  const usesBorderBox: boolean = read === borderBox;
   const observer: ResizeObserver = new ResizeObserver((entries: ResizeObserverEntry[]): void => {
-    for (const entry of entries) listeners.get(entry.target)?.();
+    for (const entry of entries) listeners.get(entry.target)?.(usesBorderBox ? observedBorderBox(entry) : undefined);
   });
   return {
     measure(tag: HTMLElement): TagSize {
       return read(tag);
     },
-    watch(tag: HTMLElement, changed: () => void): void {
+    watch(tag: HTMLElement, changed: (size?: TagSize) => void): void {
       listeners.set(tag, changed);
       observer.observe(tag, { box: 'border-box' });
     },

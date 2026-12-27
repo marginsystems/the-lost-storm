@@ -422,12 +422,13 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       }
       if (leaving.some((label: LeavingLabel): boolean => label.left <= 0)) leaving = leaving.filter((label: LeavingLabel): boolean => label.left > 0);
 
+      lootLabels.update(dt, world, extraGround, view, lootRects, tossAge);
+
       floating.update(dt);
 
       healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId));
       targetBar.update(dt, world, hoveredId);
 
-      lootLabels.update(dt, world, extraGround, view, lootRects, tossAge);
       panelCover.cover();
     },
   };

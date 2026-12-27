@@ -1,5 +1,8 @@
-import type { Bone, InterleavedBufferAttribute, Object3D, Skeleton } from 'three';
-import { BufferAttribute, BufferGeometry, PropertyBinding, SkinnedMesh } from 'three';
+import type { Bone, InterleavedBufferAttribute, Material, Object3D, Skeleton } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, PropertyBinding, SkinnedMesh } from 'three';
+import type { HeroPhysique } from './hero-physique.ts';
+import { skipRainMirror } from './rain-mirror.ts';
+import type { MeshLooks } from './rest-looks.ts';
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
@@ -144,4 +147,93 @@ export function groupBodyParts(mesh: SkinnedMesh, bodyParts: Readonly<Record<str
   });
   mesh.geometry = geometry;
   return { names, masks: buckets.map((_: number[], mask: number): number => mask) };
+}
+
+const ENEMY_FACE_PARTS: ReadonlySet<string> = new Set<string>(['Eyes', 'Eyebrows', 'Head_2', 'Head_3', 'Head_4']);
+const filteredBodies: WeakMap<BufferGeometry, Map<string, BufferGeometry>> = new WeakMap<BufferGeometry, Map<string, BufferGeometry>>();
+
+function releaseFiltered(geometry: BufferGeometry): void {
+  for (const name of Object.keys(geometry.attributes)) geometry.deleteAttribute(name);
+  geometry.morphAttributes = {};
+  geometry.dispose();
+}
+
+export function visibleBodyGeometry(source: BufferGeometry, masks: readonly number[], names: readonly string[], hidden: readonly string[]): BufferGeometry | null {
+  if (hidden.length === 0 || source.groups.length === 0) return source;
+  const kept: number[] = [];
+  let total: number = 0;
+  for (let at: number = 0; at < source.groups.length; at += 1) {
+    const group = source.groups[at];
+    if (group === undefined) continue;
+    if (maskHidden(masks[group.materialIndex ?? 0] ?? 0, names, hidden)) continue;
+    kept.push(at);
+    total += group.count;
+  }
+  if (total === 0) return null;
+  if (kept.length === source.groups.length) return source;
+  const index: BufferAttribute | null = source.getIndex();
+  if (index === null) return source;
+  const key: string = kept.join(',');
+  let byKey: Map<string, BufferGeometry> | undefined = filteredBodies.get(source);
+  if (byKey === undefined) {
+    byKey = new Map<string, BufferGeometry>();
+    filteredBodies.set(source, byKey);
+    const owned: Map<string, BufferGeometry> = byKey;
+    const cleanup = (): void => {
+      source.removeEventListener('dispose', cleanup);
+      filteredBodies.delete(source);
+      for (const geometry of owned.values()) releaseFiltered(geometry);
+      owned.clear();
+    };
+    source.addEventListener('dispose', cleanup);
+  }
+  const cached: BufferGeometry | undefined = byKey.get(key);
+  if (cached !== undefined) return cached;
+  const vertices: number = source.attributes['position']?.count ?? 0;
+  const indices: Uint16Array | Uint32Array = vertices >= WEARABLES.wideIndexFrom ? new Uint32Array(total) : new Uint16Array(total);
+  let cursor: number = 0;
+  for (const at of kept) {
+    const group = source.groups[at];
+    if (group === undefined) continue;
+    for (let corner: number = 0; corner < group.count; corner += 1) {
+      indices[cursor] = index.getX(group.start + corner);
+      cursor += 1;
+    }
+  }
+  const filtered: BufferGeometry = shareWearGeometry(source);
+  filtered.name = source.name;
+  filtered.setIndex(new BufferAttribute(indices, 1));
+  byKey.set(key, filtered);
+  return filtered;
+}
+
+export function skipEnemyFaceMirror(root: Object3D): void {
+  root.traverse((object: Object3D): void => {
+    if (object instanceof Mesh && ENEMY_FACE_PARTS.has(object.name)) skipRainMirror(object);
+  });
+}
+
+export interface BodyMesh {
+  readonly mesh: SkinnedMesh;
+  readonly skin: Material;
+  readonly baseGeometry: BufferGeometry;
+}
+
+export function collectBodyMeshes(model: Object3D, physique: HeroPhysique | null, lean: boolean): BodyMesh[] {
+  const bodies: BodyMesh[] = skinnedMeshes(model).flatMap((mesh: SkinnedMesh): BodyMesh[] => {
+    if (Array.isArray(mesh.material)) return [];
+    physique?.attach(mesh);
+    return [{ mesh, skin: mesh.material, baseGeometry: mesh.geometry }];
+  });
+  if (lean) skipEnemyFaceMirror(model);
+  return bodies;
+}
+
+export function applyHiddenParts(bodies: readonly BodyMesh[], bodyMasks: ReadonlyMap<string, readonly number[]>, bodyParts: readonly string[], parts: readonly string[], hiddenMaterial: Material, looks: MeshLooks | null): void {
+  for (const body of bodies) {
+    const masks: readonly number[] | undefined = bodyMasks.get(body.mesh.name);
+    const shown: BufferGeometry | null = parts.length === 0 || masks === undefined ? body.baseGeometry : visibleBodyGeometry(body.baseGeometry, masks, bodyParts, parts);
+    [body.mesh.geometry, body.mesh.material] = [shown ?? body.baseGeometry, shown === null ? hiddenMaterial : body.skin];
+    looks?.keep(body.mesh);
+  }
 }
