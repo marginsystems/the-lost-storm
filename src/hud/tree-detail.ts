@@ -5,6 +5,7 @@ import type { Content, SkillTreeNodeDef, WeaponGroup } from '../../sim/content/t
 import { chartDensity, type OverviewPlace, type PlaceMark } from './chart-overview.ts';
 import { ART_BAKE, artCanvas, type ArtCanvas, artSource } from './tree-art/bake.ts';
 import { placeArt } from './tree-art/index.ts';
+import { createVisibleBakes, type VisibleBakes } from './tree-bakes.ts';
 import { bakeFace, bakePictures, drawBakedFace, type PictureSize, type PictureSizes, TREE_PICTURE, type TreePicture, wantsSharp } from './tree-picture.ts';
 import { createSharpShelf, type SharpShelf } from './tree-sharp.ts';
 import { PLACE_PATHS, placeShape } from './tree-shape.ts';
@@ -22,6 +23,7 @@ export interface TreeDetail {
   add(button: HTMLButtonElement, node: SkillTreeNodeDef): void;
   revision(): number;
   begin(): void;
+  prepare(): void;
   settle(): void;
   rest(): void;
   draw(pen: CanvasRenderingContext2D, place: OverviewPlace, mark: PlaceMark, x: number, y: number, radius: number): void;
@@ -160,6 +162,12 @@ export function createTreeDetail(content: Content, art: HTMLElement, sizes: Pict
   };
   let queue: Promise<void> = Promise.resolve();
   const { sharp } = sizes;
+  const bakes: VisibleBakes | null = sharp === null ? null : createVisibleBakes(async (source: string): Promise<void> => {
+    const picture: Picture | undefined = pictures.get(source);
+    if (picture !== undefined) picture.kept = await bakeAll(source, picture.faces.values(), sizes.kept);
+  }, (): void => {
+    version += 1;
+  });
   const shelf: SharpShelf<TreePicture> | null = sharp === null ? null : createSharpShelf<TreePicture>(TREE_PICTURE.sharpPictures, async (source: string): Promise<TreePicture | null> => {
     const picture: Picture | undefined = pictures.get(source);
     const baked: TreePicture | null = picture === undefined ? null : await bakeAll(source, picture.faces.values(), sharp);
@@ -168,6 +176,7 @@ export function createTreeDetail(content: Content, art: HTMLElement, sizes: Pict
     version += 1;
   });
   const pictureFor = ({ source, kept }: Picture, diameter: number): TreePicture | null => {
+    if (kept === null && source !== null) bakes?.want(source);
     if (shelf === null || source === null || kept === null || !wantsSharp(sizes, diameter)) return kept;
     return shelf.want(source) ?? kept;
   };
@@ -178,7 +187,7 @@ export function createTreeDetail(content: Content, art: HTMLElement, sizes: Pict
       const picture: Picture = known ?? { source, faces: new Map<string, Face>(), kept: null };
       if (source !== null && known === undefined) {
         pictures.set(source, picture);
-        queue = queue.then(async (): Promise<void> => {
+        if (bakes === null) queue = queue.then(async (): Promise<void> => {
           picture.kept = await bakeAll(source, picture.faces.values(), sizes.kept);
           version += 1;
           return undefined;
@@ -195,8 +204,10 @@ export function createTreeDetail(content: Content, art: HTMLElement, sizes: Pict
     begin(): void {
       visible.clear();
       settled = false;
+      bakes?.begin();
       shelf?.begin();
     },
+    prepare: (): void => bakes?.step(),
     settle(): void {
       shelf?.step();
       if (settled) return;
@@ -205,7 +216,10 @@ export function createTreeDetail(content: Content, art: HTMLElement, sizes: Pict
         (button: HTMLButtonElement): void => { art.appendChild(button); },
         (button: HTMLButtonElement): void => button.remove());
     },
-    rest: (): void => shelf?.clear(),
+    rest(): void {
+      bakes?.begin();
+      shelf?.clear();
+    },
     draw(pen: CanvasRenderingContext2D, place: OverviewPlace, mark: PlaceMark, x: number, y: number, radius: number): void {
       const face: Face | undefined = faces.get(place.id);
       if (face === undefined) return;

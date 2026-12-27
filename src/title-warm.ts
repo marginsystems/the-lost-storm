@@ -13,6 +13,7 @@ import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
 import { createMistCrossing, CROSSING, mayDrawAhead, type MistCrossing } from './mist-crossing.ts';
+import { appleTouchDevice } from './mobile/apple-touch.ts';
 import type { Quality, QualityTier } from './mobile/quality.ts';
 import type { Actors } from './render/actors.ts';
 import { bagFittings, createGearAhead, type GearAhead } from './render/gear-ahead.ts';
@@ -85,7 +86,7 @@ export function mobileMistPace(world: World, frames: FramePacer, gpu: GpuWork, h
   const paused = (): boolean => inMist() && (world.wake !== null || held());
   const yielding = (): boolean => inMist() && !standingStill(world);
   const { pacer }: CoverPace = coverPace(frames, gpu, (): boolean => false, paused, yielding);
-  return { build: pacer, draw: rested(pacer, CROSSING.restMs, inMist), links: WARM_UP.linksInView, uploads: { pacer, bytesPerFrame: CROSSING.textureBytesPerFrame } };
+  return { deferToZoneWarm: appleTouchDevice(), build: pacer, draw: rested(pacer, CROSSING.restMs, inMist), links: WARM_UP.linksInView, uploads: { pacer, bytesPerFrame: CROSSING.textureBytesPerFrame } };
 }
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {

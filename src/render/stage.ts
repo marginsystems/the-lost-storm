@@ -33,7 +33,7 @@ import type { Timers } from '../backend/backend.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import { GPU } from '../gpu-release.ts';
 import { compileWithShadows } from './shadow-warm.ts';
-import { unsorted } from './warm-up.ts';
+import { resetWarmupCaches, unsorted } from './warm-up.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
@@ -49,6 +49,7 @@ import { primeNextProgram, primeReadyPrograms, programsLeft } from '../three-kit
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
+import { protectRestoredContext } from './gpu-context.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
@@ -191,6 +192,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   let tier: QualityTier = initial;
   const timers: Timers = createBrowserTimers();
   const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  canvas.addEventListener('webglcontextrestored', resetWarmupCaches);
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
   renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, canvas.clientWidth, canvas.clientHeight));
@@ -202,6 +204,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   renderer.shadowMap.type = PCFShadowMap;
 
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+  if (context instanceof WebGL2RenderingContext) protectRestoredContext(context);
   const linking: Linking | null = context instanceof WebGL2RenderingContext ? installLinkReady(context) : null;
   if (linking !== null) askAnisotropyLimit(renderer);
   const gpu: GpuQueue = createGpuQueue(context instanceof WebGL2RenderingContext ? context : null);

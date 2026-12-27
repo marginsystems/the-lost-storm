@@ -79,16 +79,23 @@ export function unsorted(target: Sortable, draw: () => void): void {
   }
 }
 
-const warmedTextures: WeakMap<Texture, number> = new WeakMap<Texture, number>();
-const warmedGeometries: WeakSet<BufferGeometry> = new WeakSet<BufferGeometry>();
-const warmedDrawables: WeakMap<Object3D, string> = new WeakMap<Object3D, string>();
+let warmedTextures: WeakMap<Texture, number> = new WeakMap<Texture, number>();
+let warmedGeometries: WeakSet<BufferGeometry> = new WeakSet<BufferGeometry>();
+let warmedDrawables: WeakMap<Object3D, string> = new WeakMap<Object3D, string>();
 
 interface Compiled {
   readonly lit: string;
   readonly started: Promise<Object3D>;
 }
 
-const compiledDrawables: WeakMap<Object3D, Compiled> = new WeakMap<Object3D, Compiled>();
+let compiledDrawables: WeakMap<Object3D, Compiled> = new WeakMap<Object3D, Compiled>();
+
+export function resetWarmupCaches(): void {
+  warmedTextures = new WeakMap<Texture, number>();
+  warmedGeometries = new WeakSet<BufferGeometry>();
+  warmedDrawables = new WeakMap<Object3D, string>();
+  compiledDrawables = new WeakMap<Object3D, Compiled>();
+}
 
 export function lightingOf(scene: Scene, lights: readonly Light[]): string {
   const kinds: string[] = lights.map((light: Light): string => `${light.type}${light.castShadow ? '+shadow' : ''}`).toSorted();

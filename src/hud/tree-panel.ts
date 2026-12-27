@@ -478,12 +478,13 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
         const redrawn: boolean = !treeFar.isFar() && redraw(!moving);
         if (pendingView || shifting || redrawn) apply();
         else drawBackground();
-        if (!moving && !treeFar.isFar() && treeFar.detailed()) detail.settle();
-        return;
+        if (!moving && !treeFar.isFar() && treeFar.detailed() && (wasOpen || tier === 'desktop')) detail.settle();
+      } else {
+        camera.step(dt);
+        if (!treeFar.isFar()) redraw(false);
+        apply();
       }
-      camera.step(dt);
-      if (!treeFar.isFar()) redraw(false);
-      apply();
+      if (wasOpen && !treeFar.isFar()) detail.prepare();
     },
   };
 }

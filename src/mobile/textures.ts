@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import { Mesh, Texture } from 'three';
+import { appleTouchDevice } from './apple-touch.ts';
 import { fittedSize } from './quality.ts';
 
 type Drawable = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
@@ -20,6 +21,17 @@ function isImageHolder(value: unknown): value is ImageHolder {
   return value !== null && typeof value === 'object' && Reflect.get(value, 'isTexture') === true && 'image' in value;
 }
 
+function resizedPixels(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): ImageData | HTMLCanvasElement {
+  try {
+    const pixels: ImageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    canvas.width = 0;
+    canvas.height = 0;
+    return pixels;
+  } catch {
+    return canvas;
+  }
+}
+
 export function shrinkTexture(texture: ImageHolder, maxSize: number): boolean {
   const image: Drawable | null = drawable(texture.image);
   if (image === null) return false;
@@ -28,12 +40,13 @@ export function shrinkTexture(texture: ImageHolder, maxSize: number): boolean {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
-  const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
+  const retainPixels: boolean = appleTouchDevice();
+  const context: CanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: retainPixels });
   if (context === null) return false;
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, size.width, size.height);
   if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close();
-  texture.image = canvas;
+  texture.image = retainPixels ? resizedPixels(canvas, context) : canvas;
   texture.needsUpdate = true;
   return true;
 }

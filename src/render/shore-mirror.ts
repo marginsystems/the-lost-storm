@@ -1,11 +1,10 @@
 import type { Camera, IUniform, Texture, Vector4 } from 'three';
 import { DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
-import { isDryRun } from '../three-kit/dry-draw.ts';
 import { filledShader } from './glsl.ts';
 import { CAMERA } from './iso-camera.ts';
-import type { ShadeRenderer } from './shore-shade.ts';
-import { drawInto, shadeArea } from './shore-shade.ts';
+import type { ShadeRenderer, ShoreBake } from './shore-shade.ts';
+import { createShoreBake, shadeArea } from './shore-shade.ts';
 import { STAGE } from './stage.ts';
 
 export const SHORE_MIRROR = {
@@ -88,7 +87,7 @@ export function createShoreMirror(phone: boolean): ShoreMirror {
   const scene: Scene = new Scene();
   const camera: Camera = new OrthographicCamera();
   const made: InstancedMesh[] = [];
-  let stale: boolean = true;
+  const cache: ShoreBake = createShoreBake(target, scene, camera);
   return {
     uniforms: { uMirror: { value: target.texture }, uMirrorLean: lean, uMirrorFace: face },
     cast(meshes: readonly InstancedMesh[]): void {
@@ -99,7 +98,7 @@ export function createShoreMirror(phone: boolean): ShoreMirror {
         made.push(seen);
         scene.add(seen);
       }
-      stale = true;
+      cache.invalidate();
     },
     face(facing: ReadonlyVec2): void {
       const wanted: Vector2 = mirrorLean(facing);
@@ -107,19 +106,14 @@ export function createShoreMirror(phone: boolean): ShoreMirror {
       lean.value.copy(wanted);
       face.value.set(facing.x, facing.z);
       sun.value.copy(mirrorSun(facing));
-      stale = true;
+      cache.invalidate();
     },
-    bake(renderer: ShadeRenderer): boolean {
-      if (!stale || made.length === 0) return false;
-      drawInto(renderer, target, scene, camera);
-      stale = isDryRun(renderer);
-      return !stale;
-    },
+    bake: cache.bake,
     dispose(): void {
       for (const mesh of made) mesh.dispose();
       scene.clear();
       material.dispose();
-      target.dispose();
+      cache.dispose();
     },
   };
 }

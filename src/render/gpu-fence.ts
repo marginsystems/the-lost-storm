@@ -1,4 +1,7 @@
+import { generationOf, type ContextGeneration } from './gpu-context.ts';
+
 export interface FenceContext {
+  readonly canvas?: EventTarget;
   readonly SYNC_GPU_COMMANDS_COMPLETE: number;
   readonly SYNC_STATUS: number;
   readonly SIGNALED: number;
@@ -17,29 +20,38 @@ export interface GpuQueue {
 }
 
 export function createGpuQueue(context: FenceContext | null): GpuQueue {
+  const generation: ContextGeneration = generationOf(context?.canvas);
+  let current: number = generation.value;
   const open: WebGLSync[] = [];
   let placed: number = 0;
   let completed: number = 0;
-  const drain = (): void => {
-    if (context === null) return;
-    if (context.isContextLost()) {
+  const ready = (gl: FenceContext): boolean => {
+    const lost: boolean = gl.isContextLost();
+    if (lost || current !== generation.value) {
       open.length = 0;
       completed = placed;
-      return;
+      current = generation.value;
     }
+    return !lost;
+  };
+  const drain = (): void => {
+    if (context === null || !ready(context)) return;
     while (open.length > 0) {
       const oldest: WebGLSync | undefined = open[0];
-      if (oldest === undefined || context.getSyncParameter(oldest, context.SYNC_STATUS) === context.UNSIGNALED) break;
-      context.deleteSync(oldest);
+      if (oldest === undefined) break;
+      const status: unknown = context.getSyncParameter(oldest, context.SYNC_STATUS);
+      if (status === context.UNSIGNALED) break;
+      if (status === context.SIGNALED) context.deleteSync(oldest);
+      else if (!ready(context) || open.length === 0) return;
       open.shift();
       completed += 1;
     }
   };
   return {
     mark(submit: 'flush' | 'present' = 'flush'): number {
-      if (context === null) return completed;
+      if (context === null || !ready(context)) return completed;
       const sync: WebGLSync | null = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync === null) {
+      if (sync === null || current !== generation.value || context.isContextLost()) {
         drain();
         return completed;
       }

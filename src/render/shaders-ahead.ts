@@ -31,6 +31,7 @@ export interface AheadPace {
   readonly draw: FramePacer;
   readonly links: number;
   readonly uploads?: UploadPace;
+  readonly deferToZoneWarm?: boolean;
 }
 
 export interface ShadersAhead {
@@ -70,7 +71,7 @@ export function createShadersAhead({ stage, zones, standIns, loot, settings }: A
     const lights: readonly Light[] = lightsFrom(area);
     const objects: readonly Object3D[] = wanted(area, lights).filter((object: Object3D): boolean => object.layers.test(stage.camera.layers));
     await warned(compileAhead(stage, stage.scene, lights, objects, stage.camera, pace.build, (): boolean => zones.view.group === area, pace.links), 'Building');
-    drawLater(area, objects, pace);
+    if (pace.deferToZoneWarm !== true) drawLater(area, objects, pace);
   };
   return {
     async nextArea(pace: AheadPace, held: () => boolean): Promise<ZoneDef | null> {

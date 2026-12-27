@@ -5,7 +5,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Text
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import type { FramePacer } from './paced-work.ts';
 import type { ShaderCompiler } from './warm-up.ts';
-import { uploadPaced, warmUp } from './warm-up.ts';
+import { resetWarmupCaches, uploadPaced, warmUp } from './warm-up.ts';
 
 const STRIPS: number = 4;
 
@@ -82,4 +82,18 @@ void test('a warm-up finishes a picture it draws when the warm-up that started i
   void warmUp(compiler, sceneOf(shared), new PerspectiveCamera(), [], null, running);
   await turns();
   assert.deepEqual(log, written('shared'));
+});
+
+void test('a stage cache reset between strips leaves an independent upload able to finish', async (): Promise<void> => {
+  const { compiler, log } = bench();
+  const other: Texture = picture('lobby');
+  const pacer: FramePacer = {
+    now: (): number => 0,
+    next: (): Promise<void> => {
+      if (log.length === 1) resetWarmupCaches();
+      return Promise.resolve();
+    },
+  };
+  await uploadPaced(compiler, [other], new WeakMap<Texture, number>(), pacer);
+  assert.deepEqual(log, Array.from({ length: STRIPS }, (): string => 'lobby'));
 });
