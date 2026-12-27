@@ -63,8 +63,15 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
   return {
     handle(events: readonly WorldEvent[]): void {
       let characterChanged: boolean = false;
+      let lifeFlashed: boolean = false;
+      let lifeMended: boolean = false;
+      let damageDealt: number = 0;
       let risen: boolean = false;
       let more: number = 0;
+      const flushDamage = (): void => {
+        if (damageDealt > 0) fps.recordDamage(deps.now(), damageDealt);
+        damageDealt = 0;
+      };
       const rise = (): void => {
         if (more > 0) progress.xp(more);
         risen = false;
@@ -73,14 +80,17 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
       for (const event of events) {
         switch (event.type) {
           case 'damage':
-            if (event.targetId === api.world.player.id) globes.flashLife();
-            if (event.sourceId === api.world.player.id && event.targetTeam === 'monster') fps.recordDamage(deps.now(), event.dealt ?? event.amount);
+            if (event.targetId === api.world.player.id) lifeFlashed = true;
+            if (event.sourceId === api.world.player.id && event.targetTeam === 'monster') {
+              const dealt: number = event.dealt ?? event.amount;
+              if (dealt > 0 && Number.isFinite(dealt)) damageDealt += dealt;
+            }
             break;
           case 'mend':
-            if (event.actorId === api.world.player.id) globes.mendLife();
+            if (event.actorId === api.world.player.id) lifeMended = true;
             break;
           case 'heal':
-            if (event.targetId === api.world.player.id) globes.mendLife();
+            if (event.targetId === api.world.player.id) lifeMended = true;
             break;
           case 'tailwind_end':
             if (event.hero === api.world.player.id) tailwind.spent(event.best, event.points, event.xp, event.gold);
@@ -92,6 +102,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             banners.show(t('Surge {surge}', { surge: event.surge }), null, 'surge');
             break;
           case 'zone_changed':
+            flushDamage();
             banners.show(api.world.zone.name, zoneBannerLine(api.world), 'zone');
             overlays.send({ type: 'interrupt', cause: 'zone' });
             deps.forgetMap();
@@ -282,6 +293,9 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
         }
       }
+      flushDamage();
+      if (lifeFlashed) globes.flashLife();
+      if (lifeMended) globes.mendLife();
       rise();
       if (characterChanged) {
         deps.refreshOpen('inventory');

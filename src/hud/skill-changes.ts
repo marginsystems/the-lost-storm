@@ -1,5 +1,5 @@
 import type { Content, SkillTreeNodeDef } from '../../sim/content/types.ts';
-import { activeChange, changesHeld } from '../../sim/progression.ts';
+import { changesHeld } from '../../sim/progression.ts';
 import type { HeldChange } from '../../sim/progression.ts';
 import { t } from '../../sim/text/translate.ts';
 
@@ -27,7 +27,8 @@ function nameOf(content: Content, id: string): string {
 export function skillChanges(content: Content, owner: ChangeOwner, skill: string): SkillChanges | null {
   const held: readonly HeldChange[] = changesHeld(content, owner.allocated, skill);
   if (held.length < 2) return null;
-  const active: string | null = activeChange(content, owner.allocated, owner.changes, skill);
+  const chosen: string | undefined = owner.changes[skill];
+  const active: string | null = held.find((entry: HeldChange): boolean => entry.becomes === chosen)?.becomes ?? held[0]?.becomes ?? null;
   return {
     skill,
     title: t('{skill} uses', { skill: nameOf(content, skill) }),

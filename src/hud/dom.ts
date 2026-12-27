@@ -118,11 +118,33 @@ export function arrange(parent: HTMLElement, desired: readonly HTMLElement[]): b
   return planned.length > 0;
 }
 
-export function pulseClass(node: HTMLElement, className: string, ms: number): void {
-  node.classList.add(className);
-  window.setTimeout((): void => {
+export interface Pulsable {
+  readonly classList: Pick<DOMTokenList, 'add' | 'contains' | 'remove'>;
+}
+
+export interface PulseTimers {
+  setTimeout(callback: () => void, ms: number): number;
+  clearTimeout(id: number): void;
+}
+
+const pulseTimers: WeakMap<Pulsable, Map<string, number>> = new WeakMap<Pulsable, Map<string, number>>();
+
+export function pulseClass(node: Pulsable, className: string, ms: number, timers: PulseTimers = window): void {
+  let active: Map<string, number> | undefined = pulseTimers.get(node);
+  if (active === undefined) {
+    active = new Map<string, number>();
+    pulseTimers.set(node, active);
+  }
+  const previous: number | undefined = active.get(className);
+  if (previous !== undefined) timers.clearTimeout(previous);
+  if (!node.classList.contains(className)) node.classList.add(className);
+  const owned: Map<string, number> = active;
+  const id: number = timers.setTimeout((): void => {
+    if (owned.get(className) !== id) return;
+    owned.delete(className);
     node.classList.remove(className);
   }, ms);
+  owned.set(className, id);
 }
 
 export function clamp01(value: number): number {

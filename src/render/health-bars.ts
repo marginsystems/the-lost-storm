@@ -41,6 +41,11 @@ const BAR_CANVAS = {
   sparePixels: 32,
   shadowMargin: 3 * Math.max(HEALTH_BARS.glowBlur, NAME_PLATES.shadowBlur),
   releaseAfter: 3,
+  maxGradients: 64,
+  maxSprites: 256,
+  spriteAscent: 1.2,
+  spriteDescent: 0.5,
+  spritePadBlurs: 3,
 } as const;
 
 export interface BarTone {
@@ -198,7 +203,54 @@ function plateBox(width: number, id: number, x: number, top: number, plate: Name
   return { id, major: plate.major, x, y: top - NAME_PLATES.gap - height / 2, width, height };
 }
 
-function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number, y: number): void {
+export interface PlatePaintContext extends PlateText {
+  textAlign: CanvasTextAlign;
+  textBaseline: CanvasTextBaseline;
+  shadowColor: string;
+  shadowBlur: number;
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  fillText(text: string, x: number, y: number): void;
+  setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void;
+}
+
+export interface PlateBlitContext<S = CanvasImageSource> extends PlateText {
+  textAlign: CanvasTextAlign;
+  textBaseline: CanvasTextBaseline;
+  shadowColor: string;
+  shadowBlur: number;
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  fillText(text: string, x: number, y: number): void;
+  drawImage(image: S, dx: number, dy: number, dw: number, dh: number): void;
+}
+
+export interface SpriteSurface<S = CanvasImageSource> {
+  width: number;
+  height: number;
+  readonly source: S;
+  getContext(): PlatePaintContext | null;
+}
+
+function browserSpriteSurface(): SpriteSurface {
+  const offscreen: HTMLCanvasElement = document.createElement('canvas');
+  return {
+    get width(): number {
+      return offscreen.width;
+    },
+    set width(value: number) {
+      offscreen.width = value;
+    },
+    get height(): number {
+      return offscreen.height;
+    },
+    set height(value: number) {
+      offscreen.height = value;
+    },
+    source: offscreen,
+    getContext: (): PlatePaintContext | null => offscreen.getContext('2d'),
+  };
+}
+
+function drawName(target: Pick<PlatePaintContext, 'font' | 'textAlign' | 'textBaseline' | 'shadowColor' | 'shadowBlur' | 'fillStyle' | 'fillText'>, plate: NamePlate, x: number, y: number): void {
   target.font = plateFont(plate);
   target.textAlign = 'center';
   target.textBaseline = 'alphabetic';
@@ -209,24 +261,129 @@ function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number,
   target.shadowBlur = 0;
 }
 
+export interface PlateSprite<S = CanvasImageSource> {
+  readonly source: S;
+  readonly originX: number;
+  readonly originY: number;
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+}
+
+export interface PlateSprites<S = CanvasImageSource> {
+  readonly reset: () => void;
+  draw(target: PlateBlitContext<S>, plate: NamePlate, x: number, y: number, scale: number, widths: PlateWidths): boolean;
+  readonly size: number;
+}
+
+export function createPlateSprites<S = CanvasImageSource>(makeSurface: () => SpriteSurface<S>): PlateSprites<S> {
+  const cached: Map<string, PlateSprite<S>> = new Map<string, PlateSprite<S>>();
+  let spriteScale: number = 0;
+  const reset = (): void => {
+    cached.clear();
+    spriteScale = 0;
+  };
+  const renderSprite = (plate: NamePlate, scale: number, textWidth: number): PlateSprite<S> | null => {
+    const pad: number = Math.ceil(NAME_PLATES.shadowBlur * BAR_CANVAS.spritePadBlurs);
+    const height: number = plate.major ? NAME_PLATES.majorHeight : NAME_PLATES.minorHeight;
+    const ascent: number = Math.ceil(height * BAR_CANVAS.spriteAscent);
+    const descent: number = Math.ceil(height * BAR_CANVAS.spriteDescent);
+    const cssWidth: number = Math.ceil(textWidth) + pad * 2;
+    const cssHeight: number = ascent + descent + pad * 2;
+    const surface: SpriteSurface<S> = makeSurface();
+    surface.width = Math.max(1, Math.ceil(cssWidth * scale));
+    surface.height = Math.max(1, Math.ceil(cssHeight * scale));
+    const offContext: PlatePaintContext | null = surface.getContext();
+    if (offContext === null) return null;
+    offContext.setTransform(scale, 0, 0, scale, 0, 0);
+    const originX: number = cssWidth / 2;
+    const originY: number = pad + ascent;
+    drawName(offContext, plate, originX, originY);
+    return { source: surface.source, originX, originY, cssWidth, cssHeight };
+  };
+  return {
+    reset,
+    get size(): number {
+      return cached.size;
+    },
+    draw(target: PlateBlitContext<S>, plate: NamePlate, x: number, y: number, scale: number, widths: PlateWidths): boolean {
+      if (spriteScale !== scale) {
+        cached.clear();
+        spriteScale = scale;
+      }
+      const key: string = `${plate.major ? 'M' : 'm'}|${plate.color}|${plate.name}`;
+      let sprite: PlateSprite<S> | undefined = cached.get(key);
+      if (sprite === undefined) {
+        if (cached.size >= BAR_CANVAS.maxSprites) cached.clear();
+        const built: PlateSprite<S> | null = renderSprite(plate, scale, widths.width(target, plate));
+        if (built === null) {
+          drawName(target, plate, x, y);
+          return false;
+        }
+        sprite = built;
+        cached.set(key, sprite);
+      }
+      target.drawImage(sprite.source, x - sprite.originX, y - sprite.originY, sprite.cssWidth, sprite.cssHeight);
+      return true;
+    },
+  };
+}
+
 export function barWanted(monster: Pick<MonsterState, 'alive' | 'life' | 'maxLife'>, kind: BarKind = 'plain'): boolean {
   return monster.alive && (monster.life < monster.maxLife || kind === 'piece');
 }
 
-function layer(target: CanvasRenderingContext2D, stops: readonly FadeStop[], left: number, top: number, full: number, span: number, barHeight: number): void {
-  const shade: CanvasGradient = target.createLinearGradient(left, 0, left + full, 0);
-  for (const stop of stops) shade.addColorStop(stop.at, stop.color);
-  target.fillStyle = shade;
-  target.fillRect(left, top, span, barHeight);
+export interface BarFillContext {
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  shadowColor: string;
+  shadowBlur: number;
+  createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradient;
+  fillRect(x: number, y: number, w: number, h: number): void;
+  translate(x: number, y: number): void;
 }
 
-function drawBar(target: CanvasRenderingContext2D, look: BarLook, left: number, top: number, size: BarSize): void {
-  layer(target, look.stops.back, left, top, size.width, size.width, size.height);
-  layer(target, look.stops.trail, left, top, size.width, size.width * size.trail, size.height);
+const barGradients: WeakMap<BarFillContext, WeakMap<readonly FadeStop[], Map<number, CanvasGradient>>> = new WeakMap<BarFillContext, WeakMap<readonly FadeStop[], Map<number, CanvasGradient>>>();
+
+function cachedGradient(target: BarFillContext, stops: readonly FadeStop[], full: number): CanvasGradient {
+  let byStops: WeakMap<readonly FadeStop[], Map<number, CanvasGradient>> | undefined = barGradients.get(target);
+  if (byStops === undefined) {
+    byStops = new WeakMap<readonly FadeStop[], Map<number, CanvasGradient>>();
+    barGradients.set(target, byStops);
+  }
+  let byWidth: Map<number, CanvasGradient> | undefined = byStops.get(stops);
+  if (byWidth === undefined) {
+    byWidth = new Map<number, CanvasGradient>();
+    byStops.set(stops, byWidth);
+  }
+  const existing: CanvasGradient | undefined = byWidth.get(full);
+  if (existing !== undefined) {
+    byWidth.delete(full);
+    byWidth.set(full, existing);
+    return existing;
+  }
+  const shade: CanvasGradient = target.createLinearGradient(0, 0, full, 0);
+  for (const stop of stops) shade.addColorStop(stop.at, stop.color);
+  if (byWidth.size >= BAR_CANVAS.maxGradients) {
+    const oldest: number | undefined = byWidth.keys().next().value;
+    if (oldest !== undefined) byWidth.delete(oldest);
+  }
+  byWidth.set(full, shade);
+  return shade;
+}
+
+function layer(target: BarFillContext, stops: readonly FadeStop[], full: number, span: number, barHeight: number): void {
+  target.fillStyle = cachedGradient(target, stops, full);
+  target.fillRect(0, 0, span, barHeight);
+}
+
+export function drawBar(target: BarFillContext, look: BarLook, left: number, top: number, size: BarSize): void {
+  target.translate(left, top);
+  layer(target, look.stops.back, size.width, size.width, size.height);
+  layer(target, look.stops.trail, size.width, size.width * size.trail, size.height);
   target.shadowColor = look.glow;
   target.shadowBlur = HEALTH_BARS.glowBlur;
-  layer(target, look.stops.fill, left, top, size.width, size.width * size.fill, size.height);
+  layer(target, look.stops.fill, size.width, size.width * size.fill, size.height);
   target.shadowBlur = 0;
+  target.translate(-left, -top);
 }
 
 export function drawSampleBar(target: CanvasRenderingContext2D, name: string, left: number, top: number): void {
@@ -313,8 +470,13 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   const states: Map<number, BarState> = new Map<number, BarState>();
   const seen: Set<number> = new Set<number>();
   const widths: PlateWidths = createPlateWidths();
-  document.fonts.addEventListener('loadingdone', widths.reset);
-  document.fonts.addEventListener('loadingerror', widths.reset);
+  const sprites: PlateSprites = createPlateSprites(browserSpriteSurface);
+  const resetPlates = (): void => {
+    widths.reset();
+    sprites.reset();
+  };
+  document.fonts.addEventListener('loadingdone', resetPlates);
+  document.fonts.addEventListener('loadingerror', resetPlates);
   let measuredZone: World['zone'] | null = null;
   let measuredScale: number = 0;
   let shown: boolean = true;
@@ -358,7 +520,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
     update(dt: number, world: World, heightOf: (actorId: number) => number): void {
       if (context === null) return;
       if (measuredZone !== world.zone || measuredScale !== window.devicePixelRatio || document.fonts.status === 'loading') {
-        widths.reset();
+        resetPlates();
         measuredZone = world.zone;
         measuredScale = window.devicePixelRatio;
       }
@@ -414,7 +576,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         drawBar(context, look, left, top, state);
         if (draw.plate === null || state.name < HEALTH_BARS.gone) continue;
         context.globalAlpha = state.alpha * state.name;
-        drawName(context, draw.plate, draw.x, top - NAME_PLATES.gap);
+        sprites.draw(context, draw.plate, draw.x, top - NAME_PLATES.gap, painted.scale, widths);
       }
       for (const id of states.keys()) {
         if (!seen.has(id)) states.delete(id);

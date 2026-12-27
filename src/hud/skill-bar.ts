@@ -1,4 +1,5 @@
-import type { SkillDef } from '../../sim/content/types.ts';
+import type { Content, SkillDef } from '../../sim/content/types.ts';
+import { changesHeld } from '../../sim/progression.ts';
 import { usable } from '../../sim/world/hud.ts';
 import type { Command, PlayerState } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
@@ -86,6 +87,14 @@ function emptyTooltip(context: HudContext, index: number, keyName: string): HTML
   return root;
 }
 
+function sameList<T>(previous: readonly T[], current: readonly T[]): boolean {
+  if (previous.length !== current.length) return false;
+  for (let index: number = 0; index < previous.length; index += 1) {
+    if (previous[index] !== current[index]) return false;
+  }
+  return true;
+}
+
 export function createSkillBar(parent: HTMLElement, context: HudContext, track: (element: HTMLElement) => void): SkillBar {
   const element: HTMLDivElement = el('div', 'hud-skillbar', parent);
   track(element);
@@ -99,6 +108,35 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     }
   });
   const slots: SlotView[] = [];
+  let cachedContent: Content | null = null;
+  let cachedAllocated: readonly string[] = [];
+  let cachedBar: readonly (string | null)[] = [];
+  let cachedLearned: readonly string[] = [];
+  let cachedCounts: number[] = [];
+  let cachedSpare: boolean = false;
+  let barCacheReady: boolean = false;
+  let spareCacheReady: boolean = false;
+
+  const refreshBarCache = (content: Content, player: PlayerState): void => {
+    const barChanged: boolean = !barCacheReady || !sameList(cachedBar, player.bar);
+    const allocatedChanged: boolean = !barCacheReady || cachedContent !== content || !sameList(cachedAllocated, player.allocated);
+    if (barChanged || allocatedChanged) {
+      cachedContent = content;
+      cachedAllocated = [...player.allocated];
+      cachedBar = [...player.bar];
+      cachedCounts = player.bar.map((base: string | null): number => {
+        if (base === null) return 0;
+        const count: number = changesHeld(content, player.allocated, base).length;
+        return count < 2 ? 0 : count;
+      });
+      barCacheReady = true;
+    }
+    if (!spareCacheReady || barChanged || !sameList(cachedLearned, player.learned)) {
+      cachedLearned = [...player.learned];
+      cachedSpare = player.learned.some((skill: string): boolean => !player.bar.includes(skill));
+      spareCacheReady = true;
+    }
+  };
 
   const keyOf = (index: number): string => context.api.settings.keys().labelOf(slotAction(index));
   const baseOf = (index: number): string | null => context.api.world.player.bar[index] ?? null;
@@ -236,14 +274,15 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
       const listed: string | null = changeList.shownFor();
       if (listed !== null) changeList.refresh(skillChanges(context.api.world.content, player, listed));
       meter.update(player);
-      element.classList.toggle('spare', player.learned.some((skill: string): boolean => !player.bar.includes(skill)));
+      refreshBarCache(context.api.world.content, player);
+      setClass(element, 'spare', cachedSpare);
       slots.forEach((view: SlotView, index: number): void => {
         const held: SkillDef | null = player.skills[index] ?? null;
         const skill: SkillDef | null = held !== null && usable(player, held) ? held : null;
         const changedSkill: boolean = view.skill !== skill || view.empty === null;
         if (changedSkill) applySkill(view, skill);
         paintFamilies(view, skill === null ? null : baseOf(index), player.wielding);
-        const count: number = skill === null ? 0 : (changesOf(index)?.choices.length ?? 0);
+        const count: number = skill === null ? 0 : (cachedCounts[index] ?? 0);
         if (count > 0) setText(view.badge, String(count), true);
         setClass(view.root, 'changes', count > 0);
         const remaining: number = skill === null ? 0 : player.cooldowns[skill.id] ?? 0;

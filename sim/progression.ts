@@ -58,8 +58,19 @@ export function applyXp(curve: XpCurve, level: number, xp: number, gained: numbe
   return { level: nextLevel, xp: nextXp, levelsGained: nextLevel - level };
 }
 
+const NODES: WeakMap<readonly SkillTreeNodeDef[], ReadonlyMap<string, SkillTreeNodeDef>> = new WeakMap<readonly SkillTreeNodeDef[], ReadonlyMap<string, SkillTreeNodeDef>>();
+
+function nodeIndex(content: Content): ReadonlyMap<string, SkillTreeNodeDef> {
+  const cached: ReadonlyMap<string, SkillTreeNodeDef> | undefined = NODES.get(content.skillTree);
+  if (cached !== undefined) return cached;
+  const index: Map<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>();
+  for (const node of content.skillTree) index.set(node.id, node);
+  NODES.set(content.skillTree, index);
+  return index;
+}
+
 export function findNode(content: Content, nodeId: string): SkillTreeNodeDef | null {
-  return content.skillTree.find((node: SkillTreeNodeDef): boolean => node.id === nodeId) ?? null;
+  return nodeIndex(content).get(nodeId) ?? null;
 }
 
 export function isStartingPlace(node: SkillTreeNodeDef): boolean {
@@ -136,7 +147,11 @@ export function joinBlock(content: Content, allocated: readonly string[], node: 
 }
 
 export function offersChange(content: Content, allocated: readonly string[], skill: string, becomes: string): boolean {
-  return content.skillTree.some((node: SkillTreeNodeDef): boolean => allocated.includes(node.id) && node.variants.some((variant: SkillVariant): boolean => variant.skill === skill && variant.becomes === becomes));
+  for (const id of allocated) {
+    const node: SkillTreeNodeDef | null = findNode(content, id);
+    if (node !== null && node.variants.some((variant: SkillVariant): boolean => variant.skill === skill && variant.becomes === becomes)) return true;
+  }
+  return false;
 }
 
 export interface HeldChange {
@@ -148,7 +163,7 @@ export function changesHeld(content: Content, allocated: readonly string[], skil
   const held: HeldChange[] = [];
   for (const id of allocated) {
     const place: SkillTreeNodeDef | null = findNode(content, id);
-    if (place === null) continue;
+    if (place === null || place.variants.length === 0) continue;
     for (const variant of place.variants) {
       if (variant.skill === skill && !held.some((entry: HeldChange): boolean => entry.becomes === variant.becomes)) held.push({ becomes: variant.becomes, place });
     }
