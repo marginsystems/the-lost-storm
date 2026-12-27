@@ -1,12 +1,13 @@
 import type { BufferGeometry, Matrix4, SkinnedMesh } from 'three';
 import type { Work } from '../../sim/work.ts';
-import type { CasterCache, CasterPiece } from './shadow-caster.ts';
+import type { CasterCache, CasterPiece, SimplifyLimit } from './shadow-caster.ts';
 import { casterGeometry, casterWork, fitCaster } from './shadow-caster.ts';
 
 export interface CasterFitDeps {
   readonly caster: SkinnedMesh;
   readonly cache: CasterCache;
   readonly anchorBind: Matrix4;
+  readonly limit?: SimplifyLimit | undefined;
   readonly unshape: (caster: SkinnedMesh) => void;
   readonly reshape: (caster: SkinnedMesh) => void;
 }
@@ -57,7 +58,7 @@ export function castBodyShadows(on: boolean): void {
 }
 
 export function createCasterFit(deps: CasterFitDeps): CasterFit {
-  const { caster, cache, anchorBind } = deps;
+  const { caster, cache, anchorBind, limit } = deps;
   let fitted: string | null = null;
   let shaping: Shaping | null = null;
   let asked: Asked | null = null;
@@ -79,8 +80,8 @@ export function createCasterFit(deps: CasterFitDeps): CasterFit {
       shaping = null;
       return;
     }
-    if (inPlay && !cache.has(key)) shaping = { key, work: casterWork(pieces, anchorBind) };
-    else fit(key, (): BufferGeometry => casterGeometry(pieces, anchorBind));
+    if (inPlay && !cache.has(key)) shaping = { key, work: casterWork(pieces, anchorBind, limit) };
+    else fit(key, (): BufferGeometry => casterGeometry(pieces, anchorBind, limit));
   };
   const own: CasterFit = {
     want(key: string, pieces: readonly CasterPiece[]): void {

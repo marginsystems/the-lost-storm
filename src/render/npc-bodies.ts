@@ -3,6 +3,7 @@ import type { Content, NpcDef } from '../../sim/content/types.ts';
 import { wornWearables } from '../../sim/wear.ts';
 import type { NpcState } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, type ActorView } from './actor-view.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
 import { dressRig } from './hero-gear.ts';
 import { createNpcEntry, fadeNpc, refreshNpcPose, type NpcEntry } from './npc-view.ts';
@@ -25,7 +26,7 @@ export interface NpcBodies {
   sync(dt: number, npcs: readonly NpcState[], frame: NpcFrame): void;
 }
 
-export function createNpcBodies(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): NpcBodies {
+export function createNpcBodies(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, shadows?: ContactShadowPool): NpcBodies {
   const entries: Map<number, NpcEntry> = new Map<number, NpcEntry>();
 
   const awaited: Map<string, ActorView> = new Map<string, ActorView>();
@@ -33,7 +34,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
   const bodyOf = (def: NpcDef, facing: number): ActorView | null => {
     const rig: LoadedRig | undefined = library.rigs.get(def.rig);
     if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, def.rig, def.wear, null), def.gear)) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, facing, ACTOR.friendlyHover);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
     view.rig.setGear(def.gear);
     dressRig(content, view.rig, def.wear, null);
     return view;

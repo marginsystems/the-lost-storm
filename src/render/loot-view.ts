@@ -1,5 +1,5 @@
 import { standLift } from './terrain-lift.ts';
-import type { Mesh, Object3D, Scene } from 'three';
+import type { Object3D, Scene } from 'three';
 import { Group, Quaternion, Vector3 } from 'three';
 import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { baseOf } from '../../sim/items.ts';
@@ -10,7 +10,8 @@ import type { CoinSlot } from './coin-fall.ts';
 import type { CoinHeap, CoinPile } from './coin-heap.ts';
 import { COIN_LOOK, createCoinHeap } from './coin-heap.ts';
 import { takenBy } from './coin-pull.ts';
-import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
+import { CONTACT_SHADOW, contactShadow, contactShadows, createContactShadowPool, type ContactShadowPool, type ContactShadowSlot } from './contact-shadow.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
 import { createDropTosses, type DropTosses, type TossAge } from './drop-toss.ts';
@@ -58,6 +59,7 @@ interface GoldEntry extends Lit {
   readonly kind: 'gold';
   readonly group: Group;
   readonly pile: CoinPile;
+  readonly shadow: ContactShadowSlot;
   readonly landsAt: number;
 }
 
@@ -65,7 +67,7 @@ interface ModelEntry extends Lit {
   readonly kind: 'model';
   readonly group: Group;
   readonly pivot: Group;
-  readonly shadow: Mesh;
+  readonly shadow: ContactShadowSlot;
   readonly footprint: number;
   readonly yaw: number;
   readonly waiting: boolean;
@@ -128,6 +130,7 @@ function seededYaw(id: number, jitterDegrees: number): number {
 export function createLootView(scene: Scene, library: CharacterLibrary, stage: FindStage | null = null): LootView {
   const heap: CoinHeap = createCoinHeap();
   scene.add(heap.mesh);
+  const shadows: ContactShadowPool = createContactShadowPool(scene);
   const entries: Map<number, LootEntry> = new Map<number, LootEntry>();
   const seen: Set<number> = new Set<number>();
 
@@ -195,10 +198,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     const lit: Lit = { marker, light: lightFor(marker, ground.id), restingOn: null, seenAge: age };
     if (ground.content.kind === 'gold') {
       const slots: readonly CoinSlot[] = coinSlots(ground.id, coinCount(ground.content.amount));
-      const shade: Mesh = contactShadow();
-      shade.position.y += world.zone.floorHeight;
-      group.add(shade);
-      return { kind: 'gold', group, pile: heap.add(slots), landsAt: firstLanding(slots), ...lit };
+      return { kind: 'gold', group, pile: heap.add(slots), shadow: shadows.take(), landsAt: firstLanding(slots), ...lit };
     }
     const base: ItemBaseDef | null = baseFor(world, ground);
     if (ground.find !== null && keptAsKeepsake(base)) {
@@ -206,19 +206,18 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
       group.add(keepsake.group);
       return { kind: 'keepsake', group, keepsake, ...lit };
     }
-    const shadow: Mesh = contactShadow();
-    shadow.position.y += world.zone.floorHeight;
-    group.add(shadow);
+    const shadow: ContactShadowSlot = shadows.take();
     const pivot: Group = new Group();
     pivot.rotation.order = 'YXZ';
     pivot.position.y = world.zone.floorHeight;
     group.add(pivot);
     if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, size: { value: 1, velocity: 0, target: 1 }, hidden: false, ...lit };
     const template: GroundTemplate = templateFor(world, base);
-    pivot.add(template.model.clone(true));
+    const cloned: Object3D = template.model.clone(true);
+    skipRainMirror(cloned);
+    pivot.add(cloned);
     const hidden: boolean = hides(ground, base, template.waiting);
     pivot.visible = !hidden;
-    shadow.visible = !hidden;
     return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, size: { value: hidden || late ? 0 : 1, velocity: 0, target: 1 }, hidden, ...lit };
   };
 
@@ -226,7 +225,6 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     if (entry.hidden && hides(ground, base, entry.waiting)) return;
     entry.hidden = false;
     entry.pivot.visible = true;
-    entry.shadow.visible = true;
     springTo(entry.size, Math.min(dt, WEAR_FADE.longestStep), WEAR_FADE.overshoot);
     entry.pivot.scale.setScalar(entry.size.value);
   };
@@ -235,9 +233,11 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
     entry.light?.release();
     entry.group.removeFromParent();
     if (entry.kind === 'gold') {
+      entry.shadow.release();
       if (taken) entry.pile.pull();
       else entry.pile.release();
     }
+    if (entry.kind === 'model') entry.shadow.release();
     if (entry.kind === 'keepsake') entry.keepsake.dispose();
   };
 
@@ -276,7 +276,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
         const template: GroundTemplate = templateFor(world, base);
         return template.waiting ? [] : [template.model.clone(true)];
       });
-      return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...scripted, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
+      return [heap.standIn(), contactShadow(), contactShadows(1), keepsakeStandIn.group, ...scripted, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
     aheadStandIns: (): Object3D[] => [heap.standIn(), keepsakeStandIn.group, ...dropLooks.standIns()],
     async dropStandIns(world: World, rig: string, pacer: FramePacer): Promise<Object3D[]> {
@@ -343,7 +343,8 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
           case 'gold': {
             entry.pile.place(age, ground.from.x, ground.from.z, ground.pos.x, floorHeight + rest, ground.pos.z);
             entry.group.position.set(ground.pos.x, rest, ground.pos.z);
-            entry.group.scale.setScalar(LOOT.coinShadow * Math.min(1, Math.max(0.001, (age - entry.landsAt) / LOOT.coinShadowIn)));
+            const coinScale: number = LOOT.coinShadow * Math.min(1, Math.max(0.001, (age - entry.landsAt) / LOOT.coinShadowIn));
+            entry.shadow.place(ground.pos.x, floorHeight + rest + CONTACT_SHADOW.lift, ground.pos.z, coinScale, coinScale, coinScale, 0);
             break;
           }
           case 'keepsake':
@@ -353,8 +354,11 @@ export function createLootView(scene: Scene, library: CharacterLibrary, stage: F
             reveal(entry, ground, baseFor(world, ground), dt);
             entry.group.position.set(x, pose.height + lift, z);
             tumble(entry, pose, pose.height, ground);
-            entry.shadow.position.y = floorHeight - pose.height + CONTACT_SHADOW.lift;
-            entry.shadow.scale.setScalar((entry.size.value * entry.footprint) / (1 + pose.height * LOOT.shadowFallScale));
+            if (entry.hidden) entry.shadow.hide();
+            else {
+              const shadowScale: number = (entry.size.value * entry.footprint) / (1 + pose.height * LOOT.shadowFallScale);
+              entry.shadow.place(x, floorHeight + lift + CONTACT_SHADOW.lift, z, shadowScale, shadowScale, shadowScale, 0);
+            }
             break;
           }
         }

@@ -4,6 +4,7 @@ import { wornWearables } from '../../sim/wear.ts';
 import { momentOfEcho } from '../../sim/world/moments.ts';
 import type { MomentState, MonsterState, World } from '../../sim/world/types.ts';
 import { createActorView, type ActorView } from './actor-view.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import { bodyBuild, lookOf, PLAIN_BUILD, shapeBody, tintedBy, varies, type BodyBuild, type BodyLook } from './body-build.ts';
 import { crustBody } from './body-crust.ts';
 import { bearing } from './body-bearing.ts';
@@ -74,7 +75,7 @@ export function ghostLook(current: World, tint: string): EchoLook {
   return { ghost: createGhostUniforms(from, ECHO.mix), from, to };
 }
 
-export function createMonsterBodyMaker(library: CharacterLibrary, content: Content, feather: boolean): MonsterBodyMaker {
+export function createMonsterBodyMaker(library: CharacterLibrary, content: Content, feather: boolean, shadows?: ContactShadowPool): MonsterBodyMaker {
   const made: Map<string, number> = new Map<string, number>();
   const nextBuild = (def: MonsterDef): BodyBuild => {
     const count: number = made.get(def.id) ?? 0;
@@ -87,7 +88,7 @@ export function createMonsterBodyMaker(library: CharacterLibrary, content: Conte
     const look: BodyLook = lookOf(build);
     const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: litWith(rig.def.innerLight, def.innerColor), coat: rig.def.coat, gloss: rig.def.gloss }, 'together', sharesLook(def, echo !== null));
     shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
-    const drawn: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand);
+    const drawn: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand, shadows);
     const bare: ActorView = varies(def) ? gazing(drawn) : drawn;
     const whole: ActorView = treading(reeling(leaning(gathering(clothed(varies(def) ? bearing(bare) : bare), def.scale), def.scale), def.scale), def.scale);
     const view: ActorView = echo === null ? tumbling(crumbling(whole)) : whole;

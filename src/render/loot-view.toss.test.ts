@@ -6,7 +6,6 @@ import type { AttachmentDef, Content, ItemBaseDef } from '../../sim/content/type
 import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
 import { must, worldIn } from '../../test/support.ts';
 import type { CharacterLibrary, LoadedAttachment } from './character-library.ts';
-import { CONTACT_SHADOW_NAME } from './contact-shadow.ts';
 import { DROP_TOSS } from './drop-toss.ts';
 import type { FindStage } from './find-ready.ts';
 import { createLootView, type LootView } from './loot-view.ts';
@@ -62,8 +61,8 @@ function bench(): Bench {
       return new Promise<void>((resolve: () => void): void => void links.push(resolve));
     },
   };
-  const lying = (): Object3D | undefined => scene.children.find((child: Object3D): boolean => child.children.some((part: Object3D): boolean => part.name === CONTACT_SHADOW_NAME));
-  const thing = (): Object3D | undefined => lying()?.children.find((part: Object3D): boolean => part.name !== CONTACT_SHADOW_NAME);
+  const lying = (): Object3D | undefined => scene.children.find((child: Object3D): boolean => child instanceof Group && child.children.length > 0);
+  const thing = (): Object3D | undefined => lying()?.children[0];
   const library: CharacterLibrary = { rigs: new Map(), attachments: new Map(), wearables: new Map() };
   const view: LootView = createLootView(scene, library, stage);
   return {

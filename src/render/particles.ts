@@ -2,6 +2,7 @@ import { liftHere } from './terrain-lift.ts';
 import type { Color, Scene } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, Points, ShaderMaterial } from 'three';
 import { renderBudget } from '../mobile/quality.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const PARTICLES = {
   capacity: 2400,
@@ -142,6 +143,7 @@ export function createParticles(scene: Scene, floor: (x: number, z: number) => n
   points.frustumCulled = false;
   points.renderOrder = 10;
   points.visible = false;
+  skipRainMirror(points);
   scene.add(points);
 
   let density: number = 1;

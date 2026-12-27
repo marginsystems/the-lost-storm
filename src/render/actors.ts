@@ -58,6 +58,7 @@ import { raiseBodiesAhead } from './bodies-ahead.ts';
 import { createNpcBodies, type NpcBodies } from './npc-bodies.ts';
 import type { BodyWarmer } from './company-bodies.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
+import { createContactShadowPool, type ContactShadowPool } from './contact-shadow.ts';
 
 export const ACTORS = {
   monsterFlash: 1,
@@ -98,10 +99,11 @@ function stillPose(actor: ActorState): ActorPose {
 
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null, blades: BladeSwings | null = null): Actors {
   const content: Content = world.content;
+  const bodyShadows: ContactShadowPool = createContactShadowPool(scene);
   const motion: MotionWatch = watchMotion();
   const dressedHero: HeroDresser = createHeroDresser(content, library, feather);
   const heroView = (loaded: LoadedRig, hero: PlayerState): HeroCombatView => {
-    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, true);
+    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, true, 0, bodyShadows);
     scene.add(view.rig.root);
     return withHeroCombat(view, scene, particles, blades);
   };
@@ -147,10 +149,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const notices: NoticeBeats = createNoticeBeats();
   const kneelers: Kneelers = createKneelers();
   const heroReturn: HeroReturn = createHeroReturn();
-  const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
+  const npcs: NpcBodies = createNpcBodies(scene, library, content, feather, bodyShadows);
   let shownZone: World['zone'] | null = null;
 
-  const minionViews: MinionViews = createMinionViews(scene, library, content, feather, pacer, warmBodies);
+  const minionViews: MinionViews = createMinionViews(scene, library, content, feather, pacer, warmBodies, bodyShadows);
 
   let raiseRound: number = 0;
 
@@ -160,7 +162,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     heroRigId: (): string => playerView.rig.def.id,
     unloaded: (def: MonsterDef, rig: LoadedRig): string[] => unloadedPieces(content, library, def, rig),
     stillMissing: (monsterId: number, defId: string, pieces: string): void => guard.missing(monsterId, defId, pieces),
-  });
+  }, bodyShadows);
   const range: MonsterRange = createMonsterRange(roster, sight, tints);
   const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(roster.retire);
   const leaving: LeavingEchoes = createLeavingEchoes(roster.retire, particles);

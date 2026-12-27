@@ -1,6 +1,7 @@
 import type { IUniform, Scene } from 'three';
 import { AdditiveBlending, DoubleSide, BufferAttribute, Color, LinearSRGBColorSpace, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { RainBudget } from '../mobile/quality.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { RAIN_LIGHTS, STREAK_FRAGMENT, STREAK_VERTEX } from './rain-shaders.ts';
 
 export const RAIN = {
@@ -243,6 +244,7 @@ function createLayer(scene: Scene, shared: RainShared, def: RainLayerDef, capaci
   mesh.frustumCulled = false;
   mesh.renderOrder = RAIN.renderOrder;
   mesh.visible = false;
+  skipRainMirror(mesh);
   scene.add(mesh);
   return { def, uniforms, seeds, geometry, material, mesh, capacity };
 }

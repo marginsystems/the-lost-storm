@@ -22,6 +22,7 @@ import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
 import { leanBodyShadows } from './body-shadow.ts';
 import { castBodyShadows } from './caster-fit.ts';
+import { RAIN_MIRROR } from './rain-mirror.ts';
 import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms } from './grade.ts';
@@ -239,6 +240,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   const edgeBase: Color = new Color(0x000000);
 
   const camera: PerspectiveCamera = new PerspectiveCamera(30, 1, 1, 220);
+  camera.layers.enable(RAIN_MIRROR.unreflectedLayer);
   const heroAt: Vector2 = new Vector2();
   let heroFloor: number = 0;
   const drawing: Vector2 = new Vector2();

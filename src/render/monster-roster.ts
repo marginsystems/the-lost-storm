@@ -6,6 +6,7 @@ import type { ActorView } from './actor-view.ts';
 import { bodyArrived, chooseBody, type BodyChoice } from './body-choice.ts';
 import { startSwap, type BodySwap } from './body-swap.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import { createEchoBodies, type EchoBodies } from './echo-bodies.ts';
 import { restAccent } from './monster-accent.ts';
 import { INNER_LIGHT } from './inner-light.ts';
@@ -60,9 +61,9 @@ export function standDown(view: ActorView): void {
   view.standDown();
 }
 
-export function createMonsterRoster(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, hooks: MonsterRosterHooks): MonsterRoster {
+export function createMonsterRoster(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, hooks: MonsterRosterHooks, shadows?: ContactShadowPool): MonsterRoster {
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
-  const makeBody: MonsterBodyMaker = createMonsterBodyMaker(library, content, feather);
+  const makeBody: MonsterBodyMaker = createMonsterBodyMaker(library, content, feather, shadows);
   const echoes: EchoBodies = createEchoBodies(makeBody);
   const echoesNext: EchoBodies = createEchoBodies(makeBody);
   const pool: MonsterPool<ActorView> = createMonsterPool<ActorView>({

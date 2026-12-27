@@ -31,6 +31,7 @@ import type { ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
 import { chooseGait, clipKindOf, knockPose } from './locomotion.ts';
 import { createBodyGlow, type BodyGlow } from './body-glow.ts';
 import { createBodyShadow, type BodyShadow } from './body-shadow.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import { actorBounds } from './actor-bounds.ts';
 import { createWakeGrounding, type WakeGrounding } from './wake-grounding.ts';
 import type { Spring } from '../hud/character-spring.ts';
@@ -271,7 +272,7 @@ function createStrideBody(root: Object3D, joints: BodyJoints, heroTiming: boolea
   };
 }
 
-export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG, stood: number = 0): ActorView {
+export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG, stood: number = 0, shadows?: ContactShadowPool): ActorView {
   const sample: StrideSample = strideSample();
   let carry: ActionCarry | null = null;
   const steering: StrideTurn = strideTurn(scale);
@@ -330,7 +331,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.scale.setScalar(scale);
   rig.root.rotation.order = 'YXZ';
   rig.root.rotation.y = yaw;
-  const shadow: BodyShadow = createBodyShadow(rig.root);
+  const shadow: BodyShadow = createBodyShadow(rig.root, shadows);
   const letGo = (): void => {
     carry?.reset();
     coast.active = false;

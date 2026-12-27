@@ -10,7 +10,14 @@ export const RAIN_MIRROR = {
   reuseSeconds: 0.1,
   reuseDistance: 0.5,
   reuseTurn: 0.99995,
+  unreflectedLayer: 1,
 } as const;
+
+export function skipRainMirror(object: Object3D): void {
+  object.traverse((node: Object3D): void => {
+    node.layers.set(RAIN_MIRROR.unreflectedLayer);
+  });
+}
 
 interface ReflectedFloor {
   readonly root: Object3D;
@@ -92,6 +99,7 @@ export function createRainMirror(samples: number): RainMirror {
     camera.lookAt(aimAt.add(camera.position));
     camera.updateMatrixWorld();
     camera.layers.mask = eye.layers.mask;
+    camera.layers.disable(RAIN_MIRROR.unreflectedLayer);
     camera.near = eye.near;
     camera.far = eye.far;
     camera.fov = eye.fov;

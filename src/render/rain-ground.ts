@@ -1,6 +1,7 @@
 import type { InstancedBufferGeometry, Scene } from 'three';
 import { AdditiveBlending, DoubleSide, InstancedBufferAttribute, Mesh, NormalBlending, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type { RainBudget } from '../mobile/quality.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import type { RainLayerDef, RainLayerUniforms, RainShared } from './rain.ts';
 import { quadGeometry, RAIN, RAIN_LAYERS, seedAttribute, shownDrops } from './rain.ts';
 import { MIST_FRAGMENT, MIST_VERTEX, RING_FRAGMENT, RING_VERTEX, SPRAY_VERTEX, STREAK_FRAGMENT } from './rain-shaders.ts';
@@ -71,6 +72,7 @@ function addMesh(scene: Scene, geometry: InstancedBufferGeometry, material: Shad
   mesh.frustumCulled = false;
   mesh.renderOrder = order;
   mesh.visible = false;
+  skipRainMirror(mesh);
   scene.add(mesh);
   return mesh;
 }

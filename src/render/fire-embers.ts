@@ -8,6 +8,7 @@ import type { BurstOptions, Range } from './particles.ts';
 import { burstCount } from './particles.ts';
 import type { Spray } from './spark-spray.ts';
 import { liftHere } from './terrain-lift.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const FIRE_EMBERS = {
   most: { desktop: 480, mobile: 120 },
@@ -172,6 +173,7 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
   const most: number = FIRE_EMBERS.most[renderBudget().name];
   const { mesh, data, buffer, time } = emberParts(most);
   mesh.visible = false;
+  skipRainMirror(mesh);
   parent.add(mesh);
   const until: Float64Array = new Float64Array(most);
   let cursor: number = 0;

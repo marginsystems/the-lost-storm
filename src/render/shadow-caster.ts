@@ -11,6 +11,10 @@ export const SHADOW_CASTER = {
   idleKept: 6,
   keepShare: 0.15,
   keepError: 0.02,
+  enemyMaxTriangles: 480,
+  enemyKeepError: 0.08,
+  enemyFallbackError: 0.25,
+  enemyHardError: 1,
   simplifyFrom: 64,
   verticesPerTriangle: 3,
   sliceVertices: 8192,
@@ -18,6 +22,16 @@ export const SHADOW_CASTER = {
   offScreen: 'void main() {\n  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}',
   noColour: 'void main() {\n  gl_FragColor = vec4(0.0);\n}',
 } as const;
+
+export interface SimplifyLimit {
+  readonly maxTriangles?: number;
+  readonly keepError?: number;
+}
+
+export const ENEMY_CASTER_LIMIT: SimplifyLimit = {
+  maxTriangles: SHADOW_CASTER.enemyMaxTriangles,
+  keepError: SHADOW_CASTER.enemyKeepError,
+};
 
 export interface CasterRange {
   readonly start: number;
@@ -155,19 +169,34 @@ function* weldWork(arrays: CasterArrays): Work<CasterArrays> {
   return { positions, joints, weights, indices };
 }
 
-export function simplifiedIndex(indices: Uint32Array, positions: Float32Array): Uint32Array {
+export function simplifiedIndex(indices: Uint32Array, positions: Float32Array, limit?: SimplifyLimit): Uint32Array {
   const triangles: number = indices.length / SHADOW_CASTER.verticesPerTriangle;
   if (!simplifier.ready || triangles < SHADOW_CASTER.simplifyFrom) return indices;
-  const target: number = Math.max(1, Math.floor(triangles * SHADOW_CASTER.keepShare)) * SHADOW_CASTER.verticesPerTriangle;
-  const [kept]: [Uint32Array, number] = MeshoptSimplifier.simplify(indices, positions, 3, target, SHADOW_CASTER.keepError);
+  const maxTriangles: number | undefined = limit?.maxTriangles;
+  const shareTarget: number = Math.floor(triangles * SHADOW_CASTER.keepShare);
+  const targetTriangles: number = Math.max(1, maxTriangles === undefined ? shareTarget : Math.min(shareTarget, maxTriangles));
+  const target: number = targetTriangles * SHADOW_CASTER.verticesPerTriangle;
+  const error: number = limit?.keepError ?? SHADOW_CASTER.keepError;
+  let [kept]: [Uint32Array, number] = MeshoptSimplifier.simplify(indices, positions, 3, target, error);
+  if (maxTriangles !== undefined) {
+    const capIndices: number = maxTriangles * SHADOW_CASTER.verticesPerTriangle;
+    if (kept.length > capIndices) {
+      const [second]: [Uint32Array, number] = MeshoptSimplifier.simplify(indices, positions, 3, target, SHADOW_CASTER.enemyFallbackError);
+      if (second.length > 0 && second.length < kept.length) kept = second;
+    }
+    if (kept.length > capIndices) {
+      const [third]: [Uint32Array, number] = MeshoptSimplifier.simplify(indices, positions, 3, target, SHADOW_CASTER.enemyHardError);
+      if (third.length > 0 && third.length < kept.length) kept = third;
+    }
+  }
   return kept.length === 0 ? indices : kept;
 }
 
-export function casterGeometry(pieces: readonly CasterPiece[], anchorBind: Matrix4): BufferGeometry {
-  return drained(casterWork(pieces, anchorBind));
+export function casterGeometry(pieces: readonly CasterPiece[], anchorBind: Matrix4, limit?: SimplifyLimit): BufferGeometry {
+  return drained(casterWork(pieces, anchorBind, limit));
 }
 
-export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4): Work<BufferGeometry> {
+export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4, limit?: SimplifyLimit): Work<BufferGeometry> {
   const usable: { readonly piece: CasterPiece; readonly parts: Skinned }[] = pieces.flatMap((piece: CasterPiece): { readonly piece: CasterPiece; readonly parts: Skinned }[] => {
     const parts: Skinned | null = skinned(piece.geometry);
     return parts === null ? [] : [{ piece, parts }];
@@ -205,7 +234,7 @@ export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4)
   merged.setAttribute('position', new BufferAttribute(welded.positions, 3));
   merged.setAttribute('skinIndex', new BufferAttribute(Float32Array.from(welded.joints), SHADOW_CASTER.jointsPerVertex));
   merged.setAttribute('skinWeight', new BufferAttribute(welded.weights, SHADOW_CASTER.jointsPerVertex));
-  merged.setIndex(new BufferAttribute(simplifiedIndex(welded.indices, welded.positions), 1));
+  merged.setIndex(new BufferAttribute(simplifiedIndex(welded.indices, welded.positions, limit), 1));
   yield;
   merged.computeBoundingSphere();
   return merged;

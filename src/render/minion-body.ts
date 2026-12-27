@@ -7,6 +7,7 @@ import { heroBase, lookOf } from '../../sim/wear.ts';
 import { echoLook } from '../shade/appearance.ts';
 import type { ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { hasWear, instantiateRig } from './character-loader.ts';
 import { dressCompany, minionRig } from './company-wear.ts';
@@ -25,7 +26,7 @@ export interface MinionBody {
 
 export type MinionBodyMaker = (world: World, figure: MinionFigure) => MinionBody | null;
 
-export function createMinionBodyMaker(library: CharacterLibrary, content: Content, feather: boolean): MinionBodyMaker {
+export function createMinionBodyMaker(library: CharacterLibrary, content: Content, feather: boolean, shadows?: ContactShadowPool): MinionBodyMaker {
   return (world: World, figure: MinionFigure): MinionBody | null => {
     const rig: LoadedRig | undefined = library.rigs.get(minionRig(content, world, figure));
     if (rig === undefined) return null;
@@ -34,7 +35,7 @@ export function createMinionBodyMaker(library: CharacterLibrary, content: Conten
     const identity = echoLook(figure);
     const color: string = identity?.color ?? figure.def.look.color;
     const ghost: GhostUniforms = createGhostUniforms(new Color(color), figure.def.look.mix);
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather }, 'together'), figure.def.look.scale * (identity?.stature ?? 1), figure.facing, ACTOR.friendlyHover);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather }, 'together'), figure.def.look.scale * (identity?.stature ?? 1), figure.facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
     const dressed: boolean = identity !== undefined && dressCompany(world, figure, library, view.rig);
     if (!dressed) {
       view.rig.setGear([]);

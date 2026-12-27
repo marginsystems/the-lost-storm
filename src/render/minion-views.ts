@@ -7,6 +7,7 @@ import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import type { CharacterLibrary } from './character-loader.ts';
+import type { ContactShadowPool } from './contact-shadow.ts';
 import { createCompanyBodies, type BodyWarmer, type CompanyBodies } from './company-bodies.ts';
 import { dressCompany, minionRig } from './company-wear.ts';
 import { createMinionBodyMaker, type MinionBody, type MinionBodyMaker, type MinionFigure } from './minion-body.ts';
@@ -58,9 +59,9 @@ function startStrike(entry: MinionEntry): void {
   }
 }
 
-export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, warm: BodyWarmer | null): MinionViews {
+export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, warm: BodyWarmer | null, shadows?: ContactShadowPool): MinionViews {
   const entries: Map<number, MinionEntry> = new Map<number, MinionEntry>();
-  const makeBody: MinionBodyMaker = createMinionBodyMaker(library, content, feather);
+  const makeBody: MinionBodyMaker = createMinionBodyMaker(library, content, feather, shadows);
   const company: CompanyBodies<MinionBody> = createCompanyBodies({ make: makeBody, dress: (world: World, figure: MinionFigure, body: MinionBody): boolean => dressCompany(world, figure, library, body.view.rig), pacer, warm, warn: warnInConsole });
 
   const make = (world: World, minion: MinionState): MinionEntry | null => {

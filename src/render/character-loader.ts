@@ -45,7 +45,7 @@ import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
 import { markSeeThrough } from './see-through.ts';
 import type { CasterPiece, CasterRange } from './shadow-caster.ts';
-import { castersOf, castsTogether, createShadowCaster, shownWithin } from './shadow-caster.ts';
+import { castersOf, castsTogether, createShadowCaster, ENEMY_CASTER_LIMIT, shownWithin } from './shadow-caster.ts';
 import type { CasterFit } from './caster-fit.ts';
 import { createCasterFit } from './caster-fit.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
@@ -133,6 +133,7 @@ const DEGREES: number = Math.PI / 180;
 const FLASH_KEY: string = 'storm-flash-rim';
 const WHITE: string = '#ffffff';
 const UNSEEN: Material = new MeshBasicMaterial({ visible: false });
+const disableShadows = (root: Object3D): void => root.traverse((object: Object3D): void => { if (object instanceof Mesh) object.castShadow = false; });
 
 function recolourEmissiveMap(material: MeshStandardMaterial, glow: string): void {
   if (material.emissiveMap === null) return;
@@ -216,7 +217,7 @@ interface WornSurface {
   readonly index: number;
 }
 
-function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, surface?: WornSurface, appearance?: AppearanceMaterials): MeshStandardMaterial[] {
+function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, skinned: boolean, surface?: WornSurface, appearance?: AppearanceMaterials): MeshStandardMaterial[] {
   const wearable: WearableDef | undefined = surface?.wearable.def;
   const list: readonly unknown[] = Array.isArray(source) ? source : [source];
   const cloned: MeshStandardMaterial[] = [];
@@ -233,7 +234,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     appearance?.add(material, wearable?.region);
     if (rests !== null && look.ghost === null) {
       const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
-      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${look.wear?.grain ?? 1}|${piece}`;
+      const key: string = `flash|${skinned ? 'skin' : 'rigid'}|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${look.wear?.grain ?? 1}|${piece}`;
       rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
     }
     cloned.push(material);
@@ -250,7 +251,7 @@ function dress(object: Object3D, look: RigLook, glow: RigGlow, sink: MeshStandar
   object.castShadow = true;
   object.receiveShadow = false;
   setSkinCulling(object, look.enemy !== undefined);
-  const cloned: MeshStandardMaterial[] = flashing(object.material, look, glow, 1, skinTint, rests, undefined, appearance);
+  const cloned: MeshStandardMaterial[] = flashing(object.material, look, glow, 1, skinTint, rests, object instanceof SkinnedMesh, undefined, appearance);
   sink.push(...cloned);
   const first: MeshStandardMaterial | undefined = cloned[0];
   if (first !== undefined) object.material = cloned.length === 1 ? first : cloned;
@@ -398,7 +399,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const casting: CasterFit | null =
     caster === null || anchor === undefined
       ? null
-      : createCasterFit({ caster, cache: castersOf(rig), anchorBind: anchor.bindMatrix, unshape: (mesh: SkinnedMesh): void => physique?.detach(mesh), reshape: (mesh: SkinnedMesh): void => physique?.attach(mesh) });
+      : createCasterFit({ caster, cache: castersOf(rig), anchorBind: anchor.bindMatrix, limit: lean ? ENEMY_CASTER_LIMIT : undefined, unshape: (mesh: SkinnedMesh): void => physique?.detach(mesh), reshape: (mesh: SkinnedMesh): void => physique?.attach(mesh) });
   if (caster !== null && anchor !== undefined) (anchor.parent ?? model).add(caster);
   const worn: Map<string, WornPiece> = new Map<string, WornPiece>();
   let shownParts: readonly string[] = [];
@@ -416,7 +417,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     for (const body of cast) body.mesh.castShadow = false;
     for (const mesh of wornCast) mesh.castShadow = false;
     if (casting === null) return;
-    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${coveredHair.cover()}`;
+    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${coveredHair.cover()}#${lean}`;
     const pieces: CasterPiece[] = [
       ...cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) })),
       ...wornCast.map((mesh: SkinnedMesh): CasterPiece => ({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null })),
@@ -460,7 +461,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;
-      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: enemy === undefined ? wearable.def.tint : ironDye(wearable.def.tint), glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, { wearable, geometry, index }, appearance);
+      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: enemy === undefined ? wearable.def.tint : ironDye(wearable.def.tint), glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, true, { wearable, geometry, index }, appearance);
       if (mantle !== null) for (const material of cloned) {
         darkenFieldGear(material, wearable.def);
         if (material.name === 'riding_hose') appearance?.remove(material);
@@ -566,6 +567,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
         const copy: Object3D = attachment.template.clone(true);
         if (look.ghost !== null) copy.traverse((object: Object3D): void => dress(object, look, glow, piece.materials, skinTint, null));
         else shadeSharing(copy, piece.materials);
+        if (look.enemy !== undefined && look.enemy.boss === null) disableShadows(copy);
         piece.holder.add(copy);
         bone.add(piece.holder);
         held.set(id, piece);

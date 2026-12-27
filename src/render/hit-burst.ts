@@ -5,6 +5,7 @@ import type { Contact, Mote, MoteKind } from './hit-matter.ts';
 import { motesOf } from './hit-matter.ts';
 import { SOLID_LIGHT } from './solid-light.ts';
 import { liftHere } from './terrain-lift.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const HIT_BURST = {
   capacity: 640,
@@ -212,6 +213,7 @@ function burstParts(): BurstParts {
 export function createHitBurst(parent: Object3D, random: () => number = Math.random): HitBurst {
   const { mesh, data, buffer, time } = burstParts();
   mesh.visible = false;
+  skipRainMirror(mesh);
   parent.add(mesh);
   const tint: Color = new Color();
   const until: Float64Array = new Float64Array(HIT_BURST.capacity);

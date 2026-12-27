@@ -92,7 +92,7 @@ function wornModel(worn: LoadedWearable, keep: GroundKeep): Group {
     const placed: BufferGeometry = piece.geometry.clone().applyMatrix4(piece.matrixWorld);
     finishArmour(material, placed, worn);
     const mesh: Mesh = new Mesh(keptHalf(placed, keep), material);
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     group.add(mesh);
   }
   return group;
@@ -133,9 +133,6 @@ function genericModel(kind: 'pouch' | 'bundle'): Group {
     });
     group.add(roll, ...straps);
   }
-  group.traverse((object: Object3D): void => {
-    if (object instanceof Mesh) object.castShadow = true;
-  });
   return group;
 }
 
@@ -156,6 +153,9 @@ function settled(inner: Object3D, look: GroundLook, scale: number, waiting: bool
   sized.position.set(-centre.x, GROUND_MODEL.floorClearance - bounds.min.y, -centre.z);
   const model: Group = new Group();
   model.add(sized);
+  model.traverse((object: Object3D): void => {
+    if (object instanceof Mesh) object.castShadow = false;
+  });
   return { model, footprint: Math.max(GROUND_MODEL.shadowMin, Math.max(size.x, size.z) * GROUND_MODEL.shadowPerMetre * 0.5), waiting };
 }
 
