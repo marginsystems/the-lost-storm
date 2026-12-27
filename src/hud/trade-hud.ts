@@ -66,7 +66,7 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
     const current: Bark | null = bark?.speaker === npc.id ? bark : null;
     if (current !== speaking) {
       speaking = current;
-      if (current !== null) portrait.show(npc, current.line.text, lineSeconds(current.line.text) * TRADE_HUD.msPerSecond);
+      if (current !== null) portrait.show(npc, current.line.text, lineSeconds(current.line.text) * TRADE_HUD.msPerSecond, current.line.id);
     }
     portrait.update(dt, current === null);
   };

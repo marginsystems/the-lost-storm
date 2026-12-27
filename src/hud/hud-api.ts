@@ -1,7 +1,9 @@
 import type { PointedItems } from './pointed-items.ts';
 import type { ItemShown } from './item-finder.ts';
 import type { PlaceAdvice } from './tree-search.ts';
+import type { ChartWatch } from './chart-watch.ts';
 import type { SkillPreview } from './tree-preview.ts';
+import type { GearStudio } from './try-on-gear.ts';
 import type { PatronRoll } from './patron-roll.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
@@ -35,7 +37,9 @@ export interface HudApi {
   playUi(action: UiAction): void;
   playCoins(gained: boolean): void;
   itemImage(item: ItemInstance): string | null;
+  readonly gearStudio?: GearStudio;
   readonly skillPreview?: SkillPreview;
+  readonly skillComparison?: SkillPreview;
   unverified(item: ItemInstance): boolean;
   readonly voice: VoicePlayer;
   readonly speakerStudio?: SpeakerStudio;
@@ -52,6 +56,7 @@ export interface HudApi {
 }
 
 export interface Hud {
+  studyWatch(): ChartWatch | null;
   readonly targets: FrameTargets;
   measureFrame(view: FrameView): void;
   update(dt: number, view: FrameView): void;

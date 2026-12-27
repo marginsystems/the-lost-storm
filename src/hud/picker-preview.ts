@@ -3,7 +3,8 @@ import type { PlayerState } from '../../sim/world/types.ts';
 import { t } from '../../sim/text/translate.ts';
 import { el, label, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
-import type { SkillPreview } from './tree-preview.ts';
+import type { PreviewOptions, SkillPreview } from './tree-preview.ts';
+import { createPreviewControls, type PreviewControls } from './preview-controls.ts';
 
 const PICKER = {
   gap: 8,
@@ -61,9 +62,11 @@ export function createPickerPreview(parent: HTMLElement, preview: SkillPreview):
   const art: HTMLSpanElement = el('span', 'picker-art', stage);
   const canvas: HTMLCanvasElement = el('canvas', 'picker-canvas', stage);
   const caption: HTMLDivElement = label('picker-caption', '', root);
+  const controls: PreviewControls = createPreviewControls(root);
   const reduced: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)');
   let shown: SkillDef | null = null;
   let ready: boolean = false;
+  let drawn: PreviewOptions | null = null;
   return {
     show(dt: number, skill: SkillDef | null): void {
       if (shown !== skill) {
@@ -76,15 +79,18 @@ export function createPickerPreview(parent: HTMLElement, preview: SkillPreview):
         setText(caption, skill?.name ?? '', !reduced.matches);
         canvas.setAttribute('aria-label', skill === null ? '' : t('{skill} in action', { skill: skill.name }));
       }
-      if (skill === null || dt <= 0 || (ready && reduced.matches)) return;
-      const drawn: boolean = preview.draw(reduced.matches ? 0 : dt, skill, canvas);
-      if (drawn !== ready) {
-        ready = drawn;
+      const options: PreviewOptions = controls.options();
+      if (skill === null || dt <= 0 || (ready && controls.still() && drawn === options)) return;
+      const visible: boolean = preview.draw(controls.still() ? 0 : dt, skill, canvas, options);
+      drawn = options;
+      if (visible !== ready) {
+        ready = visible;
         root.classList.toggle('ready', ready);
       }
     },
     close(): void {
       if (shown !== null) preview.close();
+      controls.rest();
       shown = null;
       ready = false;
       root.classList.remove('ready');

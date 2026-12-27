@@ -1,207 +1,211 @@
-import { Color, PointLight, Vector3, type Scene } from 'three';
-import type { SkillDef } from '../../sim/content/types.ts';
-import { directionOf, type Vec2 } from '../../sim/math.ts';
-import type { PlayerState, World } from '../../sim/world/types.ts';
-import { ACTOR } from './actor-view.ts';
-import { createAuraRibbons, type AuraRibbons } from './aura-ribbons.ts';
+import { Color, PointLight, Vector3, type Group, type Mesh, type Scene } from 'three';
+import type { Content, SkillDef } from '../../sim/content/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
+import { areaReach } from '../../sim/world/areas.ts';
+import type { MinionState } from '../../sim/world/minion-types.ts';
+import { minionShown } from '../../sim/world/minions.ts';
+import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { CharacterLibrary } from './character-loader.ts';
+import { lightningLine } from './effect-shapes.ts';
 import { createStrokes, type Strokes } from './effects-strokes.ts';
-import { createTransients, type Transients } from './effects-transients.ts';
+import { createTransients, type AddTransient, type Transients } from './effects-transients.ts';
 import { createFlameTongues, type FlameTongues } from './flame-tongues.ts';
-import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import { useStudioFloor } from './ground-decal.ts';
 import { createMinionBodyMaker, type MinionBody, type MinionBodyMaker } from './minion-body.ts';
+import { MINION_VIEWS, minionPose, striking } from './minion-views.ts';
 import type { ParticleSystem } from './particles.ts';
-import { REHEARSAL, type Rehearsal } from './skill-rehearsal.ts';
-import { previewBolt, previewVolley } from './skill-volley.ts';
+import { createSkillAreas, type SkillAreas } from './skill-areas.ts';
+import type { SkillEncounter } from '../../sim/world/skill-encounter.ts';
+import { createSkillVolley, type SkillVolley } from './skill-volley.ts';
 import { sprayInto, type Spray } from './spark-spray.ts';
 import { surfWave } from './surf.ts';
 
 const SHOW = {
   burst: 0.52,
   blink: 0.84,
-  target: 1.12,
-  radius: 1.76,
   sweep: 316,
-  beam: 2.37,
-  pulse: 0.28,
   glow: 3.6,
   bounce: 0.28,
   fall: 6.8,
-  rise: 0.3,
-  stagger: 0.12,
-  spread: 3.4,
   height: 1.12,
-  inward: 0.3,
-  repeatStrength: 0.54,
   sparkCount: 8,
   flameCount: 9,
-  beamCount: 6,
   burstCount: 14,
-  fenceSpeed: 6,
-  stormSpeed: 8,
-  laneStart: 0.5,
-  front: 0.7,
   below: 0.85,
+  bolt: 0.045,
+  fade: 0.21,
+  step: 0.7,
   sparks: { speed: { min: 0.8, max: 3.9 }, lift: { min: 1.7, max: 4 }, size: { min: 0.07, max: 0.19 } },
   embers: { speed: { min: 0.3, max: 1.8 }, lift: { min: 1, max: 2.3 }, size: { min: 0.21, max: 0.49 } },
 } as const;
 
 export interface SkillEffects {
-  step(plan: Rehearsal, hero: PlayerState, previous: number, elapsed: number, dt: number): void;
+  step(encounter: SkillEncounter, dt: number): void;
   clear(): void;
   dispose(): void;
 }
 
-function crossed(previous: number, now: number, at: number): boolean {
-  return previous < at && now >= at;
+function summon(world: World, scene: Scene, make: MinionBodyMaker, company: Map<number, MinionBody>, dt: number): void {
+  for (const minion of world.minions) {
+    let body: MinionBody | null | undefined = company.get(minion.id);
+    if (body === undefined) {
+      body = make(world, minion);
+      if (body === null) continue;
+      scene.add(body.view.rig.root);
+      useStudioFloor(body.view.rig.root);
+      company.set(minion.id, body);
+    }
+    const { view, ghost } = body;
+    const shown: number = minionShown(minion);
+    for (const event of world.events) {
+      if (event.type !== 'minion_strike' || event.minionId !== minion.id) continue;
+      const strike: string = minion.technique === undefined ? minion.def.look.strike : event.skill.animation;
+      if (!view.startAction(strike, event.windup, event.skill.recovery)) view.startAction(minion.def.look.strike, event.windup, event.skill.recovery);
+      ghost.rim.value = MINION_VIEWS.rimStrike;
+    }
+    ghost.rim.value += (MINION_VIEWS.rimRest - ghost.rim.value) * Math.min(1, dt * MINION_VIEWS.rimEase);
+    ghost.dissolve.value = 1 - shown;
+    view.rig.setOpacity(minion.def.look.opacity * shown);
+    view.setShadowOpacity(minion.def.look.opacity * shown);
+    view.sync(dt, minionPose(minion), { floor: 0, rise: 1, turnRate: MINION_VIEWS.turnRate, seen: true, striking: striking(minion) });
+  }
+  for (const [id, body] of company) {
+    if (world.minions.some((minion: MinionState): boolean => minion.id === id)) continue;
+    body.view.dispose();
+    company.delete(id);
+  }
 }
 
-function repeats(skill: SkillDef, age: number, dt: number, duration: number): boolean {
-  const interval: number = skill.press?.type === 'channel' ? skill.press.interval : SHOW.pulse;
-  return age >= 0 && age < duration && Math.floor(age / interval) > Math.floor((age - dt) / interval);
-}
-
-export function createSkillEffects(scene: Scene, particles: ParticleSystem, library: CharacterLibrary, world: World): SkillEffects {
+export function createSkillEffects(scene: Scene, particles: ParticleSystem, library: CharacterLibrary, content: Content): SkillEffects {
   const effects: Transients = createTransients(scene);
-  const strokes: Strokes = createStrokes(effects.add);
+  const add: AddTransient = (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null): void => {
+    useStudioFloor(object);
+    effects.add(object, duration, tick, owner);
+  };
+  const strokes: Strokes = createStrokes(add);
+  const areas: SkillAreas = createSkillAreas(scene);
   const spray: Spray = sprayInto(particles);
-  const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fire: FlameTongues = createFlameTongues(scene);
   const light: PointLight = new PointLight(0xffffff, 0);
   const bounce: PointLight = new PointLight(0xffffff, 0);
   const color: Color = new Color();
-  const make: MinionBodyMaker = createMinionBodyMaker(library, world.content, false);
-  const company: MinionBody[] = [];
+  const make: MinionBodyMaker = createMinionBodyMaker(library, content, false);
+  const company: Map<number, MinionBody> = new Map<number, MinionBody>();
   scene.add(light, bounce);
-  let aura: AuraRibbons | null = null;
-  let time: number = 0;
+  const flash = (x: number, y: number, z: number, tint: Color, strength: number): void => {
+    light.intensity = Math.min(SHOW.glow, strength);
+    light.color.copy(tint);
+    light.position.set(x, y, z);
+    bounce.color.copy(tint);
+    bounce.position.set(x, -SHOW.below, z);
+  };
+  const volley: SkillVolley = createSkillVolley(scene, particles, strokes.ring, spray, flash);
 
-  const summon = (skill: SkillDef, hero: PlayerState, dt: number, age: number): void => {
-    const { delivery } = skill;
-    if (delivery.type !== 'summon') return;
-    const def = world.content.minions.get(delivery.minion);
-    if (def === undefined) return;
-    for (let i: number = 0; i < delivery.count; i += 1) {
-      const since: number = age - i * SHOW.stagger;
-      if (since < 0) break;
-      const x: number = SHOW.spread * (i / Math.max(1, delivery.count - 1) - 0.5);
-      const z: number = Math.abs(x) - SHOW.target;
-      const facing: number = -x * SHOW.inward;
-      let body: MinionBody | undefined = company[i];
-      if (body === undefined) {
-        const made: MinionBody | null = make(world, { def, ownerId: hero.id, member: i, facing, ...(delivery.companyHome === undefined ? {} : { companyHome: delivery.companyHome }) });
-        if (made === null) return;
-        scene.add(made.view.rig.root);
-        company.push(made);
-        body = made;
-      }
-      const shown: number = Math.max(0, Math.min(1, since / SHOW.rise, (REHEARSAL.area - age) / SHOW.rise));
-      const { view, ghost } = body;
-      ghost.dissolve.value = 1 - shown;
-      view.rig.setOpacity(def.look.opacity * shown);
-      view.setShadowOpacity(shown);
-      view.sync(dt, { pos: { x, z }, facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 }, { floor: 0, rise: shown, turnRate: ACTOR.turnRate, seen: true });
+  const bolt = (skill: SkillDef, start: Vec2, end: Vec2): void => {
+    const from: Vector3 = new Vector3(start.x, SHOW.height, start.z);
+    const to: Vector3 = new Vector3(end.x, SHOW.height, end.z);
+    color.set(skill.vfx.color);
+    if (skill.vfx.lightning !== null) volley.kit.strike(from, to, color, skill.vfx.lightning, 0);
+    else {
+      const line = lightningLine(from, to, color, 0, SHOW.bolt);
+      add(line, SHOW.fade, (t: number): void => { line.material.opacity = 1 - t; }, null);
     }
   };
 
-  const cast = (plan: Rehearsal, hero: PlayerState, first: boolean, age: number): void => {
-    const { skill } = plan;
+  const impact = (event: Extract<WorldEvent, { type: 'skill_impact' }>, spins: boolean): void => {
+    const { skill, direction } = event;
     const { delivery, vfx } = skill;
-    const { x, z } = hero.pos;
-    const target: number = delivery.type === 'area' && delivery.anchor === 'ground' ? SHOW.target : x;
-    const height: number = vfx.cue === 'hand' ? SHOW.height : 0;
-    const fiery: boolean = skill.element === 'fire';
-    const radius: number = delivery.type === 'area' && delivery.anchor === 'ground' ? SHOW.target : SHOW.radius;
-    const ring = (at: number, reach: number): void => strokes.ring(at, z, reach, color, SHOW.burst);
-    const zap = (at: number): void => previewBolt(effects.add, new Vector3(at, SHOW.height * 2, z), new Vector3(at, 0, z), color, false);
-    light.intensity = SHOW.glow * (first ? 1 : SHOW.repeatStrength) * vfx.light;
-    if (first || plan.spins) spray(x, height, z, color, vfx.impact?.sparks ?? SHOW.sparkCount, SHOW.sparks);
-    if (fiery) fire.spray(target, height, z, color, SHOW.flameCount, SHOW.embers);
-    if (delivery.type === 'projectile') {
-      previewVolley(effects.add, waves, skill, hero.pos, hero.facing, color);
-    } else if (delivery.type === 'beam' || delivery.type === 'chain') {
-      const from: Vector3 = new Vector3(x, SHOW.height, z);
-      const to: Vector3 = new Vector3(SHOW.beam, SHOW.height, z);
-      previewBolt(effects.add, from, to, color, false);
-      previewBolt(effects.add, from, to, color, true);
-      spray(to.x, to.y, to.z, color, SHOW.beamCount, SHOW.sparks);
-    } else if (skill.trail?.from === 'aim') {
-      const to: number = SHOW.target + Math.sin(age * SHOW.fenceSpeed) * SHOW.blink;
-      zap(to);
-      ring(to, SHOW.blink);
-      previewBolt(effects.add, new Vector3(x, SHOW.height, z), new Vector3(to, 0, z), color, true);
-    } else if (delivery.type === 'area') {
-      if (first && delivery.anchor === 'caster') {
-        aura = createAuraRibbons(color, Math.random, fiery);
-        aura.moveTo(x, z);
-        scene.add(aura.group);
-      }
-      if (vfx.style === 'storm') zap(target + Math.cos(SHOW.stormSpeed * age) * SHOW.blink);
-      if (delivery.length > 0) {
-        const at: number = Math.min(SHOW.beam, x + SHOW.laneStart + age * SHOW.spread);
-        fire.spray(at, 0, z, color, SHOW.burstCount, SHOW.embers);
-        ring(at, SHOW.blink);
-      } else {
-        ring(target, radius);
-      }
-    } else if (delivery.type === 'arc' || (delivery.type === 'nova' && vfx.style === 'slash')) {
-      strokes.slash(x, z, directionOf(hero.facing), radius, delivery.type === 'arc' ? delivery.arcDegrees : SHOW.sweep, color, false, skill.damage.type === 'physical' && vfx.lightning === null);
-      if (vfx.lightning !== null) zap(x + SHOW.blink);
-    } else if (!plan.spins) {
-      if (delivery.type === 'blink' || delivery.type === 'dash') {
-        ring(-x, SHOW.blink);
-        spray(-x, SHOW.height, z, color, SHOW.burstCount, SHOW.sparks);
-      }
-      if (vfx.lightning !== null) zap(x);
-      if (vfx.water !== null) surfWave(effects.add, x, z, radius, new Color(vfx.water.foam), color, SHOW.burst);
-      else ring(x, radius);
+    const { x, z } = event.origin;
+    const steel: boolean = event.team === 'player' && skill.damage.type === 'physical' && vfx.lightning === null;
+    color.set(vfx.color);
+    if (event.hits === 0) flash(x, SHOW.height, z, color, SHOW.glow * vfx.light);
+    if (delivery.type === 'arc') {
+      strokes.slash(x, z, direction, delivery.reach, delivery.arcDegrees, color, event.echo, steel);
+    } else if (delivery.type === 'nova') {
+      if (spins) return;
+      if (vfx.style === 'slash') strokes.slash(x, z, direction, delivery.radius, SHOW.sweep, color, event.echo, steel);
+      else if (vfx.water !== null) surfWave(add, x, z, delivery.radius, new Color(vfx.water.foam), color, SHOW.burst);
+      else strokes.ring(x, z, delivery.radius, color, SHOW.burst);
+    } else if (delivery.type === 'summon') {
+      strokes.ring(x, z, SHOW.blink, color, SHOW.burst);
     }
-    useStudioFloor(scene);
+  };
+
+  const show = (event: WorldEvent, encounter: SkillEncounter): void => {
+    if (event.type === 'skill_start' && event.skill.press?.type === 'charge') {
+      const { x, z } = encounter.world.player.pos;
+      strokes.gather(x, z, color.set(event.skill.vfx.color), encounter.plan.windup);
+    } else if (event.type === 'skill_impact') {
+      impact(event, encounter.plan.spins && event.actorId === encounter.world.player.id);
+    } else if (event.type === 'damage') {
+      const { x, z } = event.pos;
+      const { vfx } = event.skill;
+      color.set(vfx.color);
+      if (event.skill.element === 'fire') fire.spray(x, 0, z, color, SHOW.flameCount, SHOW.embers);
+      if (event.burn) return;
+      flash(x, SHOW.height, z, color, SHOW.glow * vfx.light);
+      if (event.skill.delivery.type === 'projectile') return;
+      spray(x, SHOW.height, z, color, vfx.impact?.sparks ?? SHOW.sparkCount, SHOW.sparks);
+      if (vfx.lightning !== null && event.skill.delivery.type !== 'chain' && event.skill.delivery.type !== 'beam') {
+        volley.kit.skyStrike(x, z, color, vfx.lightning, SHOW.blink, vfx.impact, vfx.light, 0);
+      }
+    } else if (event.type === 'chain') {
+      for (const [index, to] of event.points.entries()) {
+        const from: Vec2 | undefined = event.points[index - 1];
+        if (from !== undefined) bolt(event.skill, from, to);
+      }
+    } else if (event.type === 'beam') {
+      bolt(event.skill, event.from, event.to);
+    } else if (event.type === 'blink' && event.skill.delivery.type === 'blink') {
+      color.set(event.skill.vfx.color);
+      spray(event.from.x, SHOW.height, event.from.z, color, SHOW.burstCount, SHOW.sparks);
+      strokes.ring(event.to.x, event.to.z, event.skill.delivery.radius, color, SHOW.burst);
+    } else if (event.type === 'hazard') {
+      const { pos, radius, skill, delay } = event.hazard;
+      color.set(skill.vfx.color);
+      if (event.burst) strokes.ring(pos.x, pos.z, radius, color, SHOW.burst);
+      else strokes.mark(pos.x, pos.z, radius, color, delay);
+    } else if (event.type === 'area' && event.stage !== 'end') {
+      const area = event.area;
+      const { delivery, vfx } = area.skill;
+      if (delivery.type !== 'area') return;
+      color.set(vfx.color);
+      if (delivery.length === 0 && delivery.radius > 0) strokes.ring(area.pos.x, area.pos.z, areaReach(area, delivery), color, SHOW.burst);
+      if (area.skill.element !== 'fire') return;
+      for (const lane of [area, ...(area.fork?.arms ?? [])]) {
+        for (let at: number = 0; at <= lane.reach; at += SHOW.step) {
+          fire.spray(lane.pos.x + lane.toward.x * at, 0, lane.pos.z + lane.toward.z * at, color, SHOW.flameCount, SHOW.embers);
+        }
+      }
+    }
   };
 
   const clear = (): void => {
     effects.clear();
-    waves.clear();
+    volley.clear();
+    areas.clear();
     fire.clear();
-    aura?.dispose();
-    aura = null;
     light.intensity = 0;
     bounce.intensity = 0;
-    for (const body of company) body.view.dispose();
-    company.length = 0;
+    for (const body of company.values()) body.view.dispose();
+    company.clear();
   };
   return {
     clear,
-    step(plan: Rehearsal, hero: PlayerState, previous: number, elapsed: number, dt: number): void {
-      time += dt;
-      const { skill, windup, release } = plan;
-      const { x, z } = hero.pos;
-      const age: number = elapsed - windup;
-      color.set(skill.vfx.color);
+    step(encounter: SkillEncounter, dt: number): void {
+      const { world } = encounter;
       light.intensity *= Math.exp(-SHOW.fall * dt);
-      light.position.set(x + Math.sin(hero.facing), SHOW.height, z + SHOW.front);
-      bounce.position.set(x, -SHOW.below, z);
-      if (skill.press?.type === 'charge' && crossed(previous, elapsed, 0)) {
-        strokes.gather(x, z, color, windup);
-        useStudioFloor(scene);
-      }
-      const first: boolean = crossed(previous, elapsed, windup);
-      const echo: boolean = skill.echo > 0 && crossed(previous, elapsed, windup + skill.echo);
-      const pulse: number = skill.delivery.type === 'area' ? REHEARSAL.area : release - windup;
-      if (first || echo || repeats(skill, age, dt, pulse)) cast(plan, hero, first, age);
-      if (skill.delivery.type === 'summon' && age >= 0) summon(skill, hero, dt, age);
-      light.color.copy(color);
-      bounce.color.copy(color);
+      for (const event of world.events) show(event, encounter);
+      if (world.minions.length > 0 || company.size > 0) summon(world, scene, make, company, dt);
+      areas.step(world, dt);
+      volley.step(world, dt);
       bounce.intensity = light.intensity * SHOW.bounce;
-      aura?.setTarget(age < REHEARSAL.area ? 1 : 0);
-      aura?.update(dt, time);
       effects.update(dt);
-      waves.update(dt, (): Vec2 => hero.pos);
-      fire.update(dt, time);
+      fire.update(dt, world.time);
     },
     dispose(): void {
       clear();
+      volley.dispose();
       fire.mesh.geometry.dispose();
       fire.mesh.material.dispose();
       fire.mesh.removeFromParent();

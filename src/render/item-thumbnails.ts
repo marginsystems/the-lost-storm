@@ -295,7 +295,7 @@ export interface ThumbnailStudio {
   prime(): number;
 }
 
-function standingIdle(rig: RigInstance): AnimationClip {
+export function standingIdle(rig: RigInstance): AnimationClip {
   if (rig.armed()) return rig.stance()?.idle ?? rig.clips.idle;
   return rig.clips.unarmed?.idle ?? rig.clips.idle;
 }
@@ -326,7 +326,7 @@ interface Studio {
 
 function framed(renderer: WebGLRenderer, width: number, height: number): Region {
   const canvas: HTMLCanvasElement = renderer.domElement;
-  if (canvas.width !== STUDIO_CANVAS.width || canvas.height !== STUDIO_CANVAS.height) renderer.setSize(STUDIO_CANVAS.width, STUDIO_CANVAS.height, false);
+  if (canvas.width < width || canvas.height < height) renderer.setSize(Math.max(canvas.width, width), Math.max(canvas.height, height), false);
   renderer.setViewport(0, 0, width, height);
   return viewportRegion(canvas.height, width, height);
 }

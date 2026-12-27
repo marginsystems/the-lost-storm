@@ -753,6 +753,18 @@
           "clip": "mage_cast_rake",
           "impactFraction": 0.3
         },
+        "spin_upright_in": {
+          "clip": "mage_millwheel_in",
+          "impactFraction": 0
+        },
+        "spin_upright_loop": {
+          "clip": "mage_millwheel_loop",
+          "impactFraction": 0
+        },
+        "spin_upright_out": {
+          "clip": "mage_millwheel_out",
+          "impactFraction": 0
+        },
         "slam_thunderclap": {
           "clip": "combat_attack_03",
           "impactFraction": 0.44

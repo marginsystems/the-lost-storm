@@ -5,7 +5,7 @@ import { must } from '../../test/support.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
 import { HERO } from '../../sim/hero.ts';
-import type { ActorView } from './actor-view.ts';
+import type { ActorPose, ActorView, SyncOptions } from './actor-view.ts';
 import { createActorView } from './actor-view.ts';
 import type { ActionClip, CharacterLibrary, LoadedRig, RigClipSet } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
@@ -14,7 +14,7 @@ import { spinWeight } from './spin-clips.ts';
 
 const content: Content = loadContent();
 
-void test('an attack sharing the Mage spin clip takes over without the spin recovery rate', (): void => {
+void test('an attack sharing a fallback spin pose keeps its own timing on takeover', (): void => {
   const def: RigDef = must(content.rigs.get(content.player.heroes[1]?.rig ?? ''), 'hero rig');
   const swing: AnimationClip = new AnimationClip('combat_attack_02', 1.25, []);
   const entry: ActionClip = { clip: swing, impactTime: 0.375 };
@@ -24,7 +24,7 @@ void test('an attack sharing the Mage spin clip takes over without the spin reco
   const action = must(view.rig.mixer.existingAction(swing), 'swing');
   assert.equal(action.timeScale, 0);
   view.spin({ ...pose, turn: Math.PI * 2 });
-  assert.ok(action.time > entry.impactTime);
+  assert.equal(action.time, entry.impactTime);
   assert.ok(view.startAction('sweep', 0.25, 0.3));
   view.spin({ ...pose, animation: null, turn: 0 });
   assert.equal(action.timeScale, 1.5);
@@ -55,6 +55,41 @@ void test('an interrupt keeps the hit reaction when the authored spin ends on th
   assert.equal(view.rig.mixer.existingAction(hit)?.isRunning(), true);
   assert.equal(view.rig.mixer.existingAction(ending), null);
   view.dispose();
+});
+
+void test('the long windup blends through the change of blade direction while the matched Mage poses connect quickly', (): void => {
+  const actor: ActorPose = { pos: { x: 0, z: 0 }, facing: 0, motion: 'still', gait: 0, knockTime: 0, busy: true, held: false, beat: null, deadTime: 0 };
+  const options: SyncOptions = { rise: 1, floor: 0, turnRate: 22, seen: true };
+  const pose = { animation: 'sweep', turn: 1, lean: 0, leanAt: 0, cycle: null, clips: SPIN_STYLES.whirlwind_upright.clips };
+  for (const hz of [30, 60, 120, 144]) {
+    for (const [index, duration] of [0.6, 0.31].entries()) {
+      const def = must(content.rigs.get(content.player.heroes[index]?.rig ?? ''), 'hero');
+      const opening = new AnimationClip('gather', duration, []);
+      const loop = new AnimationClip('loop', 0.5, []);
+      const ending = new AnimationClip('release', index === 0 ? 0.8 : 0.46, []);
+      const view = heroView(def, new Map([
+        ['spin_upright_in', { clip: opening, impactTime: 0 }],
+        ['spin_upright_loop', { clip: loop, impactTime: 0 }],
+        ['spin_upright_out', { clip: ending, impactTime: 0 }],
+      ]));
+      const advance = (seconds: number, spinning: boolean): void => {
+        for (let frame: number = 0; frame < Math.ceil(hz * seconds); frame += 1) {
+          view.spin(spinning ? pose : { ...pose, animation: null, turn: 0 });
+          view.sync(1 / hz, actor, options);
+        }
+      };
+      advance(0.46, true);
+      const running = must(view.rig.mixer.existingAction(loop), 'turning');
+      const weight: number = running.getEffectiveWeight();
+      assert.ok(index === 0 ? weight > 0.25 && weight < 0.8 : weight === 1, `${hz} Hz, ${weight}`);
+      advance(0.22, true);
+      assert.equal(running.getEffectiveWeight(), 1);
+      advance(0.16, false);
+      const release: number = must(view.rig.mixer.existingAction(ending), 'release').getEffectiveWeight();
+      assert.ok(index === 0 ? release > 0.4 && release < 0.85 : release === 1, `${hz} Hz, ${release}`);
+      view.dispose();
+    }
+  }
 });
 
 void test('the pivot keeps its full weight across spin blends then fades with the release', (): void => {

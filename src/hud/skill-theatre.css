@@ -1,0 +1,302 @@
+.study-launch,
+.cast-controls button,
+.study-actions button,
+.study-head button {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: #1c2e39;
+  color: #d1eafd;
+  font: 600 14px/1.15 var(--sans);
+  cursor: var(--pointer-act, pointer);
+  box-shadow: inset 0 0 0 1px #b7e2ff24;
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.cast-controls .normal,
+.cast-controls .group,
+.study-compare[aria-pressed='true'] {
+  color: #ffe3a9;
+  background: #443427;
+}
+
+:is(.study-launch, .cast-controls button, .study-actions button, .study-head button):is(:hover, :focus-visible) {
+  color: #fff3d8;
+  background: #354650;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+:is(.study-launch, .cast-controls button, .study-actions button, .study-head button):active {
+  transform: scale(0.96);
+}
+
+.study-launch::before {
+  content: '▶';
+  font-size: 0.72em;
+  margin-right: 6px;
+}
+
+.tree-beginning-head .study-launch {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.tree-panel.open .tree-beginning.shown .study-launch,
+.tree-panel.open .chart-card.playable.visible,
+.skill-picker.open .cast-controls {
+  pointer-events: auto;
+}
+
+.tree-panel.open .chart-card.visible .tree-preview.ready .study-launch {
+  pointer-events: auto;
+}
+
+.tree-preview .study-launch {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: #eedcb1;
+  background: #0b141beb;
+  padding: 3px 7px;
+  font-size: 12px;
+  min-height: 24px;
+}
+
+.tree-panel.open .chart-card.visible .chart-card-past .tree-preview .study-launch {
+  pointer-events: none;
+}
+
+.study-values {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  clear: both;
+}
+
+.study-values:empty, .study-measures:empty { display: none; }
+.study-measures { color: #abdfd7; font-variant-numeric: tabular-nums; }
+
+.study-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: baseline;
+  color: #aabac5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.study-stat { color: #d1d7d9; }
+.study-to { color: #9c8965; }
+.study-new { color: #a9e5da; font-weight: 700; }
+
+.skill-theatre {
+  --study-gold: linear-gradient(90deg, transparent, #866443 22%, #e7c28c 49%, #896748 77%, transparent);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #02060bee;
+  z-index: 9;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-snappy-ms);
+}
+
+.tree-panel.open .skill-theatre.shown {
+  opacity: 1;
+  visibility: inherit;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.study-sheet {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  width: min(92vw, 84vh, 800px);
+  max-height: 96%;
+  min-height: 0;
+  background:
+    var(--study-gold) center top / 100% 1px no-repeat,
+    var(--study-gold) center bottom / 100% 1px no-repeat,
+    radial-gradient(ellipse at 52% 37%, #20323c, #0c121c 79%);
+  padding: 14px 20px;
+  border-radius: 4px;
+  box-shadow: 0 14px 60px #020305c9;
+  transform: translateY(12px) scale(0.98);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.study-sheet.paired { width: min(94vw, 144vh, 1280px); }
+.skill-theatre.shown .study-sheet { transform: none; }
+
+.study-head,
+.study-actions,
+.cast-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.study-title {
+  color: #f4dfb0;
+  font: 600 clamp(18px, 2.8vh, 28px)/1.2 var(--serif);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.study-head { padding-inline: 40px; position: relative; }
+
+.study-head button {
+  min-width: 34px;
+  font-size: 23px;
+  line-height: 1;
+  padding: 0;
+}
+
+.study-back {
+  position: absolute;
+  right: 0;
+}
+
+.study-pair {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  min-height: 0;
+  flex: none;
+}
+
+.study-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.study-sheet:not(.paired) .study-stage:first-child { display: none; }
+
+.study-caption {
+  margin-bottom: 5px;
+  color: #b1c7da;
+  font: 600 16px/1.1 var(--serif);
+  text-align: center;
+}
+
+.study-sheet.paired .study-stage + .study-stage .study-caption { color: #b1ebd6; }
+.study-sheet:not(.paired) .study-caption { display: none; }
+
+.study-screen {
+  aspect-ratio: 16 / 9;
+  border-radius: 3px;
+  background:
+    var(--study-gold) center top / 100% 1px no-repeat,
+    var(--study-gold) center bottom / 100% 1px no-repeat,
+    radial-gradient(ellipse at 50% 59%, #253a479c, transparent 67%),
+    radial-gradient(ellipse at 48% 66%, #1b262f, #060a11 76%);
+}
+
+.study-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.study-stage.lit .study-canvas { opacity: 1; }
+
+.study-notes {
+  display: grid;
+  width: min(100%, 720px);
+  margin: 12px auto 0;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+
+.study-notes .study-values {
+  width: min(100%, 390px);
+  margin: auto;
+  text-align: left;
+  font-size: 15px;
+}
+
+.study-description { color: #dccfb8; text-wrap: balance; }
+.study-details { color: #91a3af; font-size: 13px; }
+
+.picker-preview .cast-controls {
+  margin-top: 6px;
+  gap: 4px;
+}
+
+.picker-preview .cast-controls button {
+  flex: 1;
+  font-size: 12.5px;
+  min-height: 27px;
+  padding: 4px;
+}
+
+body.touch .study-launch,
+body.touch .study-sheet button { min-height: 38px; }
+
+@media (max-height: 605px) and (min-width: 581px) {
+  .study-sheet,
+  .study-sheet.paired {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(31vw, 268px);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(98vw, 1140px);
+    height: 96%;
+    padding: 8px;
+    gap: 6px 12px;
+  }
+
+  .study-head { grid-column: 1 / -1; }
+  .study-pair { margin: 0; height: 100%; grid-area: 2 / 1; align-items: center; }
+  .study-stage { display: flex; flex-direction: column; height: 100%; justify-content: center; }
+  .study-screen { min-height: 0; max-height: 100%; width: 100%; }
+  .study-actions { grid-area: 2 / 2; align-self: start; flex-wrap: wrap; gap: 4px; }
+  .study-notes { grid-area: 2 / 2; margin-top: 48px; max-height: calc(100% - 48px); align-self: start; font-size: 14px; }
+  .paired .study-notes { margin-top: 88px; max-height: calc(100% - 88px); }
+  .study-sheet:has(.study-compare:not([hidden])) .study-notes { margin-top: 88px; max-height: calc(100% - 88px); }
+  .study-actions button, .study-actions .cast-controls button { font-size: 13px; padding: 3px 7px; }
+  .study-actions .cast-controls { gap: 4px; }
+  .study-notes .study-values { font-size: 13px; }
+  .tree-beginning[data-layout='row'] .study-launch { top: -8px; }
+}
+
+@media (max-width: 580px) {
+  .tree-beginning .tree-beginning-head { text-align: left; right: 10px; left: 10px; }
+  .tree-beginning-head .tree-beginning-title { padding-right: 92px; }
+  .tree-beginning-head .study-launch { top: -8px; padding-inline: 9px; }
+  .tree-beginning-head .tree-beginning-line { margin-top: 8px; }
+  .tree-beginning[data-layout='column'] .tree-beginning-head { top: 10px; }
+  .tree-beginning[data-layout='column'] .tree-beginning-title { font-size: 17px; letter-spacing: 0; }
+  .study-sheet, .study-sheet.paired { width: 98vw; padding: 10px; }
+  .study-pair { flex-direction: column; gap: 6px; margin: 8px 0; }
+  .study-screen { max-height: 35vh; }
+  .paired .study-screen { max-height: 22vh; }
+  .study-caption { font-size: 14px; }
+  .study-title { font-size: 18px; }
+  .study-actions { gap: 4px; flex-wrap: wrap; }
+  .study-actions button, .study-actions .cast-controls button { font-size: 13px; padding-inline: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-sheet, .skill-theatre, .study-canvas { transition: none; }
+}

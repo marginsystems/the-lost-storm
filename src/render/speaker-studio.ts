@@ -3,9 +3,10 @@ import { DirectionalLight, Group, Quaternion, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, NpcDef } from '../../sim/content/types.ts';
 import { lookOf, type Look } from '../../sim/wear.ts';
-import type { SpeakerStudio } from '../hud/dialogue-portrait.ts';
+import type { SpeakerCue, SpeakerStudio } from '../hud/dialogue-portrait.ts';
 import type { AudioSystem } from '../audio/system.ts';
-import type { VoiceKind } from '../audio/voice-lines.ts';
+import { easeSpeech, STILL_LIPS, type SpeechPose } from '../audio/speech-shapes.ts';
+import type { SpeechSample, VoiceKind } from '../audio/voice-lines.ts';
 import type { CharacterLibrary, Dresser, LoadedRig, RigInstance } from './character-loader.ts';
 import { hasWear, instantiateRig, loadNeeds } from './character-loader.ts';
 import { figureNeeds } from './item-pictures-start.ts';
@@ -20,7 +21,7 @@ const SHOT = {
   rim: { x: 2, y: 3, z: -3, intensity: 2.2 },
   yaw: 0.17, gaze: 0.042, glanceRate: 1.25,
   tilt: 0.016, nod: 0.05, nodRate: 5.4, breathing: 1.94,
-  roundRate: 9.4, idleRate: 0.58, ms: 1000, attack: 0.029, release: 0.052,
+  idleRate: 0.58, ms: 1000,
 } as const;
 
 interface Models {
@@ -52,7 +53,7 @@ function frameSpeaker(rig: RigInstance, camera: OrthographicCamera, frame: keyof
   rig.root.position.sub(target);
 }
 
-function sit(scene: Scene, camera: OrthographicCamera, speaker: NpcDef, look: Look, loaded: LoadedRig, library: CharacterLibrary, mouth: () => number): StudioFigure {
+function sit(scene: Scene, camera: OrthographicCamera, speaker: NpcDef, look: Look, loaded: LoadedRig, library: CharacterLibrary, mouth: SpeakerCue): StudioFigure {
   const rig: RigInstance = instantiateRig(loaded, library, { tint: speaker.tint, glow: speaker.color, ghost: null, feather: true });
   const frame = rig.def.frame === 'woman' ? 'woman' : 'man';
   const pivot: Group = new Group();
@@ -64,19 +65,18 @@ function sit(scene: Scene, camera: OrthographicCamera, speaker: NpcDef, look: Lo
   pivot.add(rig.root);
   scene.add(pivot, rim);
   let seconds: number = 0;
-  let open: number = 0;
+  let pose: SpeechPose = STILL_LIPS;
   return {
     step(dt: number): void {
       seconds += dt;
-      const goal: number = mouth();
-      if (dt === 0) open = 0;
-      open += (goal - open) * (1 - Math.exp(-dt / (goal > open ? SHOT.attack : SHOT.release)));
+      const goal = mouth();
+      pose = easeSpeech(pose, typeof goal === 'number' ? { ...STILL_LIPS, open: goal } : goal, dt);
       const lean: number = Math.sin(seconds * SHOT.breathing) * SHOT.tilt;
-      const nod: number = Math.sin(seconds * SHOT.nodRate) * open * SHOT.nod;
+      const nod: number = Math.sin(seconds * SHOT.nodRate) * pose.open * SHOT.nod;
       const turn: number = SHOT.yaw + Math.sin(seconds * SHOT.glanceRate) * SHOT.gaze;
       pivot.rotation.set(lean + nod, turn, lean);
       rig.mixer.update(dt * SHOT.idleRate);
-      face.update(dt === 0 ? 0 : seconds * SHOT.ms, open, (1 + Math.sin(seconds * SHOT.roundRate)) / 2);
+      face.update(dt === 0 ? 0 : seconds * SHOT.ms, pose);
     },
     dispose(): void {
       pivot.removeFromParent();
@@ -87,10 +87,10 @@ function sit(scene: Scene, camera: OrthographicCamera, speaker: NpcDef, look: Lo
   };
 }
 
-export function createSpeakerStudio(content: Content, { library, loader, dresser }: Models, preview: ThumbnailStudio['preview'], audio: Pick<AudioSystem, 'speechLevel'>): SpeakerStudio {
+export function createSpeakerStudio(content: Content, { library, loader, dresser }: Models, preview: ThumbnailStudio['preview'], audio: Pick<AudioSystem, 'speechSample'>): SpeakerStudio {
   return {
-    level: (id: string, kind: VoiceKind): number | null => audio.speechLevel(id, kind),
-    async mount(speaker: NpcDef, mouth: () => number): Promise<StudioPreview | null> {
+    sample: (id: string, kind: VoiceKind, clipId: string): SpeechSample | null => audio.speechSample(id, kind, clipId),
+    async mount(speaker: NpcDef, mouth: SpeakerCue): Promise<StudioPreview | null> {
       const look: Look = { ...lookOf(content, speaker.rig, speaker.wear, null), held: [] };
       await loadNeeds(loader, content, dresser, library, figureNeeds(content, { rig: speaker.rig, key: speaker.id, look }));
       const loaded: LoadedRig | undefined = library.rigs.get(speaker.rig);

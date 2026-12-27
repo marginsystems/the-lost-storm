@@ -63,6 +63,26 @@ interface StepContext {
   readonly steerPorter?: PorterSteering;
 }
 
+function applyCommands(world: World, commands: readonly Command[]): void {
+  for (const command of commands) {
+    const hero: PlayerState | null = heroFor(world, command);
+    if (hero === null) continue;
+    if (flashHolds(world, command)) continue;
+    if (acceptsCommand(world, command)) handleCommand(world, hero, command);
+    else if (isPrimary(world, hero)) hurryWake(world, command);
+  }
+}
+
+export function chartCommand(command: Command): boolean {
+  return command.type === 'allocate' || command.type === 'refund' || command.type === 'respec' || command.type === 'choose_change';
+}
+
+export function studyChart(world: World, commands: readonly Command[]): WorldEvent[] {
+  world.events = [];
+  applyCommands(world, commands.filter(chartCommand));
+  return world.events;
+}
+
 export function stepWorld(world: World, commands: readonly Command[], dt: number, context?: StepContext): WorldEvent[] {
   world.now = Math.max(context?.now ?? 0, world.now + dt * 1000);
   if (context !== undefined) world.lootFilter = context.loot;
@@ -71,13 +91,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   world.time += dt;
   tickDescent(world.run, dt);
   stepDrifts(world);
-  for (const command of commands) {
-    const hero: PlayerState | null = heroFor(world, command);
-    if (hero === null) continue;
-    if (flashHolds(world, command)) continue;
-    if (acceptsCommand(world, command)) handleCommand(world, hero, command);
-    else if (isPrimary(world, hero)) hurryWake(world, command);
-  }
+  applyCommands(world, commands);
   const start: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
   const bubble: MomentState | null = heldIn(world, start);
   const starts: Map<ActorState, Vec2> = new Map<ActorState, Vec2>();

@@ -1,6 +1,8 @@
 import type { Color } from 'three';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
+import { LIVE_ZONE } from './backend/live-protocol.ts';
+import { chartTime, studyFrame, whileStudying, type ChartTime } from './chart-time.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
 import type { BreakState, FrameGate, FrameState, SceneDraw } from './frame-gate.ts';
 import { createSceneDraw, frameGate, sparesFrame, stoppedAtBreak } from './frame-gate.ts';
@@ -124,13 +126,14 @@ function gateFor(parts: PlayFrameParts, gpuQueued: number, parting: boolean): Fr
   return partingGate(frameGate(state), parting && !state.hidden && !state.lost);
 }
 
-function collectCommands({ input, touch, queue, tracker, watching }: PlayFrameParts, gate: FrameGate, dt: number): void {
+function collectCommands({ input, touch, queue, tracker, watching }: PlayFrameParts, gate: FrameGate, dt: number, paused: boolean): void {
   if (!gate.collect) return;
   const touchCommands: Command[] = touch.collect(dt);
   const collected: Command[] = [...input.collect(dt), ...touchCommands];
   if (!gate.queue || watching !== null) return;
-  queue.push(...collected);
-  for (const command of collected) tracker.command(command);
+  const accepted: Command[] = paused ? collected.filter(whileStudying) : collected;
+  queue.push(...accepted);
+  for (const command of accepted) tracker.command(command);
 }
 
 function stepFrame(parts: PlayFrameParts, worldDt: number): readonly WorldEvent[] {
@@ -353,15 +356,24 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
         play.objectiveMarker.readHud(time.dt);
       }
       ENTRANCES.settle();
-      collectCommands(parts, gate, time.dt);
-      const happened: readonly WorldEvent[] = gate.step ? stepFrame(parts, time.worldDt) : [];
+      const watch = play.hud.studyWatch();
+      const shared: boolean = play.hideout !== null && (play.hideout.copy.drives() || parts.world.zone.id === LIVE_ZONE);
+      const chart: ChartTime = chartTime(watch !== null, parts.world, shared, parts.watching !== null);
+      const paused: boolean = chart === 'paused';
+      collectCommands(parts, gate, time.dt, paused);
+      let happened: readonly WorldEvent[] = [];
+      if (gate.step && paused) {
+        parts.stepped();
+        happened = studyFrame(parts.world, parts.queue);
+      } else if (gate.step) happened = stepFrame(parts, time.worldDt);
       routeEvents(parts, happened, gate, time.dt);
       const presenting: boolean = gate.present && travel.transition.presenting;
-      if (presenting) {
+      if (presenting && !paused) {
         drawWorld(parts, time, happened, worldMoves(gate, parting), road);
-        hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
+        if (chart === 'closed') hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
       } else sound.lifePlayback.stopGate();
-      updateAround(parts, time, gate, presenting);
+      watch?.show(chart, parts.world, happened, parts.camera, play.glitchSettings.get().reduceFlashes);
+      updateAround(parts, paused ? { ...time, worldDt: 0 } : time, paused ? { ...gate, queue: false } : gate, presenting);
       renderFrame(parts, time, gate, draw);
       parts.saves.frame(time.dt);
       parts.extras.perf.worked(performance.now() - began, time.gpuQueued);

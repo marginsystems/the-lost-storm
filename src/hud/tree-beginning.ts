@@ -8,6 +8,7 @@ import { glide } from './glide.ts';
 import { placeArt } from './tree-art/index.ts';
 import { familyRow } from './weapon-family.ts';
 import type { PreviewSlot } from './tree-preview.ts';
+import { actionButton } from './preview-controls.ts';
 
 export const TREE_BEGINNING = {
   ringWidth: 980,
@@ -117,11 +118,12 @@ interface Card {
   readonly suits: HTMLElement;
 }
 
-export function createTreeBeginning(host: BeginningHost, content: Content, choose: (id: string) => void, touchPreview: boolean = false): TreeBeginning {
+export function createTreeBeginning(host: BeginningHost, content: Content, choose: (id: string) => void, touchPreview: boolean = false, expand?: () => void): TreeBeginning {
   const { panel, viewport, firstRow } = host;
   const element: HTMLDivElement = el('div', 'tree-beginning', panel);
   const head: HTMLDivElement = el('div', 'tree-beginning-head', element);
   label('tree-beginning-title', t('Choose your first skill'), head);
+  if (expand !== undefined) actionButton(head, 'study-launch', t('Preview'), expand);
   label('tree-beginning-line', t('Every path can be reached from every other. This is only your first step.'), head);
   const spokes: HTMLDivElement = el('div', 'tree-beginning-spokes', element);
   const stage: HTMLDivElement = el('div', 'tree-beginning-stage', element);
@@ -162,7 +164,9 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
       if (watching !== entry) reset();
       watching = entry;
     };
-    card.addEventListener('pointerenter', watch);
+    card.addEventListener('pointerenter', (event: PointerEvent): void => {
+      if (event.pointerType !== 'touch') watch();
+    });
     card.addEventListener('focus', watch);
     card.addEventListener('click', (event: MouseEvent): void => {
       if (!open || chosen) return;

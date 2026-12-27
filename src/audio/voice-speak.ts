@@ -18,6 +18,11 @@ export function mouthLevel(samples: Float32Array, gain: number): number {
   return Math.sqrt(Math.max(0, Math.min(1, (level - VOICE_SPEAK.floor) / (VOICE_SPEAK.open - VOICE_SPEAK.floor))));
 }
 
+export function voiceProgress(measure: VoiceMeasure, elapsed: number): number {
+  const span = Math.min(measure.seconds, measure.voicedSeconds) - measure.leadSeconds;
+  return span > 0 ? Math.min(1, Math.max(0, elapsed / span)) : 1;
+}
+
 export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMeasure, duck: (delta: number) => void): SpokenClip {
   const source: AudioBufferSourceNode = current.context.createBufferSource();
   source.buffer = buffer;
@@ -63,6 +68,7 @@ export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMea
   return {
     spoken,
     ended,
+    progress: (): number => voiceProgress(measure, current.context.currentTime - starts),
     level(): number {
       const position: number = Math.floor((current.context.currentTime - starts + offset) * buffer.sampleRate);
       if (position < 0 || position >= buffer.length || current.context.state !== 'running') return 0;

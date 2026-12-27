@@ -41,6 +41,7 @@ import { startProfile } from './profile/profile-start.ts';
 import type { Actors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { fightNear } from './render/fight-near.ts';
+import { createGearTryOn } from './render/gear-try-on.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { startItemPictures } from './render/item-pictures-start.ts';
 import { createSkillPreview } from './render/skill-preview.ts';
@@ -143,7 +144,9 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     world,
     send,
     itemImage: (item: ItemInstance): string | null => pictures.items.image(item),
+    gearStudio: createGearTryOn(world, parts, pictures.preview),
     skillPreview: createSkillPreview(world, parts.library, parts.loader, parts.dresser, pictures.preview),
+    skillComparison: createSkillPreview(world, parts.library, parts.loader, parts.dresser, pictures.preview),
     unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? false,
     audio: sound.controls,
     settings: services.gameSettings,

@@ -25,11 +25,12 @@ const CONFIG = {
 
 type Track = readonly (readonly number[])[];
 
-interface Baked {
+export interface Baked {
   readonly name: string;
   readonly times: readonly number[];
   readonly frames: readonly Locals[];
   readonly reach: number;
+  readonly gripOffsets?: ReadonlySet<string>;
 }
 
 function basesFor(document: Document, skeleton: Skeleton): Readonly<Record<Carry, BodyBase>> {
@@ -182,7 +183,7 @@ function shorts(values: readonly number[]): Int16Array<ArrayBuffer> {
   return new Int16Array(values.map((value: number): number => Math.round(value * CONFIG.shortScale)));
 }
 
-function write(document: Document, baked: Baked, skeleton: Skeleton, buffer: GltfBuffer): number {
+export function writeMageClip(document: Document, baked: Baked, skeleton: Skeleton, buffer: GltfBuffer): number {
   const clip: Animation = document.createAnimation(baked.name);
   const clocks: Map<string, Accessor> = new Map<string, Accessor>();
   const clock = (keys: readonly number[]): Accessor => {
@@ -208,7 +209,7 @@ function write(document: Document, baked: Baked, skeleton: Skeleton, buffer: Glt
     if (node === undefined) continue;
     const finger: boolean = /^DEF-(?:f_|thumb|palm)/.test(joint.name);
     add(node, 'rotation', turnTrack(baked.frames, joint.name), finger ? CONFIG.looseFinger : CONFIG.looseTurn);
-    if (joint.parent === null) add(node, 'translation', baked.frames.map((locals: Locals): readonly number[] => localIn(locals, joint.name).place.toArray()), CONFIG.looseMove);
+    if (joint.parent === null || baked.gripOffsets?.has(joint.name) === true) add(node, 'translation', baked.frames.map((locals: Locals): readonly number[] => localIn(locals, joint.name).place.toArray()), CONFIG.looseMove);
   }
   return total;
 }
@@ -242,7 +243,7 @@ async function main(): Promise<void> {
   for (const stand of STANDS) process.stdout.write(`${stand.name}: both feet planted, furthest leg reach ${replant(document, bases.weapon, stand, buffer).toFixed(3)}\n`);
   const settles: readonly Baked[] = SETTLES.map((settle: Settle): Baked => bakeSettle(document, bases[settle.carry], settle));
   for (const baked of [...settles, ...MOVES.map((move: Move): Baked => bake(bases[move.carry], move))]) {
-    const keys: number = write(document, baked, skeleton, buffer);
+    const keys: number = writeMageClip(document, baked, skeleton, buffer);
     process.stdout.write(`${baked.name}: ${baked.frames.length} frames, ${keys} keys, furthest leg reach ${baked.reach.toFixed(3)}\n`);
   }
   document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });

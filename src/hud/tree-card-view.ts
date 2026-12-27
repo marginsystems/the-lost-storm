@@ -1,5 +1,6 @@
 import type { SkillTreeNodeDef, WeaponGroup } from '../../sim/content/types.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
+import { wornVariants } from '../../sim/powers.ts';
 import { refundBlock, refundCost, refundState } from '../../sim/progression.ts';
 import type { ChartChange } from '../../sim/progression.ts';
 import { t, tn } from '../../sim/text/translate.ts';
@@ -23,6 +24,8 @@ import { placeArt } from './tree-art/index.ts';
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
 import type { CardSize } from './tree-nodes.ts';
 import type { PreviewSlot } from './tree-preview.ts';
+import { studyPoint, type SkillStudy } from './skill-study.ts';
+import { valueRows } from './skill-theatre.ts';
 import { cardAct, createTakeGuard } from './tree-press.ts';
 import type { CardAct, TakeGuard } from './tree-press.ts';
 import { lockedLine, statusLine, takenLine, TREE_NODE_COST, treeNodeStatus } from './tree-status.ts';
@@ -32,6 +35,7 @@ import { masteryLine, placeHome, specialtyLine } from './tree-specialty.ts';
 
 export const CARD_TURN = {
   past: 'chart-card-past',
+  crossGapMs: 230,
   fits: 'fits',
   from: '--card-from',
   to: '--card-to',
@@ -69,6 +73,7 @@ function bindNode(view: NodeView, focus: (id: string) => void, press: (view: Nod
 export interface ChartCard {
   readonly element: HTMLDivElement;
   send(event: CardEvent): void;
+  hover(node: string | null): void;
   fill(): void;
   tick(): void;
   moved(): void;
@@ -184,9 +189,10 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     if (family !== null) familyRow(family, off === null ? 'chart-card-family' : 'chart-card-family unheld', needLine(family), body);
     else if (node.weapon !== null) label('chart-card-family', placeWeaponLine(content, node), body);
     label('tree-tip-name', node.name, body);
-    const playable: boolean = context.api.skillPreview !== undefined && (node.unlock !== null || node.variants.length !== 0);
+    const study: SkillStudy = studyPoint(context.api.world, node);
+    const playable: boolean = context.api.skillPreview !== undefined && study.after !== null;
     card.classList.toggle('playable', playable);
-    const slot: PreviewSlot | null = playable ? { node, element: el('div', 'chart-preview', body), form: null } : null;
+    const slot: PreviewSlot | null = playable ? { node, element: el('div', 'chart-preview', body), form: null, study } : null;
     if (slot !== null) {
       const art: string | null = placeArt(content, node);
       if (art !== null) slot.element.style.setProperty('--skill-art', art);
@@ -194,6 +200,8 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     previewSlot = slot;
     if (ability !== null) label('chart-card-tags', ability.tags, body);
     label('tree-tip-effect', node.description, body);
+    if (study.example === true) label('tree-tip-off', t('Form example · Your current build overrides this change'), body);
+    else if (study.values.length > 0) valueRows(el('div', 'study-values', body), study.values);
     labelWhen('tree-tip-capstone', preview, body);
     labelWhen('tree-tip-capstone', masteryLine(content, node, player().allocated), body);
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
@@ -204,6 +212,11 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     }, (form: string | null): void => {
       if (slot !== null) slot.form = form;
     }));
+    if (slot !== null && changes.length > 1) {
+      const worn = wornVariants(content, player().equipped);
+      const group: SkillChanges | undefined = changes.find((entry): boolean => worn.some((variant): boolean => variant.becomes === entry.skill)) ?? changes[0];
+      slot.form = group?.choices.find((option): boolean => option.lit)?.becomes ?? null;
+    }
     labelWhen(`tree-tip-status ${status.kind}`, act === 'take' ? null : costLine(node, status, steps), body);
     if (off !== null) label('tree-tip-off-need', off.need, body);
     if (off !== null) label('tree-tip-holding', off.holding, body);
@@ -211,13 +224,17 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     reposition();
   };
 
+  let leaveAt: number | null = null;
+  card.addEventListener('pointerenter', (): void => { leaveAt = null; });
   const tickCard = (): void => {
+    if (leaveAt !== null && performance.now() >= leaveAt) sendCard({ type: 'point', node: null });
     const next: CardPresence = stepPresence(presence, wish());
     if (next.node !== presence.node || next.visible !== presence.visible) fillCard();
     else presence = next;
   };
 
   const sendCard = (event: CardEvent): void => {
+    leaveAt = null;
     const next: CardState = stepCard(cardState, event);
     if (event.type === 'point' && next === cardState) return;
     cardState = next;
@@ -254,6 +271,10 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
   return {
     element: card,
     send: sendCard,
+    hover(node: string | null): void {
+      if (node === null && presence.visible && previewSlot !== null) leaveAt ??= performance.now() + CARD_TURN.crossGapMs;
+      else sendCard({ type: 'point', node });
+    },
     fill: fillCard,
     tick: tickCard,
     moved(): void {

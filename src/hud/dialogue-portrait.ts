@@ -1,5 +1,6 @@
 import type { NpcDef } from '../../sim/content/types.ts';
-import type { VoiceKind } from '../audio/voice-lines.ts';
+import { silentSpeech, speechPose, speechTrack, STILL_LIPS, type SpeechPose } from '../audio/speech-shapes.ts';
+import type { SpeechSample, VoiceKind } from '../audio/voice-lines.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { StudioPreview } from '../render/item-thumbnails.ts';
 import { el } from './dom.ts';
@@ -9,32 +10,35 @@ const PORTRAIT = {
   pixels: 400,
   maxStep: 0.1,
   compactPixels: 192,
-  msPerBeat: 235,
-  maxBeatChars: 4,
-  lastPause: 0.2,
-  sounds: [0.76, 0.51, 0.93, 0.62, 0.73, 0.49],
 } as const;
 
+export type SpeakerCue = () => SpeechPose | number | null;
+
 export interface SpeakerStudio {
-  mount(speaker: NpcDef, mouth: () => number): Promise<StudioPreview | null>;
-  level(id: string, kind: VoiceKind): number | null;
+  mount(speaker: NpcDef, mouth: SpeakerCue): Promise<StudioPreview | null>;
+  sample(id: string, kind: VoiceKind, clipId: string): SpeechSample | null;
 }
 
 export interface DialoguePortrait {
-  show(speaker: NpcDef | undefined, text: string, readingMs: number): void;
+  show(speaker: NpcDef | undefined, text: string, readingMs: number, clipId?: string): void;
   readonly update: (dt: number, resting?: boolean) => void;
   close(): void;
 }
 
 export function silentMouth(text: string, elapsedMs: number, readingMs: number): number {
-  const duration: number = Math.min(readingMs * (1 - PORTRAIT.lastPause), Math.ceil(text.length / PORTRAIT.maxBeatChars) * PORTRAIT.msPerBeat);
-  if (elapsedMs >= duration || elapsedMs <= 0) return 0;
-  const progress: number = elapsedMs / duration;
-  const letter: string = text.charAt(Math.floor(progress * text.length));
-  if (/[.,!?;:…。，、！？]/u.test(letter)) return 0;
-  const beat: number = progress * Math.max(1, Math.round(duration / PORTRAIT.msPerBeat));
-  const weight: number = PORTRAIT.sounds[Math.floor(beat) % PORTRAIT.sounds.length] ?? PORTRAIT.sounds[0];
-  return weight * Math.sin(Math.PI * beat) ** 2;
+  return silentSpeech(speechTrack(text, readingMs), elapsedMs).open;
+}
+
+type ReadPose = (sample: SpeechSample | null, elapsed: number) => SpeechPose | null;
+
+export function readLine(text: string, readingMs: number): ReadPose {
+  const track = speechTrack(text, readingMs);
+  let voiced = false;
+  return (sample: SpeechSample | null, elapsed: number): SpeechPose | null => {
+    if (sample === null) return voiced ? STILL_LIPS : silentSpeech(track, elapsed);
+    voiced = true;
+    return speechPose(track, sample);
+  };
 }
 
 export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStudio | undefined, kind: VoiceKind = 'talk'): DialoguePortrait {
@@ -48,11 +52,11 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
   let ticket: number = 0;
   let painted: boolean = false;
   let held: boolean = false;
-  let mouth: number = 0;
+  let mouth: SpeechPose | null = null;
   let started: number = 0;
-  let reading: number = 0;
-  let line: string = '';
-  let voiced: boolean = false;
+  let clipId: string = '';
+  let read: ReadPose = readLine('', 0);
+  let reset: boolean = false;
 
   const close = (): void => {
     ticket += 1;
@@ -60,7 +64,8 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
     preview?.dispose();
     preview = null;
     painted = false;
-    mouth = 0;
+    mouth = null;
+    reset = false;
   };
   const fail = (error: unknown): void => {
     close();
@@ -69,7 +74,7 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
   };
   const mount = async (source: SpeakerStudio, who: NpcDef, request: number): Promise<void> => {
     try {
-      const made: StudioPreview | null = await source.mount(who, (): number => mouth);
+      const made: StudioPreview | null = await source.mount(who, (): SpeechPose | null => mouth);
       if (request !== ticket) {
         made?.dispose();
         return;
@@ -82,12 +87,15 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
   };
 
   return {
-    show(next: NpcDef | undefined, text: string, readingMs: number): void {
+    show(next: NpcDef | undefined, text: string, readingMs: number, id: string = ''): void {
       started = performance.now();
-      reading = readingMs;
-      line = text;
-      voiced = false;
-      if (speaker === next && next !== undefined) return;
+      clipId = id;
+      read = readLine(text, readingMs);
+      if (speaker === next && next !== undefined) {
+        mouth = null;
+        reset = painted;
+        return;
+      }
       close();
       frame.classList.remove('ready');
       element.classList.toggle('with-speaker', next !== undefined && studio !== undefined);
@@ -101,10 +109,10 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
       if (painted && held && still) return;
       held = still;
       try {
-        const level: number | null = studio.level(speaker.id, kind);
-        voiced ||= level !== null;
+        const pose = still ? null : read(studio.sample(speaker.id, kind, clipId), performance.now() - started);
         if (preview === null) return;
-        mouth = still ? 0 : level ?? (voiced ? 0 : silentMouth(line, performance.now() - started, reading));
+        mouth = reset ? null : pose;
+        reset = false;
         if (!preview.draw(still ? 0 : Math.min(PORTRAIT.maxStep, dt), canvas, size, size)) {
           fail('no canvas');
           return;

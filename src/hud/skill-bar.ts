@@ -4,6 +4,7 @@ import type { Command, PlayerState } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
 import { BINDING, slotAction } from '../settings/bindings.ts';
 import type { HudContext } from './context.ts';
+import type { ChartWatch } from './chart-watch.ts';
 import { clamp01, el, label, pulseClass, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import { createSkillCountdown, SKILL_COUNTDOWN } from './skill-countdown.ts';
@@ -70,6 +71,7 @@ interface SlotHold {
 }
 
 export interface SkillBar {
+  pickerWatch(): ChartWatch | null;
   readonly element: HTMLElement;
   update(player: PlayerState, dt: number): void;
   refreshKeys(): void;
@@ -214,6 +216,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
 
   return {
     element,
+    pickerWatch: (): ChartWatch | null => picker.slot === null ? null : picker.watch,
     learned(slot: number): void {
       const view: SlotView | undefined = slots[slot];
       if (view !== undefined) pulseClass(view.root, 'learned', SKILL_BAR.learnedMs);

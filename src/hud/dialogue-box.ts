@@ -192,7 +192,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
       }
       const startedAt: number = performance.now();
       const spoken: Promise<void> = context.api.voice.talk(event.line);
-      portrait.show(speaker, event.line.text, autoAdvanceDelayMs(event.line.text, 0));
+      portrait.show(speaker, event.line.text, autoAdvanceDelayMs(event.line.text, 0), event.line.id);
       if (event.last) return;
       void queueAdvance(spoken, event.line.text, startedAt, currentTurn);
     },

@@ -46,6 +46,7 @@ import type { CardSpot, NodeSpot } from './tree-nodes.ts';
 import { pointsPrompt, treeNodeStatus, treeStateKey } from './tree-status.ts';
 import type { TreeNodeStatus } from './tree-status.ts';
 import { createTreeHead, type TreeHead } from './tree-head.ts';
+import { createChartWatch, type ChartWatch } from './chart-watch.ts';
 import { attachTreeShare } from './tree-share.ts';
 import { bindNodes, createChartCard } from './tree-card-view.ts';
 import type { ChartCard, NodeView } from './tree-card-view.ts';
@@ -80,17 +81,21 @@ const CHART = {
   emptyLine: key('No points yet. Moments in the storm and each new level bring them.'),
 } as const;
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
-export interface ChartPanel extends PanelView, ChartContents {}
+export interface ChartPanel extends PanelView, ChartContents {
+  readonly watch: ChartWatch;
+}
 
 export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean = (): boolean => false): ChartPanel {
   const element: HTMLDivElement = el('div', 'hud-panel left tree-panel', parent);
   const tier: QualityName = renderBudget().name;
-  return { element, ...treeContents(tier, (): ChartContents => buildTreePanel(parent, element, context, close, neverCast, tier)) };
+  const watch: ChartWatch = createChartWatch();
+  return { element, watch, ...treeContents(tier, (): ChartContents => buildTreePanel(parent, element, context, close, neverCast, tier, watch)) };
 }
 
-function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean, tier: QualityName): ChartContents {
+function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: HudContext, close: () => void, neverCast: (skill: string) => boolean, tier: QualityName, watch: ChartWatch): ChartContents {
   const content = context.api.world.content;
   const { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
+  points.after(watch.element);
 
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
   const bounds: ChartBounds = chartBounds(nodes);
@@ -131,8 +136,8 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
   const taking: TreeTaking = createTreeTaking(board, (id: string): SkillTreeNodeDef | undefined => byId.get(id), (node: string): void => context.api.send({ type: 'allocate', node }));
-  const preview: TreePreview = createTreePreview(context.api);
-  const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend, context.api.touch && context.api.skillPreview !== undefined);
+  const preview: TreePreview = createTreePreview(context.api, element, head);
+  const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend, context.api.touch && context.api.skillPreview !== undefined, context.api.skillPreview === undefined ? undefined : preview.expand);
   const firstSkill: FirstSkill = createFirstSkill({ panel: element, timers: createBrowserTimers(), neverCast, close });
   const route: TreeRoute = createTreeRoute({ content, viewport, links, far: treeFar, held: (): readonly string[] => player().allocated, buttonOf: (id: string): HTMLElement | null => viewOf.get(id)?.button ?? null });
   const card: ChartCard = createChartCard(
@@ -268,7 +273,7 @@ function buildTreePanel(parent: HTMLElement, element: HTMLDivElement, context: H
     pointerAt = event.pointerType === 'touch' ? null : camera.local(event);
     if (pointerAt === null || viewport.classList.contains('dragging') || !camera.resting()) return;
     const at: ScreenPoint = toMap(camera.view(), camera.frame(), pointerAt);
-    card.send({ type: 'point', node: hitAt(at) });
+    card.hover(hitAt(at));
   });
   const canvasHit = (event: MouseEvent): NodeView | null => {
     if (!treeFar.isFar() && !treeFar.detailed()) return null;

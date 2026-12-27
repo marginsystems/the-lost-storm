@@ -16,7 +16,7 @@ import { playPlaced } from './spoken.ts';
 import { type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
 import { createRepeatSoftener, createVariantBag, chooseTake, pitchRate, startOffset, volumeScale, type RepeatSoftener, type VariantBag } from './variation.ts';
-import { createVoiceLines, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
+import { createVoiceLines, type SpeechSample, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
 import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
 import { measureVoice, voiceGain, type VoiceMeasure } from './loudness.ts';
@@ -72,6 +72,7 @@ export interface AudioSystem {
   stopVoice(): void;
   stopTalk(): void;
   speechLevel(speaker: string, kind: VoiceKind): number | null;
+  speechSample(speaker: string, kind: VoiceKind, clipId: string): SpeechSample | null;
   speaking(): readonly string[];
   startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void;
   stopAmbience(fadeOut: number): void;
@@ -438,6 +439,9 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     },
     speechLevel(speaker: string, kind: VoiceKind): number | null {
       return lines.speechLevel(speaker, kind);
+    },
+    speechSample(speaker: string, kind: VoiceKind, clipId: string): SpeechSample | null {
+      return lines.speechSample(speaker, kind, clipId);
     },
     speaking(): readonly string[] {
       return echoes > 0 ? [...lines.speaking(), SYSTEM.echoSpeaker] : lines.speaking();

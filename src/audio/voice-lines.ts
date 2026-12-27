@@ -5,6 +5,7 @@ export const VOICE_LINES = {
 
 export interface SpokenClip {
   level?(): number;
+  progress?(): number;
   fadeOut(seconds: number): void;
   readonly spoken: Promise<void>;
   readonly ended: Promise<void>;
@@ -19,18 +20,25 @@ export interface VoiceLineDeps<T> {
 
 export type VoiceKind = 'talk' | 'bark';
 
+export interface SpeechSample {
+  readonly progress: number;
+  readonly level: number;
+}
+
 export interface VoiceLines {
   say(speaker: string, clipId: string): Promise<void>;
   talk(speaker: string, clipId: string): Promise<void>;
   hush(): void;
   hushTalk(): void;
   speechLevel(id: string, kind: VoiceKind): number | null;
+  speechSample(id: string, kind: VoiceKind, clipId: string): SpeechSample | null;
   speaking(): readonly string[];
   anySpeaking(): boolean;
 }
 
 interface Speaker {
   ticket: number;
+  clipId: string;
   pending: AbortController | null;
   clip: SpokenClip | null;
   talking: boolean;
@@ -43,7 +51,7 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
   const speakerOf = (id: string): Speaker => {
     const known: Speaker | undefined = speakers.get(id);
     if (known !== undefined) return known;
-    const fresh: Speaker = { ticket: 0, pending: null, clip: null, talking: false, kind: 'bark' };
+    const fresh: Speaker = { ticket: 0, clipId: '', pending: null, clip: null, talking: false, kind: 'bark' };
     speakers.set(id, fresh);
     return fresh;
   };
@@ -76,6 +84,7 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     const speaker: Speaker = speakerOf(id);
     silence(speaker);
     speaker.kind = kind;
+    speaker.clipId = clipId;
     const ticket: number = speaker.ticket;
     const late: Promise<null> = deps.wait(VOICE_LINES.startSeconds).then((): null => null);
     const path: string | null = await Promise.race([deps.find(clipId), late]);
@@ -105,6 +114,13 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     speechLevel(id: string, kind: VoiceKind): number | null {
       const speaker: Speaker | undefined = speakers.get(id);
       return speaker?.kind === kind && speaker.talking ? speaker.clip?.level?.() ?? null : null;
+    },
+    speechSample(id: string, kind: VoiceKind, clipId: string): SpeechSample | null {
+      const speaker = speakers.get(id);
+      if (speaker?.kind !== kind || speaker.clipId !== clipId || !speaker.talking) return null;
+      const clip = speaker.clip;
+      if (clip?.progress === undefined || clip.level === undefined) return null;
+      return { progress: clip.progress(), level: clip.level() };
     },
     hush(): void {
       for (const speaker of speakers.values()) silence(speaker);

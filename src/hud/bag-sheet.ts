@@ -14,6 +14,7 @@ export interface SheetView {
   readonly card: HTMLElement;
   readonly main: SheetAction | null;
   readonly other: SheetAction | null;
+  readonly preview?: SheetAction;
   readonly light?: string;
 }
 
@@ -99,6 +100,7 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
   const row: HTMLDivElement = el('div', 'bag-sheet-actions', element);
   const pause: SheetPause = createSheetPause();
   const main: SheetButton = sheetButton(row, 'bag-sheet-main', pause);
+  const preview: SheetButton = sheetButton(row, 'bag-sheet-preview', pause);
   const other: SheetButton = sheetButton(row, 'bag-sheet-other', pause);
   element.inert = true;
   let key: string | null = null;
@@ -120,8 +122,10 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
       body.classList.remove(BAG_SHEET.turned);
       body.replaceChildren(view.card, ...(past === null ? [] : [past]));
       setClass(row, BAG_SHEET.still, !live);
-      setClass(row, BAG_SHEET.bare, view.main === null && view.other === null);
+      setClass(row, BAG_SHEET.bare, view.main === null && view.other === null && view.preview === undefined);
+      setClass(row, 'with-preview', view.preview !== undefined);
       main.set(view.main, live);
+      preview.set(view.preview ?? null, live);
       other.set(view.other, live);
       const after: number = body.offsetHeight;
       element.inert = false;

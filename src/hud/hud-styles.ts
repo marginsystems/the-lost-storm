@@ -35,6 +35,8 @@ import treeSuitedCss from './tree-suited.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
 import treePreviewCss from './tree-preview.css?inline';
+import chartWatchCss from './chart-watch.css?inline';
+import skillTheatreCss from './skill-theatre.css?inline';
 import treePhoneCss from './tree-phone.css?inline';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
@@ -51,6 +53,7 @@ import tradePhoneCss from './trade-phone.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
 import gearFocusCss from './gear-focus.css?inline';
 import bagCss from './bag.css?inline';
+import tryOnCss from './try-on.css?inline';
 import bagIdentifyCss from './bag-identify.css?inline';
 import forgeRoutesCss from './forge-routes.css?inline';
 import runTableCss from './run-table.css?inline';
@@ -122,6 +125,8 @@ const SHEETS: readonly string[] = [
   treeTakeCss,
   treeCardCss,
   treePreviewCss,
+  chartWatchCss,
+  skillTheatreCss,
   treePhoneCss,
   atlasCss,
   atlasActsCss,
@@ -138,6 +143,7 @@ const SHEETS: readonly string[] = [
   pointedItemsCss,
   gearFocusCss,
   bagCss,
+  tryOnCss,
   bagIdentifyCss,
   forgeRoutesCss,
   runTableCss,

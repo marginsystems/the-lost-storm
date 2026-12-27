@@ -1,5 +1,5 @@
 import { boonStatMods } from '../boons.ts';
-import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
+import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, StatBlock, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
 import { isStoryItem, slotOf, sortItemSlots } from '../items.ts';
 import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpLevel, xpReduction } from '../progression.ts';
@@ -27,12 +27,17 @@ export function refreshPlayer(world: World): void {
   refreshHero(world, world.player);
 }
 
+export function chartStats(world: World, player: PlayerState, allocated: readonly string[]): StatBlock {
+  const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
+  const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
+  const bearer: PlayerState = allocated === player.allocated ? player : { ...player, allocated: [...allocated] };
+  return computeStats(world.content, player.level, player.equipped, allocated, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, bearer), ...temper, ...boons, ...vowMods(player.powers)], player.wielding);
+}
+
 export function refreshHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
-  const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
   player.powers.sworn = player === world.player && world.setAside === null && shapedHere(world) !== null ? swornVows(world.content, world.run) : [];
-  const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
-  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, player), ...temper, ...boons, ...vowMods(player.powers)], player.wielding);
+  player.stats = chartStats(world, player, player.allocated);
   player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);

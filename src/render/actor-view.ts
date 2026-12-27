@@ -40,7 +40,7 @@ import type { SpinCentre } from './spin-centre.ts';
 import { centreShift, createSpinCentre, followPivot, holdSpinCentre } from './spin-centre.ts';
 import type { SpinPose } from './spin-view.ts';
 import { coastSpin, releaseYaw, type SpinRelease } from './spin-pace.ts';
-import { continueSpin, enterSpin, SPIN_CLIPS, spinWeight, type SpinPlayback } from './spin-clips.ts';
+import { continueSpin, enterSpin, SPIN_CLIPS, spinBlend, spinWeight, type SpinPlayback } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 import { createHeroDrive, type HeroDrive } from './hero-drive.ts';
 
@@ -494,15 +494,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         const handedOver: boolean = spinPose !== clips.current();
         const sequence = playback?.sequence ?? null;
         const ending: ActionClip | undefined = sequence === null || dead || handedOver ? undefined : actionClip(rig, sequence.clips.end);
-        const following: boolean = playback !== null && playback.sweep !== null && spinPose === clips.current() && !dead;
         playback = null;
         if (handedOver) return;
         if (ending !== undefined) {
-          clips.play(ending.clip, ACTOR.spinFade, Math.max(1, ending.clip.duration / SPIN_CLIPS.recover), true, true);
+          const blend: number = spinBlend(ending.clip.duration, SPIN_CLIPS.recover, ACTOR.spinFade);
+          clips.play(ending.clip, blend, Math.max(1, ending.clip.duration / SPIN_CLIPS.recover), true, true);
           acting = clips.current();
           spinPose = clips.current();
         }
-        if (following && spinPose !== null) spinPose.timeScale = SPIN_CLIPS.follow;
         oneShot = ending === undefined ? Math.min(oneShot, ACTOR.actionTail) : Math.min(ending.clip.duration, SPIN_CLIPS.recover);
         recovering = true;
         return;

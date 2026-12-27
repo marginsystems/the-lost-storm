@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { coastSpin, createSpinPace, releaseYaw, type SpinPace, type SpinRelease } from './spin-pace.ts';
 import { spinStyleFrom, SPIN_STYLES } from './spin-style.ts';
-import { sweepTime } from './spin-clips.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 
@@ -54,18 +53,13 @@ void test('letting go at rest coasts forwards into the simulation heading across
   }
 });
 
-void test('each playable rig has an authored spin or a moving contact window on its own sweep', (): void => {
+void test('each playable rig has a dedicated entry, turning loop and recovery distinct from its sweep', (): void => {
   const content = loadContent();
   const clips = must(spinStyleFrom('').clips, 'upright clips');
   for (const hero of content.player.heroes) {
     const rig = must(content.rigs.get(hero.rig), 'rig');
     const actions = rig.clips.actions;
-    if (actions[clips.start] !== undefined && actions[clips.loop] !== undefined && actions[clips.end] !== undefined) continue;
-    assert.ok(actions['sweep'] !== undefined);
-    const impact: number = must(clips.sweepFraction, 'sweep contact') * 1.25;
-    const low: number = sweepTime(impact, 1.25, 0);
-    const high: number = sweepTime(impact, 1.25, LAP);
-    assert.ok(low > 0.45 && high < 0.6 && high - low > 0.1);
-    assert.equal(sweepTime(impact, 1.25, LAP * 2), low);
+    const names = [clips.start, clips.loop, clips.end, 'sweep'].map((key: string): string => must(actions[key], `${hero.name}: ${key}`).clip);
+    assert.equal(new Set(names).size, names.length, hero.name);
   }
 });

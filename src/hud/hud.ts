@@ -49,6 +49,7 @@ import type { TailwindMeter } from './tailwind-meter.ts';
 import { createTailwindView } from './tailwind-meter.ts';
 import { createAuraSign } from './aura-sign.ts';
 import type { AuraSign } from './aura-sign.ts';
+import type { ChartWatch } from './chart-watch.ts';
 import type { Hud, HudApi, HudPanel } from './hud-api.ts';
 import { createHudEvents } from './hud-events.ts';
 import type { HudEvents } from './hud-events.ts';
@@ -370,6 +371,10 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
 
   return {
     targets,
+    studyWatch(): ChartWatch | null {
+      if (inventoryPanel.tryOn?.shown() === true) return inventoryPanel.tryOn.watch;
+      return api.overlays.live('chart') ? chartPanel.watch : skillBar.pickerWatch();
+    },
     refreshItems(): void {
       refreshOpen('inventory');
       refreshOpen('character');
@@ -415,7 +420,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       api.auction?.watch(Date.now(), world.service?.kind === 'auction');
       globes.setWaiting(waitingCue(api.auction?.waitingGold() ?? 0));
       flasks.update(world.player);
-      if (view === 'veiled' || chromeHidden(overlays.state())) skillBar.closePicker();
+      if (!world.player.alive || view === 'veiled' || chromeHidden(overlays.state())) skillBar.closePicker();
       skillBar.update(world.player, dt);
       hudEvents.handle(arrival.release(world.player, isLive('tree')));
       auraSign.update(world, world.player, dt);
@@ -440,6 +445,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       if (isLive('map')) map.update(dt);
       if (isLive('tree')) chartPanel.update(dt);
       if (isLive('character')) characterPanel.update(dt);
+      if (view === 'shown' && isOpen('inventory')) inventoryPanel.tryOn?.update(dt);
       if (world.player.alive !== alive) {
         alive = world.player.alive;
         if (alive || world.zone.duel === null) overlays.send({ type: alive ? 'respawn' : 'death' });
@@ -487,7 +493,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     track,
     isPointerOverUi(): boolean {
-      return hovered.size > 0;
+      return hovered.size > 0 || inventoryPanel.tryOn?.shown() === true;
     },
     togglePanel(panel: HudPanel): void {
       fromRow((): void => toggle(panel));
@@ -511,8 +517,9 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       keyMoveLine.show();
     },
     closePanels(): boolean {
+      if (inventoryPanel.tryOn?.close() === true) return true;
       if (skillBar.closePicker()) return true;
-      if (!overlays.hasTop()) return false;
+      if (!overlays.hasTop() && !overlays.state().pending.includes('chart')) return false;
       overlays.send({ type: 'escape' });
       return true;
     },

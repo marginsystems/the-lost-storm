@@ -1,5 +1,6 @@
 import type { BufferGeometry, Mesh, Object3D, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
-import { Float32BufferAttribute, MathUtils, MeshStandardMaterial, Vector3 } from 'three';
+import { Float32BufferAttribute, MathUtils, MeshStandardMaterial, Vector2, Vector3 } from 'three';
+import type { SpeechPose } from '../audio/speech-shapes.ts';
 import { isMesh } from './rest-looks.ts';
 import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 
@@ -8,24 +9,45 @@ const FACE = {
   woman: { lip: 1.5848, eye: 1.656, eyeX: 0.0345, eyeZ: 0.076 },
   jaw: 0.014, retreat: 0.004, corner: 0.027, raise: 0.0025,
   front: [0.035, 0.076], side: [0.022, 0.078], chin: [0.057, 0.093],
-  crease: 0.002, seam: 0.0045, lipBand: 0.012, round: 0.21, forward: 0.004,
+  crease: 0.002, seam: 0.0045, lipBand: 0.012, round: 0.3, forward: 0.004, spread: 0.86,
   eyelid: { width: 0.023, height: 0.018, rim: 0.006, tuck: 0.004, depth: 0.018 },
 } as const;
 
+const LIP_UNIFORMS = `
+varying vec3 vLip;
+uniform vec3 uSpeech;
+uniform vec2 uConsonants;
+`;
+
+const LIP_PRESS = `
+if (uConsonants.y > 0.0 && transformed.z > 0.063) {
+  float rise = uSpeech.x - transformed.y;
+  float weight = (1.0 - smoothstep(0.012, 0.031, abs(transformed.x))) * (1.0 - smoothstep(0.001, 0.014, abs(rise)));
+  transformed.yz += vec2(rise * 0.55, 0.0018) * uConsonants.y * weight;
+}
+vLip = transformed;
+#include <skinning_vertex>`;
+
 const MOUTH_SHADE = `
 if (uSpeech.y > 0.0 && vLip.z > 0.063 && abs(vLip.y - uSpeech.x) < 0.02) {
-  float across = abs(vLip.x) / (0.022 - 0.003 * uSpeech.z);
+  float across = abs(vLip.x) / (0.022 - 0.006 * uSpeech.z);
   float span = max(0.0, 1.0 - across * across);
   float below = uSpeech.x + 0.0006 * uSpeech.y - 0.001 * across - vLip.y;
-  float depth = 0.0125 * span * uSpeech.y;
+  float depth = (0.0125 + 0.004 * uConsonants.x) * span * uSpeech.y;
   float edge = min(below, depth - below);
   float inside = smoothstep(-0.0007, 0.0013, edge) * smoothstep(0.0, 0.002, depth);
   vec3 shade = mix(vec3(0.04, 0.013, 0.017), vec3(0.14, 0.04, 0.04), smoothstep(0.005, 0.012, below));
+  float teeth = uConsonants.x * (1.0 - smoothstep(0.55, 0.89, across));
+  float gum = min(0.0032, depth * 0.57);
+  float enamel = teeth * (1.0 - smoothstep(gum - 0.0009, gum + 0.0007, below));
+  vec3 tooth = vec3(0.27, 0.23, 0.18) + 0.17 * outgoingLight;
   outgoingLight *= mix(vec3(1.0), shade, inside);
+  outgoingLight += vec3(0.012, 0.002, 0.003) * inside;
+  outgoingLight = mix(outgoingLight, tooth, enamel * inside);
 }
 #include <opaque_fragment>`;
 
-function shadeMouth(mesh: Mesh, speech: Vector3): (() => void) | null {
+function shadeMouth(mesh: Mesh, speech: Vector3, consonants: Vector2): (() => void) | null {
   const source = mesh.material;
   if (!(source instanceof MeshStandardMaterial)) return null;
   const material: MeshStandardMaterial = source.clone();
@@ -34,8 +56,9 @@ function shadeMouth(mesh: Mesh, speech: Vector3): (() => void) | null {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     source.onBeforeCompile(shader, renderer);
     shader.uniforms['uSpeech'] = { value: speech };
-    shader.vertexShader = `varying vec3 vLip;\n${shader.vertexShader}`.replace('#include <skinning_vertex>', 'vLip = transformed;\n#include <skinning_vertex>');
-    shader.fragmentShader = `varying vec3 vLip;\nuniform vec3 uSpeech;\n${shader.fragmentShader}`.replace('#include <opaque_fragment>', MOUTH_SHADE);
+    shader.uniforms['uConsonants'] = { value: consonants };
+    shader.vertexShader = LIP_UNIFORMS + shader.vertexShader.replace('#include <skinning_vertex>', LIP_PRESS);
+    shader.fragmentShader = LIP_UNIFORMS + shader.fragmentShader.replace('#include <opaque_fragment>', MOUTH_SHADE);
   };
   mesh.material = material;
   return (): void => {
@@ -57,7 +80,7 @@ type Frame = 'man' | 'woman';
 type Shape = 'jaw' | 'round' | 'close_eyes';
 
 export interface SpeakerFace {
-  update(nowMs: number, mouth: number, round: number): void;
+  update(nowMs: number, pose: SpeechPose | number, round?: number): void;
   dispose(): void;
 }
 
@@ -103,6 +126,7 @@ function createShape(geometry: BufferGeometry, frame: Frame, shape: Shape, eye: 
 export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
   const parts: Part[] = [];
   const speech: Vector3 = new Vector3(FACE[frame].lip, 0, 0);
+  const consonants = new Vector2();
   model.traverse((mesh: Object3D): void => {
     if (!isMesh(mesh)) return;
     const eye: boolean = mesh.name === 'Eyes' || mesh.userData['name'] === 'Eyes';
@@ -112,7 +136,7 @@ export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
     if (!blink && (eye || !rest.morphTargetsRelative)) return;
     const geometry: BufferGeometry = rest.clone();
     const dictionary = mesh.morphTargetDictionary;
-    parts.push({ mesh, rest, geometry, dictionary, influences: mesh.morphTargetInfluences, restore: eye ? null : shadeMouth(mesh, speech) });
+    parts.push({ mesh, rest, geometry, dictionary, influences: mesh.morphTargetInfluences, restore: eye ? null : shadeMouth(mesh, speech, consonants) });
     if (blink) createShape(geometry, frame, 'close_eyes', eye);
     if (!eye) {
       createShape(geometry, frame, 'jaw', false);
@@ -124,16 +148,20 @@ export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
   });
   const blink: Blink = createWayfarerBlink(model);
   return {
-    update(nowMs: number, mouth: number, round: number): void {
+    update(nowMs: number, pose: SpeechPose | number, round: number = 0): void {
       blink.update(nowMs);
-      speech.set(FACE[frame].lip, mouth, mouth * round);
+      const mouth = typeof pose === 'number' ? pose : pose.open;
+      const curve = typeof pose === 'number' ? pose * round : pose.round - pose.wide * FACE.spread;
+      speech.set(FACE[frame].lip, mouth, curve);
+      if (typeof pose === 'number') consonants.set(0, 0);
+      else consonants.set(pose.teeth, pose.press);
       for (const { mesh } of parts) {
         const values: number[] | undefined = mesh.morphTargetInfluences;
         const jaw: number | undefined = mesh.morphTargetDictionary?.['jaw'];
         const pucker: number | undefined = mesh.morphTargetDictionary?.['round'];
         if (values === undefined || jaw === undefined || pucker === undefined) continue;
         values[jaw] = mouth;
-        values[pucker] = round * mouth;
+        values[pucker] = curve;
       }
     },
     dispose(): void {

@@ -1,0 +1,96 @@
+.chart-watch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #92bccb;
+  font: 600 12px/1.1 var(--sans);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.chart-clock::before {
+  content: 'Ⅱ';
+  margin-right: 5px;
+}
+
+.chart-watch.live {
+  color: #ffc6ac;
+}
+
+.chart-watch.live .chart-clock::before {
+  content: '◆';
+}
+
+.chart-watch:not(.live) :is(.chart-life, .chart-watch-arrow) {
+  display: none;
+}
+
+.chart-life {
+  width: clamp(78px, 9vw, 118px);
+  color: #ffede6;
+  background: #310f15;
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 3px;
+  box-shadow: inset 0 0 0 1px #ffa08754;
+}
+
+.chart-life-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#b03e35, #79212a);
+  transform-origin: left;
+  transition: transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chart-life-value {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000;
+}
+
+.chart-watch.critical .chart-life {
+  box-shadow: 0 0 10px #ed372f90, inset 0 0 0 1px #ffb38d;
+}
+
+.chart-watch-arrow {
+  height: 18px;
+  width: 18px;
+  background: #ff875c;
+  clip-path: polygon(0 5%, 100% 50%, 0 95%, 26% 50%);
+  opacity: 0;
+}
+
+.chart-watch-arrow.incoming {
+  animation: chart-incoming calc(4 * var(--spring-smooth-ms)) var(--spring-smooth);
+}
+
+.chart-watch.struck .chart-life {
+  animation: chart-struck var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@keyframes chart-incoming {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes chart-struck {
+  from { box-shadow: 0 0 24px #ff6438; }
+}
+
+@media (max-width: 960px) {
+  .tree-head .tree-title { display: none; }
+  .chart-watch { letter-spacing: 0; }
+}
+
+@media (max-width: 560px) {
+  .tree-panel .tree-head { gap: 4px 7px; }
+  .chart-watch .chart-clock::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-life-fill { transition: none; }
+  .chart-watch.struck .chart-life { animation: none; }
+}

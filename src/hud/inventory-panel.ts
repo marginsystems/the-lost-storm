@@ -29,6 +29,7 @@ import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
 import { noteGrown, noteItem } from './item-travel.ts';
 import { focusControls } from './gear-focus.ts';
+import { createTryOn, type TryOn } from './try-on.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
 import { guideCells } from './pointed-cells.ts';
@@ -96,6 +97,7 @@ function landingIn(holder: HTMLElement, receiver: BagReceiver): HTMLElement {
 }
 
 export interface InventoryPanel extends PanelView {
+  readonly tryOn: TryOn | null;
   rereadCharacter(): void;
 }
 
@@ -127,6 +129,13 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   label('bag-foot-name', t('Compare gear by'), foot);
   const refreshFocus = focusControls(foot, context.api, (): void => context.tooltip.hide());
   const sheet: BagSheet = createBagSheet(element);
+  const tryOn = context.api.gearStudio === undefined ? null : createTryOn(parent, equipRow, context, context.api.gearStudio, (): void => {
+    disarm();
+    sheet.hide();
+    context.tooltip.hide();
+  });
+  const hint = (item: ItemInstance, text: string): string =>
+    !context.api.touch && tryOn?.available(item) === true ? t('{controls} · Alt-click to try on', { controls: text }) : text;
   const fresh: FreshItems = createFreshItems((): PlayerState => context.api.world.player);
   const reads = (): boolean => context.api.touch && tapReads(context.api.world);
 
@@ -168,7 +177,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
             },
           };
     const light: { readonly light?: string } = told ? { light: rarityOf(context.api.world.content, item).color } : {};
-    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other), ...light }, view.cell);
+    const preview = tryOn?.available(item) === true ? { preview: { name: t('Try on'), ask: null, refusal: null, run: (): void => tryOn.open(item) } } : {};
+    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other), ...preview, ...light }, view.cell);
   };
 
   const equipCells: Map<ItemSlot, CellView> = new Map<ItemSlot, CellView>();
@@ -183,11 +193,15 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     label('equip-name', t(SLOT_TITLES[slot]), holder);
     equipCells.set(slot, view);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
-      view.current === null || reads() ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
+      view.current === null || reads() ? null : itemTooltip(context.api, view.current, null, hint(view.current, promptText(context.api.touch, use(t(INVENTORY.hintEquipped))))),
     );
     view.cell.addEventListener('click', (event: MouseEvent): void => {
       if (view.current === null) return;
       context.tooltip.hide();
+      if (event.altKey && tryOn?.available(view.current) === true) {
+        tryOn.open(view.current);
+        return;
+      }
       if (event.shiftKey && context.api.linkItem !== undefined) {
         if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
         return;
@@ -308,7 +322,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null => {
       const item: ItemInstance | null = view.current;
       if (item === null || reads()) return null;
-      return itemTooltip(context.api, item, wornBeside(item), inventoryHint(context.api.world, item, context.api.touch, context.api.unverified(item)));
+      return itemTooltip(context.api, item, wornBeside(item), hint(item, inventoryHint(context.api.world, item, context.api.touch, context.api.unverified(item))));
     });
     const drag: BagDragHandle = attachBagDrag({
       root: parent,
@@ -366,6 +380,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       disarm();
       if (view.current === null) return;
       context.tooltip.hide();
+      if (event.altKey && tryOn?.available(view.current) === true) {
+        tryOn.open(view.current);
+        return;
+      }
       if (event.shiftKey && context.api.world.service?.kind === 'vendor') {
         act(index, view, bagAction(context.api.world, index, 'right'));
         return;
@@ -427,8 +445,13 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   const guide: PointedCells = guideCells(element, element, context.api.pointed, [...equipCells.values(), ...inventoryCells], (): void => element.classList.remove('show-company'));
   return {
     element,
-    rereadCharacter: (): void => fresh.settle(),
+    tryOn,
+    rereadCharacter: (): void => {
+      tryOn?.close();
+      fresh.settle();
+    },
     refresh(): void {
+      tryOn?.refresh();
       refreshFocus();
       refreshCompany();
       const player: PlayerState = context.api.world.player;
