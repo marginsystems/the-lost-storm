@@ -8,6 +8,8 @@ import { buildGate } from './road-gates.ts';
 import { buildVaults } from './seal-vaults.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
 import { streetWalls } from './street-walls.ts';
+import { mountLamps } from './lamp-haze.ts';
+import { fixtureLights, ventsSteam } from './street-fixtures.ts';
 import type { CaveAir } from './cave-air.ts';
 import { createCaveAir } from './cave-air.ts';
 import { requestLandscape } from './landscape.ts';
@@ -252,6 +254,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   const sources: Source[] = [];
   const floating: PropFloatUpdate[] = [];
   const smokeFires: Vector3[] = [];
+  const vents: Vector3[] = [];
   const awnings: MovingAwning[] = [];
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
@@ -294,6 +297,10 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     const lifted: number = y + liftAt(zone, x, z);
     batch.list.push({ matrix: transform(x, lifted, z, yaw, look.scale) });
     target.set(key, batch);
+    if (ventsSteam(look.model)) vents.push(new Vector3(x, lifted, z));
+    for (const lamp of fixtureLights({ model: look.model, x, y: lifted, z, yaw, scale: look.scale })) {
+      sources.push({ ...lamp, point: new Vector3(lamp.x, lamp.y, lamp.z), color: new Color(...lamp.color), flame: null, flameSite: null, form: 'glow', phase: placeHash(lamp.x, lamp.z, 1), conditional: null, score: 0 });
+    }
     if (def.light === null) return;
     const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, zone.fires, x, lifted, z, yaw, null);
     sources.push(source);
@@ -475,7 +482,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
   if (air !== null) group.add(air.points);
   const beams: LightBeams | null = createLightBeams(content, zone);
-  const smoke: CampSmoke | null = createCampSmoke(smokeFires);
+  const smoke: CampSmoke | null = createCampSmoke(smokeFires, vents);
   for (const shown of [mistWall?.group, dial?.mesh, beams?.mesh, smoke?.mesh]) if (shown !== undefined) group.add(shown);
   const localWind: Vector2 = new Vector2();
   const life: LifeView = createLifeView(LIFE, authored ? placesFor(LIFE, zone.id, 'zone') : [], lifeDensity(1, quality === 'mobile'));
@@ -524,6 +531,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     const fights: Vec2[] = [];
     const groundAt = (x: number, z: number): number => zone.floorHeight + liftAt(zone, x, z);
     const pool: PointLight[] = takeLightSlots(scene, group, zoneLamps());
+    const unmountLamps = mountLamps(scene, pool);
     let activeLights: number = pool.length;
     return {
       zone,
@@ -557,6 +565,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
         zoneLight.dispose();
         resetCutaway(cutaway);
         resetFade(fadeClaim);
+        unmountLamps();
         returnLightSlots(scene, pool);
         clear();
       },

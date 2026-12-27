@@ -66,6 +66,10 @@
   ],
   "playerStart": {"x": 52.5, "z": 106.5},
   "props": [
+    {"prop": "steam_grate", "x": 29.25, "z": 65, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 71, "z": 61, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 44.6, "z": 40, "y": 0, "rotationDegrees": 0},
+    {"prop": "steam_grate", "x": 61, "z": 36.8, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 48, "z": 111, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 57, "z": 111, "y": 0, "rotationDegrees": 180},
     {"prop": "still_lamp_post_lit", "x": 43, "z": 100, "y": 0, "rotationDegrees": 30},
@@ -152,7 +156,7 @@
     {"id": "torn_hearth_door", "x": 52.5, "z": 66, "radius": 14, "lines": ["moment_voice_hearth_saved"], "when": []}
   ],
   "markerSurfaces": {"stone": "pale_flagstone"},
-  "ambience": {"background": "#454a52", "abyss": "#12171e", "fogNear": 0, "fogFar": 54, "skyColor": "#a6b8ca", "groundColor": "#453b30", "skyIntensity": 4.2, "keyColor": "#ffdca8", "keyIntensity": 3.0},
+  "ambience": {"background": "#454a52", "abyss": "#12171e", "fogNear": 0, "fogFar": 54, "skyColor": "#8396a9", "groundColor": "#453b30", "skyIntensity": 2.55, "keyColor": "#ffd398", "keyIntensity": 2.3, "grade": {"contrast": 1.31, "saturation": 0.61, "warmSaturation": 1.05, "shadowAmount": 0.53, "highlightAmount": 0.13}, "haze": {"color": "#7e9299", "density": 0.54, "drift": 0.83, "scale": 5, "height": 1.35, "depth": 2.45, "clear": 8.2, "glow": 1.04}},
   "weather": {"rain": 0.1, "wet": 0.35, "lightning": null, "mistWall": null, "embers": 0.12},
   "heroLight": {"strength": 17, "radius": 11.5, "height": 2.4, "falloff": 1.4, "rim": 0.32},
   "moments": {

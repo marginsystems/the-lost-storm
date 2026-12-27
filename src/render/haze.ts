@@ -1,8 +1,9 @@
-import type { Camera, IUniform, Texture } from 'three';
+import type { Camera, IUniform, Scene, Texture } from 'three';
 import { Color, Matrix4, Vector4 } from 'three';
 import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { ZoneHaze } from '../../sim/content/ambience-types.ts';
 import { glsl } from './glsl.ts';
+import { lampAir, lightTheAir, LAMP_SCATTER, type LampAir } from './lamp-haze.ts';
 
 export const HAZE = {
   flowX: 0.32,
@@ -21,7 +22,7 @@ export const HAZE = {
 export const HAZE_ANCHOR: string = '#ifdef LINEAR_TONE_MAPPING';
 const MAIN: string = 'void main() {';
 
-export interface HazeUniforms {
+export interface HazeUniforms extends LampAir {
   readonly hazeDepth: IUniform<Texture | null>;
   readonly hazeUnproject: IUniform<Matrix4>;
   readonly hazeShape: IUniform<Vector4>;
@@ -36,7 +37,7 @@ export interface Haze {
   setZone(haze: ZoneHaze): void;
   follow(x: number, z: number, floor: number): void;
   setFlash(toward: Color, amount: number): void;
-  frame(camera: Camera, depth: Texture | null, seconds: number): void;
+  frame(camera: Camera, depth: Texture | null, seconds: number, scene?: Scene): void;
 }
 
 export function hazeChunk(): string {
@@ -47,6 +48,7 @@ export function hazeChunk(): string {
     'uniform vec4 hazeClear;',
     'uniform vec4 hazeDrift;',
     'uniform vec3 hazeColour;',
+    LAMP_SCATTER,
     'float hazeHash( vec2 p ) {',
     `  return fract( sin( dot( p, vec2( ${glsl(HAZE.hashA[0])}, ${glsl(HAZE.hashA[1])} ) ) ) * ${glsl(HAZE.hashB)} );`,
     '}',
@@ -66,6 +68,7 @@ export function hazeChunk(): string {
     '  float bed = hazeShape.x - hazeShape.y;',
     '  vec4 eye = hazeUnproject * vec4( vUv * 2.0 - 1.0, -1.0, 1.0 );',
     '  eye.xyz /= eye.w;',
+    '  vec3 surface = world.xyz;',
     '  if ( world.y < bed && eye.y > bed ) world.xyz = mix( eye.xyz, world.xyz, ( eye.y - bed ) / ( eye.y - world.y ) );',
     `  vec2 at = world.xz * hazeDrift.y + hazeShape.w * vec2( ${glsl(HAZE.flowX)}, ${glsl(HAZE.flowZ)} ) * hazeDrift.y;`,
     `  float wisps = mix( hazeNoise( at * ${glsl(HAZE.detail)} + ${glsl(HAZE.detailShift)} + hazeShape.w * ${glsl(HAZE.detailFlow)} * hazeDrift.y ), hazeNoise( at ), ${glsl(HAZE.broad)} );`,
@@ -73,7 +76,8 @@ export function hazeChunk(): string {
     '  float peak = max( colour.r, max( colour.g, colour.b ) );',
     `  float shown = hazeDrift.w > 0.0 ? clamp( peak / max( hazeDrift.w, ${glsl(HAZE.litLeast)} ), 0.0, 1.0 ) : 1.0;`,
     '  float amount = hazeShape.z * rise * mix( 1.0, wisps, hazeDrift.x ) * clear * shown;',
-    '  return mix( colour, hazeColour + hazeDrift.z * colour, amount );',
+    '  vec3 scattered = lampScatter(eye.xyz, surface, wisps) * hazeShape.z;',
+    '  return mix( colour, hazeColour + hazeDrift.z * colour, amount ) + scattered;',
     '}',
   ].join('\n');
 }
@@ -86,6 +90,7 @@ export function hazeFragment(fragment: string): string {
 
 export function createHaze(): Haze {
   const uniforms: HazeUniforms = {
+    ...lampAir(),
     hazeDepth: { value: null },
     hazeUnproject: { value: new Matrix4() },
     hazeShape: { value: new Vector4() },
@@ -122,7 +127,8 @@ export function createHaze(): Haze {
     setFlash(toward: Color, amount: number): void {
       uniforms.hazeColour.value.copy(base).lerp(toward, Math.min(1, Math.max(0, amount)));
     },
-    frame(camera: Camera, depth: Texture | null, seconds: number): void {
+    frame(camera: Camera, depth: Texture | null, seconds: number, scene?: Scene): void {
+      lightTheAir(uniforms, uniforms.hazeShape.value.x - height, scene);
       uniforms.hazeDepth.value = depth;
       uniforms.hazeShape.value.z = depth === null ? 0 : density;
       uniforms.hazeShape.value.w = seconds;

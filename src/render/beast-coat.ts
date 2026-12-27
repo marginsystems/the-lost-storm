@@ -15,8 +15,8 @@ export const BEAST_COAT = {
   gain: 1.5,
   tintGain: 2.4,
   fade: [0.45, 1.1],
-  fur: { back: 0.8, belly: 0.75, dark: 0.35, light: 1.65, lift: 0.02, rough: 0.82 },
-  shell: { dark: 0.5, light: 1.3, lift: 0.006, gloss: 0.34, dull: 0.62 },
+  fur: { back: 0.72, belly: 0.75, dark: 0.35, light: 1.65, lift: 0.02, rough: 0.82, tips: [0.69, 0.93, 1.1], sheen: 0.29 },
+  shell: { dark: 0.5, light: 1.3, lift: 0.006, gloss: 0.29, dull: 0.62, steel: [0.02, 0.034, 0.046], copper: [0.4, 0.14, 0.061], metal: 0.49 },
   fungus: { lift: 0.012, rough: 0.6, stem: 0.5, spot: 0.8, gills: 26, glow: 0.4 },
   bone: { dark: 0.72, light: 1.22, lift: 0.004, clean: 0.62, dirty: 0.92, earth: [0.055, 0.032, 0.018], split: [0.006, 0.026], hole: [1.9, 3.1], halo: 0.1 },
   bare: { dark: 0.45, light: 1.3, lift: 0.006, rough: 0.55, tone: [0.42, 0.33, 0.33] },
@@ -248,16 +248,22 @@ export const COAT_DECLARE: string = [
 const FUR: string = [
   `    float coatStrand = 1.0 + (mix(${glsl(fur.dark)}, ${glsl(fur.light)}, coatH) - 1.0) * uCoat.z;`,
   `    coatSkin = mix(uCoatPale * ${glsl(fur.belly)}, coatSkin * ${glsl(fur.back)}, smoothstep(0.05, 0.55, coatBack + (coatH - 0.5) * 0.5)) * coatStrand;`,
+  '    float coatTips = smoothstep(0.34, 0.72, coatH) * coatBack;',
+  `    coatSkin *= mix(vec3(1.0), ${vec3(fur.tips)}, coatBack);`,
   `    coatLift = ${glsl(fur.lift)} * uCoat.z;`,
-  `    roughnessFactor = ${glsl(fur.rough)};`,
+  `    roughnessFactor = ${glsl(fur.rough)} - ${glsl(fur.sheen)} * coatTips;`,
 ].join('\n');
 
 const SHELL: string = [
   '    float coatWide = woundNoise(vec3(abs(p.x) * 11.0, p.y * 5.0 + uWoundCore.w, p.z * 15.0 - abs(p.x) * 9.0));',
   '    float coatMark = smoothstep(0.5, 0.68, coatWide + (coatH - 0.5) * 0.25) * smoothstep(0.1, 0.5, vCoatUp) * uCoat.w;',
   `    coatSkin = mix(coatSkin * mix(${glsl(shell.dark)}, ${glsl(shell.light)}, coatH), uCoatPale * mix(0.5, 1.0, coatH), coatMark);`,
+  '    float coatPlate = smoothstep(0.25, 0.6, coatWide) * coatBack;',
+  '    float coatWear = smoothstep(0.58, 0.76, coatH) * (1.0 - coatMark);',
+  `    coatSkin = mix(coatSkin, mix(${vec3(shell.steel)}, ${vec3(shell.copper)}, coatWear), coatPlate * 0.57);`,
+  `    metalnessFactor = max(metalnessFactor, coatPlate * ${glsl(shell.metal)});`,
   `    coatLift = ${glsl(shell.lift)};`,
-  `    roughnessFactor = mix(${glsl(shell.gloss)}, ${glsl(shell.dull)}, coatH);`,
+  `    roughnessFactor = mix(${glsl(shell.dull)}, ${glsl(shell.gloss)}, coatPlate);`,
 ].join('\n');
 
 const FUNGUS: string = [

@@ -58,6 +58,9 @@
   ],
   "playerStart": {"x": 40.5, "z": 85.5},
   "props": [
+    {"prop": "steam_grate", "x": 29.7, "z": 54.5, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 51.2, "z": 50, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 43, "z": 79.6, "y": 0, "rotationDegrees": 0},
     {"prop": "still_lamp_post_lit", "x": 36, "z": 89, "y": 0, "rotationDegrees": 20},
     {"prop": "still_lamp_post_lit", "x": 45, "z": 89, "y": 0, "rotationDegrees": 200},
     {"prop": "mended_iron_fence_broken", "x": 32, "z": 74, "y": 0, "rotationDegrees": 90},
@@ -118,7 +121,7 @@
     {"id": "threads_seam_scar", "x": 40.5, "z": 24, "radius": 14, "lines": ["moment_voice_unmended_room"], "when": []}
   ],
   "markerSurfaces": {"stone": "pale_flagstone"},
-  "ambience": {"background": "#423e42", "abyss": "#121116", "fogNear": 0, "fogFar": 48, "skyColor": "#b4a8b0", "groundColor": "#3e3632", "skyIntensity": 3.9, "keyColor": "#ffd8a8", "keyIntensity": 2.8},
+  "ambience": {"background": "#423e42", "abyss": "#121116", "fogNear": 0, "fogFar": 48, "skyColor": "#947e89", "groundColor": "#3e3632", "skyIntensity": 2.55, "keyColor": "#ffd1a1", "keyIntensity": 2.3, "grade": {"contrast": 1.31, "saturation": 0.61, "warmSaturation": 1.05, "shadowAmount": 0.53, "highlightAmount": 0.13}, "haze": {"color": "#807b83", "density": 0.54, "drift": 0.83, "scale": 5, "height": 1.35, "depth": 2.45, "clear": 8.2, "glow": 1.04}},
   "weather": {"rain": 0.1, "wet": 0.25, "lightning": null, "mistWall": null, "embers": 0.08},
   "heroLight": {"strength": 17, "radius": 11.5, "height": 2.4, "falloff": 1.4, "rim": 0.32}
 }

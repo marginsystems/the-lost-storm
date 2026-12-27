@@ -10,9 +10,11 @@ from mathutils import Vector
 from environment_kit import Kit, export
 from fire_basket import brazier
 from hanging import hanging_banner
+from ironwork import great_lamp, pillar_tracery, wide_lantern
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
 from masonry import UNDER, Profile, broken_wall, course, crown, fallen, fluted, heap, pillar_shaft, stone, turned
-from stonework import gate, lantern_mount, slate_roof, votive
+from stonework import gate, lantern_mount, votive
+from townhouses import house_a, house_b
 
 WALL_LENGTH: float = 4.0
 WALL_HALF: float = WALL_LENGTH / 2.0
@@ -171,6 +173,7 @@ def pillar(kit: Kit) -> None:
     stone(kit, (-0.31, 0.0, 3.56), (1.1, 1.72, 0.2), worn=0.014, chips=2)
     stone(kit, (0.55, 0.0, 3.56), (0.64, 1.72, 0.2), worn=0.014)
     crown(kit, 1.44, 0.62, 3.72, 0.16)
+    pillar_tracery(kit)
 
 
 def column_foot(kit: Kit) -> None:
@@ -294,25 +297,6 @@ def post_lantern_lit(kit: Kit) -> None:
     hanging_lantern(kit, True)
 
 
-def great_lamp(kit: Kit, lit: bool) -> None:
-    kit.cylinder("iron", 0.0, 0.0, 0.0, 0.62, 0.2, segments=12, top=0.5)
-    kit.cylinder("iron", 0.0, 0.0, 0.2, 0.16, 1.3, segments=10, top=0.12)
-    kit.cylinder("iron", 0.0, 0.0, 1.5, 0.3, 0.3, segments=12, top=0.78)
-    kit.cylinder("iron", 0.0, 0.0, 1.8, 0.8, 0.1, segments=12)
-    for index in range(8):
-        angle: float = index * math.pi / 4.0
-        lean: float = angle + (0.16 if index % 2 == 0 else -0.16)
-        kit.rod("iron", (math.cos(angle) * 0.74, math.sin(angle) * 0.74, 1.88), (math.cos(lean) * 0.49, math.sin(lean) * 0.49, 3.06), 0.047, top=0.028)
-    kit.cylinder("iron", 0.0, 0.0, 3.02, 0.56, 0.18, segments=12, top=0.78)
-    kit.cylinder("iron", 0.0, 0.0, 3.2, 0.78, 0.58, segments=12, top=0.18)
-    kit.cylinder("iron", 0.0, 0.0, 3.78, 0.1, 0.3, segments=6, top=0.025)
-    if lit:
-        kit.blob("glow", 0.0, 0.0, 2.0, 0.5, 0.5, 0.22, 0.05)
-        kit.flame(0.0, 0.0, 2.25, 0.5)
-    else:
-        kit.blob("void", 0.0, 0.0, 1.98, 0.5, 0.5, 0.2, 0.08)
-
-
 def great_lamp_dark(kit: Kit) -> None:
     great_lamp(kit, False)
 
@@ -384,57 +368,6 @@ def grave_slab(kit: Kit) -> None:
     kit.box("stone", 0.0, 0.0, 0.0, 0.95, 2.0, 0.2, jitter=0.02)
     kit.box("stone", 0.0, 0.0, 0.2, 0.75, 1.8, 0.1, jitter=0.015)
     kit.box("stone", 0.0, 1.05, 0.0, 0.8, 0.18, 1.15, tilt_x=0.05)
-
-
-def house(kit: Kit, width: float, depth: float, height: float, roof: float, windows: tuple[float, ...], door: float | None) -> None:
-    hw: float = width / 2.0
-    hd: float = depth / 2.0
-    front: float = FRONT * hd
-    kit.box("stone", 0.0, 0.0, 0.0, width + 0.12, depth + 0.12, 0.6, jitter=0.01)
-    kit.box("plaster", 0.0, 0.0, 0.6, width, depth, height - 0.6)
-    steps: int = 6
-    for index in range(steps):
-        span: float = depth * (1.0 - (index + 0.5) / steps)
-        for x in (-hw + 0.1, hw - 0.1):
-            kit.box("plaster", x, 0.0, height + roof * index / steps, 0.2, span, roof / steps + 0.01)
-    for x in (-hw, hw):
-        for y in (-hd, hd):
-            kit.box("wood", x, y, 0.5, 0.2, 0.2, height - 0.5)
-    for y in (-hd - 0.02, hd + 0.02):
-        kit.beam("wood", (-hw, y, height - 0.08), (hw, y, height - 0.08), 0.18, 0.18)
-        kit.beam("wood", (-hw, y, 1.9), (hw, y, 1.9), 0.12, 0.12)
-        for index in range(1, 4):
-            x: float = -hw + width * index / 4.0
-            kit.box("wood", x, y, 0.6, 0.13, 0.13, height - 0.6)
-        kit.beam("wood", (-hw + 0.1, y, 1.95), (-hw + width / 4.0, y, height - 0.1), 0.1, 0.1)
-        kit.beam("wood", (hw - 0.1, y, 1.95), (hw - width / 4.0, y, height - 0.1), 0.1, 0.1)
-    for x in (-hw - 0.02, hw + 0.02):
-        kit.beam("wood", (x, -hd, height - 0.08), (x, hd, height - 0.08), 0.18, 0.18)
-        kit.beam("wood", (x, -hd, 1.9), (x, hd, 1.9), 0.12, 0.12)
-        kit.box("wood", x, 0.0, 0.6, 0.13, 0.13, height + roof * 0.55)
-    slope: float = math.atan2(roof, hd + 0.45)
-    length: float = math.hypot(roof, hd + 0.45) + 0.2
-    for side in (-1.0, 1.0):
-        kit.box("roof", 0.0, side * (hd + 0.45) / 2.0, height + roof / 2.0 - 0.12, width + 0.8, length, 0.16, tilt_x=-side * slope)
-    kit.beam("roof", (-hw - 0.42, 0.0, height + roof + 0.02), (hw + 0.42, 0.0, height + roof + 0.02), 0.26, 0.2)
-    kit.box("stone", hw * 0.45, hd * 0.3, height + roof * 0.3, 0.7, 0.7, roof * 0.7 + 0.9, jitter=0.012)
-    for x in windows:
-        kit.box("glow", x, front - 0.02, 1.25, 0.6, 0.06, 0.75)
-        kit.box("wood", x, front - 0.06, 1.15, 0.8, 0.08, 0.1)
-        kit.box("wood", x, front - 0.06, 2.0, 0.8, 0.08, 0.1)
-        kit.box("wood", x, front - 0.07, 1.25, 0.05, 0.05, 0.75)
-    slate_roof(kit, hw, hd, height, roof, windows)
-    if door is not None:
-        kit.box("wood", door, front - 0.04, 0.3, 1.0, 0.1, 2.0, jitter=0.005)
-        kit.box("stone", door, front - 0.4, 0.0, 1.4, 0.7, 0.3)
-
-
-def house_a(kit: Kit) -> None:
-    house(kit, 6.2, 5.0, 3.1, 2.7, (-1.9, 1.9), 0.0)
-
-
-def house_b(kit: Kit) -> None:
-    house(kit, 4.6, 4.4, 3.9, 3.0, (0.9,), -0.9)
 
 
 def stall(kit: Kit) -> None:
@@ -712,6 +645,7 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "edge_rubble_wide": edge_rubble_wide,
     "edge_rubble_drum": edge_rubble_drum,
     "wall_low_ruin": wall_low_ruin,
+    "post_lantern_lit_wide": wide_lantern,
 }
 
 

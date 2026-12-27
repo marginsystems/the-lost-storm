@@ -70,6 +70,7 @@ export const KIT = {
   laneWidth: 0.4,
   laneWobble: 0.18,
   laneGlow: 0.32,
+  laneFractures: 0.8,
   laneFade: 0.08,
   laneGoneBelow: 0.004,
   handSparks: 3,
@@ -294,7 +295,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
   for (let index: number = 0; index < start.pending; index += 1) pending.push({ color: new Color(), x: 0, z: 0, due: 0, sparks: 0, flash: 0, light: 0, live: false });
   const lanes: Lane[] = [];
   for (let index: number = 0; index < start.lanes; index += 1) {
-    const light: GroundLight = createGroundLight(new Color(), { kind: 'lane', halfWidth: KIT.laneHalf, start: 0, length: KIT.laneLength }, { fill: KIT.laneFill, band: 0, width: KIT.laneWidth, wobble: KIT.laneWobble });
+    const light: GroundLight = createGroundLight(new Color(), { kind: 'lane', halfWidth: KIT.laneHalf, start: 0, length: KIT.laneLength }, { fill: KIT.laneFill, band: 0, width: KIT.laneWidth, wobble: KIT.laneWobble, fractures: KIT.laneFractures });
     light.mesh.visible = false;
     parent.add(light.mesh);
     lanes.push({ light, color: new Color(), level: 0, glow: KIT.laneGlow, owner: null });

@@ -41,6 +41,10 @@
   ],
   "playerStart": {"x":34.5,"z":47.5},
   "props": [
+    {"prop":"steam_grate","x":26.6,"z":43.9,"y":0,"rotationDegrees":0},
+    {"prop":"steam_grate","x":21.8,"z":22,"y":0,"rotationDegrees":90},
+    {"prop":"steam_grate","x":48,"z":24.8,"y":0,"rotationDegrees":0},
+    {"prop":"steam_grate","x":37,"z":30,"y":0,"rotationDegrees":0},
     {"prop":"wick_lantern_lit","x":26,"z":46,"y":0,"rotationDegrees":76},
     {"prop":"dry_cairn","x":25,"z":46.7,"y":0,"rotationDegrees":54},
     {"prop":"wick_lantern_lit","x":43,"z":46,"y":0,"rotationDegrees":274},
@@ -109,7 +113,7 @@
   ],
   "restoresOnEntry": true,
   "markerSurfaces": {"stone":"cobble"},
-  "ambience": {"background":"#1d2636","abyss":"#070a11","fogNear":14,"fogFar":64,"skyColor":"#6a82ab","groundColor":"#2e2b30","skyIntensity":3.4,"keyColor":"#b9cbef","keyIntensity":3.1,"grade":{"contrast":1.2,"saturation":0.88,"warmSaturation":1.24,"shadowAmount":0.34,"highlightAmount":0.24},"haze":{"color":"#2a3447","density":0.16,"height":0.25,"clear":10,"glow":1.1}},
+  "ambience": {"background":"#1d2636","abyss":"#070a11","fogNear":14,"fogFar":64,"skyColor":"#6a82ab","groundColor":"#2e2b30","skyIntensity":3.4,"keyColor":"#b9cbef","keyIntensity":3.1,"grade":{"contrast":1.2,"saturation":0.88,"warmSaturation":1.24,"shadowAmount":0.34,"highlightAmount":0.24},"haze":{"color":"#647783","density":0.48,"height":1.3,"depth":2.4,"drift":0.86,"clear":8.2,"glow":1.05}},
   "weather": {"rain":0,"wet":0.55,"lightning":null,"mistWall":null,"embers":0.18},
   "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32}
 }

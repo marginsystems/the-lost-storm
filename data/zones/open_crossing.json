@@ -66,6 +66,10 @@
   ],
   "playerStart": {"x": 46.5, "z": 100.5},
   "props": [
+    {"prop": "steam_grate", "x": 29.4, "z": 54, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 64.4, "z": 62, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 58.5, "z": 49.3, "y": 0, "rotationDegrees": 0},
+    {"prop": "steam_grate", "x": 35.8, "z": 65, "y": 0, "rotationDegrees": 90},
     {"prop": "gate_lantern_lit", "x": 42, "z": 105, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 51, "z": 105, "y": 0, "rotationDegrees": 180},
     {"prop": "wick_lantern_lit", "x": 38, "z": 97, "y": 0, "rotationDegrees": 35},
@@ -132,7 +136,7 @@
     {"id": "open_crossing_seam", "x": 48, "z": 58, "radius": 14, "lines": ["moment_voice_crossing_pier"], "when": []}
   ],
   "markerSurfaces": {"stone": "cobble"},
-  "ambience": {"background": "#374b5e", "abyss": "#0f1722", "fogNear": 0, "fogFar": 52, "skyColor": "#8cb0cc", "groundColor": "#3e372d", "skyIntensity": 3.9, "keyColor": "#ffcf94", "keyIntensity": 2.8},
+  "ambience": {"background": "#374b5e", "abyss": "#0f1722", "fogNear": 0, "fogFar": 52, "skyColor": "#7092ae", "groundColor": "#3e372d", "skyIntensity": 2.55, "keyColor": "#ffcf94", "keyIntensity": 2.3, "grade": {"contrast": 1.31, "saturation": 0.61, "warmSaturation": 1.05, "shadowAmount": 0.53, "highlightAmount": 0.13}, "haze": {"color": "#839fa3", "density": 0.54, "drift": 0.83, "scale": 5, "height": 1.35, "depth": 2.45, "clear": 8.2, "glow": 1.04}},
   "weather": {"rain": 0.35, "wet": 0.72, "lightning": null, "mistWall": null},
   "heroLight": {"strength": 17, "radius": 11.5, "height": 2.4, "falloff": 1.4, "rim": 0.32},
   "moments": {

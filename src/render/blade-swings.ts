@@ -8,7 +8,7 @@ import { headAt } from './blade-path.ts';
 import type { Blade, BladeSampler } from './blade-sampler.ts';
 import { createBladeSampler, heldBlade } from './blade-sampler.ts';
 import type { BladeTrail } from './blade-trail.ts';
-import { createBladeTrail } from './blade-trail.ts';
+import { bladeTint, createBladeTrail } from './blade-trail.ts';
 import type { ActionClip, RigInstance } from './character-loader.ts';
 import { heft } from './effect-kit.ts';
 import { charged } from './shockwave.ts';
@@ -87,6 +87,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
         if (clip === undefined || path === null || trail === undefined) return;
         next = (next + 1) % trails.length;
         tint.set(skill.vfx.color);
+        if (skill.damage.type === 'physical' && skill.vfx.lightning === null) bladeTint(tint, tint);
         trail.start({ path, color: skill.vfx.lightning === null ? tint : charged(tint), weight: heft(skill.shake) });
         running = { trail, path, clip };
         if (owner !== null) drawn.add(owner);

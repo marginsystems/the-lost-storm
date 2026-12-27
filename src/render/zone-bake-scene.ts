@@ -4,6 +4,7 @@ import type { Content, PropDef, PropLight, ZoneDef, ZoneProp } from '../../sim/c
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { QUALITY_TIERS } from '../mobile/quality.ts';
 import { lightPoint } from './prop-lights.ts';
+import { fixtureLights } from './street-fixtures.ts';
 import { liftAt, tileLift } from './terrain-lift.ts';
 import type { StaticPlacement } from './zone-placements.ts';
 import { appearance, staticPlacements } from './zone-placements.ts';
@@ -138,6 +139,9 @@ export function zoneBakeScene(content: Content, zone: ZoneDef): ZoneBakeScene {
     const look = appearance(each.def.model, each.def.scale * each.size, each.x, each.z);
     placements.push({ prop: each.def.id, model: look.model, x: rounded(each.x), y: rounded(y), z: rounded(each.z), yaw: rounded(each.yaw), scale: rounded(look.scale), lit: each.def.light !== null });
     if (each.def.light !== null) lights.push(bakeLight(each.def.light, each.x, y, each.z, each.yaw));
+    for (const lamp of fixtureLights({ model: look.model, x: each.x, y, z: each.z, yaw: each.yaw, scale: look.scale })) {
+      lights.push({ ...lamp, x: rounded(lamp.x), y: rounded(lamp.y), z: rounded(lamp.z) });
+    }
   }
   return {
     zone: zone.id,

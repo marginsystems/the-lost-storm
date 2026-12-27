@@ -39,6 +39,10 @@ export const SHOT_BODIES = {
   tailRows: 14,
   tailAhead: 2.4,
   tailHalf: 2.6,
+  tipLength: 1.55,
+  flarePower: 1.74,
+  wakeWidth: 0.126,
+  wakeStrength: 0.72,
   order: 8,
 } as const;
 
@@ -202,15 +206,21 @@ void main() {
   float churn = tailNoise(vec2(vBack * 3.2 - uTime * 7.0 + uSeed, vAcross * 7.0 + uSeed * 1.7));
   float bend = (churn - 0.5) * uChurn * uHead * (0.2 + t * 1.6);
   float across = vAcross + bend;
-  vec2 spot = vec2(vBack > 0.0 ? vBack * 0.62 : vBack, across) / uHead;
-  float d = dot(spot, spot);
-  float core = exp(-d * 6.5);
-  float body = exp(-d * 1.7);
+  vec2 spot = vec2(vBack, across) / uHead;
+  float longAxis = abs(spot.x) * (spot.x < 0.0 ? 1.0 / ${glsl(SHOT_BODIES.tipLength)} : 0.46);
+  float cut = longAxis + abs(spot.y) * 1.6;
+  float aa = clamp(fwidth(spot.y), 0.04, 0.36);
+  float core = (1.0 - smoothstep(0.22, 0.62 + aa, cut)) * ${glsl(SHOT_BODIES.flarePower)};
+  float body = exp(-cut * cut * 0.75);
   float wide = uHead * mix(0.8, 0.16, t);
   float streak = exp(-(across * across) / (wide * wide) * 1.6) * (1.0 - t) * (1.0 - t) * smoothstep(-uHead, uHead * 0.5, vBack);
   streak *= 1.0 - uChurn * 0.6 * (1.0 - churn);
   float edge = 1.0 - smoothstep(0.7, 1.0, abs(vSide));
-  vec3 light = uHot * core * uCore + uColor * body * uBody + mix(uColor, uCool, smoothstep(0.0, 0.7, t)) * streak * uTail;
+  float plume = (1.0 - smoothstep(0.05, 0.88, t)) * smoothstep(-1.1, 0.5, spot.x);
+  float split = (0.82 + 0.6 * churn) * (1.0 - t) * smoothstep(-1.3, 0.75, spot.x);
+  float seam = (abs(spot.y) - split) / max(aa, ${glsl(SHOT_BODIES.wakeWidth)});
+  float wake = exp(-seam * seam) * plume * (0.18 + churn * churn) * ${glsl(SHOT_BODIES.wakeStrength)};
+  vec3 light = uHot * core * uCore + uColor * (body + wake) * uBody + mix(uColor, uCool, smoothstep(0.0, 0.7, t)) * streak * uTail;
   light *= uShow * edge;
   float cover = clamp(max(light.r, max(light.g, light.b)) * 0.62, 0.0, 0.9);
   gl_FragColor = vec4(light, cover);

@@ -58,6 +58,13 @@
   ],
   "playerStart": {"x":46.5,"z":100.5},
   "props": [
+    {"prop":"steam_grate","x":57.6,"z":85,"y":0,"rotationDegrees":90},
+    {"prop":"steam_grate","x":22.6,"z":82.3,"y":0,"rotationDegrees":90},
+    {"prop":"steam_grate","x":50.2,"z":100.5,"y":0,"rotationDegrees":90},
+    {"prop":"steam_grate","x":34,"z":63.5,"y":0,"rotationDegrees":0},
+    {"prop":"steam_grate","x":75.5,"z":55.5,"y":0,"rotationDegrees":90},
+    {"prop":"steam_grate","x":52,"z":64.6,"y":0,"rotationDegrees":0},
+    {"prop":"market_clock","x":47.2,"z":90,"y":0,"rotationDegrees":0},
     {"prop":"post_lantern_lit","x":40.5,"z":98,"y":0,"rotationDegrees":20},
     {"prop":"still_lamp_post","x":50.5,"z":104,"y":0,"rotationDegrees":30},
     {"prop":"house_a","x":18.5,"z":84,"y":0,"rotationDegrees":90},
@@ -132,7 +139,7 @@
   "waypoint": {"x":43.5,"z":95.5,"radius":1.8,"marker":"waypoint_cairn"},
   "npcs": [],
   "markerSurfaces": {"stone":"cobble"},
-  "ambience": {"background":"#3b4650","abyss":"#10171d","fogNear":0,"fogFar":51,"skyColor":"#8ea2ae","groundColor":"#3e3428","skyIntensity":3.8,"keyColor":"#ffd89a","keyIntensity":2.7},
+  "ambience": {"background":"#3b4650","abyss":"#10171d","fogNear":0,"fogFar":51,"skyColor":"#72919e","groundColor":"#3e3428","skyIntensity":2.55,"keyColor":"#ffcf90","keyIntensity":2.3,"grade":{"contrast":1.31,"saturation":0.61,"warmSaturation":1.05,"shadowAmount":0.53,"highlightAmount":0.13},"haze":{"color":"#738885","density":0.54,"drift":0.83,"scale":5,"height":1.35,"depth":2.45,"clear":8.2,"glow":1.04}},
   "weather": {"rain":0.3,"wet":0.65,"lightning":null,"mistWall":null},
   "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32},
   "moments": {

@@ -1,12 +1,14 @@
 import { Color } from 'three';
 import { markerKind } from '../../sim/content/markers.ts';
 import type { Content, PropDef, SurfaceGlow, ZoneDef } from '../../sim/content/types.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { barrierPieces } from '../../sim/nav/barrier.ts';
 import { cliffRocks } from '../../sim/nav/cliff-rocks.ts';
 import { CORNER_PILLAR_RADIUS, isFloorCell, tileAtCell, wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { tileHeight } from '../../sim/nav/terrain.ts';
 import type { BounceBox, BounceColor, BounceGroundGrid, BounceLightSource, BounceScene } from '../three-kit/bounce-light/types.ts';
 import { lightPoint } from './prop-lights.ts';
+import { fixtureLights } from './street-fixtures.ts';
 import { liftAt } from './terrain-lift.ts';
 
 export const ZONE_BOUNCE_SCENE = {
@@ -147,14 +149,47 @@ function pushRotatedFootprintBoxes(
   out.push({ minX: x - radius, maxX: x + radius, minY: baseY, maxY: baseY + height, minZ: z - radius, maxZ: z + radius });
 }
 
-function collectPropLights(content: Content, zone: ZoneDef, out: BounceLightSource[]): void {
+function addFixtureCores(def: PropDef, x: number, y: number, z: number, yaw: number, blockers: BounceBox[]): void {
+  const cos: number = Math.cos(yaw);
+  const sin: number = Math.sin(yaw);
+  for (const outline of def.footprints) {
+    const points = outline.map((p: ReadonlyVec2): ReadonlyVec2 => ({ x: p.x * cos + p.z * sin, z: p.z * cos - p.x * sin }));
+    const xs = points.map((p: ReadonlyVec2): number => p.x);
+    const zs = points.map((p: ReadonlyVec2): number => p.z);
+    const cx: number = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cz: number = (Math.min(...zs) + Math.max(...zs)) / 2;
+    let halfSide: number = Infinity;
+    let a = points.at(-1);
+    if (a === undefined) continue;
+    for (const b of points) {
+      const dx: number = b.x - a.x;
+      const dz: number = b.z - a.z;
+      const span: number = Math.abs(dx) + Math.abs(dz);
+      if (span > 0) halfSide = Math.min(halfSide, Math.abs(dx * (cz - a.z) - dz * (cx - a.x)) / span);
+      a = b;
+    }
+    if (Number.isFinite(halfSide) && halfSide > 0) blockers.push({ minX: x + cx - halfSide, maxX: x + cx + halfSide, minY: y, maxY: y + def.height, minZ: z + cz - halfSide, maxZ: z + cz + halfSide });
+  }
+}
+
+function collectPropLights(content: Content, zone: ZoneDef, out: BounceLightSource[], blockers: BounceBox[]): void {
   const floorY: number = zone.floorHeight;
   for (const prop of zone.props) {
     if (prop.when.length > 0) continue;
     const def: PropDef | undefined = content.props.get(prop.prop);
-    if (def === undefined || def.cache !== null || def.light === null) continue;
+    if (def === undefined || def.cache !== null) continue;
     const lifted: number = floorY + prop.y + liftAt(zone, prop.x, prop.z);
-    const point = lightPoint(def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES);
+    const yaw: number = prop.rotationDegrees * DEGREES;
+    const lamps = fixtureLights({ model: def.model, x: prop.x, y: lifted, z: prop.z, yaw, scale: def.scale });
+    if (lamps.length > 0 && def.blockRadius < ZONE_BOUNCE_SCENE.minBlockRadius && def.height >= ZONE_BOUNCE_SCENE.minBlockerHeight) {
+      addFixtureCores(def, prop.x, lifted, prop.z, yaw, blockers);
+    }
+    for (const source of lamps) {
+      const power: number = Math.min(ZONE_BOUNCE_SCENE.maxPropPower, source.intensity * ZONE_BOUNCE_SCENE.propPowerScale);
+      out.push({ kind: 'point', position: [source.x, source.y, source.z], color: source.color, power, reach: source.distance * ZONE_BOUNCE_SCENE.propReachScale });
+    }
+    if (def.light === null) continue;
+    const point = lightPoint(def.light, prop.x, lifted, prop.z, yaw);
     const power: number = Math.min(ZONE_BOUNCE_SCENE.maxPropPower, def.light.intensity * ZONE_BOUNCE_SCENE.propPowerScale);
     if (power <= 0) continue;
     const reach: number = Math.min(ZONE_BOUNCE_SCENE.maxPropReach, Math.max(ZONE_BOUNCE_SCENE.minPropReach, def.light.distance * ZONE_BOUNCE_SCENE.propReachScale));
@@ -313,8 +348,7 @@ function collectFallLights(content: Content, zone: ZoneDef, out: BounceLightSour
   }
 }
 
-function collectBlockers(content: Content, zone: ZoneDef): BounceBox[] {
-  const blockers: BounceBox[] = [];
+function collectBlockers(content: Content, zone: ZoneDef, blockers: BounceBox[]): void {
   const floorY: number = zone.floorHeight;
   const cs: number = zone.cellSize;
   const halfCell: number = cs * 0.5;
@@ -402,8 +436,6 @@ function collectBlockers(content: Content, zone: ZoneDef): BounceBox[] {
       }
     }
   }
-
-  return blockers;
 }
 
 function buildGroundGrid(zone: ZoneDef): BounceGroundGrid | null {
@@ -436,13 +468,14 @@ function buildGroundGrid(zone: ZoneDef): BounceGroundGrid | null {
 export function buildZoneBounceScene(content: Content, zone: ZoneDef): BounceScene | null {
   if (zone.kind === 'void') return null;
   const lights: BounceLightSource[] = [];
-  collectPropLights(content, zone, lights);
+  const blockers: BounceBox[] = [];
+  collectPropLights(content, zone, lights, blockers);
   collectWaypointLight(content, zone, lights);
   collectGlowSurfaceLights(content, zone, lights);
   collectFallLights(content, zone, lights);
   if (lights.length === 0) return null;
 
-  const blockers: BounceBox[] = collectBlockers(content, zone);
+  collectBlockers(content, zone, blockers);
   const ground: BounceGroundGrid | null = buildGroundGrid(zone);
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;

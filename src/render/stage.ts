@@ -520,7 +520,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       aimFade(camera.position, drawnAt === null ? 0 : (now - drawnAt) / 1000);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
-      haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000);
+      haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000, scene);
       drawSeenCells(camera, storm, (): void =>
         seen.during(camera, (): void => casters.during((): void => {
           if (composer === null) renderer.render(scene, camera);

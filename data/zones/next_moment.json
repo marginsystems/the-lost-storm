@@ -26,6 +26,10 @@
   "scatter": [{"type":"around","props":["hideout_moss_a","hideout_moss_b"],"anchors":["house_a","house_b","barrel","crate"],"each":1,"spread":1.6,"size":{"least":0.6,"most":0.9}},{"type":"open","props":["rubble_chip","rubble_shard"],"count":8,"clump":2,"spread":1.4,"size":{"least":0.5,"most":0.8},"clear":1.4}],
   "playerStart": {"x": 14, "z": 37},
   "props": [
+    {"prop": "steam_grate", "x": 10.6, "z": 31.2, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 17.8, "z": 12.3, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 8, "z": 23, "y": 0, "rotationDegrees": 90},
+    {"prop": "market_clock", "x": 14, "z": 19.5, "y": 0, "rotationDegrees": 0},
     {"prop": "house_a", "x": 14, "z": 0.5, "y": 0, "rotationDegrees": 0},
     {"prop": "door_candles", "x": 14, "z": 4.6, "y": 0, "rotationDegrees": 0},
     {"prop": "house_b", "x": 3, "z": 9, "y": 0, "rotationDegrees": 90},

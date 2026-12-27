@@ -39,6 +39,7 @@ export const GROUND_LIGHT = {
   fillEdge: 1.5,
   endWidth: 0.35,
   boxSlack: 0.02,
+  fractures: { spokes: 12, split: 0.35, width: 0.021, reach: 0.96, edge: 0.64, hot: 0.38 },
 } as const;
 
 function smooth(t: number): number {
@@ -79,6 +80,7 @@ export interface GroundLightLook {
   readonly point?: number;
   readonly fine?: boolean;
   readonly seed?: number;
+  readonly fractures?: number;
 }
 
 export interface GroundLight {
@@ -117,6 +119,7 @@ interface GroundUniforms extends GroundDecalUniforms {
   readonly uArms: IUniform<number>;
   readonly uPitch: IUniform<number>;
   readonly uPoint: IUniform<number>;
+  readonly uFractures: IUniform<number>;
 }
 
 const glsl = (value: number): string => value.toFixed(4);
@@ -172,6 +175,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform float uTaper;',
   'uniform float uArms;',
   'uniform float uPoint;',
+  'uniform float uFractures;',
   ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -235,6 +239,31 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '  float life = 1.0 - uGrain * inside;',
   '  float glow = max((fill * uFill + band * uBand) * life * uStrength * floorShare, 0.0);',
   '  vec3 lit = uColor * glow;',
+  '  if (uFractures > 0.0) {',
+  '    float fracture;',
+  '    if (uLane > 0.5) {',
+  '      float brokenLine = abs(vSpot.x + outline * uRadius);',
+  '      float glint = 1.0 - smoothstep(0.0, uRadius * 0.54, brokenLine);',
+  '      fracture = glint * laneFill * smoothstep(0.36, 0.85, groundNoise(vSpot * vec2(3.0, 13.0) + uSeed));',
+  '    } else {',
+  '      float ratio = r / max(reach, 0.001);',
+  `      float hand = (around + uSeed) * ${glsl(GROUND_LIGHT.fractures.spokes / (2 * Math.PI))};`,
+  '      float chips = groundNoise(vSpot * 7.0 + uSeed) - 0.5;',
+  '      float shift = outline * 0.42 + chips * 0.12;',
+  '      float spoke = abs(fract(hand + shift + 0.5) - 0.5);',
+  `      float branch = abs(spoke - abs(ratio - ${glsl(GROUND_LIGHT.fractures.edge)}) * 0.89);`,
+  `      float width = ${glsl(GROUND_LIGHT.fractures.width)} + min(0.07, 0.55 * fwidth(ratio));`,
+  '      float spine = 1.0 - smoothstep(0.0, width, spoke * ratio);',
+  '      float spur = (1.0 - smoothstep(0.0, width, branch * ratio)) * smoothstep(0.47, 0.77, ratio);',
+  `      float lip = abs(ratio + shift * 0.28 - ${glsl(GROUND_LIGHT.fractures.reach)});`,
+  '      float edge = (1.0 - smoothstep(0.0, width * 1.9, lip)) * smoothstep(0.08, 0.42, spoke);',
+  '      float mask = smoothstep(0.19, 0.46, ratio) * (1.0 - smoothstep(0.91, 1.01, ratio));',
+  `      fracture = (spine + spur * ${glsl(GROUND_LIGHT.fractures.split)} + edge) * mask * sector * smoothstep(0.16, 0.7, inside + chips * 0.48);`,
+  '    }',
+  '    float heat = fracture * uFractures * floorShare * uStrength;',
+  `    lit += mix(uColor, vec3(1.0), ${glsl(GROUND_LIGHT.fractures.hot)}) * heat;`,
+  '    glow += heat;',
+  '  }',
   `  lit /= max(1.0, max(lit.r, max(lit.g, lit.b)) / ${glsl(GROUND_LIGHT.peak)});`,
   `  gl_FragColor = uShade > 0.5 ? vec4(uColor, clamp(glow, 0.0, 1.0)) : vec4(lit, clamp(glow * ${glsl(GROUND_LIGHT.cover)}, 0.0, 1.0));`,
   '}',
@@ -277,6 +306,7 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uArms: { value: look.arms ?? 1 },
     uPitch: { value: look.pitch ?? 0 },
     uPoint: { value: look.point ?? 0 },
+    uFractures: { value: look.fractures ?? 0 },
   };
   return new ShaderMaterial({ uniforms, vertexShader: GROUND_LIGHT_VERTEX, fragmentShader: GROUND_LIGHT_FRAGMENT, transparent: true, depthWrite: false, blending: tone === 'shade' ? NormalBlending : CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: BackSide, depthTest: false, forceSinglePass: true });
 }

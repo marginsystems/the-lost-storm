@@ -146,7 +146,7 @@ export function createSkillEffects(scene: Scene, particles: ParticleSystem, libr
         ring(target, radius);
       }
     } else if (delivery.type === 'arc' || (delivery.type === 'nova' && vfx.style === 'slash')) {
-      strokes.slash(x, z, directionOf(hero.facing), radius, delivery.type === 'arc' ? delivery.arcDegrees : SHOW.sweep, color, false);
+      strokes.slash(x, z, directionOf(hero.facing), radius, delivery.type === 'arc' ? delivery.arcDegrees : SHOW.sweep, color, false, skill.damage.type === 'physical' && vfx.lightning === null);
       if (vfx.lightning !== null) zap(x + SHOW.blink);
     } else if (!plan.spins) {
       if (delivery.type === 'blink' || delivery.type === 'dash') {

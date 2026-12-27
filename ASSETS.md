@@ -640,7 +640,7 @@ These original Blender models use the shared environment kit. The render-only pl
 | `public/models/world/broken_viaduct.glb` | Still Reach aqueduct and watchtower | `blender/build_horizons.py` | MIT |
 | `public/models/world/caldera_forge.glb` | Lava Depths furnace bank on a basalt shelf | `blender/build_horizons.py` | MIT |
 
-Run from the repository root with Blender 4.4.3 and Node.
+Build these four horizon models from the repository root with Blender 4.4.3 and Node.
 
 ```bash
 (
@@ -655,31 +655,30 @@ cp "$out"/*.glb public/models/world/
 
 ### The Landing and regional stonework
 
-The current models below use original geometry from `blender/stonework.py` and the two Blender builders, under the same MIT licence as the base models. The cairn waypoint has a double ring with luminous studs, flanked by tapered piers. Broken radial paving continues at the obelisk and column waypoints. The upward arch has a ribbed archivolt with a gap over the damaged stone. The downward well has brackets and paired stone finials. Houses have overlapping slate courses, chimney caps, eaves and window frames.
+The current models below use original geometry from `blender/stonework.py` and the two Blender builders, under the same MIT licence as the base models. The cairn waypoint has a double ring with luminous studs, flanked by tapered piers. Broken radial paving continues at the obelisk and column waypoints. The upward arch has a ribbed archivolt with a gap over the damaged stone. The downward well has brackets and paired stone finials.
 
-Rebuild these thirteen files with Blender 4.4.3 and Node. Use a temporary output directory because the marker builder also generates other landmarks. This recipe supersedes earlier simplification passes for these files. The decorative additions do not change navigation or the interactive marker nodes. If regenerating `data/footprints.json`, preserve the following keys from `07690f70`, including the wide lantern variant and the monument nodes.
+Use Blender 4.4.3 and Node for the six environment models and five markers in the `models` array below. Build in a temporary directory because the marker builder also generates other landmarks. This recipe supersedes earlier simplification passes for these files.
+
+Preserve the following navigation keys from `07690f70` when regenerating `data/footprints.json` for the stonework and markers.
 
 - `models/world/cairn.glb`
 - `models/world/column.glb`
 - `models/world/doorway.glb`
 - `models/world/hall_column.glb`
-- `models/world/house_a.glb`
-- `models/world/house_b.glb`
 - `models/world/post_lantern.glb`
 - `models/world/post_lantern_lit.glb`
 - `models/world/waypoint_obelisk.glb#monument`
 - `models/world/waypoint_columns.glb#monument`
 - `models/world/waypoint_cairn.glb#monument`
-- `wide/models/world/post_lantern_lit.glb`
 
 ```bash
 (
 set -euo pipefail
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-blender -b --factory-startup --python-exit-code 1 --python blender/build_environment.py -- "$out" only=cairn,column,doorway,hall_column,house_a,house_b,post_lantern,post_lantern_lit
+blender -b --factory-startup --python-exit-code 1 --python blender/build_environment.py -- "$out" only=cairn,column,doorway,hall_column,post_lantern,post_lantern_lit
 blender -b --factory-startup --python-exit-code 1 --python blender/build_markers.py -- "$out"
-models=(cairn column doorway hall_column house_a house_b post_lantern post_lantern_lit way_down way_up waypoint_cairn waypoint_columns waypoint_obelisk)
+models=(cairn column doorway hall_column post_lantern post_lantern_lit way_down way_up waypoint_cairn waypoint_columns waypoint_obelisk)
 for model in "${models[@]}"; do
   node tools/compress-models.ts "$out/$model.glb"
 done
@@ -687,6 +686,19 @@ for model in "${models[@]}"; do
   cp "$out/$model.glb" public/models/world/
 done
 )
+```
+
+### Townhouses and ironwork
+
+The townhouses, wide lantern, great lamps and pillar use original MIT geometry built in Blender 4.5.5 LTS. The houses in `blender/townhouses.py` include paired lancets with diamond leading, gable rose windows, projecting dormers, guttering and capped flues. The overlapping slate courses come from `blender/stonework.py`. The pillar and both sizes of lantern share the pointed arch motif. Their castings, stonework and glazed panels are built in `blender/ironwork.py`. The Hideout lantern keeps its dedicated `wide/models/world/post_lantern_lit.glb` navigation outline and the other regions keep the original hanging post.
+
+The GLBs use the existing surface maps credited here, assigned by `data/props.json`. The amber glass is emissive. When regenerating `data/footprints.json`, keep the navigation keys `models/world/house_a.glb`, `models/world/house_b.glb` and `wide/models/world/post_lantern_lit.glb` from `07690f70`.
+
+Set `BLENDER_455` to the Blender 4.5.5 LTS executable. Run these commands from the repository root, then refresh the lighting of the affected zones.
+
+```bash
+"$BLENDER_455" -b --factory-startup --python-exit-code 1 --python blender/build_environment.py -- "$PWD/public/models/world" only=house_a,house_b,pillar,great_lamp,great_lamp_lit,post_lantern_lit_wide
+node tools/compress-models.ts public/models/world/{house_a,house_b,pillar,great_lamp,great_lamp_lit,post_lantern_lit_wide}.glb
 ```
 
 ### World model sources and other rebuilds
@@ -719,12 +731,14 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 | `public/models/world/drystone_gap.glb` | Collapsed dry-stone wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/drystone_low.glb` | Low dry-stone wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/grate.glb` | Iron floor grate | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/market_clock.glb` | Pointed market arch, clockwork dial and suspended lights | Built by `blender/build_street.py` | MIT |
+| `public/models/world/steam_grate.glb` | Riveted iron drain with a brass wind rose | Built by `blender/build_street.py` | MIT |
 | `public/models/world/grave_cross.glb` | Stone cross | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/grave_slab.glb` | Grave slab | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/gravestone.glb` | Headstone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/great_doors.glb` | Great stone doors with a carved disc | Built by `blender/build_road.py` | MIT |
-| `public/models/world/great_lamp.glb` | Great lamp with a flared roof and angled bars, dark | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/great_lamp_lit.glb` | Great lamp with a flared roof and angled bars, lit | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/great_lamp.glb` | Octagonal great lamp with iron tracery, dark | Built by `blender/build_environment.py` from `blender/ironwork.py` | MIT |
+| `public/models/world/great_lamp_lit.glb` | Octagonal great lamp with iron tracery, lit | Built by `blender/build_environment.py` from `blender/ironwork.py` | MIT |
 | `public/models/world/hall_column.glb` | Tall fluted hall column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_broken.glb` | Broken hall column, two drums standing | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_fallen.glb` | Fallen hall column, drums and capital on the floor | Built by `blender/build_environment.py` | MIT |
@@ -735,16 +749,17 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 | `public/models/world/hall_niches.glb` | Wall of identical niches, each holding a sealed tablet | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_shelf.glb` | Stone shelves of sealed tablets | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_tiers.glb` | Low stepped tiers | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/house_a.glb` | Timber-framed house | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/house_b.glb` | Tall timber-framed house | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/house_a.glb` | Timber-framed house with twin dormers and three flues | Built by `blender/build_environment.py` from `blender/townhouses.py` | MIT |
+| `public/models/world/house_b.glb` | Tall timber-framed house with a central dormer and two flues | Built by `blender/build_environment.py` from `blender/townhouses.py` | MIT |
 | `public/models/world/hut_patched.glb` | Patched hut with mismatched walls | Built by `blender/build_road.py` | MIT |
 | `public/models/world/loose_blocks.glb` | Loose stone blocks | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/pier.glb` | Corner pier | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/pillar.glb` | Square pillar | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/pillar.glb` | Square pillar with iron recesses, corner shafts and stone tracery | Built by `blender/build_environment.py` from `blender/masonry.py` and `blender/ironwork.py` | MIT |
 | `public/models/world/plinth.glb` | Stepped plinth | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/post.glb` | Wooden post with an arm | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/post_lantern.glb` | Post with a flared, unlit hanging lantern | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/post_lantern_lit.glb` | Post with a flared, lit hanging lantern | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/post_lantern_lit_wide.glb` | Hideout lamp with an iron scroll bracket and hanging amber lantern | Built by `blender/build_environment.py` from `blender/ironwork.py` | MIT |
 | `public/models/world/reeds.glb` | Clump of reeds | Built by `blender/build_road.py` | MIT |
 | `public/models/world/rubble_large.glb` | Large rubble heap | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/rubble_small.glb` | Small rubble heap | Built by `blender/build_environment.py` | MIT |
@@ -845,7 +860,7 @@ node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb
 node tools/compress-models.ts public/models/world/great_doors.glb
 ```
 
-The ruined wall, the square pillar, the columns and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, a column stands in fluted drums with joints, a break is slanted, and the faces no one can see are left out. They stay inside the outlines in `data/footprints.json`. Triangles: wall 2,886, pillar 1,049, column 1,822, its stump 1,512, great column 3,034, its stump 2,128, the fallen one 3,388, large heap 4,124, small heap 2,185, the three edge heaps about 1,000 each.
+The ruined wall, the square pillar, the columns and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, a column stands in fluted drums with joints, a break is slanted, and the faces no one can see are left out. They stay inside the outlines in `data/footprints.json`. Triangles: wall 2,886, pillar 3,801, column 1,822, its stump 1,512, great column 3,034, its stump 2,128, the fallen one 3,388, large heap 4,124, small heap 2,185, the three edge heaps about 1,000 each.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,wall_low_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
@@ -990,10 +1005,10 @@ The crate models serve `crate` and `crate_tall` in zone, moment, and lobby dress
 
 `public/textures/light-bakes/between-wake.webp` is an MIT-licensed Cycles bake of the placed ruins. Its 256 × 256 atlas covers a 12-metre square around the broken arch. RGB stores diffuse bounce, and alpha stores key-light visibility with contact occlusion.
 
-Rebuild from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDER` to the Blender executable if it is outside your path.
+The opening capture used Blender 4.5.5 LTS. Set `BLENDER_455` to that executable and run from the repository root with `cwebp` installed.
 
 ```sh
-node tools/bake-zone-light.ts --wake
+STORM_BLENDER="$BLENDER_455" node tools/bake-zone-light.ts --wake
 ```
 
 ## The portal's glimpse of the Hideout
@@ -1006,32 +1021,49 @@ The files in `public/textures/light-bakes/` named after a zone are MIT-licensed 
 
 A zone whose entry has `directions: true` also has a `<zone>-direction.webp` beside its lightmap, computed in TypeScript from the same prop lights. RGB stores the unit direction toward the light that reaches each texel most, and alpha stores how much of that light comes from one side, so normal-mapped floors and props facing a lamp take its pool and those facing away do not. `--directions <zone>` writes it for a zone whose lightmap is current, and every later `--zone` bake of that zone keeps it.
 
-Rebuild one zone, every zone, or list the zones whose layout changed since their bake, from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDER` to the Blender executable if it is outside your path.
+Each zone with a `probes` stamp also carries a direction, strength, colour and ambient field. The captures use 48 Cycles samples, four diffuse bounces and opposing diffuse receivers on all three axes. The 0.75 m grid follows the terrain at four heights (0.35, 1.15, 2.10 and 4.50 m). The direct light and shadow pass stays live. `data/street-fixtures.json` places each window light and suspended lamp in model space for both the bake and the live renderer.
+
+Build the street fittings with `blender -b --factory-startup --python-exit-code 1 --python blender/build_street.py -- "$PWD/public/models/world"`, then `node tools/compress-models.ts public/models/world/market_clock.glb public/models/world/steam_grate.glb`. Regenerate the affected captures with the commands in the asset table after changing a model in place.
+
+For a zone with probes, `STORM_BLENDER` selects the executable for both the lightmap and the probe volume. The Hideout used Blender 4.4.3. The other nine probe zones used Blender 4.5.5 LTS. Set `BLENDER_443` and `BLENDER_455` to the respective executable paths. To reproduce the captures, run from the repository root with `cwebp` installed.
 
 ```sh
-node tools/bake-zone-light.ts --zone under_hall
+STORM_BLENDER="$BLENDER_443" node tools/bake-zone-light.ts --zone hideout --probes
+for zone in bleeding_street hall_of_time keepers_gate lampbreak_road next_moment open_crossing the_landing threads_seam torn_hearth; do
+  STORM_BLENDER="$BLENDER_455" node tools/bake-zone-light.ts --zone "$zone" --probes
+done
+```
+
+The commands below are independent examples. `--all` uses one Blender version throughout, so use the per-zone commands above to match the shipped versions. `--directions` and `--stale` run in Node alone.
+
+```sh
+STORM_BLENDER="$BLENDER_443" node tools/bake-zone-light.ts --zone under_hall
 node tools/bake-zone-light.ts --directions the_landing
-node tools/bake-zone-light.ts --all
+STORM_BLENDER="$BLENDER_455" node tools/bake-zone-light.ts --all
 node tools/bake-zone-light.ts --stale
 ```
 
 | File | Zone | Pixels | Size | Source | Licence |
 | --- | --- | --- | --- | --- | --- |
-| `public/textures/light-bakes/bleeding_street-direction.webp` | bleeding_street | 216 x 240 | 21 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/bleeding_street.webp` | bleeding_street | 216 x 240 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/bleeding_street-direction.webp` | bleeding_street | 216 x 240 | 35 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/bleeding_street.webp` | bleeding_street | 216 x 240 | 10 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/bleeding_street-probes.bin` | bleeding_street | 161 x 161 x 4 | 810 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone bleeding_street --probes` | MIT |
 | `public/textures/light-bakes/crossing_works.webp` | crossing_works | 216 x 198 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/dam_of_hours.webp` | dam_of_hours | 216 x 252 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/first_margin.webp` | first_margin | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hall_of_time-direction.webp` | hall_of_time | 160 x 120 | 18 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hall_of_time-direction.webp` | hall_of_time | 160 x 120 | 20 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hideout-direction.webp` | hideout | 112 x 96 | 11 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hall_of_time-probes.bin` | hall_of_time | 108 x 108 x 4 | 365 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone hall_of_time --probes` | MIT |
+| `public/textures/light-bakes/hideout-direction.webp` | hideout | 112 x 96 | 12 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout.webp` | hideout | 112 x 96 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout-probes.bin` | hideout | 76 x 76 x 4 | 181 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone hideout --probes` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/keepers_gate-direction.webp` | keepers_gate | 96 x 88 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/keepers_gate-direction.webp` | keepers_gate | 96 x 88 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/lampbreak_road-direction.webp` | lampbreak_road | 192 x 228 | 17 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/lampbreak_road.webp` | lampbreak_road | 192 x 228 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/keepers_gate-probes.bin` | keepers_gate | 65 x 65 x 4 | 132 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone keepers_gate --probes` | MIT |
+| `public/textures/light-bakes/lampbreak_road-direction.webp` | lampbreak_road | 192 x 228 | 31 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lampbreak_road.webp` | lampbreak_road | 192 x 228 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lampbreak_road-probes.bin` | lampbreak_road | 153 x 153 x 4 | 732 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone lampbreak_road --probes` | MIT |
 | `public/textures/light-bakes/lava_depths-direction.webp` | lava_depths | 800 x 800 | 77 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths.webp` | lava_depths | 800 x 800 | 62 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths_2-direction.webp` | lava_depths_2 | 800 x 800 | 73 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -1050,8 +1082,12 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/mended_ways_3-direction.webp` | mended_ways_3 | 720 x 720 | 86 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/mended_ways_3.webp` | mended_ways_3 | 720 x 720 | 43 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/mender_loom.webp` | mender_loom | 96 x 96 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/next_moment.webp` | next_moment | 56 x 88 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/open_crossing.webp` | open_crossing | 192 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/next_moment-direction.webp` | next_moment | 56 x 88 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/next_moment.webp` | next_moment | 56 x 88 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/next_moment-probes.bin` | next_moment | 60 x 60 x 4 | 113 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone next_moment --probes` | MIT |
+| `public/textures/light-bakes/open_crossing-direction.webp` | open_crossing | 192 x 240 | 24 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/open_crossing.webp` | open_crossing | 192 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/open_crossing-probes.bin` | open_crossing | 161 x 161 x 4 | 810 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone open_crossing --probes` | MIT |
 | `public/textures/light-bakes/proving_ground.webp` | proving_ground | 72 x 72 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/reeves_archive.webp` | reeves_archive | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/sluice_yard.webp` | sluice_yard | 216 x 204 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -1069,14 +1105,17 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/storm_rim_2.webp` | storm_rim_2 | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_first_book.webp` | the_first_book | 168 x 180 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_landing.webp` | the_landing | 138 x 126 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 15 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/the_landing-probes.bin` | the_landing | 93 x 93 x 4 | 270 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone the_landing --probes` | MIT |
+| `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 16 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_search-direction.webp` | the_search | 100 x 100 | 12 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_search.webp` | the_search | 100 x 100 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_threshold.webp` | the_threshold | 135 x 125 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/threads_seam-direction.webp` | threads_seam | 168 x 204 | 15 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/threads_seam-direction.webp` | threads_seam | 168 x 204 | 20 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/threads_seam.webp` | threads_seam | 168 x 204 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/torn_hearth-direction.webp` | torn_hearth | 216 x 240 | 31 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/threads_seam-probes.bin` | threads_seam | 137 x 137 x 4 | 587 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone threads_seam --probes` | MIT |
+| `public/textures/light-bakes/torn_hearth-direction.webp` | torn_hearth | 216 x 240 | 42 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/torn_hearth-probes.bin` | torn_hearth | 161 x 161 x 4 | 810 KB | Six diffuse hemispheres per point, baked in Cycles by `node tools/bake-zone-light.ts --zone torn_hearth --probes` | MIT |
 | `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_3-direction.webp` | under_hall_3 | 680 x 680 | 130 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -1086,7 +1125,7 @@ node tools/bake-zone-light.ts --stale
 
 ## Surface textures
 
-Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Most use 1k JPEG downloads resized with `cwebp`, with 1024 pixel colour and normal maps for ground and walls and 512 for the rest. The Hideout's planks, iron, plaster, burlap, leather, bark, worn marble and dark stone use 1024 pixel colour, OpenGL normal and ARM maps at WebP quality 91, with 512 pixel half copies. These use the original 1k downloads except for Hessian 230, resized from 2k. `data/surfaces.json` turns them into surfaces with a tile size and a tint.
+Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Most use 1k JPEG downloads resized with `cwebp`, with 1024 pixel colour and normal maps for ground and walls and 512 for the rest. The Hideout's planks, iron, plaster, roof slates, burlap, leather, bark, worn marble and dark stone use 1024 pixel colour, OpenGL normal and ARM maps at WebP quality 91, with 512 pixel half copies. These use the original 1k downloads except for Hessian 230, resized from 2k. `data/surfaces.json` turns them into surfaces with a tile size and a tint.
 
 The copies in `public/textures/half/` are the same textures at half the size, for the mobile quality tier. `tools/half-textures.sh` makes them with `sips` and `cwebp`:
 

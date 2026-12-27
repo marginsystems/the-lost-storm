@@ -21,16 +21,30 @@ export const BLADE_TRAIL = {
   glowHeavy: 1.5,
   heat: 1.9,
   heatHeavy: 2.8,
-  whiten: 0.45,
+  whiten: 0.33,
   front: 0.16,
   cover: 0.36,
-  second: 0.3,
+  second: 0.45,
   secondIn: 0.8,
   secondThin: 0.7,
-  coreWide: 0.034,
-  coreThin: 0.012,
+  coreWide: 0.022,
+  coreThin: 0.009,
+  gilt: 0xffad51,
+  silverFrom: 0.33,
+  silverTo: 0.69,
+  inlayCount: 16,
+  inlayWidth: 0.009,
   order: 8,
 } as const;
+
+const GILT: Color = new Color(BLADE_TRAIL.gilt);
+
+export function bladeTint(base: Color, out: Color): void {
+  const peak: number = Math.max(base.r, base.g, base.b, Number.EPSILON);
+  const silver: number = Math.min(base.r, base.g, base.b) / peak;
+  out.copy(base).lerp(GILT, smooth((silver - BLADE_TRAIL.silverFrom) / (BLADE_TRAIL.silverTo - BLADE_TRAIL.silverFrom)));
+  out.multiplyScalar(peak / Math.max(out.r, out.g, out.b, Number.EPSILON));
+}
 
 const VERTEX: string = `
 attribute vec2 blade;
@@ -75,16 +89,23 @@ void main() {
   float streak = noise(vec2(vBlade.x * 4.0 + uSeed, v * 24.0)) * 0.6 + noise(vec2(vBlade.x * 9.0 - uSeed, v * 52.0)) * 0.4;
   float worn = max(age * 0.55, uDrain * 0.95);
   float whole = smoothstep(worn - 0.2, worn + 0.16, streak);
-  float width = mix(${BLADE_TRAIL.coreWide.toFixed(3)}, ${BLADE_TRAIL.coreThin.toFixed(3)}, max(max(age, uDrain), left));
+  float pixel = max(fwidth(v), 0.0001);
+  float width = max(pixel * 0.7, mix(${BLADE_TRAIL.coreWide.toFixed(3)}, ${BLADE_TRAIL.coreThin.toFixed(3)}, max(max(age, uDrain), left)));
   float off = (v - uEdge) / width;
   float core = exp(-off * off) * (1.0 - age * 0.75) * (1.0 - uDrain);
   float front = exp(-(uHead - vBlade.x) * 11.0) * (1.0 - uDrain) * smoothstep(0.0, uEdge, v) * (1.0 - smoothstep(uEdge, 1.0, v));
-  float cloth = body * whole * (0.2 + 1.25 * streak * streak) * (1.0 - age * 0.45);
+  float cloth = body * whole * (0.08 + 0.78 * streak * streak) * (1.0 - age * 0.45);
   float behind = (v - mix(uEdge * ${BLADE_TRAIL.secondIn.toFixed(2)}, uEdge - 0.02, max(age, left))) / (width * ${BLADE_TRAIL.secondThin.toFixed(2)});
   float second = exp(-behind * behind) * (1.0 - age) * (1.0 - uDrain) * whole * ${BLADE_TRAIL.second.toFixed(2)};
   float shown = drawn * closing * (1.0 - left);
+  float cell = vBlade.x * ${BLADE_TRAIL.inlayCount.toFixed(1)};
+  float facet = abs(fract(cell) - 0.5);
+  float tip = (1.0 - age) * (1.0 - left);
+  float notch = abs(v - uEdge + (0.076 + facet * 0.16) * tip);
+  float bevel = 1.0 - smoothstep(0.0, max(pixel * 1.6, ${BLADE_TRAIL.inlayWidth.toFixed(3)} * 2.0), notch);
+  bevel *= smoothstep(0.22, 0.65, streak) * (1.0 - smoothstep(0.18, 0.46, fwidth(cell))) * tip * (1.0 - uDrain);
   vec3 hot = mix(uColor, vec3(1.0), ${BLADE_TRAIL.whiten.toFixed(2)});
-  vec3 light = uColor * uColor * cloth * uGlow + hot * (core + second + front * ${BLADE_TRAIL.front.toFixed(2)}) * uHeat;
+  vec3 light = uColor * uColor * cloth * uGlow + (hot * (core + front * ${BLADE_TRAIL.front.toFixed(2)}) + uColor * (second + bevel * 0.47)) * uHeat;
   float cover = clamp(cloth * 0.8 + core, 0.0, 1.0) * ${BLADE_TRAIL.cover.toFixed(2)};
   gl_FragColor = vec4(light * shown, cover * shown * min(1.0, uGlow / ${BLADE_TRAIL.glow.toFixed(2)}));
 }
@@ -222,7 +243,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
     },
     spin(path: BladePath, tint: Color, strength: number, reached: number): void {
       layStrip(mesh.geometry, path.frames, BLADE_TRAIL.outer);
-      color.value.copy(tint);
+      bladeTint(tint, color.value);
       edge.value = (1 - BLADE_TRAIL.inner) / (BLADE_TRAIL.outer - BLADE_TRAIL.inner);
       glow.value = BLADE_TRAIL.glow * strength;
       heat.value = BLADE_TRAIL.heat * strength;

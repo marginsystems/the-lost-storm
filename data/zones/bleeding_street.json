@@ -65,6 +65,12 @@
   ],
   "playerStart": {"x": 52.5, "z": 106.5},
   "props": [
+    {"prop": "steam_grate", "x": 27.9, "z": 78.2, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 71.6, "z": 82.7, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 45.8, "z": 95, "y": 0, "rotationDegrees": 90},
+    {"prop": "steam_grate", "x": 44.4, "z": 66.5, "y": 0, "rotationDegrees": 0},
+    {"prop": "steam_grate", "x": 61.3, "z": 59.8, "y": 0, "rotationDegrees": 0},
+    {"prop": "steam_grate", "x": 64.6, "z": 38.6, "y": 0, "rotationDegrees": 90},
     {"prop": "gate_lantern_lit", "x": 48, "z": 111, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 57, "z": 111, "y": 0, "rotationDegrees": 180},
     {"prop": "post_lantern_lit", "x": 45, "z": 98, "y": 0, "rotationDegrees": 20},
@@ -157,7 +163,7 @@
     {"id": "bleeding_street_theft", "x": 52.5, "z": 75, "radius": 14, "lines": ["moment_voice_street_taken"], "when": []}
   ],
   "markerSurfaces": {"stone": "cobble"},
-  "ambience": {"background": "#453933", "abyss": "#161210", "fogNear": 0, "fogFar": 48, "skyColor": "#a88f7e", "groundColor": "#3c2e28", "skyIntensity": 3.7, "keyColor": "#ffc280", "keyIntensity": 2.7},
+  "ambience": {"background": "#453933", "abyss": "#161210", "fogNear": 0, "fogFar": 48, "skyColor": "#906d69", "groundColor": "#3c2e28", "skyIntensity": 2.55, "keyColor": "#ffae76", "keyIntensity": 2.3, "grade": {"contrast": 1.31, "saturation": 0.61, "warmSaturation": 1.05, "shadowAmount": 0.53, "highlightAmount": 0.13}, "haze": {"color": "#836e67", "density": 0.54, "drift": 0.83, "scale": 5, "height": 1.35, "depth": 2.45, "clear": 8.2, "glow": 1.04}},
   "weather": {"rain": 0.4, "wet": 0.7, "lightning": null, "mistWall": null},
   "heroLight": {"strength": 17, "radius": 11.5, "height": 2.4, "falloff": 1.4, "rim": 0.32},
   "moments": {

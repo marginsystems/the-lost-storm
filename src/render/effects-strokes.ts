@@ -2,6 +2,7 @@ import { Color, MathUtils } from 'three';
 import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
 import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront } from './aura-front.ts';
+import { bladeTint } from './blade-trail.ts';
 import type { CastGather } from './cast-gather.ts';
 import { createCastGather } from './cast-gather.ts';
 import { glow, slashMesh } from './effect-shapes.ts';
@@ -57,7 +58,7 @@ const MARKER_LOOK: GroundLightLook = {
 };
 
 export interface Strokes {
-  readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean) => void;
+  readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean, gilded?: boolean) => void;
   readonly front: (x: number, z: number, radius: number, color: Color) => void;
   readonly gather: (x: number, z: number, color: Color, duration: number) => void;
   readonly rake: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, color: Color) => void;
@@ -98,8 +99,10 @@ export function ringLook(radius: number): GroundLightLook {
 }
 
 export function createStrokes(add: AddTransient): Strokes {
-  const slash: Strokes['slash'] = (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
-    const { mesh, progress, opacity } = slashMesh(arcDegrees * DEGREES_TO_RADIANS, reach, glow(color, STROKES.slashGlow));
+  const slash: Strokes['slash'] = (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean, gilded: boolean = false): void => {
+    const steel: Color = glow(color, STROKES.slashGlow);
+    if (gilded) bladeTint(steel, steel);
+    const { mesh, progress, opacity } = slashMesh(arcDegrees * DEGREES_TO_RADIANS, reach, steel);
     mesh.position.set(x, floorUp(x, STROKES.slashHeight, z), z);
     mesh.rotation.set(0, facingOf(direction), mirrored ? -STROKES.slashTilt : STROKES.slashTilt, 'YXZ');
     mesh.scale.x = mirrored ? -1 : 1;

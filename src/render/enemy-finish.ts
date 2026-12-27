@@ -4,6 +4,7 @@ import type { BodyGloss, RigCoat } from '../../sim/content/coat-types.ts';
 import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { BodyMaterial, MonsterDef } from '../../sim/content/types.ts';
 import { COAT_DECLARE, COAT_SHADE, COAT_VERTEX, COAT_VERTEX_DECLARE, coatUniforms, dulled } from './beast-coat.ts';
+import { isBareSkin } from './bare-skin.ts';
 import type { BodyLook } from './body-build.ts';
 import { GLOSS_DECLARE, GLOSS_SHADE, glossUniforms, type GlossUniforms } from './body-gloss.ts';
 import { WOUND_DECLARE, WOUND_SHADE, woundUniforms, type WoundUniforms } from './body-wounds.ts';
@@ -43,9 +44,15 @@ const SURFACES: Record<BodyMaterial, Surface> = {
 
 const FINISH = {
   bossRim: 0.22, rim: 0.115, bossVein: 0.26, vein: 0.034, bossShade: 0.77, shade: 0.94,
+  pallor: 0.91, bone: 0.72, relief: 0.46, ash: [0.94, 1.035, 1.01], mixedSkin: 0.32,
+  cinder: '#4d5e69', dye: 0.42, clothRoughness: 0.93,
   crestLight: 1.65, contrast: 1.16, grain: 0.62, crease: 0.062, fade: 0.36,
   breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19, insideOut: -0.2,
 } as const;
+
+export function ironDye(tint: string): string {
+  return `#${new Color(tint).lerp(new Color(FINISH.cinder), FINISH.dye).getHexString()}`;
+}
 
 const marks = (coat: string): string => `
 #include <normal_fragment_maps>
@@ -62,6 +69,11 @@ if (dot(normal, normalize(vViewPosition)) < ${FINISH.insideOut.toFixed(1)}) norm
   edge *= edge;
 ${INNER_SHADE}
   vec3 paint = max(vec3(0.0), diffuseColor.rgb*${FINISH.contrast} - diffuseColor.rgb*(1.0-diffuseColor.rgb)*${FINISH.taper});
+  if (uPatina.w > 0.0) {
+    float ashValue = dot(paint, vec3(0.30, 0.59, 0.11));
+    vec3 ashSkin = vec3(${FINISH.ash.join(', ')}) * mix(ashValue, sqrt(max(ashValue, 0.0)), ${FINISH.relief});
+    paint = mix(paint, ashSkin, uPatina.w);
+  }
   diffuseColor.rgb = paint * (uPatina.z + uHide.w*detail*(abs(split)-${FINISH.grain})) + uBlood * fissure * uPatina.y;
   roughnessFactor = clamp(roughnessFactor*uHide.y + grain*${FINISH.crease},${FINISH.sheen},1.0);
   metalnessFactor = max(metalnessFactor,uHide.x);
@@ -88,6 +100,11 @@ export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, l
   const colour = new Color(crest?.fire ?? PALETTE.get(enemy.faction) ?? enemy.color);
   const hide = new Vector4(surface.metal, surface.polish, surface.scale * look.grain, coat === undefined ? surface.ridge : 0);
   const patina = crest === undefined ? new Vector4(FINISH.rim, coat === undefined ? FINISH.vein * look.vein : 0, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
+  if (coat === undefined) {
+    if (isBareSkin(material.name)) patina.w = FINISH.pallor;
+    else if (enemy.bodyMaterial === 'bone') patina.w = FINISH.bone;
+    else if (gloss !== undefined) patina.w = FINISH.mixedSkin;
+  }
   const inner: InnerUniforms & CrownUniforms & GlossUniforms = { ...innerUniforms(light), ...crownUniforms(light), ...glossUniforms(gloss) };
   const wounded: WoundUniforms = woundUniforms(enemy.bodyMaterial, look);
   if (coat !== undefined) dulled(material.color, coat.dull);
@@ -102,13 +119,19 @@ export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, l
   material.customProgramCacheKey = (): string => key + own;
 }
 
-export function finishCrest(material: MeshStandardMaterial): void {
+export function finishCrest(material: MeshStandardMaterial, level: IUniform<number>): void {
   const previous = material.onBeforeCompile.bind(material);
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
+    shader.uniforms['uInnerLevel'] = level;
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float ember;\nvarying float vEmber;\nvoid main() {\nvEmber = ember;');
-    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vEmber;\nvoid main() {').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\ntotalEmissiveRadiance += vEmber * diffuseColor.rgb * ${FINISH.crestLight};`);
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vEmber;\nuniform float uInnerLevel;\nvoid main() {').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    if (vEmber < 0.0) {
+      roughnessFactor = ${FINISH.clothRoughness};
+      metalnessFactor = 0.0;
+    }
+    totalEmissiveRadiance += max(vEmber, 0.0) * diffuseColor.rgb * ${FINISH.crestLight} * smoothstep(0.0,${INNER_LIGHT.asleep.toFixed(3)},uInnerLevel);`);
   };
   material.customProgramCacheKey = (): string => key + '-boss-crest';
 }

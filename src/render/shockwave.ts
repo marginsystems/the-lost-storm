@@ -34,6 +34,7 @@ export const SHOCKWAVE = {
   patchHollow: 0.4,
   patchGrain: 0.75,
   patchStrength: 0.31,
+  fractures: 2.1,
   shadeGrow: 1.1,
   sprayRays: 20,
   strikeReach: 1.3,
@@ -128,7 +129,7 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
     const wide: boolean = ring && radius >= (fiery ? SHOCKWAVE.flamesFrom : SHOCKWAVE.burstBelow);
     const heart: number = wide ? radius * SHOCKWAVE.heartReach : radius;
     const open: number = lightning === null ? SHOCKWAVE.fireShare : SHOCKWAVE.burstShare;
-    const look: GroundLightLook = ring ? { ...burstLook(heart), seed } : { fill: 1, band: 0, width: radius * SHOCKWAVE.patchWidth, wobble: radius * SHOCKWAVE.patchWobble, hollow: SHOCKWAVE.patchHollow, grain: SHOCKWAVE.patchGrain };
+    const look: GroundLightLook = ring ? { ...burstLook(heart), seed, fractures: SHOCKWAVE.fractures } : { fill: 1, band: 0, width: radius * SHOCKWAVE.patchWidth, wobble: radius * SHOCKWAVE.patchWobble, hollow: SHOCKWAVE.patchHollow, grain: SHOCKWAVE.patchGrain, fractures: skill.damage.type === 'frost' ? SHOCKWAVE.fractures : 0 };
     const wave: GroundLight = createGroundLight(glow(lit, SHOCKWAVE.waveGlow), { kind: 'round', radius: heart, inner: 0, arc: Math.PI * 2 }, look);
     wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.05, z), z);
     deps.add(

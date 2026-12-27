@@ -77,6 +77,7 @@ import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { HitBurst } from './hit-burst.ts';
 import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
+import { createSpellDebris, type SpellDebris } from './spell-debris.ts';
 import { groundStainKeeper } from './ground-stains.ts';
 import { weaponGleamKeeper } from './weapon-gleam.ts';
 import { sparking, sprayInto } from './spark-spray.ts';
@@ -161,21 +162,22 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const trails: SpellTrails = createSpellTrails(scene);
   const sparkScale = (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale;
   const hitBurst: HitBurst = createHitBurst(scene);
+  const debris: SpellDebris = createSpellDebris(hitBurst.scatter);
   const dashTrails: DashTrails = createDashTrails(scene, particles, hitBurst.scatter);
   const kit: EffectKit = createEffectKit(scene, sparking(particles, hitBurst.scatter, detail), riseLight, (): KitBudget => kitBudget(renderBudget().name, motion.reduced));
 
   const spray: Spray = sprayInto(particles);
-  const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
+  const thrown = (): number => sparkScale() * detail();
+  const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, thrown));
 
   const strokes: Strokes = createStrokes(add);
   const { slash, front, gather, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
-  const thrown = (): number => sparkScale() * detail();
   const cues: AbilityCues = createAbilityCues({ add, spray, sparks: sparkle, flashLight, gather: riseLight, ring, scatter: hitBurst.scatter, density: thrown });
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, sparks: sparkle, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
-  const fires: FireSet = createFireSet({ parent: scene, kit, spray, sparks: sparkle, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), density: (): number => sparkScale() * detail() });
+  const fires: FireSet = createFireSet({ parent: scene, kit, spray, sparks: sparkle, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), density: thrown });
   const flightFx: FlightFx = createFlightFx({ spray: sparkle, ring, flashLight, colorOf, parent: scene });
   const monsterFx: MonsterFx = createMonsterFx({ spray: sparkle, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
@@ -185,7 +187,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST, scatter: hitBurst.scatter, density: thrown });
 
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
-
   const burstKit: EffectBurstKit = {
     front,
     gather,
@@ -243,7 +244,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'arc': {
         const weight: number = heft(event.skill.shake);
         const lit: Color = event.skill.vfx.lightning === null ? color : charged(color);
-        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, lit, event.team === 'monster');
+        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, lit, event.team === 'monster', event.team === 'player' && event.skill.damage.type === 'physical' && event.skill.vfx.lightning === null);
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
         hits.thump(event.origin, event.direction, delivery.reach, weight, lit);
@@ -468,6 +469,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'hero_step': heroFootfall(particles, world, event, motion.reduced); break;
         }
       }
+      if (!motion.reduced && events.length > 0) debris(events, thrown());
     },
     setTorches(points: readonly FlameSite[]): void {
       torches.place(points);

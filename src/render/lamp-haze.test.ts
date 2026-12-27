@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Color, Vector4 } from 'three';
+import { Group, PointLight, Scene } from 'three';
+import { lampAir, lightTheAir, mountLamps } from './lamp-haze.ts';
+import type { LampAir } from './lamp-haze.ts';
+
+void test('lamp haze tracks the live light, skips floor sparks, and leaves no glow behind when extinguished', (): void => {
+  const scene: Scene = new Scene();
+  const group: Group = new Group();
+  group.position.set(3, 1, 1);
+  const lamp: PointLight = new PointLight('#ff9438', 18, 10);
+  lamp.position.set(5, 2, 3);
+  const ash: PointLight = new PointLight('#ef3405', 1, 4);
+  group.add(lamp, ash);
+  scene.add(group);
+  const air: LampAir = lampAir();
+  const stop = mountLamps(scene, [ash, lamp]);
+  lightTheAir(air, 1, scene);
+  assert.equal(air.mistCount.value, 1);
+  const point: Vector4 | undefined = air.mistPoints.value[0];
+  const tint: Color | undefined = air.mistTints.value[0];
+  assert.ok(point && tint);
+  assert.deepEqual([point.x, point.y, point.z], [8, 3, 4]);
+  assert.ok(tint.r > tint.g && tint.g > tint.b);
+  const red: number = tint.r;
+  lamp.intensity /= 2;
+  lightTheAir(air, 1, scene);
+  assert.equal(tint.r, red / 2);
+  lamp.intensity = 0;
+  lightTheAir(air, 1, scene);
+  assert.equal(air.mistCount.value, 0);
+  stop();
+});
+
+void test('a late teardown leaves a new zone in control of its own lights', (): void => {
+  const scene: Scene = new Scene();
+  const air: LampAir = lampAir();
+  const lamp: PointLight = new PointLight('white', 10, 4);
+  lamp.position.y = 2;
+  const first = mountLamps(scene, []);
+  const second = mountLamps(scene, [lamp]);
+  first();
+  lightTheAir(air, 0, scene);
+  assert.equal(air.mistCount.value, 1);
+  lamp.visible = false;
+  lightTheAir(air, 0, scene);
+  assert.equal(air.mistCount.value, 0);
+  lamp.visible = true;
+  second();
+  lightTheAir(air, 0, scene);
+  assert.equal(air.mistCount.value, 0);
+});

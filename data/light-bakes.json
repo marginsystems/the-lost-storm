@@ -6,8 +6,9 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "47bba16aebd42a44",
-      "directions": true
+      "fingerprint": "fecfb448f438257e",
+      "directions": true,
+      "probes": "54fddc4b0fb3b515"
     },
     "crossing_works": {
       "x": 0,
@@ -39,8 +40,9 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "41d172ef9d3b93dd",
-      "directions": true
+      "fingerprint": "6ccc0108b689b05e",
+      "directions": true,
+      "probes": "11984584542c14a6"
     },
     "hideout": {
       "x": 0,
@@ -48,9 +50,9 @@
       "width": 56,
       "depth": 48,
       "texel": 0.5,
-      "fingerprint": "a7ae5d81ed951637",
+      "fingerprint": "c43797f30292b271",
       "directions": true,
-      "probes": "c7f5f6b819617c6a"
+      "probes": "3b0d539baf5cf741"
     },
     "holding_vault": {
       "x": 0,
@@ -67,7 +69,8 @@
       "depth": 44,
       "texel": 0.5,
       "fingerprint": "4067245890e5539a",
-      "directions": true
+      "directions": true,
+      "probes": "3ed4b20a863376c8"
     },
     "lampbreak_road": {
       "x": 0,
@@ -75,8 +78,9 @@
       "width": 96,
       "depth": 114,
       "texel": 0.5,
-      "fingerprint": "5163e26ff1f5efb1",
-      "directions": true
+      "fingerprint": "7a5a4718778edb3e",
+      "directions": true,
+      "probes": "91fcf18d3090a4ff"
     },
     "lava_depths": {
       "x": 0,
@@ -179,7 +183,9 @@
       "width": 28,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "8324977f57d5c045"
+      "fingerprint": "e04e863f031fe261",
+      "directions": true,
+      "probes": "c53ac024180446d6"
     },
     "open_crossing": {
       "x": 0,
@@ -187,7 +193,9 @@
       "width": 96,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "e7b30e23551d1b41"
+      "fingerprint": "1332abb514bbc627",
+      "probes": "f4c9322a0e6a4c68",
+      "directions": true
     },
     "proving_ground": {
       "x": 0,
@@ -288,8 +296,9 @@
       "width": 69,
       "depth": 63,
       "texel": 0.5,
-      "fingerprint": "3c564789cd6147e3",
-      "directions": true
+      "fingerprint": "1b0cb6e32059b11d",
+      "directions": true,
+      "probes": "a7d26e7e8b58d16c"
     },
     "the_search": {
       "x": 0,
@@ -314,8 +323,9 @@
       "width": 84,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "606a30d45cad618e",
-      "directions": true
+      "fingerprint": "fdcc6f05bbd9045f",
+      "directions": true,
+      "probes": "1a7c6b698c2d1a13"
     },
     "torn_hearth": {
       "x": 0,
@@ -323,8 +333,9 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "cb74ae08baee16f2",
-      "directions": true
+      "fingerprint": "75c3db69d92ce413",
+      "directions": true,
+      "probes": "bccd65d1bd292603"
     },
     "under_hall": {
       "x": 0,

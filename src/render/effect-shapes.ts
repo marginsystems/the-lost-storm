@@ -40,16 +40,18 @@ export const SHAPES = {
 export const BLADE = {
   inner: 0.42,
   band: 0.82,
-  width: 0.16,
+  width: 0.085,
   tailWidth: 0.25,
   trail: 0.7,
   lead: 1.4,
   front: 0.04,
   hot: 0.1,
-  profile: 2.5,
-  body: 0.9,
-  heat: 1.6,
-  whiten: 0.45,
+  profile: 1.85,
+  body: 1.42,
+  heat: 1.9,
+  whiten: 0.32,
+  thread: 0.56,
+  teeth: 15,
   opens: 0.06,
   closes: 0.62,
 } as const;
@@ -74,8 +76,11 @@ void main() {
   float front = 1.0 - smoothstep(head, head + ${BLADE.front.toFixed(2)}, vArc.x);
   float along = behind * behind * front;
   float width = ${BLADE.width.toFixed(2)} * mix(${BLADE.tailWidth.toFixed(2)}, 1.0, behind);
-  float off = (vArc.y - ${BLADE.band.toFixed(2)}) / max(width, 0.001);
-  float across = exp(-off * off * ${BLADE.profile.toFixed(2)});
+  float pixel = fwidth(vArc.y);
+  float off = (vArc.y - ${BLADE.band.toFixed(2)}) / max(width, pixel);
+  float cut = abs(fract(vArc.x * ${BLADE.teeth.toFixed(1)}) - 0.5);
+  float thread = (off + 1.25 + cut * behind) / max(0.42, pixel / max(width, pixel));
+  float across = exp(-off * off * ${BLADE.profile.toFixed(2)}) + exp(-thread * thread) * ${BLADE.thread.toFixed(2)};
   float hot = smoothstep(head - ${BLADE.hot.toFixed(2)}, head, vArc.x) * front;
   float ends = smoothstep(0.0, ${BLADE.opens.toFixed(2)}, vArc.x) * (1.0 - smoothstep(${BLADE.closes.toFixed(2)}, 1.0, vArc.x));
   float alpha = along * across * ends * uOpacity;

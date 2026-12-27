@@ -76,34 +76,36 @@ def gate(kit: Kit, front: float) -> None:
     kit.box("iron", 0, front*0.76, 2.88, 0.33, 0.04, 0.33, tilt_y=math.pi/4)
 
 
-def slate_roof(kit: Kit, hw: float, hd: float, height: float, rise: float, windows: tuple[float, ...]) -> None:
+def slate_roof(kit: Kit, hw: float, hd: float, height: float, rise: float) -> None:
     run = hd + 0.45
     slope = math.atan2(rise, run)
     length = math.hypot(rise, run)
     width = 2*hw + 0.8
     for side in (-1, 1):
-        for course in range(8):
-            t = (course + 0.5) / 8
+        kit.box("roof", 0, side*run/2, height + rise/2 - 0.12, width, length+0.12, 0.16, tilt_x=-side*slope)
+        rows = 12
+        for course in range(rows):
+            t = (course + 0.5) / rows
             y = side*(run*t + 0.158*math.sin(slope))
             z = height + rise*(1-t) - 0.12 + 0.158*math.cos(slope)
-            count = 10 + course % 2
+            count = round(width / 0.45)
             pitch = width / count
-            for tile in range(count):
-                x = (tile + 0.5)*pitch - width/2
-                kit.box("roof", x, y, z, pitch-0.024, length/8+0.046, 0.044, tilt_x=-side*(slope-0.11), jitter=0.006)
+            offset = (course % 2) / 2
+            for tile in range(count + course % 2):
+                left = max(0, tile-offset)*pitch
+                right = min(count, tile+1-offset)*pitch
+                x = (left + right - width)/2
+                kit.box("roof", x, y, z, right-left-0.013, length/rows+0.036, 0.042, tilt_x=-side*(slope-0.13), jitter=0.007)
         kit.beam("wood", (-hw-0.42, side*run, height-0.12), (hw+0.42, side*run, height-0.12), 0.16, 0.16)
         for end in (-1,1):
             x = end*(hw+0.39)
             kit.beam("wood", (x, side*run, height-0.12), (x, 0, height+rise), 0.15, 0.18)
             kit.beam("wood", (end*(hw+0.12), side*hd, height), (end*(hw+0.12), 0, height+rise*0.93), 0.16, 0.16)
-    cap = height + rise + 0.9
-    for z, size in ((cap-0.4, 0.8), (cap-0.12, 0.88)):
-        kit.box("stone", hw*0.45, hd*0.3, z, size, size, 0.125)
-    for x in windows:
-        for side in (-1,1):
-            kit.box("wood", x+side*0.34, -hd-0.08, 1.17, 0.082, 0.1, 0.9)
-        kit.box("wood", x, -hd-0.105, 1.59, 0.68, 0.036, 0.04)
-        kit.box("stone", x, -hd-0.13, 1.1, 0.94, 0.35, 0.1)
+    kit.beam("iron", (-hw-0.42, 0, height+rise+0.03), (hw+0.42, 0, height+rise+0.03), 0.22, 0.18)
+    caps = round(width / 0.58)
+    for index in range(caps):
+        left = -width/2 + index*width/caps
+        kit.rod("roof", (left, 0, height+rise+0.06), (left+width/caps-0.018, 0, height+rise+0.06), 0.135, 8)
 
 
 def archivolt(kit: Kit, spring: float, span: float) -> None:

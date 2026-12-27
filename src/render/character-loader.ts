@@ -1,8 +1,8 @@
 import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
 import { isBareSkin } from './bare-skin.ts';
-import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
-import { finishCrest, finishEnemy, type BodySkin } from './enemy-finish.ts';
+import { finishEnemy, ironDye, type BodySkin } from './enemy-finish.ts';
+import { dressRegalia } from './enemy-regalia.ts';
 import { finishArmour } from './armour-finish.ts';
 import type { BodyLook } from './body-build.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
@@ -354,14 +354,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   model.traverse((object: Object3D): void => dress(object, look, glow, materials, skinTint, rests, appearance));
   const enemy = look.ghost === null ? look.enemy : undefined;
-  const crest = enemy === undefined ? undefined : crestFor(enemy);
-  let ornament: BufferGeometry | null = null;
-  if (enemy !== undefined && crest !== undefined) {
-    const material = flashOne(CREST_SOURCE, { ...look, tint: WHITE }, glow, 1, skinTint);
-    finishCrest(material);
-    ornament = mountCrest(model, enemy, crest, material, rig.privateBody);
-    materials.push(material);
-  }
+  const releaseRegalia = enemy === undefined ? null : dressRegalia(model, rig, enemy, glow, materials, rests,
+    (source: MeshStandardMaterial, light: RigGlow): MeshStandardMaterial => flashOne(source, { ...look, tint: WHITE }, light, 1, WHITE));
   if (zoneLit) for (const material of materials) patchZoneLightMaterial(material);
   const mage: MageAppearance | null = def.id === MAGE_RIG && look.ghost === null ? createMageAppearance(model, selected) : null;
   const face: MageFace | null = mage === null ? null : createMageFace(model);
@@ -472,7 +466,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;
-      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, { wearable, geometry, index }, appearance);
+      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: enemy === undefined ? wearable.def.tint : ironDye(wearable.def.tint), glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, { wearable, geometry, index }, appearance);
       const first: MeshStandardMaterial | undefined = cloned[0];
       if (first === undefined) return;
       const mesh: SkinnedMesh = new SkinnedMesh(lean ? leanShape(geometry) : geometry, cloned.length === 1 ? first : cloned);
@@ -683,7 +677,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     dispose(): void {
       removePendant();
-      ornament?.dispose();
+      releaseRegalia?.();
       secondary?.dispose();
       dynamics?.restore();
       cloth?.dispose();

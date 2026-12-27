@@ -31,6 +31,7 @@ export const FIRE = {
   groundWidth: 0.3,
   groundWobble: 0.35,
   groundGrain: 0.65,
+  fractures: 1.35,
   blastLight: 40,
   blastFlames: 46,
   shoveLife: 0.55,
@@ -218,7 +219,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
 
   const layGround = (area: AreaState, delivery: AreaDelivery, look: VfxBurn, color: Color, bed: FireBed, delay: number): void => {
     const { x, z } = bed;
-    const glow: GroundLightLook = { fill: FIRE.groundFill, band: FIRE.groundBand, width: delivery.radius * FIRE.groundWidth, wobble: delivery.radius * FIRE.groundWobble, grain: FIRE.groundGrain };
+    const glow: GroundLightLook = { fill: FIRE.groundFill, band: FIRE.groundBand, width: delivery.radius * FIRE.groundWidth, wobble: delivery.radius * FIRE.groundWobble, grain: FIRE.groundGrain, fractures: FIRE.fractures };
     const ground: GroundLight = bed.reach > 0 ? createGroundLight(color, { kind: 'lane', halfWidth: delivery.radius, start: 0, length: bed.reach }, glow) : createGroundLight(color, { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 }, glow);
     ground.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height, z), z);
     if (bed.reach > 0) {
