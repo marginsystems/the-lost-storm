@@ -1957,7 +1957,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         }
       },
       "stances": {
@@ -2139,7 +2140,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         }
       },
       "stances": {
@@ -2321,7 +2323,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         }
       }
     },
@@ -2475,7 +2478,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "slam"
         }
       }
     },
@@ -2677,7 +2681,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "slam"
         }
       }
     },
@@ -2866,7 +2871,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "slam"
         }
       }
     },
@@ -3249,7 +3255,8 @@
       "actions": {
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         },
         "cast": {
           "clip": "Spell_Simple_Shoot",
@@ -3906,7 +3913,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         },
         "slam": {
           "clip": "Sword_Slam",
@@ -4184,7 +4192,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         },
         "slam": {
           "clip": "Sword_Slam",
@@ -6707,7 +6716,8 @@
         },
         "throw": {
           "clip": "Throw",
-          "impactFraction": 0.28
+          "impactFraction": 0.28,
+          "whileLoading": "cast"
         }
       }
     },

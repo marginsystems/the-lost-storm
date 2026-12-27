@@ -17,6 +17,7 @@ const LIP_UNIFORMS = `
 varying vec3 vLip;
 uniform vec3 uSpeech;
 uniform vec2 uConsonants;
+uniform vec2 uDiction;
 `;
 
 const LIP_PRESS = `
@@ -24,6 +25,12 @@ if (uConsonants.y > 0.0 && transformed.z > 0.063) {
   float rise = uSpeech.x - transformed.y;
   float weight = (1.0 - smoothstep(0.012, 0.031, abs(transformed.x))) * (1.0 - smoothstep(0.001, 0.014, abs(rise)));
   transformed.yz += vec2(rise * 0.55, 0.0018) * uConsonants.y * weight;
+}
+if (uDiction.x > 0.0 && transformed.z > 0.063) {
+  float below = uSpeech.x - transformed.y;
+  float lower = smoothstep(0.0, 0.002, below) * (1.0 - smoothstep(0.006, 0.017, below));
+  float contact = lower * (1.0 - smoothstep(0.012, 0.028, abs(transformed.x)));
+  transformed.yz += vec2(0.0016, -0.003) * contact * uDiction.x;
 }
 vLip = transformed;
 #include <skinning_vertex>`;
@@ -33,21 +40,26 @@ if (uSpeech.y > 0.0 && vLip.z > 0.063 && abs(vLip.y - uSpeech.x) < 0.02) {
   float across = abs(vLip.x) / (0.022 - 0.006 * uSpeech.z);
   float span = max(0.0, 1.0 - across * across);
   float below = uSpeech.x + 0.0006 * uSpeech.y - 0.001 * across - vLip.y;
-  float depth = (0.0125 + 0.004 * uConsonants.x) * span * uSpeech.y;
+  float depth = (0.0125 + 0.004 * uConsonants.x - 0.002 * uDiction.x) * span * uSpeech.y;
   float edge = min(below, depth - below);
   float inside = smoothstep(-0.0007, 0.0013, edge) * smoothstep(0.0, 0.002, depth);
-  vec3 shade = mix(vec3(0.04, 0.013, 0.017), vec3(0.14, 0.04, 0.04), smoothstep(0.005, 0.012, below));
+  float height = clamp(below / max(0.0001, depth), 0.0, 1.0);
+  vec3 shade = mix(vec3(0.04, 0.013, 0.017), vec3(0.14, 0.04, 0.04), height * height);
   float teeth = uConsonants.x * (1.0 - smoothstep(0.55, 0.89, across));
-  float gum = min(0.0032, depth * 0.57);
+  float gum = min(0.0038, depth * (0.57 + 0.28 * uDiction.x)) * (1.0 - 0.34 * across * across);
   float enamel = teeth * (1.0 - smoothstep(gum - 0.0009, gum + 0.0007, below));
-  vec3 tooth = vec3(0.27, 0.23, 0.18) + 0.17 * outgoingLight;
+  vec3 tooth = (vec3(0.34, 0.3, 0.24) + 0.18 * outgoingLight) * (1.0 - 0.44 * across) * (0.69 + 0.31 * smoothstep(0.0, 0.0018, below));
+  float tongueTop = mix(0.94, 0.29, uDiction.y) + 0.88 * across * across;
+  float tongue = smoothstep(tongueTop - 0.12, tongueTop + 0.09, height) * uDiction.y;
+  vec3 flesh = vec3(0.29, 0.068, 0.055) * (1.0 - 0.45 * height) + outgoingLight * vec3(0.14, 0.05, 0.06);
   outgoingLight *= mix(vec3(1.0), shade, inside);
   outgoingLight += vec3(0.012, 0.002, 0.003) * inside;
+  outgoingLight = mix(outgoingLight, flesh, tongue * inside);
   outgoingLight = mix(outgoingLight, tooth, enamel * inside);
 }
 #include <opaque_fragment>`;
 
-function shadeMouth(mesh: Mesh, speech: Vector3, consonants: Vector2): (() => void) | null {
+function shadeMouth(mesh: Mesh, speech: Vector3, consonants: Vector2, diction: Vector2): (() => void) | null {
   const source = mesh.material;
   if (!(source instanceof MeshStandardMaterial)) return null;
   const material: MeshStandardMaterial = source.clone();
@@ -57,6 +69,7 @@ function shadeMouth(mesh: Mesh, speech: Vector3, consonants: Vector2): (() => vo
     source.onBeforeCompile(shader, renderer);
     shader.uniforms['uSpeech'] = { value: speech };
     shader.uniforms['uConsonants'] = { value: consonants };
+    shader.uniforms['uDiction'] = { value: diction };
     shader.vertexShader = LIP_UNIFORMS + shader.vertexShader.replace('#include <skinning_vertex>', LIP_PRESS);
     shader.fragmentShader = LIP_UNIFORMS + shader.fragmentShader.replace('#include <opaque_fragment>', MOUTH_SHADE);
   };
@@ -127,6 +140,7 @@ export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
   const parts: Part[] = [];
   const speech: Vector3 = new Vector3(FACE[frame].lip, 0, 0);
   const consonants = new Vector2();
+  const diction = new Vector2();
   model.traverse((mesh: Object3D): void => {
     if (!isMesh(mesh)) return;
     const eye: boolean = mesh.name === 'Eyes' || mesh.userData['name'] === 'Eyes';
@@ -136,7 +150,7 @@ export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
     if (!blink && (eye || !rest.morphTargetsRelative)) return;
     const geometry: BufferGeometry = rest.clone();
     const dictionary = mesh.morphTargetDictionary;
-    parts.push({ mesh, rest, geometry, dictionary, influences: mesh.morphTargetInfluences, restore: eye ? null : shadeMouth(mesh, speech, consonants) });
+    parts.push({ mesh, rest, geometry, dictionary, influences: mesh.morphTargetInfluences, restore: eye ? null : shadeMouth(mesh, speech, consonants, diction) });
     if (blink) createShape(geometry, frame, 'close_eyes', eye);
     if (!eye) {
       createShape(geometry, frame, 'jaw', false);
@@ -153,8 +167,13 @@ export function createSpeakerFace(model: Object3D, frame: Frame): SpeakerFace {
       const mouth = typeof pose === 'number' ? pose : pose.open;
       const curve = typeof pose === 'number' ? pose * round : pose.round - pose.wide * FACE.spread;
       speech.set(FACE[frame].lip, mouth, curve);
-      if (typeof pose === 'number') consonants.set(0, 0);
-      else consonants.set(pose.teeth, pose.press);
+      if (typeof pose === 'number') {
+        consonants.set(0, 0);
+        diction.set(0, 0);
+      } else {
+        consonants.set(pose.teeth, pose.press);
+        diction.set(pose.bite, pose.tongue);
+      }
       for (const { mesh } of parts) {
         const values: number[] | undefined = mesh.morphTargetInfluences;
         const jaw: number | undefined = mesh.morphTargetDictionary?.['jaw'];

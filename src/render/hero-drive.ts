@@ -36,7 +36,7 @@ interface LooseBody {
 }
 
 export interface HeroDrive {
-  start(animation: string, windup: number, recovery: number): void;
+  start(animation: string, windup: number, recovery: number, leavingSpin?: boolean): void;
   restore(): void;
   step(dt: number, heading: number, turn: number, running: boolean, acting: boolean, enabled?: boolean): void;
 }
@@ -100,13 +100,14 @@ export function createHeroDrive({ upperChest, head }: Pick<BodyJoints, 'upperChe
   };
 
   return {
-    start(animation: string, windup: number, recovery: number): void {
+    start(animation: string, windup: number, recovery: number, leavingSpin: boolean = false): void {
       elapsed = 0;
       strike = heroStrike(animation);
       contact = windup;
       finish = recovery;
       interrupted = false;
       join(windup);
+      if (leavingSpin) blend = windup;
     },
     restore(): void {
       if (!applied) return;

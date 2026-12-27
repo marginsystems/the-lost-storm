@@ -5,6 +5,7 @@ import { isBareSkin } from './bare-skin.ts';
 import type { GhostStorm } from './ghost-storm.ts';
 import { calmStorm, STORM_BURN, STORM_DECLARE, STORM_SHADE } from './ghost-storm.ts';
 import { INNER_LIGHT } from './inner-light.ts';
+import { forgeSteel, registerSteel } from './wheelsteel.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
@@ -147,6 +148,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
   material.forceSinglePass = true;
   material.depthWrite = true;
   if (ghost.mix.value > 0 && isBareSkin(material.name)) material.side = FrontSide;
+  const temperature = registerSteel(material);
   const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms['uFlash'] = glow.flash;
@@ -164,6 +166,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.uniforms['uGhostEye'] = eye;
     shader.vertexShader = ghostVertex(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <emissivemap_fragment>', GHOST_SHADE);
+    if (temperature !== null) forgeSteel(shader, temperature);
   };
-  material.customProgramCacheKey = (): string => GHOST.programKey;
+  material.customProgramCacheKey = (): string => temperature === null ? GHOST.programKey : GHOST.programKey + '-wheelsteel';
 }

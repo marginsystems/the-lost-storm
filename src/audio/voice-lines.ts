@@ -6,6 +6,7 @@ export const VOICE_LINES = {
 export interface SpokenClip {
   level?(): number;
   progress?(): number;
+  sample?(): SpeechSample;
   fadeOut(seconds: number): void;
   readonly spoken: Promise<void>;
   readonly ended: Promise<void>;
@@ -23,7 +24,18 @@ export type VoiceKind = 'talk' | 'bark';
 export interface SpeechSample {
   readonly progress: number;
   readonly level: number;
+  readonly recording?: RecordingTime;
+  readonly waiting?: true;
 }
+
+export interface RecordingTime {
+  readonly elapsedMs: number;
+  readonly leadMs: number;
+  readonly durationMs: number;
+  readonly version?: string;
+}
+
+const WAITING: SpeechSample = { progress: 0, level: 0, waiting: true };
 
 export interface VoiceLines {
   say(speaker: string, clipId: string): Promise<void>;
@@ -39,6 +51,7 @@ export interface VoiceLines {
 interface Speaker {
   ticket: number;
   clipId: string;
+  version: string | undefined;
   pending: AbortController | null;
   clip: SpokenClip | null;
   talking: boolean;
@@ -51,7 +64,7 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
   const speakerOf = (id: string): Speaker => {
     const known: Speaker | undefined = speakers.get(id);
     if (known !== undefined) return known;
-    const fresh: Speaker = { ticket: 0, clipId: '', pending: null, clip: null, talking: false, kind: 'bark' };
+    const fresh: Speaker = { ticket: 0, clipId: '', version: undefined, pending: null, clip: null, talking: false, kind: 'bark' };
     speakers.set(id, fresh);
     return fresh;
   };
@@ -87,13 +100,18 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     speaker.clipId = clipId;
     const ticket: number = speaker.ticket;
     const late: Promise<null> = deps.wait(VOICE_LINES.startSeconds).then((): null => null);
-    const path: string | null = await Promise.race([deps.find(clipId), late]);
-    if (path === null || ticket !== speaker.ticket) return;
     const pending: AbortController = new AbortController();
     speaker.pending = pending;
-    const loaded: T | null = await Promise.race([deps.load(path, pending.signal), late]);
-    pending.abort();
-    if (speaker.pending === pending) speaker.pending = null;
+    let loaded: T | null;
+    try {
+      const path: string | null = await Promise.race([deps.find(clipId), late]);
+      if (path === null || ticket !== speaker.ticket) return;
+      speaker.version = /\.([a-f0-9]{10})\.mp3$/u.exec(path)?.[1];
+      loaded = await Promise.race([deps.load(path, pending.signal), late]);
+    } finally {
+      pending.abort();
+      if (speaker.pending === pending) speaker.pending = null;
+    }
     if (loaded === null || ticket !== speaker.ticket) return;
     const clip: SpokenClip = deps.play(loaded);
     speaker.clip = clip;
@@ -117,8 +135,15 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     },
     speechSample(id: string, kind: VoiceKind, clipId: string): SpeechSample | null {
       const speaker = speakers.get(id);
-      if (speaker?.kind !== kind || speaker.clipId !== clipId || !speaker.talking) return null;
+      if (speaker?.kind !== kind || speaker.clipId !== clipId) return null;
+      if (speaker.pending !== null) return WAITING;
+      if (!speaker.talking) return null;
       const clip = speaker.clip;
+      if (clip?.sample !== undefined) {
+        const sample = clip.sample();
+        if (speaker.version === undefined || sample.recording === undefined) return sample;
+        return { ...sample, recording: { ...sample.recording, version: speaker.version } };
+      }
       if (clip?.progress === undefined || clip.level === undefined) return null;
       return { progress: clip.progress(), level: clip.level() };
     },

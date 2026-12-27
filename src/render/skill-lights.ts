@@ -1,7 +1,7 @@
 import type { Color, IUniform } from 'three';
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, NoColorSpace, Vector4 } from 'three';
 import { areaOf } from '../../sim/world/areas.ts';
-import type { AreaState, ProjectileState, World } from '../../sim/world/types.ts';
+import type { AreaState, PlayerState, ProjectileState, World } from '../../sim/world/types.ts';
 import { isFlying } from './flight-fx.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -269,12 +269,29 @@ export function createSkillLightEmbers(): SkillLightEmbers {
   };
 }
 
+const SPINS: WeakMap<PlayerState, SkillBounceLight> = new WeakMap();
+
+export function holdSpinLight(hero: PlayerState, light: SkillBounceLight | null): void {
+  if (light === null) SPINS.delete(hero);
+  else SPINS.set(hero, light);
+}
+
+export function spinLight(hero: PlayerState): SkillBounceLight | undefined {
+  return SPINS.get(hero);
+}
+
 const EMBERS: SkillLightEmbers = createSkillLightEmbers();
 
 export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS.slots, embers: SkillLightEmbers | null = null): SkillBounceLight[] {
   const limit: number = Math.max(0, Math.min(SKILL_LIGHTS.slots, maxSlots));
   const out: SkillBounceLight[] = [];
   if (limit === 0) return out;
+
+  for (const hero of world.heroes) {
+    if (out.length >= limit) break;
+    const flame: SkillBounceLight | undefined = spinLight(hero);
+    if (flame !== undefined) out.push(flame);
+  }
 
   for (const area of world.areas) {
     if (out.length >= limit) break;

@@ -2,6 +2,8 @@ import { Color, Vector2, Vector4 } from 'three';
 import type { IUniform } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
+import { COURSE_UNIFORMS, SHAFT_UNIFORMS, showCauseway } from './causeway.ts';
+import { COURSE_FINISH, COURSE_HEAD, SHAFT_HEAD, SHAFT_LIGHT } from './causeway-shader.ts';
 
 import profiles from '../../data/landscapes.json' with { type: 'json' };
 import { readLandscapes, type Landscape, type Finish } from '../../sim/content/landscapes.ts';
@@ -21,9 +23,9 @@ interface LandscapeUniforms {
 
 const uniforms: LandscapeUniforms = {
   uWeathering: { value: new Color() },
-  uShaft: { value: new Color() },
+  uShaft: SHAFT_UNIFORMS.uShaft,
   uLandscape: { value: new Vector4() },
-  uRelief: { value: 0 },
+  uRelief: SHAFT_UNIFORMS.uRelief,
   uLandFloor: { value: new Vector2(1, 0) },
 };
 
@@ -42,13 +44,16 @@ export function requestLandscape(zone: ZoneDef, mobile: boolean): () => () => vo
     activateLandscape(zone, mobile);
     committed = request;
     return (): void => {
-      if (committed === request) uniforms.uRelief.value = 0;
+      if (committed !== request) return;
+      uniforms.uRelief.value = 0;
+      showCauseway(undefined);
     };
   };
 }
 
 function activateLandscape(zone: ZoneDef, mobile: boolean): void {
   const { finish, deposit, shaft, angle, span, cover, gather } = landscapePalette(zone);
+  showCauseway(zone);
   const radians: number = angle * LIGHT.degrees;
   uniforms.uWeathering.value.set(deposit);
   uniforms.uShaft.value.set(shaft);
@@ -69,9 +74,7 @@ export const GRAIN: GrainTuning = { flatFrom: 0.2, flatTo: 0.85, along: 1.9, up:
 
 const HEAD: string = `
 uniform vec3 uWeathering;
-uniform vec3 uShaft;
 uniform vec4 uLandscape;
-uniform float uRelief;
 uniform vec2 uLandFloor;
 `;
 
@@ -152,12 +155,13 @@ interface LandscapeShader {
 export function patchLandscape(shader: LandscapeShader, prop: boolean): void {
   const anchor: string = '#include <lights_physical_fragment>';
   if (!shader.fragmentShader.includes(anchor)) return;
-  Object.assign(shader.uniforms, uniforms);
+  Object.assign(shader.uniforms, uniforms, SHAFT_UNIFORMS);
+  if (!prop) Object.assign(shader.uniforms, COURSE_UNIFORMS);
   const point: string = prop ? 'vPropWorld' : 'cameraPosition - vViewPosition * mat3(viewMatrix)';
   const height: string = prop ? 'propAbove' : '0.';
-  const body: string = SURFACE.replaceAll('landNoise', prop ? 'propNoise' : 'groundNoise');
+  const body: string = SURFACE.replaceAll('landNoise', prop ? 'propNoise' : 'groundNoise') + (prop ? '' : COURSE_FINISH);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', HEAD + '\nvoid main() {')
+    .replace('void main() {', HEAD + SHAFT_HEAD + (prop ? '' : COURSE_HEAD) + '\nvoid main() {')
     .replace(anchor, `vec3 landPoint = ${point};\nfloat landAbove = ${height};\nfloat landCover = ${prop ? '1.' : 'uLandFloor.x'};\nfloat landGather = 0.32 * uLandFloor.y;\n${body}\n${anchor}`)
-    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHTING);
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHTING + SHAFT_LIGHT);
 }

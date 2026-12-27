@@ -2,16 +2,20 @@ import { Color, type Object3D, Vector3 } from 'three';
 import { BLADE_PATH, type BladePath } from './blade-path.ts';
 import { heldBlade, type Blade, type BladeRig } from './blade-sampler.ts';
 import { createBladeTrail, type BladeTrail } from './blade-trail.ts';
+import { createSpinFire, type SpinFire } from './spin-fire.ts';
+import { createHotSteel, type HotSteel } from './wheelsteel.ts';
+import type { SkillBounceLight } from './skill-lights.ts';
 
 const RIBBON = {
-  history: 32,
-  seconds: 0.128,
+  history: 48,
+  seconds: 0.168,
+  lightLag: 0.35,
   head: 0.999,
   inner: 0.28,
   maxShift: 1.65,
-  brightness: 0.55,
+  brightness: 0.97,
   brightAt: 0.085,
-  motionAt: 0.42,
+  motionAt: 0.95,
   shortest: 0.045,
 } as const;
 
@@ -23,7 +27,8 @@ interface Cut {
 }
 
 export interface SpinRibbon {
-  step(dt: number, active: boolean, color: string): void;
+  step(dt: number, active: boolean, color: string, power?: number): void;
+  light(): SkillBounceLight | null;
   clear(): void;
   dispose(): void;
 }
@@ -42,8 +47,10 @@ export function createSpinRibbon(parent: Object3D, rig: BladeRig): SpinRibbon {
   const history: Cut[] = Array.from({ length: RIBBON.history }, cut);
   const frames: Cut[] = Array.from({ length: BLADE_PATH.segments + 1 }, cut);
   const path: BladePath = { frames, from: 0, to: 1 };
-  const trail: BladeTrail = createBladeTrail();
+  const trail: BladeTrail = createBladeTrail(Math.random, true);
   parent.add(trail.mesh);
+  const steel: HotSteel = createHotSteel();
+  const fire: SpinFire = createSpinFire(parent);
   const tint: Color = new Color();
   let blade: Blade | null = null;
   let clock: number = 0;
@@ -53,6 +60,8 @@ export function createSpinRibbon(parent: Object3D, rig: BladeRig): SpinRibbon {
   const at = (age: number): Cut => history[(first + Math.min(count - 1, Math.max(0, age))) % history.length] ?? origin;
   const clear = (): void => {
     trail.clear();
+    fire.clear();
+    steel.clear();
     blade = null;
     count = 0;
     clock = 0;
@@ -64,18 +73,27 @@ export function createSpinRibbon(parent: Object3D, rig: BladeRig): SpinRibbon {
     trail.step(dt, 0);
   };
   return {
-    step(dt: number, active: boolean, color: string): void {
-      if (!active || !rig.root.visible) {
-        if (count > 0 || trail.live()) fade(dt);
+    light: (): SkillBounceLight | null => fire.light(),
+    step(dt: number, active: boolean, color: string, power: number = 1): void {
+      if (!rig.root.visible) {
+        clear();
         return;
       }
       if (dt <= 0) return;
+      fire.step(dt, clock + dt);
+      steel.step(dt, 0);
+      if (!active) {
+        clock += dt;
+        if (count > 0 || trail.live()) fade(dt);
+        return;
+      }
       if (blade === null || rig.inHands?.().includes(blade.holder) !== true) {
         clear();
         blade = heldBlade(rig);
+        steel.take(blade?.holder ?? null);
       }
       if (blade === null || !blade.holder.visible || blade.holder.children[0]?.visible === false) {
-        fade(dt);
+        clear();
         return;
       }
       blade.holder.updateWorldMatrix(true, false);
@@ -90,6 +108,9 @@ export function createSpinRibbon(parent: Object3D, rig: BladeRig): SpinRibbon {
       if (dt > RIBBON.seconds || head.centre.distanceTo(at(1).centre) > RIBBON.maxShift) {
         count = 1;
         trail.clear();
+        fire.clear();
+        steel.clear();
+        steel.take(blade.holder);
       }
       if (count < 2) return;
       const span: number = Math.min(RIBBON.seconds, clock - at(count - 1).time);
@@ -108,17 +129,21 @@ export function createSpinRibbon(parent: Object3D, rig: BladeRig): SpinRibbon {
         curve(frame.hilt, a.hilt, b.hilt, c.hilt, d.hilt, t);
       }
       const moved: number = head.tip.distanceTo(at(cursor + 1).tip);
-      const strength: number = Math.min(1, span / RIBBON.brightAt, moved / RIBBON.motionAt);
+      const strength: number = Math.min(1, power, span / RIBBON.brightAt, moved / RIBBON.motionAt);
       if (strength <= RIBBON.shortest) {
         trail.clear();
         return;
       }
+      steel.step(0, strength);
       tint.set(color);
-      trail.spin(path, tint, strength * RIBBON.brightness, RIBBON.head);
+      const wake: Cut = frames[Math.round(BLADE_PATH.segments * (1 - RIBBON.lightLag))] ?? head;
+      fire.kindle(at(1), head, wake, strength, clock);
+      trail.spin(path, tint, strength * RIBBON.brightness, RIBBON.head, clock);
     },
     clear,
     dispose(): void {
       clear();
+      fire.dispose();
       trail.dispose();
     },
   };

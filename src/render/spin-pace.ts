@@ -4,8 +4,11 @@ const PACE = {
   lap: Math.PI * 2,
   response: 16,
   releaseRate: Math.PI * 4,
-  minRelease: 0.09,
-  maxRelease: 0.62,
+  minDistance: 1.8,
+  minRelease: 0.76,
+  braking: 0.47,
+  tap: 0.12,
+  onset: 3,
 } as const;
 
 export interface SpinPace {
@@ -43,21 +46,28 @@ export interface SpinRelease {
   readonly distance: number;
   readonly duration: number;
   readonly glide: number;
+  readonly ramp: number;
   elapsed: number;
 }
 
-export function coastSpin(yaw: number, facing: number): SpinRelease {
-  const distance: number = ((facing - yaw) % PACE.lap + PACE.lap) % PACE.lap;
+export function coastSpin(yaw: number, facing: number, turned: number = Infinity, clearance: number = 0): SpinRelease {
+  const arc: number = ((facing - yaw) % PACE.lap + PACE.lap) % PACE.lap;
+  const distance: number = arc < PACE.minDistance + clearance ? arc + PACE.lap : arc;
   const travel: number = distance / PACE.releaseRate;
-  const duration: number = Math.min(PACE.maxRelease, Math.max(PACE.minRelease, 2 * travel));
-  const glide: number = Math.max(0, 2 * travel - duration);
-  return { start: yaw, distance, duration, glide, elapsed: 0 };
+  const glide: number = Math.max(0, travel - PACE.braking / 2);
+  const ramp: number = PACE.tap * Math.exp(-turned * PACE.onset);
+  const duration: number = Math.max(PACE.minRelease, travel + PACE.braking / 2) + ramp / 2;
+  return { start: yaw, distance, duration, glide, ramp, elapsed: 0 };
 }
 
 export function releaseYaw(release: SpinRelease, dt: number): number {
   release.elapsed = Math.min(release.duration, release.elapsed + dt);
-  const { start, distance, elapsed, duration, glide } = release;
-  const braking: number = Math.max(0, elapsed - glide);
-  const progress: number = (2 * elapsed - braking * braking / (duration - glide)) / (duration + glide);
+  const { start, distance, elapsed, duration, glide, ramp } = release;
+  const launch: number = Math.min(1, elapsed / PACE.tap);
+  const travel: number = elapsed - ramp * launch * (1 - launch / 2);
+  const span: number = duration - ramp / 2;
+  const braking: number = Math.max(0, travel - glide);
+  const u: number = braking / (span - glide);
+  const progress: number = (2 * travel - braking * u * u * (2 - u)) / (span + glide);
   return start + distance * progress;
 }

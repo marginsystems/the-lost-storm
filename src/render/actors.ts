@@ -52,7 +52,7 @@ import { createKneelers, type Kneelers } from './monster-kneel.ts';
 import { createNoticeBeats } from './notice-beats.ts';
 import { showBody } from './monster-body.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
-import { raiseBodies } from './body-raise.ts';
+import { raiseRoster } from './body-raise.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
 import { raiseBodiesAhead } from './bodies-ahead.ts';
 import { createNpcBodies, type NpcBodies } from './npc-bodies.ts';
@@ -85,7 +85,7 @@ export interface Actors {
   prepareZone(current: World): Promise<Object3D[]>;
   standIns(zone: ZoneDef): Object3D[];
   raiseAhead(current: World, zone: ZoneDef, pacer: FramePacer): Promise<readonly Object3D[]>;
-  raise(world: World): Promise<void>;
+  raise(world: World, characters?: Promise<unknown>): Promise<void>;
 }
 
 const HIT_WHITE: Color = new Color(0xffffff);
@@ -203,10 +203,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];
     },
     raiseAhead: (current: World, zone: ZoneDef, ahead: FramePacer): Promise<readonly Object3D[]> => raiseBodiesAhead(current, zone, { npcs, roster }, ahead),
-    raise(current: World): Promise<void> {
+    raise(current: World, characters?: Promise<unknown>): Promise<void> {
       const round: number = raiseRound;
       shownZone = null;
-      return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => roster.entryFor(current, monster, true)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
+      return raiseRoster(current, library, roster, pacer, (): boolean => round === raiseRound, (): boolean => shownZone === current.zone, characters);
     },
     takeWorn: (current: World): readonly WornPiece[] => wornWatch.step(current.player.equipped, gearOf(current.player), current.setAside),
     lightBody: (color: Color, strength: number): void => playerView.hit(color, strength, false),

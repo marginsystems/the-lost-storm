@@ -6,9 +6,11 @@ export interface SpeechPose {
   readonly wide: number;
   readonly teeth: number;
   readonly press: number;
+  readonly bite: number;
+  readonly tongue: number;
 }
 
-export const STILL_LIPS: SpeechPose = { open: 0, round: 0, wide: 0, teeth: 0, press: 0 };
+export const STILL_LIPS: SpeechPose = { open: 0, round: 0, wide: 0, teeth: 0, press: 0, bite: 0, tongue: 0 };
 
 interface Sound {
   readonly weight: number;
@@ -30,7 +32,7 @@ const SOUNDS = {
 } as const;
 
 const TIMING = { msPerWeight: 79, readingShare: 0.84, seam: 0.24, accent: 0.17, consonantFloor: 0.48 } as const;
-const MOTION = { press: 0.012, attack: 0.026, release: 0.037, lips: 0.023, clamp: 0.4 } as const;
+const MOTION = { press: 0.011, attack: 0.026, release: 0.037, lips: 0.023, clamp: 0.4 } as const;
 const PAIR: ReadonlyMap<string, Sound> = new Map<string, Sound>([
   ['sh', SOUNDS.hush], ['ch', SOUNDS.hush], ['th', SOUNDS.hush], ['ph', SOUNDS.teeth],
   ['wh', SOUNDS.roundedStart], ['qu', SOUNDS.roundedStart], ['oo', SOUNDS.round], ['ou', SOUNDS.round],
@@ -118,6 +120,8 @@ export function speechPose(track: SpeechTrack, sample: SpeechSample): SpeechPose
     wide: blend(shape.wide, neighbor.wide, ratio) * energy,
     teeth: blend(shape.teeth, neighbor.teeth, ratio) * clarity,
     press: blend(shape.press, neighbor.press, ratio) * clarity,
+    bite: 0,
+    tongue: 0,
   };
 }
 
@@ -136,5 +140,7 @@ export function easeSpeech(from: SpeechPose, goal: SpeechPose | null, dt: number
     wide: blend(from.wide, goal.wide, lips),
     teeth: blend(from.teeth, goal.teeth, lips),
     press: blend(from.press, goal.press, lips),
+    bite: blend(from.bite, goal.bite, lips),
+    tongue: blend(from.tongue, goal.tongue, lips),
   };
 }

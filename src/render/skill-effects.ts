@@ -14,6 +14,8 @@ import { useStudioFloor } from './ground-decal.ts';
 import { createMinionBodyMaker, type MinionBody, type MinionBodyMaker } from './minion-body.ts';
 import { MINION_VIEWS, minionPose, striking } from './minion-views.ts';
 import type { ParticleSystem } from './particles.ts';
+import { spinContact } from './spin-fire.ts';
+import { spinLight } from './skill-lights.ts';
 import { createSkillAreas, type SkillAreas } from './skill-areas.ts';
 import type { SkillEncounter } from '../../sim/world/skill-encounter.ts';
 import { createSkillVolley, type SkillVolley } from './skill-volley.ts';
@@ -143,6 +145,7 @@ export function createSkillEffects(scene: Scene, particles: ParticleSystem, libr
       color.set(vfx.color);
       if (event.skill.element === 'fire') fire.spray(x, 0, z, color, SHOW.flameCount, SHOW.embers);
       if (event.burn) return;
+      spinContact(event, spray);
       flash(x, SHOW.height, z, color, SHOW.glow * vfx.light);
       if (event.skill.delivery.type === 'projectile') return;
       spray(x, SHOW.height, z, color, vfx.impact?.sparks ?? SHOW.sparkCount, SHOW.sparks);
@@ -196,6 +199,8 @@ export function createSkillEffects(scene: Scene, particles: ParticleSystem, libr
       const { world } = encounter;
       light.intensity *= Math.exp(-SHOW.fall * dt);
       for (const event of world.events) show(event, encounter);
+      const flame = spinLight(world.player);
+      if (flame !== undefined) flash(flame.x, flame.y, flame.z, color.set(flame.color), flame.strength);
       if (world.minions.length > 0 || company.size > 0) summon(world, scene, make, company, dt);
       areas.step(world, dt);
       volley.step(world, dt);

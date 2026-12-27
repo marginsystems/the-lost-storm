@@ -20,7 +20,8 @@ const SHOT = {
   forward: 0.024,
   rim: { x: 2, y: 3, z: -3, intensity: 2.2 },
   yaw: 0.17, gaze: 0.042, glanceRate: 1.25,
-  tilt: 0.016, nod: 0.05, nodRate: 5.4, breathing: 1.94,
+  tilt: 0.016, nod: 0.071, breathing: 1.94,
+  syllable: 0.083, phrase: 0.35, emphasis: 0.64,
   idleRate: 0.58, ms: 1000,
 } as const;
 
@@ -66,13 +67,17 @@ function sit(scene: Scene, camera: OrthographicCamera, speaker: NpcDef, look: Lo
   scene.add(pivot, rim);
   let seconds: number = 0;
   let pose: SpeechPose = STILL_LIPS;
+  let syllable = 0;
+  let phrase = 0;
   return {
     step(dt: number): void {
       seconds += dt;
       const goal = mouth();
       pose = easeSpeech(pose, typeof goal === 'number' ? { ...STILL_LIPS, open: goal } : goal, dt);
       const lean: number = Math.sin(seconds * SHOT.breathing) * SHOT.tilt;
-      const nod: number = Math.sin(seconds * SHOT.nodRate) * pose.open * SHOT.nod;
+      syllable = goal === null || dt <= 0 ? 0 : pose.open + (syllable - pose.open) * Math.exp(-dt / SHOT.syllable);
+      phrase = goal === null || dt <= 0 ? 0 : syllable + (phrase - syllable) * Math.exp(-dt / SHOT.phrase);
+      const nod = (syllable - phrase * SHOT.emphasis) * SHOT.nod;
       const turn: number = SHOT.yaw + Math.sin(seconds * SHOT.glanceRate) * SHOT.gaze;
       pivot.rotation.set(lean + nod, turn, lean);
       rig.mixer.update(dt * SHOT.idleRate);

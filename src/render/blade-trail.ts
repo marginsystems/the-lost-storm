@@ -1,6 +1,7 @@
 import type { IUniform, Matrix4 } from 'three';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, NormalBlending, ShaderMaterial } from 'three';
 import type { BladeFrame, BladePath } from './blade-path.ts';
+import { FLAME_FRAGMENT, FLAME_VERTEX } from './spin-flame.ts';
 import { BLADE_PATH } from './blade-path.ts';
 
 export const BLADE_TRAIL = {
@@ -15,6 +16,7 @@ export const BLADE_TRAIL = {
   drain: 0.18,
   drainHeavy: 0.24,
   released: 0.07,
+  cooling: 0.167,
   part: 0.028,
   point: 0.19,
   glow: 0.95,
@@ -121,7 +123,7 @@ export interface BladeTrail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   start(strike: BladeStrike): void;
   trace(frames: readonly BladeFrame[]): void;
-  spin(path: BladePath, tint: Color, strength: number, reached: number): void;
+  spin(path: BladePath, tint: Color, strength: number, reached: number, time?: number): void;
   follow(place: Matrix4): void;
   step(dt: number, head: number): void;
   release(): void;
@@ -186,7 +188,7 @@ function layStrip(geometry: BufferGeometry, frames: readonly BladeFrame[], reach
   positions.needsUpdate = true;
 }
 
-export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
+export function createBladeTrail(seed: () => number = Math.random, burning: boolean = false): BladeTrail {
   const color: IUniform<Color> = { value: new Color() };
   const head: IUniform<number> = { value: 0 };
   const tail: IUniform<number> = { value: 0 };
@@ -195,11 +197,12 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
   const parted: IUniform<number> = { value: 0 };
   const glow: IUniform<number> = { value: BLADE_TRAIL.glow };
   const heat: IUniform<number> = { value: BLADE_TRAIL.heat };
+  const flow: IUniform<number> = { value: 0 };
   const grain: IUniform<number> = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
-    uniforms: { uColor: color, uHead: head, uTail: tail, uEdge: edge, uDrain: drained, uPart: parted, uGlow: glow, uHeat: heat, uSeed: grain },
+    vertexShader: burning ? FLAME_VERTEX : VERTEX,
+    fragmentShader: burning ? FLAME_FRAGMENT : FRAGMENT,
+    uniforms: { uFireTime: flow, uColor: color, uHead: head, uTail: tail, uEdge: edge, uDrain: drained, uPart: parted, uGlow: glow, uHeat: heat, uSeed: grain },
     transparent: true,
     premultipliedAlpha: true,
     depthWrite: false,
@@ -241,7 +244,8 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
       state.drain = mixed(BLADE_TRAIL.drain, BLADE_TRAIL.drainHeavy, strike.weight);
       mesh.visible = false;
     },
-    spin(path: BladePath, tint: Color, strength: number, reached: number): void {
+    spin(path: BladePath, tint: Color, strength: number, reached: number, time: number = 0): void {
+      flow.value = time;
       layStrip(mesh.geometry, path.frames, BLADE_TRAIL.outer);
       bladeTint(tint, color.value);
       edge.value = (1 - BLADE_TRAIL.inner) / (BLADE_TRAIL.outer - BLADE_TRAIL.inner);
@@ -262,6 +266,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
     },
     step(dt: number, reached: number): void {
       if (!state.live) return;
+      if (burning) flow.value += dt;
       if (!state.parted) state.head = Math.max(state.head, reached);
       if (state.head <= 0) return;
       if (state.parted || state.head >= 1) state.since += dt;
@@ -283,7 +288,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
       if (state.head >= 1) return;
       state.parted = true;
       state.lag = 0;
-      state.drain = BLADE_TRAIL.released;
+      state.drain = burning ? BLADE_TRAIL.cooling : BLADE_TRAIL.released;
     },
     clear,
     live: (): boolean => state.live,
@@ -297,8 +302,8 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
   };
 }
 
-export function bladeTrailKeeper(color: Color): Mesh {
-  const { mesh } = createBladeTrail((): number => 0);
+export function bladeTrailKeeper(color: Color, burning: boolean = false): Mesh {
+  const { mesh } = createBladeTrail((): number => 0, burning);
   const tint: unknown = mesh.material.uniforms['uColor']?.value;
   if (tint instanceof Color) tint.copy(color);
   mesh.matrixAutoUpdate = true;

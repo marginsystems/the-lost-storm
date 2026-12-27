@@ -1,0 +1,58 @@
+[
+  {
+    "id": "hall_of_time",
+    "brass": "#bb9459",
+    "lanes": [
+      {"x": 2, "z": 30, "endX": 19.3, "endZ": 30, "width": 3.65, "bend": -0.64},
+      {"x": 32.7, "z": 30, "endX": 78, "endZ": 30, "width": 3.65, "bend": 1.65},
+      {"x": 41.8, "z": 29.3, "endX": 42, "endZ": 6, "width": 2.85, "bend": -1.4}
+    ],
+    "shafts": [
+      {"x": 9.3, "z": 28.5, "radius": 3.3, "gain": 0.96},
+      {"x": 25.2, "z": 25.1, "radius": 3.4, "gain": 0.76},
+      {"x": 39.8, "z": 24.8, "radius": 3.7, "gain": 1},
+      {"x": 43, "z": 11.8, "radius": 2, "gain": 0.69},
+      {"x": 55, "z": 32.4, "radius": 3.1, "gain": 0.88},
+      {"x": 70, "z": 26.3, "radius": 3.8, "gain": 0.83}
+    ],
+    "drapes": [
+      {"x": 13.88, "z": 16.5, "endX": 23.62, "endZ": 16.81, "height": 3.14, "fall": 0.5, "colour": "#79361e"},
+      {"x": 23.62, "z": 16.81, "endX": 34.05, "endZ": 16.32, "height": 3.18, "fall": 0.63, "colour": "#355677"},
+      {"x": 39.2, "z": 4.3, "endX": 44.8, "endZ": 4.3, "height": 3.22, "fall": 0.78, "colour": "#802b20"},
+      {"x": 54.28, "z": 16.5, "endX": 62, "endZ": 16.5, "height": 3.16, "fall": 0.55, "colour": "#79361e"}
+    ]
+  },
+  {
+    "id": "hideout",
+    "brass": "#ba8852",
+    "lanes": [
+      {"x": 1.5, "z": 20, "endX": 22.1, "endZ": 19.9, "width": 3.4, "bend": 0.85},
+      {"x": 25.6, "z": 20.6, "endX": 53.6, "endZ": 20, "width": 3.1, "bend": 1.8},
+      {"x": 23, "z": 18.9, "endX": 28.6, "endZ": 5.3, "width": 2.46, "bend": -0.8}
+    ],
+    "shafts": [
+      {"x": 13, "z": 19.4, "radius": 2.45, "gain": 0.54},
+      {"x": 23, "z": 19.2, "radius": 3.25, "gain": 0.82},
+      {"x": 29.7, "z": 10.3, "radius": 2.55, "gain": 0.43},
+      {"x": 34, "z": 21.5, "radius": 2.1, "gain": 0.69},
+      {"x": 43, "z": 35.5, "radius": 2.65, "gain": 0.55}
+    ],
+    "drapes": [
+      {"x": 14.2, "z": 18.1, "endX": 13.7, "endZ": 26.15, "height": 3.02, "fall": 0.54, "colour": "#964632"},
+      {"x": 29.25, "z": 12.8, "endX": 36.9, "endZ": 22.75, "height": 3.02, "fall": 0.52, "colour": "#305b65"},
+      {"x": 13.7, "z": 26.15, "endX": 19.75, "endZ": 30.15, "height": 3, "fall": 0.5, "colour": "#96713d"}
+    ]
+  },
+  {
+    "id": "keepers_gate",
+    "brass": "#b8a478",
+    "lanes": [
+      {"x": 24, "z": 38, "endX": 24, "endZ": 7.5, "width": 4.2, "bend": 0}
+    ],
+    "shafts": [
+      {"x": 22.8, "z": 30.2, "radius": 2.8, "gain": 0.85},
+      {"x": 24, "z": 13.5, "radius": 4.8, "gain": 1}
+    ],
+    "drapes": []
+  }
+]

@@ -131,8 +131,8 @@ export function surfaceNormalMap(def: SurfaceDef): Texture | null {
   return def.normal === null ? null : surfaceTexture(def, def.normal, false);
 }
 
-export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 0): MeshStandardMaterial {
-  const key: string = wet > 0 ? `${def.id}:${use}:wet${wet}` : `${def.id}:${use}`;
+export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 0, paved: boolean = false): MeshStandardMaterial {
+  const key: string = `${def.id}:${use}${wet > 0 ? `:wet${wet}` : ''}${paved ? ':paved' : ''}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const orm: Texture | null = def.orm === null ? null : surfaceTexture(def, def.orm, false);
@@ -151,7 +151,7 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
     metalness: metal ? def.metalness : 0,
     vertexColors: use !== 'solid',
   });
-  if (use !== 'solid') glowingGround(made, wet, def.glow, WATER_SHEETS.has(def.id));
+  if (use !== 'solid') glowingGround(made, wet, def.glow, WATER_SHEETS.has(def.id), paved);
   patchZoneBounceMaterial(made);
   if (use !== 'solid') patchZoneLightMaterial(made);
   if (use === 'feather') made.defines = { ...made.defines, [GROUND_FEATHER.define]: '' };

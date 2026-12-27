@@ -87,6 +87,38 @@ void test('every live monster of the largest cave gets a body, spread over frame
   assert.ok([...perFrame.values()].every((count: number): boolean => count <= Math.ceil(BODY_RAISE.budgetMs / costMs)));
 });
 
+for (const leave of [true, false]) {
+  void test(`missing bodies wait for zone files and ${leave ? 'do not follow a portal' : 'skip the dead'}`, async (): Promise<void> => {
+    const world: World = underHall();
+    const [waiting, loaded, lost] = raiseOrder(world.monsters, world.player.pos);
+    assert.ok(waiting && loaded && lost);
+    const raised: MonsterState[] = [];
+    let live: boolean = true;
+    let finish: () => void = (): void => assert.fail(world.zone.id);
+    const ready: Promise<void> = new Promise<void>((resolve: () => void): void => {
+      finish = resolve;
+    });
+    const pending: Promise<void> = raiseBodies(world, {
+      body: (monster: MonsterState): null => {
+        raised.push(monster);
+        return null;
+      },
+      pacer: clockPacer(),
+      live: (): boolean => live,
+      preparing: { ready, loaded: (monster: MonsterState): boolean => monster === loaded },
+    });
+    await Promise.resolve();
+    assert.deepEqual(raised, [loaded]);
+    live = !leave;
+    lost.alive = false;
+    finish();
+    await pending;
+    assert.equal(raised.includes(waiting), !leave);
+    assert.equal(raised.includes(lost), false);
+    assert.equal(raised.length, leave ? 1 : world.monsters.length - 1);
+  });
+}
+
 void test('raising stops the moment the zone it was for is left', async (): Promise<void> => {
   const world: World = underHall();
   const pacer: ClockPacer = clockPacer();

@@ -1,3 +1,4 @@
+import { FRAME_LOOP } from './frame-loop.ts';
 import type { Timers } from './backend/backend.ts';
 import type { WatchEffect, WatchSignal, WatchState } from './frame-watch.ts';
 import { FRAME_WATCH, nextWatch, startWatch } from './frame-watch.ts';
@@ -38,8 +39,20 @@ export function startStallWatch(deps: StallWatchDeps): StallWatch {
       }
     }
   };
+  let lastCheck: number = state.since;
+  let catchingUp: boolean = false;
   const check = (): void => {
-    apply({ type: 'check', at: deps.now(), watching: deps.watching() });
+    const at: number = deps.now();
+    const watching: boolean = deps.watching();
+    const delayed: boolean = at - lastCheck >= FRAME_WATCH.checkMs + FRAME_LOOP.fallbackMs;
+    lastCheck = at;
+    if (delayed && watching && !catchingUp && at - state.since >= FRAME_WATCH.stallMs) {
+      catchingUp = true;
+      deps.timers.after(FRAME_LOOP.fallbackMs, check);
+      return;
+    }
+    catchingUp = false;
+    apply({ type: 'check', at, watching });
     deps.timers.after(FRAME_WATCH.checkMs, check);
   };
   deps.timers.after(FRAME_WATCH.checkMs, check);

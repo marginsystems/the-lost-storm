@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { FakeClock, FakeTimers } from '../test/backend-support.ts';
 import { createFakeClock, createFakeTimers } from '../test/backend-support.ts';
+import { FRAME_LOOP } from './frame-loop.ts';
 import { FRAME_WATCH } from './frame-watch.ts';
 import type { StallWatch } from './stall-watch.ts';
 import { startStallWatch } from './stall-watch.ts';
@@ -77,6 +78,20 @@ void test('resume hides the line and re-arms; if that brings the world back the 
   assert.deepEqual(rig.calls, ['rearm', 'offer', 'clear', 'rearm']);
   await seconds(rig, FRAME_WATCH.stallMs * 3, true);
   assert.deepEqual(rig.calls, ['rearm', 'offer', 'clear', 'rearm']);
+});
+
+void test('a blocked browser thread gets one fallback frame before restarting', async (): Promise<void> => {
+  const rig: Watched = watched();
+  await rig.timers.advance(FRAME_WATCH.stallMs * 2);
+  assert.deepEqual(rig.calls, []);
+  assert.equal(rig.timers.nextDelay(), FRAME_LOOP.fallbackMs);
+  rig.watch.stepped();
+  await rig.timers.advance(FRAME_LOOP.fallbackMs);
+  assert.deepEqual(rig.calls, []);
+  await rig.timers.advance(FRAME_WATCH.stallMs);
+  await rig.timers.advance(FRAME_WATCH.stallMs);
+  assert.deepEqual(rig.calls, ['rearm']);
+  assert.equal(rig.timers.pending(), 1);
 });
 
 void test('the watch keeps checking on its own timer, so it still runs when no frame ever comes', async (): Promise<void> => {

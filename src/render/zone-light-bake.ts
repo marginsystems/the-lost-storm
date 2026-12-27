@@ -6,6 +6,8 @@ import { zoneDirectionPath } from './zone-light-direction.ts';
 import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
 import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
+import { SHAFT_UNIFORMS } from './causeway.ts';
+import { MOVING_SHAFT_LIGHT, SHAFT_HEAD } from './causeway-shader.ts';
 import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_SHADE, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
 
 export const ZONE_LIGHT = {
@@ -103,10 +105,12 @@ const FRAGMENT_BODY: string = [
 
 export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>): void {
   Object.assign(shader.uniforms, ZONE_LIGHT_UNIFORMS, SKILL_LIGHT_UNIFORMS);
+  const landscape: boolean = shader.uniforms['uShaftCount'] === SHAFT_UNIFORMS.uShaftCount;
+  if (!landscape) Object.assign(shader.uniforms, SHAFT_UNIFORMS);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.vertexAnchor, `${ZONE_LIGHT.vertexAnchor}\n${VERTEX_BODY}`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${FRAGMENT_HEAD}\n${SKILL_LIGHT_FRAGMENT_HEAD}\nvoid main() {`)
-    .replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${SKILL_LIGHT_FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
+    .replace('void main() {', `${FRAGMENT_HEAD}\n${landscape ? '' : SHAFT_HEAD}\n${SKILL_LIGHT_FRAGMENT_HEAD}\nvoid main() {`)
+    .replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${landscape ? '' : MOVING_SHAFT_LIGHT}\n${SKILL_LIGHT_FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
 }
 
 const patched: WeakSet<MeshStandardMaterial> = new WeakSet<MeshStandardMaterial>();
@@ -133,13 +137,16 @@ export function zoneLightStrength(secondsSinceReady: number): number {
 export function withZoneLightSuspended<T>(work: () => T): T {
   const saved: number = ZONE_LIGHT_UNIFORMS.uZoneLightOn.value;
   const savedSkills: number = SKILL_LIGHT_UNIFORMS.uSkillLightCount.value;
+  const savedShafts: number = SHAFT_UNIFORMS.uShaftCount.value;
   ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = 0;
   SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = 0;
+  SHAFT_UNIFORMS.uShaftCount.value = 0;
   try {
     return work();
   } finally {
     ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = saved;
     SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = savedSkills;
+    SHAFT_UNIFORMS.uShaftCount.value = savedShafts;
   }
 }
 

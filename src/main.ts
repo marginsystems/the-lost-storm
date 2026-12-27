@@ -245,6 +245,7 @@ async function start(): Promise<void> {
   const touch: Mobile = startMobile(mobile, { canvas, hudRoot: element('hud', HTMLDivElement), world, input, hud, camera, stage, itemNames: overlays.itemNames, feedback: launch.feedback, openMenu: (): void => {
       if (session.playing && !transition.blocking) pauseMenu.open(null);
     } });
+  const inPlay = (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost && !portal.paused();
   const extras: PlayExtras = createPlayExtras({
     boot,
     services,
@@ -260,7 +261,7 @@ async function start(): Promise<void> {
     nameVoice,
     watching,
     send,
-    measured: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
+    measured: inPlay,
     loading: (): boolean => transition.blocking,
   });
   const { opening, glitches, perf, duelWatch } = extras;
@@ -355,7 +356,7 @@ async function start(): Promise<void> {
       warnInConsole(`A frame failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       touch.fault();
     },
-    inPlay: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
+    inPlay,
     hidden: (): void => { lifePlayback.stopGate(); saveNow(); },
     resumed: resume,
     noted: (effect: WatchEffect): void => {

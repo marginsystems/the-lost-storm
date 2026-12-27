@@ -1,4 +1,5 @@
 import { buildRim } from './ground-rim.ts';
+import { CAUSEWAYS } from './causeway.ts';
 import { shoreKit, STONE_ONLY, weatheredBank } from './shore-kits.ts';
 import type { Material, WebGLRenderer } from 'three';
 import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Uint16BufferAttribute } from 'three';
@@ -410,7 +411,7 @@ function seenBody(batch: SeenBatch, body: typeof groundInView): GroundBody {
   return cells === null ? plainBody : (geometry: BufferGeometry, look: Material): Mesh => body(geometry, cells, look);
 }
 
-function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: ShapedBatch, wet: number, order: number = use === 'overlay' ? GROUND_ORDER.overlay : GROUND_ORDER.solid, body: GroundBody = plainBody): Mesh | null {
+function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: ShapedBatch, wet: number, order: number = use === 'overlay' ? GROUND_ORDER.overlay : GROUND_ORDER.solid, body: GroundBody = plainBody, paved: boolean = false): Mesh | null {
   const def: SurfaceDef | undefined = content.surfaces.get(surfaceId);
   if (def === undefined || batch.indices.length === 0) return null;
   const geometry: BufferGeometry = new BufferGeometry();
@@ -419,7 +420,7 @@ function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: Sha
   geometry.setAttribute('color', new BufferAttribute(batch.colors, 4));
   geometry.setAttribute('normal', new BufferAttribute(batch.normals, 3));
   geometry.setIndex(batch.wideIndices ? new BufferAttribute(batch.indices, 1) : new Uint16BufferAttribute(batch.indices, 1));
-  const mesh: Mesh = body(geometry, surfaceMaterial(def, use, wet));
+  const mesh: Mesh = body(geometry, surfaceMaterial(def, use, wet, paved));
   mesh.receiveShadow = true;
   mesh.renderOrder = order;
   return mesh;
@@ -626,12 +627,13 @@ export function solidOrder(layered: boolean, zone: ZoneDef, surface: string, cel
 export function buildGround(content: Content, zone: ZoneDef): Ground {
   const { solid, fringe, overlay, bed, drifting, floor } = groundBatches(content, zone);
   const layered: LayeredFloor | null = floor === null ? null : layeredFloor(content, zone, floor);
+  const paved: boolean = layered === null && CAUSEWAYS.has(zone.id);
   const zoneWet: number = zone.weather.wet;
 
   const meshes: Mesh[] = [];
   for (const [surfaceId, batch] of solid) {
     const order: number = solidOrder(layered !== null, zone, surfaceId, batch.cells);
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, order, seenBody(batch, groundInView));
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, order, seenBody(batch, groundInView), paved);
     if (mesh !== null) meshes.push(mesh);
   }
   const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
@@ -639,11 +641,11 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     const batch: ShapedBatch | undefined = fringe.get(surfaceId);
     if (batch === undefined) continue;
     const order: number = GROUND_ORDER.fringe + (GROUND_ORDER.overlay - GROUND_ORDER.fringe) * (index / edges.length);
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order, plainBody, paved);
     if (mesh !== null) meshes.push(mesh);
   }
   for (const [surfaceId, batch] of overlay) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, GROUND_ORDER.overlay, plainBody, paved);
     if (mesh !== null) meshes.push(mesh);
   }
   const shelfUse: SurfaceUse = zone.terrain !== null && zone.terrain.rough !== null ? 'feather' : weatheredBank(zone) ? 'overlay' : 'bed';

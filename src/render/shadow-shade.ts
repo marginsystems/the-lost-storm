@@ -3,6 +3,7 @@ import { Mesh, MeshStandardMaterial } from 'three';
 import type { RigGlow } from './ghost-material.ts';
 import { markSeeThrough } from './see-through.ts';
 import { finishWeapon, weaponReflection } from './weapon-finish.ts';
+import { forgeSteel, registerSteel } from './wheelsteel.ts';
 import type { VfxShadow } from '../../sim/content/vfx-types.ts';
 import { isInvulnerable } from '../../sim/world/dash.ts';
 import type { EmpowerLook } from '../../sim/content/types.ts';
@@ -96,14 +97,16 @@ export function shadeFragment(source: string): string {
 export function shadedCopy(source: MeshStandardMaterial, glow: RigGlow): MeshStandardMaterial {
   const material: MeshStandardMaterial = source.clone();
   const honed: boolean = finishWeapon(material);
+  const temperature = registerSteel(material);
   material.onBeforeCompile = (shader): void => {
     bindShade(shader.uniforms, glow);
     shader.fragmentShader = shadeFragment(shader.fragmentShader);
     if (honed) weaponReflection(shader);
+    if (temperature !== null) forgeSteel(shader, temperature);
   };
   const finish: string = material.userData['weaponInlay'] === true ? '-honed-inlay' : '-honed';
   const key: string = honed ? SHADOW_SHADE.programKey + finish : SHADOW_SHADE.programKey;
-  material.customProgramCacheKey = (): string => key;
+  material.customProgramCacheKey = (): string => key + (temperature === null ? '' : '-wheelsteel');
   markSeeThrough(material);
   return material;
 }

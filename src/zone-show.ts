@@ -111,7 +111,7 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     deps.cleared();
     const raised: () => void = countGround(deps.progress?.reporter('ground'));
     const characters: Promise<unknown> = deps.characters();
-    const bodies: Promise<void> = Promise.all([actors.raise(world), characters]).then(raised);
+    const bodies: Promise<void> = Promise.all([actors.raise(world, characters), characters]).then(raised);
     const ready: Promise<void> = waitWithin(bodies, deps.timers, WARM_UP.bodiesWaitMs);
     await zones.raise();
     raised();

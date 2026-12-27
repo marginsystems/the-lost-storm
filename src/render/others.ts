@@ -36,6 +36,7 @@ import type { ShadeMotion } from './shadow-shade.ts';
 import { stepShade } from './shadow-shade.ts';
 import { spinStyleFrom } from './spin-style.ts';
 import type { SpinPose, SpinView } from './spin-view.ts';
+import { createSpinBlade, type SpinBlade } from './spin-blade.ts';
 import { createSpinView } from './spin-view.ts';
 import { PLATE_LABEL, createPlateLabel, renamePlate } from './others-label.ts';
 import { RIG_REQUESTS, createRigRequests } from './others-rigs.ts';
@@ -141,6 +142,7 @@ interface Fade {
 }
 
 interface Figure {
+  blade?: SpinBlade;
   readonly blink: Blink | null;
   readonly view: ActorView;
   readonly ghost: GhostUniforms;
@@ -189,6 +191,8 @@ const NO_SPIN: SpinPose = { animation: null, turn: 0, lean: 0, leanAt: 0, cycle:
 function stopSpin(other: Other): void {
   if (other.spin === null) return;
   other.figure?.view.spin(NO_SPIN);
+  other.figure?.blade?.dispose();
+  if (other.figure !== null) delete other.figure.blade;
   for (const figure of other.old) figure.view.spin(NO_SPIN);
   other.spin.dispose();
   other.spin = null;
@@ -221,6 +225,7 @@ function spinStyleSearch(): string {
 }
 
 function disposeFigure(figure: Figure): void {
+  figure.blade?.dispose();
   figure.blink?.dispose();
   figure.view.dispose();
 }
@@ -246,7 +251,7 @@ export function createOthers(options: OthersOptions): Others {
     const ghost: GhostUniforms = createGhostUniforms(WHITE, 0);
     ghost.rim.value = 0;
     ghost.dissolve.value = 1;
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident);
     view.rig.setGear(dressed.look.held);
     view.rig.setWear(dressed.look.wearables, dressed.look.hidden);
     view.setShadowOpacity(0);
@@ -270,6 +275,8 @@ export function createOthers(options: OthersOptions): Others {
     made.view.face(facing);
     scene.add(made.view.rig.root);
     if (other.figure !== null) {
+      other.figure.blade?.dispose();
+      delete other.figure.blade;
       other.figure.presence.target = 0;
       other.old.push(other.figure);
     }
@@ -442,14 +449,16 @@ export function createOthers(options: OthersOptions): Others {
         figure.blink?.update(now);
         figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
         if (!other.resident) figure.view.rig.setShade(other.shadeColor, other.shade.value, true, 0);
+        const seen: boolean = sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height);
         figure.view.sync(dt, poseFrom(pose, acted), {
           rise: 1,
           floor,
           turnRate: other.resident ? ACTOR.npcTurnRate : ACTOR.turnRate,
-          seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height),
+          seen,
           runningLean: !other.resident && !reduced && acted?.action === null,
           reducePhysiqueMotion: reduced,
         });
+        figure.blade?.step(dt, seen && !reduced && other.here);
         return presence;
       };
       for (const other of others.values()) {
@@ -478,11 +487,16 @@ export function createOthers(options: OthersOptions): Others {
           }
           if (acted.spinning && remoteHero !== null) {
             other.spin ??= createSpinView(scene, options.particles ?? null, spinStyleFrom(spinStyleSearch()));
+            other.figure.blade ??= createSpinBlade(scene, other.figure.view.rig);
             other.spinIdle = 0;
-            other.figure.view.spin(other.spin.step(dt, world?.time ?? now / 1000, remoteHero));
-          } else if (other.spin !== null) {
-            if (remoteHero !== null) other.figure.view.spin(other.spin.step(dt, world?.time ?? now / 1000, remoteHero));
-            other.spinIdle += dt;
+          }
+          if (other.spin !== null) {
+            if (remoteHero !== null) {
+              const spun: SpinPose = other.spin.step(dt, world?.time ?? now / 1000, remoteHero, other.figure.view.rig.root.rotation.y);
+              other.figure.view.spin(spun);
+              other.figure.blade?.pose(dt, spun.animation !== null, remoteHero);
+            } else other.figure.blade?.clear();
+            if (!acted.spinning || remoteHero === null) other.spinIdle += dt;
             if (other.spinIdle >= 1) stopSpin(other);
           }
         }

@@ -141,7 +141,6 @@ function stepFrame(parts: PlayFrameParts, worldDt: number): readonly WorldEvent[
   const { gameSettings, steerPorter } = services;
   const { hideout } = play;
   const { rivalPlay } = extras;
-  parts.stepped();
   if (watching !== null) {
     const watched: readonly WorldEvent[] = watchTicks(watching, worldDt);
     parts.caption()?.show(watchCaption(watching));
@@ -363,7 +362,6 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       collectCommands(parts, gate, time.dt, paused);
       let happened: readonly WorldEvent[] = [];
       if (gate.step && paused) {
-        parts.stepped();
         happened = studyFrame(parts.world, parts.queue);
       } else if (gate.step) happened = stepFrame(parts, time.worldDt);
       routeEvents(parts, happened, gate, time.dt);
@@ -376,6 +374,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       updateAround(parts, paused ? { ...time, worldDt: 0 } : time, paused ? { ...gate, queue: false } : gate, presenting);
       renderFrame(parts, time, gate, draw);
       parts.saves.frame(time.dt);
+      if (gate.step) parts.stepped();
       parts.extras.perf.worked(performance.now() - began, time.gpuQueued);
     },
     resume(): void {

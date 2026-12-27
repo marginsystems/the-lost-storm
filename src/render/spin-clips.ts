@@ -12,6 +12,7 @@ export const SPIN_CLIPS = {
   settle: 0.001,
   gather: 0.31,
   recover: 0.46,
+  plant: 0.2,
 } as const;
 
 export function spinBlend(duration: number, targetDuration: number, minimum: number): number {
@@ -78,4 +79,17 @@ export function continueSpin(rig: RigInstance, clips: ClipPlayer, playback: Spin
   const cycled: AnimationAction | null = sequence === null ? action : sequence.loop;
   if (cycled !== null && cycled === clips.current() && pose.cycle !== null) cycled.time = pose.cycle * cycled.getClip().duration;
   return started;
+}
+
+export function endSpin(rig: RigInstance, clips: ClipPlayer, playback: SpinPlayback | null, fade: number): number | null {
+  const sequence: ClipSpin | null = playback?.sequence ?? null;
+  if (sequence === null) return null;
+  const ending: ActionClip | undefined = actionClip(rig, sequence.clips.end);
+  if (ending === undefined) return null;
+  const early: boolean = sequence.loop === null;
+  const duration: number = ending.clip.duration;
+  const blend: number = spinBlend(duration, SPIN_CLIPS.recover, early ? SPIN_CLIPS.plant : fade);
+  if (early) clips.current().timeScale = 0;
+  clips.play(ending.clip, blend, Math.max(1, duration / SPIN_CLIPS.recover), true, true);
+  return Math.min(duration, SPIN_CLIPS.plant);
 }

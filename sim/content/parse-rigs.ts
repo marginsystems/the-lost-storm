@@ -101,7 +101,12 @@ function actionClips(value: unknown, where: string): Record<string, RigActionCli
   const actions: Record<string, RigActionClip> = {};
   for (const key of Object.keys(actionFields)) {
     const entry: Fields = fields(actionFields[key], `${where}.${key}`);
-    actions[key] = { clip: text(entry, 'clip', `${where}.${key}`), impactFraction: impactOf(entry, `${where}.${key}`), private: privateClip(entry['private'], `${where}.${key}.private`) };
+    actions[key] = { clip: text(entry, 'clip', `${where}.${key}`), impactFraction: impactOf(entry, `${where}.${key}`), private: privateClip(entry['private'], `${where}.${key}.private`), ...(entry['whileLoading'] === undefined ? {} : { whileLoading: text(entry, 'whileLoading', `${where}.${key}`) }) };
+  }
+  for (const [key, action] of Object.entries(actions)) {
+    if (action.whileLoading === undefined) continue;
+    const substitute: RigActionClip | undefined = actions[action.whileLoading];
+    if (substitute === undefined || substitute.whileLoading !== undefined) throw new Error(`${where}.${key}.whileLoading must name a fully loaded action`);
   }
   return actions;
 }

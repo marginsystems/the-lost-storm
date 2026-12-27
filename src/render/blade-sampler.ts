@@ -114,11 +114,12 @@ function pointOf(local: Vector3, place: Matrix4): BladePoint {
   return { x: at.x, y: at.y, z: at.z };
 }
 
-function sampled(arm: Arm, blade: Blade, clip: AnimationClip, impact: number): BladeFrame[] {
+export function bladeSamples(rig: RigInstance, blade: Blade, clip: AnimationClip, samples: readonly number[]): BladeFrame[] {
+  const arm: Arm = armOf(rig, blade);
   const mixer: AnimationMixer = new AnimationMixer(arm.root);
   const action: AnimationAction = mixer.clipAction(new AnimationClip(clip.name, clip.duration, armTracks(clip, arm.names)));
   action.play();
-  const frames: BladeFrame[] = sampleTimes(clip.duration, impact).map((time: number): BladeFrame => {
+  const frames: BladeFrame[] = samples.map((time: number): BladeFrame => {
     action.time = Math.min(time, clip.duration - BLADE_SAMPLER.lastFrame);
     mixer.update(0);
     arm.root.updateMatrixWorld(true);
@@ -141,7 +142,7 @@ export function createBladeSampler(rig: RigInstance): BladeSampler {
       const strike: string = `${clip.uuid} ${impact}`;
       const cached: BladePath | null | undefined = known.get(strike);
       if (cached !== undefined) return cached;
-      const path: BladePath | null = bladePath(sampled(armOf(rig, blade), blade, clip, impact), impact);
+      const path: BladePath | null = bladePath(bladeSamples(rig, blade, clip, sampleTimes(clip.duration, impact)), impact);
       known.set(strike, path);
       return path;
     },

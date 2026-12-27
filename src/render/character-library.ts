@@ -12,7 +12,9 @@ import type { CharacterNeeds, WearLayer } from '../../sim/wear.ts';
 import { droppedWear, wearFrames, wearKey, wearLayers, wearsOnFrame } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
-import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
+import { warnInConsole } from '../backend/console-log.ts';
+import { completeAction, streamPlan, type StreamPlan } from './stream-actions.ts';
+import { clipUrl } from '../../sim/content/clips.ts';
 import { modelFile } from '../mobile/phone-models.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
@@ -311,10 +313,10 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   const def: RigDef = own?.def ?? publicDef;
   const gate: TurnGate = backgroundGate ?? OPEN_GATE;
   const lane: FetchLane = backgroundGate === undefined ? 'foreground' : 'background';
-  const externalClips: readonly string[] = publicDef.clipFolder === '' ? [] : rigClipNames(publicDef);
+  const plan: StreamPlan = streamPlan(publicDef, def);
   const [main, extras] = await loadRigFiles<LoadedClipFile>(
     (receiving: () => void): Promise<LoadedClipFile> => (own === null ? loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane) : privateBodyFile(own)),
-    (): Promise<LoadedClipFile[]> => Promise.all(externalClips.map((clip: string): Promise<LoadedClipFile> => loadKeptModel(loader, clipUrl(publicDef, clip), gate, undefined, lane))),
+    (): Promise<LoadedClipFile[]> => Promise.all(plan.files.map((clip: string): Promise<LoadedClipFile> => loadKeptModel(loader, clipUrl(publicDef, clip), gate, undefined, lane))),
   );
   const ownClips: readonly ClipSource[] = (own?.clips ?? []).map((named: PrivateBodyClip): ClipSource => ({ clip: named.clip, scene: named.scene }));
   const sources: ClipSource[] = [...extras.flatMap((extra: LoadedClipFile): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene }))), ...ownClips];
@@ -334,7 +336,17 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
     }
     return actions;
   };
-  const actions: Map<string, ActionClip> = actionSet(def.clips.actions);
+  const actions: Map<string, ActionClip> = actionSet(plan.first);
+  for (const [key, entry] of plan.later) {
+    const load = async (): Promise<AnimationClip> => {
+      const file: LoadedClipFile = await loadKeptModel(loader, clipUrl(publicDef, entry.clip), gate, undefined, 'background');
+      const clips: AnimationClip[] = file.animations.map((source: AnimationClip): AnimationClip => weightJog(def, fitClip(source, file.scene, main.scene)));
+      return pickClip(def, key, entry.clip, clips);
+    };
+    void completeAction(actions, key, entry, load).catch((error: unknown): void => {
+      warnInConsole(`Rig "${def.id}" kept its fallback for ${key}: ${String(error)}`);
+    });
+  }
   const restSet = (key: string, rest: RigRest | undefined): Pick<StanceClipSet, 'rest'> => (rest === undefined ? {} : {
     rest: { enter: clip(`${key}.enter`, rest.enter), loop: clip(`${key}.loop`, rest.loop), moments: rest.moments.map((moment: RigRestMoment): RestMoment => ({ clip: clip(`${key}.moment`, moment.clip), free: moment.free })) },
   });

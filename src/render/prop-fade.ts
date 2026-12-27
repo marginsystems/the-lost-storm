@@ -9,6 +9,8 @@ export const PROP_FADE = {
   keep: 0.3,
   shade: 0.35,
   chest: 1.1,
+  face: 1.6,
+  speakReach: 8,
   loot: 0.3,
   reach: 22,
   mostMonsters: 16,
@@ -29,6 +31,11 @@ export interface FadeActor {
 
 export interface FadeLoot {
   readonly pos: Vec2;
+}
+
+interface FadeSpeaker {
+  readonly pos: Vec2;
+  readonly fade: number;
 }
 
 export interface FadeSet {
@@ -66,9 +73,13 @@ export function covers(eye: FadePoint, targets: readonly FadePoint[], box: Box3)
   return false;
 }
 
-export function fadeTargets(hero: Vec2, monsters: readonly FadeActor[], loot: readonly FadeLoot[], floorAt: (x: number, z: number) => number): FadePoint[] {
+export function fadeTargets(hero: Vec2, monsters: readonly FadeActor[], loot: readonly FadeLoot[], floorAt: (x: number, z: number) => number, speakers: readonly FadeSpeaker[] = []): FadePoint[] {
   const near = (pos: Vec2): boolean => Math.hypot(pos.x - hero.x, pos.z - hero.z) <= PROP_FADE.reach;
   const points: FadePoint[] = [{ x: hero.x, y: floorAt(hero.x, hero.z) + PROP_FADE.chest, z: hero.z }];
+  for (const { pos, fade } of speakers) {
+    if (fade <= 0 || Math.hypot(pos.x - hero.x, pos.z - hero.z) > PROP_FADE.speakReach) continue;
+    points.push({ x: pos.x, y: floorAt(pos.x, pos.z) + PROP_FADE.face, z: pos.z });
+  }
   let monsterCount: number = 0;
   for (const monster of monsters) {
     if (monsterCount >= PROP_FADE.mostMonsters) break;

@@ -1,13 +1,15 @@
 import type { Graph } from './graph.ts';
 import { spokenSeconds, VOICE_LEVEL, voiceGain } from './loudness.ts';
 import type { VoiceMeasure } from './loudness.ts';
-import type { SpokenClip } from './voice-lines.ts';
+import type { SpeechSample, SpokenClip } from './voice-lines.ts';
 
 export const VOICE_SPEAK = {
   msPerSecond: 1000,
   windowSeconds: 0.04,
   floor: 0.006,
   open: 0.14,
+  clockToleranceMs: 250,
+  retryMs: 50,
 } as const;
 
 export function mouthLevel(samples: Float32Array, gain: number): number {
@@ -21,6 +23,20 @@ export function mouthLevel(samples: Float32Array, gain: number): number {
 export function voiceProgress(measure: VoiceMeasure, elapsed: number): number {
   const span = Math.min(measure.seconds, measure.voicedSeconds) - measure.leadSeconds;
   return span > 0 ? Math.min(1, Math.max(0, elapsed / span)) : 1;
+}
+
+interface OutputClock {
+  readonly currentTime: number;
+  getOutputTimestamp?(): AudioTimestamp;
+}
+
+export function playoutTime(clock: OutputClock, performanceMs: number): number {
+  const now = clock.currentTime;
+  const stamp = clock.getOutputTimestamp?.();
+  if (stamp?.contextTime === undefined || stamp.performanceTime === undefined || stamp.performanceTime <= 0) return now;
+  const age = performanceMs - stamp.performanceTime;
+  if (Math.abs(age) > VOICE_SPEAK.clockToleranceMs) return now;
+  return Math.max(0, Math.min(now, stamp.contextTime + age / VOICE_SPEAK.msPerSecond));
 }
 
 export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMeasure, duck: (delta: number) => void): SpokenClip {
@@ -54,7 +70,16 @@ export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMea
   const finishSpeech = (): void => {
     if (speech !== null) speech();
   };
-  const lastSound: number = window.setTimeout(finishSpeech, spokenSeconds(measure) * VOICE_SPEAK.msPerSecond);
+  const starts: number = current.context.currentTime;
+  const duration = spokenSeconds(measure);
+  const elapsed = (): number => playoutTime(current.context, performance.now()) - starts;
+  const checkEnd = (): void => {
+    if (speech === null) return;
+    const left = duration - elapsed();
+    if (left <= 0) finishSpeech();
+    else lastSound = window.setTimeout(checkEnd, Math.max(VOICE_SPEAK.retryMs, left * VOICE_SPEAK.msPerSecond));
+  };
+  let lastSound: number = window.setTimeout(checkEnd, duration * VOICE_SPEAK.msPerSecond);
   source.addEventListener('ended', (): void => {
     window.clearTimeout(lastSound);
     source.disconnect();
@@ -62,20 +87,28 @@ export function speakClip(buffer: AudioBuffer, current: Graph, measure: VoiceMea
     finishSpeech();
     if (file !== null) file();
   });
-  const starts: number = current.context.currentTime;
   source.start(0, offset);
   let windowSamples: Float32Array<ArrayBuffer> | null = null;
+  const levelAt = (time: number): number => {
+    const position: number = Math.floor((time + offset) * buffer.sampleRate);
+    if (time < 0 || position >= buffer.length || current.context.state !== 'running') return 0;
+    windowSamples ??= new Float32Array(Math.ceil(buffer.sampleRate * VOICE_SPEAK.windowSeconds));
+    if (position + windowSamples.length > buffer.length) windowSamples.fill(0);
+    buffer.copyFromChannel(windowSamples, 0, position);
+    return mouthLevel(windowSamples, targetGain);
+  };
   return {
     spoken,
     ended,
-    progress: (): number => voiceProgress(measure, current.context.currentTime - starts),
-    level(): number {
-      const position: number = Math.floor((current.context.currentTime - starts + offset) * buffer.sampleRate);
-      if (position < 0 || position >= buffer.length || current.context.state !== 'running') return 0;
-      windowSamples ??= new Float32Array(Math.ceil(buffer.sampleRate * VOICE_SPEAK.windowSeconds));
-      if (position + windowSamples.length > buffer.length) windowSamples.fill(0);
-      buffer.copyFromChannel(windowSamples, 0, position);
-      return mouthLevel(windowSamples, targetGain);
+    level: (): number => levelAt(elapsed()),
+    sample(): SpeechSample {
+      if (current.context.state !== 'running') return { progress: 0, level: 0, waiting: true };
+      const play = elapsed();
+      return {
+        progress: voiceProgress(measure, play),
+        level: levelAt(play),
+        recording: { elapsedMs: play * VOICE_SPEAK.msPerSecond, leadMs: offset * VOICE_SPEAK.msPerSecond, durationMs: buffer.duration * VOICE_SPEAK.msPerSecond },
+      };
     },
     fadeOut(seconds: number): void {
       window.clearTimeout(lastSound);

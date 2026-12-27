@@ -1,5 +1,6 @@
 import type { NpcDef } from '../../sim/content/types.ts';
 import { silentSpeech, speechPose, speechTrack, STILL_LIPS, type SpeechPose } from '../audio/speech-shapes.ts';
+import { mutedPose, recordedPose, recordingOf } from '../audio/voice-animation.ts';
 import type { SpeechSample, VoiceKind } from '../audio/voice-lines.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { StudioPreview } from '../render/item-thumbnails.ts';
@@ -31,12 +32,26 @@ export function silentMouth(text: string, elapsedMs: number, readingMs: number):
 
 type ReadPose = (sample: SpeechSample | null, elapsed: number) => SpeechPose | null;
 
-export function readLine(text: string, readingMs: number): ReadPose {
+export function readLine(text: string, readingMs: number, clipId: string = ''): ReadPose {
   const track = speechTrack(text, readingMs);
+  const recording = recordingOf(clipId);
   let voiced = false;
+  let waitingMs = 0;
   return (sample: SpeechSample | null, elapsed: number): SpeechPose | null => {
-    if (sample === null) return voiced ? STILL_LIPS : silentSpeech(track, elapsed);
+    if (sample?.waiting === true) {
+      waitingMs = elapsed;
+      return STILL_LIPS;
+    }
+    if (sample === null) {
+      if (voiced) return STILL_LIPS;
+      const time = Math.max(0, elapsed - waitingMs);
+      return recording === null ? silentSpeech(track, time) : mutedPose(recording, time);
+    }
     voiced = true;
+    if (recording !== null && sample.recording !== undefined) {
+      const pose = recordedPose(recording, sample.recording, sample.level);
+      if (pose !== null) return pose;
+    }
     return speechPose(track, sample);
   };
 }
@@ -90,7 +105,7 @@ export function createDialoguePortrait(element: HTMLElement, studio: SpeakerStud
     show(next: NpcDef | undefined, text: string, readingMs: number, id: string = ''): void {
       started = performance.now();
       clipId = id;
-      read = readLine(text, readingMs);
+      read = readLine(text, readingMs, id);
       if (speaker === next && next !== undefined) {
         mouth = null;
         reset = painted;

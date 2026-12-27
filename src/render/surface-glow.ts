@@ -2,6 +2,7 @@ import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms
 import { Color } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { HERO_GLINT_UNIFORMS } from './hero-glint.ts';
+import { patchLandscape } from './landscape.ts';
 import { clampedWet, patchGroundShader, wetGroundKey } from './wet-ground.ts';
 import { patchRainShader } from './rain-coat.ts';
 import { PUDDLES } from './rain-steps.ts';
@@ -142,13 +143,18 @@ export function patchGlowShader(shader: Pick<WebGLProgramParametersWithUniforms,
   shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform float uGlowTime;\n${GLOW_HELPERS}\nvoid main() {`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glowFragment(glow)}`);
 }
 
-export function glowingGround(material: MeshStandardMaterial, wet: number, glow: SurfaceGlow | null, sheet: boolean = false): void {
+export function patchPaving(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>, wet: number, paved: boolean): void {
+  patchGroundShader(shader, wet);
+  Object.assign(shader.uniforms, HERO_GLINT_UNIFORMS);
+  if (paved) patchLandscape(shader, false);
+}
+
+export function glowingGround(material: MeshStandardMaterial, wet: number, glow: SurfaceGlow | null, sheet: boolean = false, paved: boolean = false): void {
   const rain: number = isLava(glow) ? 0 : clampedWet(wet);
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
-    patchGroundShader(shader, wet);
-    Object.assign(shader.uniforms, HERO_GLINT_UNIFORMS);
+    patchPaving(shader, wet, paved);
     if (glow !== null) patchGlowShader(shader, glow);
     patchRainShader(shader, 'tile', rain, GLOW_CLOCK, sheet);
   };
-  material.customProgramCacheKey = (): string => `${wetGroundKey(wet)}${glowKey(glow)}${rain > PUDDLES.wetFrom ? '-rain' : ''}`;
+  material.customProgramCacheKey = (): string => `${wetGroundKey(wet)}${glowKey(glow)}${rain > PUDDLES.wetFrom ? '-rain' : ''}${paved ? '-paved' : ''}`;
 }

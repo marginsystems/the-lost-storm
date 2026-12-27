@@ -1,3 +1,4 @@
+import { spinContact } from './spin-fire.ts';
 import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
 import type { LevelLight } from './level-light.ts';
@@ -137,7 +138,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), flameTongueKeeper(), fireEmberKeeper(), levelLight.keeper];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), bladeTrailKeeper(WHITE, true), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), flameTongueKeeper(), fireEmberKeeper(), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -282,8 +283,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const onDamage = (event: Extract<WorldEvent, { type: 'damage' }>, world: World): void => {
     const skillColor: Color = colorOf(event.skill.vfx.color);
+    hits.flash(event, skillColor);
     if (event.targetTeam === 'player') {
-      hits.flash(event, skillColor);
       if (event.targetId === world.player.id) {
         wash = washHit(wash);
         camera.punch(event.direction.x, event.direction.z, hurtKick(event.amount / world.player.maxLife));
@@ -291,7 +292,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       hits.struck(event, skillColor, 'flesh');
       return;
     }
-    hits.flash(event, skillColor);
+    if (!motion.reduced) spinContact(event, fires.embers);
     hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'), girthOf(world, event.targetId));
   };
 

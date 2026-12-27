@@ -5,6 +5,7 @@ import { animationBank, closeRate } from './animation-bank.ts';
 import type { RigInstance } from './character-loader.ts';
 import { updateRigAnimation } from './character-loader.ts';
 import { impactScale, motionBlend, type MotionBlend } from './motion-blend.ts';
+import type { StrikeClock } from './strike-pace.ts';
 
 export interface FollowThrough {
   readonly duration: number;
@@ -12,6 +13,7 @@ export interface FollowThrough {
   left: number;
   readonly speed: number;
   readonly bias?: number;
+  readonly clock?: StrikeClock;
 }
 
 export interface Resume {
@@ -49,7 +51,12 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   const advancePose = (step: number | null): void => {
     if (step !== null && !frozen) blend.advance(step);
     if (follow !== null && step !== null && !frozen) {
-      current.timeScale = follow.rate * impactScale(follow.left, follow.duration, Math.min(step, follow.left), follow.bias);
+      const interval: number = Math.min(step, follow.left);
+      if (follow.clock !== undefined && interval > 0) {
+        const phase: number = 1 - (follow.left - interval) / follow.duration;
+        const amount: number = phase * impactScale(follow.duration, follow.duration, phase * follow.duration, follow.bias);
+        current.timeScale = Math.max(0, follow.clock(amount) - current.time) / interval;
+      } else current.timeScale = follow.rate * impactScale(follow.left, follow.duration, interval, follow.bias);
       if (step >= follow.left) {
         updateRigAnimation(rig, follow.left);
         const remaining: number = step - follow.left;

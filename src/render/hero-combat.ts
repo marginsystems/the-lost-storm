@@ -6,7 +6,7 @@ import type { BladeSwing, BladeSwings } from './blade-swings.ts';
 import type { ParticleSystem } from './particles.ts';
 import { createSpinView, type SpinPose, type SpinView } from './spin-view.ts';
 import { spinStyleFrom } from './spin-style.ts';
-import { createSpinRibbon, type SpinRibbon } from './spin-ribbon.ts';
+import { createSpinBlade, type SpinBlade } from './spin-blade.ts';
 import { shadowOf, stepShade, veilOf, type ShadeMotion } from './shadow-shade.ts';
 import type { VfxShadow } from '../../sim/content/vfx-types.ts';
 
@@ -20,8 +20,7 @@ export function withHeroCombat(view: ActorView, scene: Scene, particles: Particl
   const shade: ShadeMotion = { value: 0, speed: 0 };
   const shadeColor: Color = new Color();
   const swing: BladeSwing | null = blades?.join(view.rig) ?? null;
-  let ribbon: SpinRibbon | null = null;
-  let bladeColor: string | null = null;
+  const blade: SpinBlade = createSpinBlade(scene, view.rig);
   return {
     ...view,
     startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
@@ -36,14 +35,13 @@ export function withHeroCombat(view: ActorView, scene: Scene, particles: Particl
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
       view.sync(dt, actor, options);
       swing?.step(dt);
-      ribbon?.step(dt, options.seen && options.reducePhysiqueMotion !== true && bladeColor !== null, bladeColor ?? '');
+      blade.step(dt, options.seen && options.reducePhysiqueMotion !== true);
     },
     combat(dt: number, time: number, hero: PlayerState): void {
       swing?.aim(hero.id, hero.action);
       const spun: SpinPose = spin.step(dt, time, hero, view.rig.root.rotation.y);
       view.spin(spun);
-      bladeColor = spun.animation === null ? null : hero.action?.skill.vfx.color ?? null;
-      if (bladeColor !== null) ribbon ??= createSpinRibbon(scene, view.rig);
+      blade.pose(dt, spun.animation !== null, hero);
       const shadow: VfxShadow | null = shadowOf(hero);
       const veil: EmpowerLook | null = veilOf(hero.powers);
       if (shadow !== null) shadeColor.set(shadow.color);
@@ -53,15 +51,14 @@ export function withHeroCombat(view: ActorView, scene: Scene, particles: Particl
     },
     clearCombat(): void {
       spin.clear();
-      ribbon?.clear();
-      bladeColor = null;
+      blade.clear();
       swing?.clear();
       shade.value = 0;
       shade.speed = 0;
     },
     dispose(): void {
+      blade.dispose();
       spin.dispose();
-      ribbon?.dispose();
       swing?.dispose();
       view.dispose();
     },

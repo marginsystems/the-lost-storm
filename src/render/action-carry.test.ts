@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Bone, Group, type Quaternion, Vector3 } from 'three';
+import { createActionCarry, type ActionCarry } from './action-carry.ts';
+
+const UP = new Vector3(0, 1, 0);
+const EPSILON: number = 1e-6;
+const WINDUP: number = 0.15;
+
+void test('an interrupted strike carries the visible joint velocity and hands the mixer back its unmodified pose', (): void => {
+  const arm = new Bone();
+  const carry: ActionCarry = createActionCarry({ model: new Group().add(arm) });
+  const step: number = 1 / 60;
+  assert.equal(carry.begin(WINDUP), false);
+  carry.step(step, true);
+  arm.position.set(0, step, 0);
+  arm.quaternion.setFromAxisAngle(UP, step);
+  carry.step(step, true);
+  const last: Quaternion = arm.quaternion.clone();
+  assert.ok(carry.begin(WINDUP));
+  arm.position.set(0, step, 0);
+  arm.quaternion.copy(last);
+  carry.step(step, true);
+  assert.ok(arm.position.y > step && arm.position.y < step * 2);
+  assert.ok(arm.rotation.y > step && arm.rotation.y < step * 2);
+  const shown: Quaternion = arm.quaternion.clone();
+  const at: Vector3 = arm.position.clone();
+  const root = new Group();
+  const offset = new Vector3(0.28, 0, -0.3);
+  assert.ok(carry.begin(WINDUP, offset));
+  carry.restore();
+  assert.ok(last.angleTo(arm.quaternion) < EPSILON);
+  assert.equal(arm.position.y, step);
+  arm.position.set(0, -1, 0);
+  arm.quaternion.setFromAxisAngle(UP, -2);
+  const strike: Quaternion = arm.quaternion.clone();
+  carry.step(0, true);
+  carry.place(root);
+  assert.ok(root.position.equals(offset));
+  assert.ok(shown.angleTo(arm.quaternion) < EPSILON);
+  assert.ok(at.distanceTo(arm.position) < EPSILON);
+  carry.restore();
+  assert.ok(strike.angleTo(arm.quaternion) < EPSILON);
+  assert.equal(arm.position.y, -1);
+  carry.step(WINDUP, true);
+  root.position.setScalar(0);
+  carry.place(root);
+  assert.equal(root.position.length(), 0);
+  assert.ok(strike.angleTo(arm.quaternion) < EPSILON);
+  assert.equal(arm.position.y, -1);
+});
+
+void test('the last strike bridges a brief return to locomotion and expires on reset or rest', (): void => {
+  const carry: ActionCarry = createActionCarry({ model: new Bone() });
+  carry.step(0.1, true);
+  carry.step(0.06, false);
+  assert.ok(carry.begin(WINDUP));
+  carry.step(1, false);
+  assert.equal(carry.begin(WINDUP), false);
+  carry.step(0.1, true);
+  carry.reset();
+  assert.equal(carry.begin(WINDUP), false);
+  assert.equal(createActionCarry({ model: new Group() }).begin(WINDUP), false);
+});

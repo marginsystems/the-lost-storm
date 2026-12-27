@@ -82,6 +82,8 @@ import { buildLavaFalls } from './lava-falls.ts';
 import type { Embers } from './embers.ts';
 import { createEmbers } from './embers.ts';
 import { createCampSmoke } from './camp-smoke.ts';
+import { createSunBreak, type SunBreak } from './sun-break.ts';
+import { createStandards, type Standards } from './standards.ts';
 import type { CampSmoke } from './camp-smoke.ts';
 import { createAwningFlutter, hangsInWind } from './awning-flutter.ts';
 import type { AwningFlutter } from './awning-flutter.ts';
@@ -482,8 +484,10 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
   if (air !== null) group.add(air.points);
   const beams: LightBeams | null = createLightBeams(content, zone);
+  const sun: SunBreak | null = createSunBreak(zone);
+  const standards: Standards | null = createStandards(content, zone, fadeSets);
   const smoke: CampSmoke | null = createCampSmoke(smokeFires, vents);
-  for (const shown of [mistWall?.group, dial?.mesh, beams?.mesh, smoke?.mesh]) if (shown !== undefined) group.add(shown);
+  for (const shown of [mistWall?.group, dial?.mesh, beams?.mesh, smoke?.mesh, sun?.group, standards?.group]) if (shown !== undefined) group.add(shown);
   const localWind: Vector2 = new Vector2();
   const life: LifeView = createLifeView(LIFE, authored ? placesFor(LIFE, zone.id, 'zone') : [], lifeDensity(1, quality === 'mobile'));
   group.add(life.group);
@@ -517,6 +521,8 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     dial?.dispose();
     air?.dispose();
     beams?.dispose();
+    sun?.dispose();
+    standards?.dispose();
     smoke?.dispose();
   };
   const stand = (scene: Scene, commitLandscape: CommitLandscape): ZoneView => {
@@ -584,16 +590,18 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
         for (const update of floating) update(GLOW_CLOCK.value);
         air?.update(time, world.player.pos.x, world.player.pos.z);
         beams?.update(time);
+        sun?.update(time, effectsDensity);
         embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
-        if (smoke !== null || awnings.length > 0) {
+        if (smoke !== null || standards !== null || awnings.length > 0) {
           const wind: Readonly<Vector2> = focus.wind ?? windAt(time, localWind);
+          standards?.update(time, wind, effectsDensity);
           smoke?.update(time, wind, effectsDensity);
           for (const awning of awnings) awning.flutter.update(time, wind.x * awning.windX + wind.y * awning.windZ, effectsDensity);
         }
         mistWall?.update(time, focus.flash);
         life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
         roofs.update(world.player.pos.x, world.player.pos.z, dt);
-        if (fadeSets.length > 0) setFadeTargets(fadeTargets(world.player.pos, world.monsters, world.ground, groundAt));
+        if (fadeSets.length > 0) setFadeTargets(fadeTargets(world.player.pos, world.monsters, world.ground, groundAt, world.npcs));
         lids.update(world.service, time, dt);
         for (const conditional of conditionals) {
           const wanted: boolean = conditional.wanted(world);

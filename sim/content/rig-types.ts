@@ -15,6 +15,7 @@ export interface RigPrivateClip extends RigStrikeClip {
 }
 
 export interface RigActionClip extends RigStrikeClip {
+  readonly whileLoading?: string;
   readonly private: RigPrivateClip | null;
   readonly others?: readonly RigStrikeClip[];
 }

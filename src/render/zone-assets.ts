@@ -1,4 +1,5 @@
 import { caveWallLook } from './cave-wall-look.ts';
+import { CAUSEWAYS, DRAPE_SURFACE } from './causeway.ts';
 import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherListed, crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
@@ -97,6 +98,7 @@ function modelsWith(landmarks: Landmarks, content: Content, zone: ZoneDef): Set<
 
 export function zoneSurfaces(content: Content, zone: ZoneDef, needs?: CharacterNeeds): Set<string> {
   const ids: Set<string> = new Set<string>(Object.values(zone.floors));
+  if ((CAUSEWAYS.get(zone.id)?.drapes.length ?? 0) > 0) ids.add(DRAPE_SURFACE);
   for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) for (const id of Object.values(kit.surfaces)) ids.add(id);
