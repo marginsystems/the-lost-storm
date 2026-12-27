@@ -7,8 +7,7 @@ import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
-import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
-import { plainHero } from '../../sim/appearance.ts';
+import { HERO, heroRig } from '../../sim/hero.ts';
 import { heroBase } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
@@ -102,8 +101,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const motion: MotionWatch = watchMotion();
   const dressedHero: HeroDresser = createHeroDresser(content, library, feather);
   const heroView = (loaded: LoadedRig, hero: PlayerState): HeroCombatView => {
-    const plain: boolean = plainHero(heroOf(content, hero.hero).id);
-    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
+    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, true);
     scene.add(view.rig.root);
     return withHeroCombat(view, scene, particles, blades);
   };

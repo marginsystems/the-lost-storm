@@ -23,6 +23,8 @@ const HONING = {
 } as const;
 
 const AXIS: string = 'varying float vWeaponAxis;';
+const INLAY: string = 'STORM_WEAPON_INLAY';
+const INCANDESCENCE: string = '#include <emissivemap_fragment>';
 const PHYSICAL: string = '#include <lights_physical_fragment>';
 const LIGHT: string = '#include <lights_fragment_end>';
 
@@ -58,6 +60,7 @@ export function finishWeapon(material: MeshStandardMaterial): boolean {
     }
   }
   if (material.metalness < HONING.metal) return false;
+  if (material.userData['weaponInlay'] === true) material.defines = { ...material.defines, [INLAY]: '' };
   material.envMapIntensity *= HONING.environment;
   return true;
 }
@@ -65,10 +68,27 @@ export function finishWeapon(material: MeshStandardMaterial): boolean {
 export function weaponReflection(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>): void {
   shader.uniforms['uMoonEdge'] = MOON_EDGE;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${AXIS}
+#ifdef ${INLAY}
+attribute float inlayHeat;
+varying float vInlayHeat;
+#endif
 void main() {
+  #ifdef ${INLAY}
+  vInlayHeat = inlayHeat;
+  #endif
   vWeaponAxis = position.y + position.x * ${HONING.angle};`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${AXIS}\n${MOON_EDGE_HEAD}\nvoid main() {`)
+    .replace('void main() {', `${AXIS}
+#ifdef ${INLAY}
+varying float vInlayHeat;
+#endif
+${MOON_EDGE_HEAD}
+void main() {`)
+    .replace(INCANDESCENCE, `${INCANDESCENCE}
+#ifdef ${INLAY}
+  totalEmissiveRadiance += vColor.rgb * vInlayHeat;
+#endif
+`)
     .replace(PHYSICAL, SURFACE)
     .replace(LIGHT, REFLECTION);
 }

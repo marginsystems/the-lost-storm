@@ -31,6 +31,7 @@ import { fitClip } from './clip-fit.ts';
 import { dressPiece, plainPanel } from './dress-piece.ts';
 import { tintWearPieces } from './wear-tints.ts';
 import { mergeRigidAlike, mergeSkinnedAlike } from './merge-alike.ts';
+import { fitWeapon } from './weapon-fittings.ts';
 import type { LoadedClipFile, PrivateAssets, PrivateClipDeps, PrivateClips, PrivateClipSource } from './private-clips.ts';
 import type { PrivateBodyClip, PrivateBodyFiles } from './private-bodies.ts';
 import { loadPrivateBody } from './private-bodies.ts';
@@ -434,10 +435,12 @@ export function dressAttachment(source: Object3D, dresser: Dresser, surfaces: Re
   return mergeRigidAlike(template);
 }
 
-async function loadAttachment(loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedAttachment> {
+async function loadAttachment(content: Content, loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedAttachment> {
   const model: LoadedModel = await loadKeptModel(loader, def.model, gate, undefined, lane);
   await gate.turn();
-  return { def, template: dressAttachment(model.scene, dresser, def.surfaces) };
+  const template: Object3D = dressAttachment(model.scene, dresser, def.surfaces);
+  fitWeapon(template, content, def, dresser);
+  return { def, template };
 }
 
 function usedRigs(content: Content): Set<string> {
@@ -488,7 +491,7 @@ function preloadWearables(content: Content): FramedWearable[] {
 export async function loadCharacters(loader: GLTFLoader, content: Content, dresser: Dresser, needs: CharacterNeeds): Promise<CharacterLibrary> {
   const [rigs, attachments, wearables]: [LoadedRig[], LoadedAttachment[], LoadedWearable[], boolean] = await Promise.all([
     Promise.all(rigDefs(content, needs.rigs).map((def: RigDef): Promise<LoadedRig> => loadRig(loader, def))),
-    Promise.all(attachmentDefs(content, needs.attachments).map((def: AttachmentDef): Promise<LoadedAttachment> => loadAttachment(loader, dresser, def))),
+    Promise.all(attachmentDefs(content, needs.attachments).map((def: AttachmentDef): Promise<LoadedAttachment> => loadAttachment(content, loader, dresser, def))),
     Promise.all(framedWearables(content, needs.wearables).map((worn: FramedWearable): Promise<LoadedWearable> => loadWearable(content, loader, dresser, worn.def, worn.frame))),
     casterSimplifierReady(),
   ]);
@@ -523,7 +526,7 @@ async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dress
       keepFirst(library.wearables, wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, lane));
     }),
     ...attachmentDefs(content, heldIds).map(async (def: AttachmentDef): Promise<void> => {
-      keepFirst(library.attachments, def.id, await loadAttachment(loader, dresser, def, gate, lane));
+      keepFirst(library.attachments, def.id, await loadAttachment(content, loader, dresser, def, gate, lane));
     }),
   ]);
 }
@@ -539,7 +542,7 @@ export function remainingLoads(loader: GLTFLoader, content: Content, dresser: Dr
   return [
     ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => keepFirst(library.rigs, def.id, await loadRig(loader, def, gate)) })),
     ...wearLoads(loader, content, dresser, library, preloadWearables(content), gate),
-    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => keepFirst(library.attachments, def.id, await loadAttachment(loader, dresser, def, gate, 'background')) })),
+    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => keepFirst(library.attachments, def.id, await loadAttachment(content, loader, dresser, def, gate, 'background')) })),
   ];
 }
 

@@ -136,7 +136,9 @@ export const STRAND_FRAGMENT: string = [
   `    light = vec3(1.0) * core * uCore * ${glsl(STRANDS.coreBoost)} + sheath * (body * ${glsl(STRANDS.sheathBoost)} + split * ${glsl(STRANDS.branchGlow)}) + uColor * halo * uGlow * ${glsl(STRANDS.haloBoost)};`,
   '    light *= 1.0 - smoothstep(0.76, 1.0, abs(vSide));',
   '  }',
-  '  gl_FragColor = vec4(light * uStrength * vWeight * reach, 1.0);',
+  '  vec3 emission = light * uStrength * vWeight * reach;',
+  '  float coverage = clamp(max(emission.r, max(emission.g, emission.b)), 0.0, 1.0);',
+  '  gl_FragColor = vec4(emission, coverage);',
   '}',
 ].join('\n');
 
@@ -312,6 +314,7 @@ function createSlot(indices: readonly number[]): Slot {
     side: DoubleSide,
     forceSinglePass: true,
     blending: AdditiveBlending,
+    premultipliedAlpha: true,
   });
   const mesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(geometry, material);
   mesh.frustumCulled = false;

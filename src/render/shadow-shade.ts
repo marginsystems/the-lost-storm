@@ -101,7 +101,9 @@ export function shadedCopy(source: MeshStandardMaterial, glow: RigGlow): MeshSta
     shader.fragmentShader = shadeFragment(shader.fragmentShader);
     if (honed) weaponReflection(shader);
   };
-  material.customProgramCacheKey = (): string => honed ? SHADOW_SHADE.programKey + '-honed' : SHADOW_SHADE.programKey;
+  const finish: string = material.userData['weaponInlay'] === true ? '-honed-inlay' : '-honed';
+  const key: string = honed ? SHADOW_SHADE.programKey + finish : SHADOW_SHADE.programKey;
+  material.customProgramCacheKey = (): string => key;
   markSeeThrough(material);
   return material;
 }

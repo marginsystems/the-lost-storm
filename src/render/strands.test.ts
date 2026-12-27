@@ -65,6 +65,7 @@ void test('a look widens its strand and softens its core through the material', 
   assert.ok(child instanceof Mesh);
   const material: unknown = child.material;
   assert.ok(material instanceof ShaderMaterial);
+  assert.equal(material.premultipliedAlpha, true);
   assert.equal(material.uniforms['uWidth']?.value, STRANDS.width * 2);
   assert.equal(material.uniforms['uCore']?.value, 0.25);
 });

@@ -12,7 +12,7 @@ export const BLADE_SAMPLER = {
 } as const;
 
 export interface BladeSampler {
-  path(clip: AnimationClip, impact: number): BladePath | null;
+  path(clip: AnimationClip, impact: number, blade?: Blade): BladePath | null;
 }
 
 export type BladeRig = Pick<RigInstance, 'def' | 'model' | 'root' | 'inHands'>;
@@ -132,8 +132,7 @@ export function createBladeSampler(rig: RigInstance): BladeSampler {
   let known: Map<string, BladePath | null> = new Map<string, BladePath | null>();
   let heldAs: Object3D | null = null;
   return {
-    path(clip: AnimationClip, impact: number): BladePath | null {
-      const blade: Blade | null = heldBlade(rig);
+    path(clip: AnimationClip, impact: number, blade: Blade | null = heldBlade(rig)): BladePath | null {
       if (blade === null) return null;
       if (blade.holder !== heldAs) {
         known = new Map<string, BladePath | null>();

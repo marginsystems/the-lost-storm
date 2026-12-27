@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Group, Vector3 } from 'three';
+import { must } from '../../test/support.ts';
+import { createBladeContact } from './blade-contact.ts';
+import { BLADE_PATH, type BladeFrame, type BladePath } from './blade-path.ts';
+
+void test('the trail follows the live blade relative to the actor while earlier steel stays on its arc', (): void => {
+  const root: Group = new Group();
+  const hand: Group = new Group();
+  root.add(hand);
+  root.position.set(4, 1, 6);
+  root.rotation.y = 1.08;
+  root.scale.setScalar(1.2);
+  root.updateMatrixWorld(true);
+  const tip: Vector3 = new Vector3(0, 1, 0);
+  const hilt: Vector3 = new Vector3(0, 0.2, 0);
+  const frames: BladeFrame[] = Array.from({ length: BLADE_PATH.segments + 1 }, (_, i: number): BladeFrame => ({ time: i / BLADE_PATH.segments, tip, hilt }));
+  const path: BladePath = { frames, from: 0, to: 1 };
+  const contact = createBladeContact();
+  const blade = { holder: hand, size: 1, tip, hilt };
+  contact.begin(path, blade);
+  hand.rotation.z = Math.PI / 2;
+  const first: BladeFrame = must(contact.follow(root.matrixWorld, 0.5)[BLADE_PATH.segments / 2], 'first contact');
+  assert.ok(Math.abs(first.tip.x + 1) < 1e-6);
+  assert.ok(Math.abs(first.hilt.x + 0.2) < 1e-6);
+  hand.rotation.z = 0;
+  const end: BladeFrame = must(contact.follow(root.matrixWorld, 1)[BLADE_PATH.segments], 'recovery');
+  assert.ok(Math.abs(end.tip.y - 1) < 1e-6);
+  assert.ok(Math.abs(first.tip.x + 1) < 1e-6);
+  assert.equal(tip.x, 0);
+  contact.begin(path, blade);
+  assert.equal(first.tip.x, 0);
+});

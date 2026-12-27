@@ -35,6 +35,7 @@ export interface WearableDef {
   readonly overlay?: WearOverlay;
   readonly region: WearRegion;
   readonly covers: readonly WearRegion[];
+  readonly skirtCut?: 'mini' | 'uniform';
   readonly showsFringe?: boolean;
   readonly frames?: readonly string[];
   readonly fit: string | null;

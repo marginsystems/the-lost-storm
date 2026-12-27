@@ -43,6 +43,7 @@ import { coastSpin, releaseYaw, type SpinRelease } from './spin-pace.ts';
 import { continueSpin, enterSpin, SPIN_CLIPS, spinBlend, spinWeight, type SpinPlayback } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 import { createHeroDrive, type HeroDrive } from './hero-drive.ts';
+import { heroStrike, strikeBias } from './hero-strike.ts';
 
 export const ACTOR = {
   turnRate: 22,
@@ -199,14 +200,18 @@ function primeClips(rig: RigInstance, fall: BodyFall): void {
   if (rig.clips.rise !== null) rig.mixer.clipAction(rig.clips.rise);
 }
 
-function playAction(clips: ClipPlayer, entry: ActionClip, heroTiming: boolean, windup: number, recovery: number, coiled: boolean): number {
+function playAction(clips: ClipPlayer, entry: ActionClip, animation: string, heroTiming: boolean, windup: number, recovery: number, coiled: boolean): number {
   const timed: boolean = entry.impactTime > 0 && windup > 0;
   const tail: number = heroTiming ? ACTOR.heroTail : ACTOR.actionTail;
   const fade: number = timed ? Math.min(heroTiming ? ACTOR.heroBlend : ACTOR.actionFade, windup) : ACTOR.actionFade;
   const rate: number = timed ? Math.min(entry.impactTime / windup, ACTOR.maxActionSpeed) : 1;
   clips.play(entry.clip, fade, rate, true, true);
   if (timed && rate === ACTOR.maxActionSpeed) clips.current().time = Math.max(0, entry.impactTime - rate * windup);
-  if (timed) clips.followWith({ duration: windup, rate, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed), ...(coiled ? { bias: coilBias(windup) } : {}) });
+  if (timed) {
+    const bias: number | undefined = coiled ? coilBias(windup) : heroTiming ? strikeBias(heroStrike(animation), rate, ACTOR.maxActionSpeed) : undefined;
+    const speed: number = clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed);
+    clips.followWith({ duration: windup, rate, left: windup, speed, ...(bias === undefined ? {} : { bias }) });
+  }
   return windup + recovery + tail;
 }
 
@@ -237,9 +242,9 @@ function createStrideBody(root: Object3D, joints: BodyJoints, heroTiming: boolea
     lean(actor: ActorPose, dt: number, step: number, before: number, yaw: number, enabled: boolean, hero: boolean, transfer: AnimationAction | null): void {
       const running: boolean = enabled && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && joints.upperChest !== undefined) runningLean = createRunningLean(joints.upperChest);
-      outgoing = transfer === null ? 0 : 1 - transfer.getEffectiveWeight();
+      outgoing = !hero || transfer === null ? 0 : 1 - transfer.getEffectiveWeight();
       runningLean?.apply(enabled, actor.gait, before, yaw, dt, actor.stoppingIn, outgoing);
-      drive?.step(step, yaw, angleBetween(before, yaw), hero && enabled, transfer !== null);
+      drive?.step(step, yaw, angleBetween(before, yaw), hero && enabled, transfer !== null, hero);
     },
     plant(actor: ActorPose, dt: number, floor: number, walking: boolean, jog: number): void {
       if (walking && actor.gait > 0) contacts ??= strideContact(root, scale, heroTiming);
@@ -363,8 +368,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const shared: boolean = eligible && options.striking !== true && oneShot <= 0 && flinchLeft <= 0 && source.knockTime <= 0;
       const walking: boolean = (shared || (heroTiming && options.runningLean !== undefined)) && !dead && !lying && !spinning && !source.busy && !source.held && (source.motion === 'stride' || source.motion === 'still');
       const hero: boolean = heroTiming && options.runningLean !== undefined && options.reducePhysiqueMotion !== true && options.seen;
-      const striking: boolean = hero && acting !== null && source.busy && !dead && !lying && !spinning && !source.held && (source.motion === 'stride' || source.motion === 'still');
-      const actor: ActorPose = sample(source, dt, walking, shared || hero, eligible || striking ? steering.release() : 0);
+      const striking: boolean = heroTiming && source.busy && !dead && !lying && !spinning && (source.motion === 'stride' || source.motion === 'still');
+      const actor: ActorPose = sample(source, dt, walking, shared || hero, eligible || (hero && striking && acting !== null && acting !== spinPose && !source.held) ? steering.release() : 0);
       const weighted: boolean = options.runningLean === true || (walking && shared);
       recoil.step(dt);
       body.restore();
@@ -464,7 +469,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose, dead);
       const canLean: boolean = weighted && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
-      body.lean(actor, dt, step ?? 0, beforeYaw, yaw, canLean, hero, striking && acting === clips.current() ? acting : null);
+      body.lean(actor, dt, step ?? 0, beforeYaw, yaw, canLean, hero && !dead && !posing && !spinning, striking && acting !== spinPose && acting === clips.current() ? acting : null);
       if (!posing) recoil.apply(turnY);
       if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
       body.plant(actor, dt, options.floor, walking && canLean, stride.jog());
@@ -524,7 +529,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const entry: ActionClip | undefined = nextActionClip(rig, animation);
       if (dead || entry === undefined) return false;
       coasting = false;
-      oneShot = playAction(clips, entry, heroTiming, windup, recovery, coiled);
+      oneShot = playAction(clips, entry, animation, heroTiming, windup, recovery, coiled);
       body.start(animation, windup, recovery);
       spinLayers?.delete(clips.current());
       if (clips.current() === spinPose) spinPose = null;

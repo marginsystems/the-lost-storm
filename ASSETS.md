@@ -174,6 +174,8 @@ node tools/shrink-textures.ts 1024 public/models/characters/wight_man.glb public
 node tools/compress-models.ts public/models/characters/wight_man.glb public/models/characters/wight_woman.glb
 ```
 
+For both wights, match the skull and neck UVs to `public/models/characters/wight_man.glb` at `fe16129b8dd2d7d57acf530fb1a16bc7ce12673f`, copy its `skull` and `bone` materials with their 1024 px base colour, tangent-space normal and packed roughness maps and `heroSurface` flag, then run `node tools/phone-models.ts` for the phone copies.
+
 Build the head pieces from the two bodies already in this repository (no outside sources):
 
 ```bash
@@ -447,6 +449,7 @@ node tools/phone-models.ts
 | `public/models/phone/props/table.glb` | Phone copy of table | `public/models/props/table.glb` | CC0 1.0 |
 | `public/models/phone/world/descent.glb` | Phone copy of descent | `public/models/world/descent.glb` | MIT |
 | `public/models/phone/characters/wight_man.glb` | A phone's copy of the wight's skull | `public/models/characters/wight_man.glb`, listed above | CC BY 4.0 |
+| `public/models/phone/characters/wight_woman.glb` | The woman wight's skull, eyes and neck bones on phones | `public/models/characters/wight_woman.glb`, listed above | CC BY 4.0 |
 | `public/models/phone/weapons/millwheel.glb` | A phone's copy of The Millwheel | `public/models/weapons/millwheel.glb`, listed below | CC0 1.0 |
 | `public/models/phone/wear/mage/crops.glb` | A phone's copy of the Mage's short outfits | `public/models/wear/mage/crops.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base outfit and CC0 1.0 for the original armour geometry and textures |
 | `public/models/phone/wear/mage/default.glb` | A phone's copy of the Mage's starting outfit | `public/models/wear/mage/default.glb`, listed above | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |

@@ -1,6 +1,5 @@
 import { Color, type OrthographicCamera, type Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { plainHero } from '../../sim/appearance.ts';
 import type { Content, SkillDef, SkillTreeNodeDef, SkillVariant, WeaponGroup } from '../../sim/content/types.ts';
 import { HERO, heroRig } from '../../sim/hero.ts';
 import { heldGear, heroBase, lookOf, type Look } from '../../sim/wear.ts';
@@ -121,7 +120,7 @@ interface SkillFigure extends StudioFigure {
 function stageSkill(world: World, player: PlayerState, library: CharacterLibrary, loaded: LoadedRig, scene: Scene, camera: OrthographicCamera, selected: () => SkillDef, settings: () => PreviewOptions): SkillFigure {
   const rig: RigInstance = createHeroDresser(world.content, library, false)(loaded, player, player.equipped, 'together');
   const particles: OwnedParticles = createParticles(scene, (): number => 0);
-  const actor: HeroCombatView = withHeroCombat(createActorView(rig, HERO.size, FRAME.attack, undefined, undefined, plainHero(player.hero)), scene, particles, createBladeSwings(scene));
+  const actor: HeroCombatView = withHeroCombat(createActorView(rig, HERO.size, FRAME.attack, undefined, undefined, true), scene, particles, createBladeSwings(scene));
   const floor: GroundLight = createGroundLight(new Color(...FRAME.shade), { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, FRAME.floor, 'shade');
   const base: number = floor.mesh.scale.x;
   floor.mesh.renderOrder = 0;

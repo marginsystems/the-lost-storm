@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { BodyJoints } from './body-joints.ts';
+import { heroStrike, strikeTurn, type Strike } from './hero-strike.ts';
 import { easeInOut } from './motion-blend.ts';
 import { turnInWorld, type TurnSpare } from './root-turn.ts';
 
@@ -8,110 +9,160 @@ const DRIVE = {
   turnLimit: 0.55,
   head: 0.63,
   chest: 0.37,
-  counter: 0.54,
+  counter: 0.65,
   lead: 0.026,
   settle: 0.055,
   release: 0.08,
+  handover: 0.47,
   quiet: 0.0004,
-  light: 0.082,
-  heavy: 0.14,
-  cast: 0.068,
-  gather: 0.6,
-  follow: 0.79,
-  finish: 0.24,
-  reach: 0.32,
 } as const;
 
-const UP: Vector3 = new Vector3(0, 1, 0);
+const FLAT_RIG = {
+  chest: ['DEF-spine.003', 'DEF-spine003'],
+  carry: ['DEF-upper_arm', 'DEF-shoulder', 'DEF-breast', 'DEF-wep_hand', 'DEF-hair'],
+  hair: 'DEF-hair',
+} as const;
 
-interface DriveJoint {
+interface LooseJoint {
   readonly bone: Object3D;
-  readonly before: Quaternion;
+  readonly position: Vector3;
+  readonly rotation: Quaternion;
+}
+
+interface LooseBody {
+  readonly parent: Object3D;
+  readonly body: readonly LooseJoint[];
+  readonly hair: readonly LooseJoint[];
 }
 
 export interface HeroDrive {
   start(animation: string, windup: number, recovery: number): void;
   restore(): void;
-  step(dt: number, heading: number, turn: number, running: boolean, acting: boolean): void;
+  step(dt: number, heading: number, turn: number, running: boolean, acting: boolean, enabled?: boolean): void;
 }
 
-function driveJoint(bone: Object3D | undefined): DriveJoint | null {
-  return bone === undefined ? null : { bone, before: new Quaternion() };
+function looseBody(chest: Object3D): LooseBody | null {
+  for (let parent: Object3D | null = chest.parent; parent !== null; parent = parent.parent) {
+    const body: LooseJoint[] = [];
+    for (const bone of parent.children) {
+      if (FLAT_RIG.carry.some((prefix: string): boolean => bone.name.startsWith(prefix))) body.push({ bone, position: new Vector3(), rotation: new Quaternion() });
+    }
+    if (body.length > 0) return { parent, body, hair: body.filter(({ bone }: LooseJoint): boolean => bone.name.startsWith(FLAT_RIG.hair)) };
+  }
+  return null;
 }
 
-function exertion(animation: string): number {
-  if (animation.startsWith('slam')) return DRIVE.heavy;
-  if (animation === 'attack' || animation.startsWith('attack_') || animation === 'sweep') return DRIVE.light;
-  if (animation === 'cast' || animation.startsWith('cast_')) return DRIVE.cast;
-  return 0;
-}
-
-function pulse(phase: number, peak: number): number {
-  return easeInOut(phase <= peak ? phase / peak : (1 - phase) / (1 - peak));
-}
-
-export function createHeroDrive(joints: Pick<BodyJoints, 'upperChest' | 'head'>): HeroDrive {
-  const head: DriveJoint | null = driveJoint(joints.head);
-  const chest: DriveJoint | null = driveJoint(joints.upperChest);
+export function createHeroDrive({ upperChest, head }: Pick<BodyJoints, 'upperChest' | 'head'>): HeroDrive {
+  const parent: Object3D | undefined = upperChest?.parent ?? undefined;
+  const separate: boolean = parent !== undefined && FLAT_RIG.chest.some((name: string): boolean => name === parent.name);
+  const chest: Object3D | undefined = separate ? parent : upperChest;
+  const loose: LooseBody | null = separate && chest !== undefined ? looseBody(chest) : null;
   const spare: TurnSpare = { q: new Quaternion(), turn: new Quaternion(), v: new Vector3() };
-  const side: Vector3 = new Vector3();
+  const chestBefore: Quaternion = new Quaternion();
+  const headBefore: Quaternion = new Quaternion();
+  const pivot: Vector3 = new Vector3();
+  const axis: Vector3 = new Vector3();
+  const pose: Vector3 = new Vector3();
+  const outgoing: Vector3 = new Vector3();
   let applied: boolean = false;
   let aim: number = 0;
-  let power: number = 0;
+  let strike: Strike | null = null;
   let contact: number = 0;
   let finish: number = 0;
   let elapsed: number = 0;
   let blend: number = 0;
-  let startPitch: number = 0;
+  let joined: number = 0;
   let startAim: number = 0;
-  let pitch: number = 0;
+  let interrupted: boolean = false;
+
+  const join = (duration: number): void => {
+    blend = Math.min(DRIVE.release, duration * DRIVE.handover);
+    joined = elapsed;
+    outgoing.copy(pose);
+    startAim = aim;
+  };
+
+  const rotate = (bone: Object3D, before: Quaternion, followers: readonly LooseJoint[] | undefined): void => {
+    before.copy(bone.quaternion);
+    const angle: number = axis.length();
+    if (angle === 0) return;
+    axis.divideScalar(angle);
+    turnInWorld(bone, axis, angle, spare);
+    if (loose === null || followers === undefined || followers.length === 0) return;
+    loose.parent.worldToLocal(bone.getWorldPosition(pivot));
+    loose.parent.getWorldQuaternion(spare.q);
+    spare.v.copy(axis).applyQuaternion(spare.q.invert()).normalize();
+    spare.turn.setFromAxisAngle(spare.v, angle);
+    for (const child of followers) {
+      child.bone.position.sub(pivot).applyQuaternion(spare.turn).add(pivot);
+      child.bone.quaternion.premultiply(spare.turn);
+    }
+  };
 
   return {
     start(animation: string, windup: number, recovery: number): void {
       elapsed = 0;
-      power = windup > 0 ? exertion(animation) : 0;
+      strike = heroStrike(animation);
       contact = windup;
-      finish = Math.min(DRIVE.finish, recovery);
-      blend = Math.min(DRIVE.release, windup);
-      startPitch = pitch;
-      startAim = aim;
+      finish = recovery;
+      interrupted = false;
+      join(windup);
     },
     restore(): void {
       if (!applied) return;
-      if (head !== null) head.bone.quaternion.copy(head.before);
-      if (chest !== null) chest.bone.quaternion.copy(chest.before);
+      head?.quaternion.copy(headBefore);
+      chest?.quaternion.copy(chestBefore);
+      if (loose !== null) {
+        for (const { bone, position, rotation } of loose.body) {
+          bone.position.copy(position);
+          bone.quaternion.copy(rotation);
+        }
+      }
       applied = false;
     },
-    step(dt: number, heading: number, turn: number, running: boolean, acting: boolean): void {
+    step(dt: number, heading: number, turn: number, running: boolean, acting: boolean, enabled: boolean = true): void {
+      if (!enabled) {
+        if (acting) elapsed += dt;
+        pose.setScalar(0);
+        aim = 0;
+        interrupted = true;
+        return;
+      }
       if (acting && contact > 0) {
-        elapsed += dt;
-        const carry: number = 1 - easeInOut(elapsed / blend);
-        const load: number = elapsed < contact ? -pulse(elapsed / contact, DRIVE.gather) : 0;
-        const strike: number = finish > 0 && elapsed >= contact ? pulse((elapsed - contact) / finish, DRIVE.reach) * DRIVE.follow : 0;
-        pitch = startPitch * carry + power * (load + strike);
-        aim = startAim * carry;
-      } else if (running) {
-        contact = 0;
-        if (dt > 0) {
-          const want: number = Math.min(DRIVE.turnLimit, Math.max(-DRIVE.turnLimit, turn * DRIVE.glance / dt));
-          const gain: number = -Math.expm1(-dt / (Math.abs(want) > Math.abs(aim) ? DRIVE.lead : DRIVE.settle));
-          aim += (want - aim) * gain;
-          pitch *= Math.exp(-dt / DRIVE.settle);
+        if (interrupted) {
+          join(elapsed < contact ? contact - elapsed : finish);
+          interrupted = false;
         }
+        elapsed += dt;
+        const carry: number = blend > 0 ? 1 - easeInOut((elapsed - joined) / blend) : 0;
+        strikeTurn(pose, strike, elapsed, contact, finish);
+        pose.lerp(outgoing, carry);
+        aim = startAim * carry;
       } else {
-        aim = pitch = contact = 0;
+        interrupted = true;
+        const want: number = running && dt > 0 ? Math.min(DRIVE.turnLimit, Math.max(-DRIVE.turnLimit, turn * DRIVE.glance / dt)) : 0;
+        const gain: number = -Math.expm1(-dt / (Math.abs(want) > Math.abs(aim) ? DRIVE.lead : DRIVE.settle));
+        aim += (want - aim) * gain;
+        pose.multiplyScalar(Math.exp(-dt / DRIVE.lead));
       }
-      if (Math.max(Math.abs(aim), Math.abs(pitch)) < DRIVE.quiet) return;
-      side.set(Math.cos(heading), 0, -Math.sin(heading));
-      if (chest !== null) {
-        chest.before.copy(chest.bone.quaternion);
-        turnInWorld(chest.bone, UP, aim * DRIVE.chest, spare);
-        turnInWorld(chest.bone, side, pitch, spare);
+      if (Math.max(Math.abs(aim), pose.length()) < DRIVE.quiet) return;
+      const c: number = Math.cos(heading);
+      const s: number = Math.sin(heading);
+      const x: number = pose.x * c + pose.z * s;
+      const z: number = pose.z * c - pose.x * s;
+      if (loose !== null) {
+        for (const { bone, position, rotation } of loose.body) {
+          position.copy(bone.position);
+          rotation.copy(bone.quaternion);
+        }
       }
-      if (head !== null) {
-        head.before.copy(head.bone.quaternion);
-        turnInWorld(head.bone, UP, aim * DRIVE.head, spare);
-        turnInWorld(head.bone, side, -pitch * DRIVE.counter, spare);
+      if (chest !== undefined) {
+        axis.set(x, aim * DRIVE.chest + pose.y, z);
+        rotate(chest, chestBefore, loose?.body);
+      }
+      if (head !== undefined) {
+        axis.set(-x * DRIVE.counter, aim * DRIVE.head - pose.y * DRIVE.counter, -z * DRIVE.counter);
+        rotate(head, headBefore, loose?.hair);
       }
       applied = true;
     },

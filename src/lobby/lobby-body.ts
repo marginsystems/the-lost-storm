@@ -137,7 +137,7 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
   const made = (): RigInstance => {
     if (rig !== null) return rig;
     const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
-    const next: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
+    const next: RigInstance = instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
     next.root.rotation.y = LOBBY_BODY.facing;
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
     const mage: boolean = look.rig === MAGE_RIG;

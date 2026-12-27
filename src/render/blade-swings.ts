@@ -3,6 +3,7 @@ import { Color } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { ActionState } from '../../sim/world/types.ts';
 import { actionClip } from './actor-clips.ts';
+import { createBladeContact, type BladeContact } from './blade-contact.ts';
 import type { BladePath } from './blade-path.ts';
 import { headAt } from './blade-path.ts';
 import type { Blade, BladeSampler } from './blade-sampler.ts';
@@ -38,6 +39,7 @@ export interface BladeSwings {
 
 interface Running {
   readonly trail: BladeTrail;
+  readonly holder: Object3D;
   readonly path: BladePath;
   readonly clip: ActionClip;
 }
@@ -53,6 +55,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
     monsters,
     drew: (actorId: number): boolean => drawn.has(actorId) || monsters.drew(actorId),
     join(rig: RigInstance): BladeSwing {
+      const contact: BladeContact = createBladeContact();
       const sampler: BladeSampler = createBladeSampler(rig);
       const trails: readonly BladeTrail[] = Array.from({ length: BLADE_SWINGS.trails }, (): BladeTrail => createBladeTrail());
       const gleam: WeaponGleam = createWeaponGleam();
@@ -82,14 +85,17 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
       };
       const start = (animation: string, skill: SkillDef): void => {
         const clip: ActionClip | undefined = actionClip(rig, animation);
-        const path: BladePath | null = clip === undefined ? null : sampler.path(clip.clip, clip.impactTime);
+        const blade: Blade | null = heldBlade(rig);
+        if (blade === null || clip === undefined) return;
+        const path: BladePath | null = sampler.path(clip.clip, clip.impactTime, blade);
         const trail: BladeTrail | undefined = trails[next];
-        if (clip === undefined || path === null || trail === undefined) return;
+        if (path === null || trail === undefined) return;
         next = (next + 1) % trails.length;
         tint.set(skill.vfx.color);
         if (skill.damage.type === 'physical' && skill.vfx.lightning === null) bladeTint(tint, tint);
         trail.start({ path, color: skill.vfx.lightning === null ? tint : charged(tint), weight: heft(skill.shake) });
-        running = { trail, path, clip };
+        contact.begin(path, blade);
+        running = { trail, path, clip, holder: blade.holder };
         if (owner !== null) drawn.add(owner);
       };
       return {
@@ -114,6 +120,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
               rig.root.updateWorldMatrix(true, false);
               trail.follow(rig.root.matrixWorld);
               const head: number = headAt(path, action.time);
+              if (head > 0 && action.time <= path.to && held?.includes(running.holder) === true) trail.trace(contact.follow(rig.root.matrixWorld, head));
               trail.step(dt, head);
               if (head >= 1 || !trail.live()) running = null;
               for (const other of trails) if (other !== trail) other.step(dt, 0);
