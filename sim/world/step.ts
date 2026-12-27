@@ -15,6 +15,7 @@ import { stepBurns } from './burn.ts';
 import { stepHeat } from './heat.ts';
 import { stepHazards } from './hazards.ts';
 import { removeCorpses, stepMonster, stepSurge } from './monsters.ts';
+import { beginMonsterFrame, endMonsterFrame, moveLivingInFrame, type MonsterFrame } from './monster-index.ts';
 import { stepPackReturns } from './pack-return.ts';
 import { stepWaitingPacks } from './packs.ts';
 import { stepExploration } from './exploration.ts';
@@ -108,60 +109,66 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   }
   stepVoid(world, dt);
   stepExploration(world);
-  const pursuit = pursuitGroup(world);
-  for (const monster of world.monsters) {
-    const from: Vec2 = { x: monster.pos.x, z: monster.pos.z };
-    starts.set(monster, from);
-    stepMonster(world, monster, dt * timeScaleOf(world, monster), dt, pursuit);
-    strides.set(monster, strideOf(monster, from));
+  const frame: MonsterFrame = beginMonsterFrame(world);
+  try {
+    const pursuit = pursuitGroup(world);
+    for (const monster of world.monsters) {
+      const from: Vec2 = { x: monster.pos.x, z: monster.pos.z };
+      starts.set(monster, from);
+      stepMonster(world, monster, dt * timeScaleOf(world, monster), dt, pursuit);
+      if (monster.pos.x !== from.x || monster.pos.z !== from.z) moveLivingInFrame(frame, monster);
+      strides.set(monster, strideOf(monster, from));
+    }
+    separateActors(world, dt, strides);
+    stepProjectiles(world, dt);
+    stepHazards(world, dt);
+    stepEchoes(world, dt);
+    stepMinions(world, dt, strikeFrom);
+    stepAreas(world, dt);
+    stepHeat(world);
+    stepBurns(world, dt);
+    bindEchoes(world, dt, starts);
+    keepOut(world);
+    keepOutOfWards(world);
+    holdBehindWalls(world, starts);
+    holdHero(world, start, bubble);
+    settleGaits(starts, dt);
+    stepDeath(world, dt);
+    for (const ground of world.ground) ground.age += dt;
+    removeCorpses(world);
+    stepTailwind(world, dt);
+    stepSurge(world, dt);
+    stepPackReturns(world, dt);
+    stepWaitingPacks(world);
+    stepScene(world, dt);
+    easeLeaving(world, dt);
+    stepWards(world, dt);
+    stepMoments(world, dt);
+    stepPorter(world, dt, context?.steerPorter);
+    stepNpcs(world, dt);
+    stepBosses(world);
+    stepDescent(world);
+    stepWardenMark(world);
+    stepWardenKind(world);
+    stepBossPortals(world);
+    stepStair(world);
+    stepVoices(world);
+    stepTriggers(world);
+    stepQuests(world);
+    syncStoryWards(world);
+    stepFlash(world, dt);
+    for (const hero of partyMembers(world)) {
+      learnSkills(world, hero);
+      grantPoints(world, hero);
+    }
+    stepTrade(world);
+    stepGlitch(world, dt);
+    recordPath(world, dt);
+    stepTally(world, dt);
+    stepChannelTrails(world);
+    endChannels(world);
+  } finally {
+    endMonsterFrame(world);
   }
-  separateActors(world, dt, strides);
-  stepProjectiles(world, dt);
-  stepHazards(world, dt);
-  stepEchoes(world, dt);
-  stepMinions(world, dt, strikeFrom);
-  stepAreas(world, dt);
-  stepHeat(world);
-  stepBurns(world, dt);
-  bindEchoes(world, dt, starts);
-  keepOut(world);
-  keepOutOfWards(world);
-  holdBehindWalls(world, starts);
-  holdHero(world, start, bubble);
-  settleGaits(starts, dt);
-  stepDeath(world, dt);
-  for (const ground of world.ground) ground.age += dt;
-  removeCorpses(world);
-  stepTailwind(world, dt);
-  stepSurge(world, dt);
-  stepPackReturns(world, dt);
-  stepWaitingPacks(world);
-  stepScene(world, dt);
-  easeLeaving(world, dt);
-  stepWards(world, dt);
-  stepMoments(world, dt);
-  stepPorter(world, dt, context?.steerPorter);
-  stepNpcs(world, dt);
-  stepBosses(world);
-  stepDescent(world);
-  stepWardenMark(world);
-  stepWardenKind(world);
-  stepBossPortals(world);
-  stepStair(world);
-  stepVoices(world);
-  stepTriggers(world);
-  stepQuests(world);
-  syncStoryWards(world);
-  stepFlash(world, dt);
-  for (const hero of partyMembers(world)) {
-    learnSkills(world, hero);
-    grantPoints(world, hero);
-  }
-  stepTrade(world);
-  stepGlitch(world, dt);
-  recordPath(world, dt);
-  stepTally(world, dt);
-  stepChannelTrails(world);
-  endChannels(world);
   return world.events;
 }

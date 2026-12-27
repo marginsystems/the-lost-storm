@@ -1,6 +1,6 @@
 import { clamp, distance, type Vec2 } from '../math.ts';
 import { lineWalkable, routedGrid } from '../nav/grid.ts';
-import { crowdGrid, neighboursAfter, type CrowdGrid } from './crowd-grid.ts';
+import { crowdGrid, neighboursAfterView, type CrowdGrid } from './crowd-grid.ts';
 import { ledAim } from './lead.ts';
 import type { Actor, MonsterState, World } from './types.ts';
 
@@ -39,11 +39,15 @@ export function pursuitGoal(world: World, group: Pursuit | null, m: MonsterState
   let aligned = 0;
   let blocked = false;
   let crowd = 0;
-  for (const index of neighboursAfter(group.grid, m.pos, -1)) {
-    const other = group.members[index];
+  const reachSq: number = PACK.reach * PACK.reach;
+  const near: Int32Array = neighboursAfterView(group.grid, m.pos, -1);
+  for (let i: number = 0; i < near.length; i += 1) {
+    const index: number | undefined = near[i];
+    const other = index === undefined ? undefined : group.members[index];
     if (other === undefined || other === m) continue;
     const dx = other.pos.x - m.pos.x;
     const dz = other.pos.z - m.pos.z;
+    if (dx * dx + dz * dz >= reachSq) continue;
     const separation = Math.hypot(dx, dz);
     if (separation >= PACK.reach) continue;
     const ahead = dx * x + dz * z;

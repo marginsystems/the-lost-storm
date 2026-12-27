@@ -582,6 +582,25 @@ export function steerAction(world: World, actor: Actor, aim: ReadonlyVec2): void
   action.target = { x: actor.pos.x + toward.x * reach, z: actor.pos.z + toward.z * reach };
 }
 
+const HIT_SET_FROM: number = 8;
+const HIT_SETS: WeakMap<number[], Set<number>> = new WeakMap<number[], Set<number>>();
+
+function alreadyHit(hitIds: number[], id: number): boolean {
+  if (hitIds.length < HIT_SET_FROM) return hitIds.includes(id);
+  let seen: Set<number> | undefined = HIT_SETS.get(hitIds);
+  if (seen === undefined || seen.size !== hitIds.length) {
+    seen = new Set<number>(hitIds);
+    HIT_SETS.set(hitIds, seen);
+  }
+  return seen.has(id);
+}
+
+function markHit(hitIds: number[], id: number): void {
+  hitIds.push(id);
+  const seen: Set<number> | undefined = HIT_SETS.get(hitIds);
+  if (seen !== undefined) seen.add(id);
+}
+
 function stepProjectile(world: World, projectile: ProjectileState, dt: number): boolean {
   const delivery = projectile.skill.delivery;
   if (delivery.type !== 'projectile') return false;
@@ -598,11 +617,11 @@ function stepProjectile(world: World, projectile: ProjectileState, dt: number): 
       world.events.push({ type: 'projectile_end', id: projectile.id, pos: { ...projectile.pos }, hit: true, skill: projectile.skill });
       return false;
     }
-    const near: TargetFilter = (target: Actor): boolean => !projectile.hitIds.includes(target.id) && !(Math.hypot(target.pos.x - projectile.pos.x, target.pos.z - projectile.pos.z) > delivery.radius + target.radius);
+    const near: TargetFilter = (target: Actor): boolean => !alreadyHit(projectile.hitIds, target.id) && !(Math.hypot(target.pos.x - projectile.pos.x, target.pos.z - projectile.pos.z) > delivery.radius + target.radius);
     for (const target of targetsWhere(world, { sourceId: projectile.ownerId, faction: projectile.faction, from: projectile.from }, near)) {
-      if (projectile.hitIds.includes(target.id)) continue;
+      if (alreadyHit(projectile.hitIds, target.id)) continue;
       if (Math.hypot(target.pos.x - projectile.pos.x, target.pos.z - projectile.pos.z) > delivery.radius + target.radius) continue;
-      projectile.hitIds.push(target.id);
+      markHit(projectile.hitIds, target.id);
       const companion = projectile.companionId === undefined ? undefined : findHero(world, projectile.ownerId)?.company.find((member): boolean => member.id === projectile.companionId);
       const hurt: boolean = applyHit(world, { sourceId: projectile.ownerId, ...projectile, ...(companion === undefined ? {} : { companion }) }, target, projectile.skill, projectile.direction);
       projectile.pierceLeft -= 1;

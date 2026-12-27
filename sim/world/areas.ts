@@ -112,7 +112,13 @@ export function areaReach(area: AreaState, delivery: AreaDelivery): number {
 }
 
 export function areaCovers(area: AreaState, delivery: AreaDelivery, pos: ReadonlyVec2, radius: number): boolean {
-  if (delivery.length === 0) return Math.hypot(pos.x - area.pos.x, pos.z - area.pos.z) <= areaReach(area, delivery) + radius;
+  if (delivery.length === 0) {
+    const reach: number = areaReach(area, delivery) + radius;
+    const dx: number = pos.x - area.pos.x;
+    const dz: number = pos.z - area.pos.z;
+    if (Math.abs(dx) > reach || Math.abs(dz) > reach) return false;
+    return Math.hypot(dx, dz) <= reach;
+  }
   return struckLane(area, delivery, pos, radius) !== undefined;
 }
 
@@ -131,8 +137,8 @@ export function timeScaleAt(world: World, team: Team, pos: ReadonlyVec2, radius:
   let scale: number = 1;
   for (const area of world.areas) {
     const delivery: AreaDelivery | null = areaOf(area.skill);
-    if (delivery === null || area.offence.team === team || !covers(world, area, delivery, pos, radius)) continue;
-    scale = Math.min(scale, delivery.slow);
+    if (delivery === null || delivery.slow >= scale || area.offence.team === team || !covers(world, area, delivery, pos, radius)) continue;
+    scale = delivery.slow;
   }
   return scale;
 }

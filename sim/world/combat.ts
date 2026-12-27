@@ -44,6 +44,7 @@ import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
 import type { ActionState, Actor, BrandState, BurnState, GuardOutcome, ItemInstance, MonsterState, Offence, PlayerState, Team, World } from './types.ts';
 import { sameFloor } from './floors.ts';
 import { findHero } from './heroes.ts';
+import { canFactionHitLivingMonster, monsterById, monsterFrameOf, type MonsterFrame } from './monster-index.ts';
 import { carrierOf, lootOwner, partyXpTimes, rewardedHeroes } from './party.ts';
 
 export const COMBAT = {
@@ -103,8 +104,11 @@ export type TargetFilter = (actor: Actor) => boolean;
 
 export function targetsWhere(world: World, offence: Side, near: TargetFilter): Actor[] {
   const found: Actor[] = [];
-  for (const hero of world.heroes) if (near(hero) && strikable(world, offence, hero)) found.push(hero);
-  for (const monster of world.monsters) if (near(monster) && strikable(world, offence, monster)) found.push(monster);
+  for (const hero of world.heroes) if (hero.alive && near(hero) && strikable(world, offence, hero)) found.push(hero);
+  const frame: MonsterFrame | null = monsterFrameOf(world);
+  if (frame !== null && offence.faction !== null && !canFactionHitLivingMonster(frame, offence.faction)) return found;
+  const list: readonly MonsterState[] = frame === null ? world.monsters : frame.living;
+  for (const monster of list) if (monster.alive && near(monster) && strikable(world, offence, monster)) found.push(monster);
   return found;
 }
 
@@ -128,7 +132,7 @@ export function setTempo(actor: Actor, scale: number, time: number): void {
 export function findActor(world: World, id: number): Actor | null {
   const hero: PlayerState | null = findHero(world, id);
   if (hero !== null) return hero;
-  return world.monsters.find((monster: MonsterState): boolean => monster.id === id) ?? null;
+  return monsterById(world, id) ?? null;
 }
 
 export function aggroPack(world: World, monster: MonsterState): void {

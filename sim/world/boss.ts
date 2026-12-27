@@ -5,6 +5,7 @@ import { boonTouches } from '../boons.ts';
 import type { BossDef, BossFirstKill, BossPhase, BossSkill, LineDef, SkillDef } from '../content/types.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { breakCount, measureSkill, unseal } from './count.ts';
+import { hasBoss, monsterById } from './monster-index.ts';
 import { grantXp, refreshHero } from './character.ts';
 import { writeFlags } from './flags.ts';
 import { makeItem } from './ledger.ts';
@@ -82,12 +83,12 @@ function rewardFirst(world: World, monster: MonsterState, first: BossFirstKill, 
 }
 
 function bossOf(world: World, monsterId: number): MonsterState | null {
-  const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === monsterId);
+  const monster: MonsterState | undefined = monsterById(world, monsterId);
   return monster === undefined || monster.def.boss === null ? null : monster;
 }
 
 function onAggro(world: World, monsterId: number): void {
-  const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === monsterId);
+  const monster: MonsterState | undefined = monsterById(world, monsterId);
   if (monster === undefined) return;
   if (monster.def.boss !== null) {
     bark(world, monster.def.boss.barks.aggro);
@@ -142,12 +143,15 @@ function onDeath(world: World, monsterId: number): void {
 }
 
 export function stepBosses(world: World): void {
-  const events: readonly WorldEvent[] = [...world.events];
-  for (const event of events) {
+  const count: number = world.events.length;
+  const anyBoss: boolean = hasBoss(world);
+  for (let i: number = 0; i < count; i += 1) {
+    const event: WorldEvent | undefined = world.events[i];
+    if (event === undefined) continue;
     if (event.type === 'aggro') onAggro(world, event.monsterId);
-    else if (event.type === 'damage' && event.targetTeam === 'monster') onHurt(world, event.targetId);
-    else if (event.type === 'death' && event.team === 'monster') {
-      const fallen: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
+    else if (anyBoss && event.type === 'damage' && event.targetTeam === 'monster') onHurt(world, event.targetId);
+    else if (anyBoss && event.type === 'death' && event.team === 'monster') {
+      const fallen: MonsterState | undefined = monsterById(world, event.actorId);
       if (fallen !== undefined) breakCount(world, fallen);
       onDeath(world, event.actorId);
     }

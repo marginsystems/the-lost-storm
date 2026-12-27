@@ -4,6 +4,7 @@ import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { directionOf, normalize } from '../math.ts';
 import type { Offence } from './combat.ts';
 import { applyHit, offenceOf, setTempo, targetsWhere } from './combat.ts';
+import { monsterById } from './monster-index.ts';
 import { timeScaleAt } from './areas.ts';
 import { launchPoint } from './wards.ts';
 import type { Actor, HazardState, MonsterState, World, WorldEvent } from './types.ts';
@@ -90,10 +91,11 @@ function burst(world: World, hazard: HazardState): void {
   world.events.push({ type: 'hazard', hazard, burst: true, hits });
 }
 
-function deathBursts(world: World, events: readonly WorldEvent[]): void {
-  for (const event of events) {
-    if (event.type !== 'death' || event.team !== 'monster') continue;
-    const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
+function deathBursts(world: World, count: number): void {
+  for (let i: number = 0; i < count; i += 1) {
+    const event: WorldEvent | undefined = world.events[i];
+    if (event === undefined || event.type !== 'death' || event.team !== 'monster') continue;
+    const monster: MonsterState | undefined = monsterById(world, event.actorId);
     const skillId: string | null = monster?.def.deathSkill ?? null;
     const skill: SkillDef | undefined = skillId === null ? undefined : world.content.skills.get(skillId);
     if (monster !== undefined && skill !== undefined) placeMarks(world, offenceOf(monster), skill, monster.pos, directionOf(monster.facing));
@@ -111,7 +113,7 @@ export function stepHazards(world: World, dt: number): void {
     return false;
   });
   for (const hazard of due) burst(world, hazard);
-  deathBursts(world, [...world.events]);
+  deathBursts(world, world.events.length);
 }
 
 export function clearHazards(world: World): void {

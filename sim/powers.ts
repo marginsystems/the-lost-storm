@@ -5,7 +5,8 @@ import { familyComplete, familyPieces } from './content/power-rules.ts';
 import { baseOf, rarityOf } from './items.ts';
 import type { ReadonlyVec2 } from './math.ts';
 import { directionOf } from './math.ts';
-import { allocatedNodes, channelCast, resolveLeft, resolveSkill, scaleHit, sharedDamage, skillMatches } from './stats.ts';
+import { allocatedNodes, channelCast, resolveLeft, scaleHit, sharedDamage, skillMatches } from './stats.ts';
+import { heroBuild, resolveCachedSkill } from './hero-cache.ts';
 import type { Actor, BuffState, EmpowerState, Equipment, ItemInstance, PlayerState, PowerState, World } from './world/types.ts';
 import { addFlaskCharges } from './world/flask-charges.ts';
 import { findHero } from './world/heroes.ts';
@@ -92,7 +93,8 @@ export function leftBehind(world: World, sourceId: number, parent: SkillDef, lef
 function cast(world: World, player: PlayerState, effect: CastEffect, event: PowerEvent, trigger: PowerTriggerDef): void {
   const def: SkillDef | undefined = world.content.skills.get(effect.skill);
   if (def === undefined) return;
-  const resolved: SkillDef = sharedDamage(resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats), effect.weaponShare);
+  const build = heroBuild(world.content, player, (): readonly PowerDef[] => heldPowers(world.content, player.equipped, player.powers), (): readonly SkillVariant[] => wornVariants(world.content, player.equipped));
+  const resolved: SkillDef = sharedDamage(resolveCachedSkill(build, def, player.stats), effect.weaponShare);
   const scale: number | undefined = event.on === 'hit' && trigger.target === 'any' ? event.skill.damage.hitTriggerScale : undefined;
   const skill: SkillDef = scale === undefined ? resolved : scaleHit(resolved, scale);
   const origin: ReadonlyVec2 = effect.at === 'caster' ? player.pos : event.at;
@@ -150,35 +152,73 @@ function triggerSources(content: Content, player: PlayerState): TriggerSource[] 
   return [...worn, ...placed, ...sworn].filter((source: TriggerSource): boolean => source.triggers.length > 0);
 }
 
+interface IndexedTrigger {
+  readonly key: string;
+  readonly trigger: PowerTriggerDef;
+}
+
 interface SourceCache {
   readonly content: Content;
   readonly worn: readonly (ItemInstance | null)[];
   readonly allocated: readonly string[];
   readonly wielding: string | null;
   readonly sworn: readonly DeepVow[];
-  readonly sources: readonly TriggerSource[];
+  readonly total: number;
+  readonly byOn: ReadonlyMap<PowerTrigger, readonly IndexedTrigger[]>;
 }
 
 const SOURCES: WeakMap<PlayerState, SourceCache> = new WeakMap<PlayerState, SourceCache>();
 
 function sameWorn(worn: readonly (ItemInstance | null)[], equipped: Equipment): boolean {
-  return ITEM_SLOTS.every((slot: ItemSlot, index: number): boolean => worn[index] === equipped[slot]);
+  for (let index: number = 0; index < ITEM_SLOTS.length; index += 1) {
+    const slot: ItemSlot | undefined = ITEM_SLOTS[index];
+    if (slot === undefined || worn[index] !== equipped[slot]) return false;
+  }
+  return true;
 }
 
 function sameAllocated(held: readonly string[], allocated: readonly string[]): boolean {
-  return held.length === allocated.length && held.every((id: string, index: number): boolean => allocated[index] === id);
+  if (held.length !== allocated.length) return false;
+  for (let index: number = 0; index < held.length; index += 1) if (allocated[index] !== held[index]) return false;
+  return true;
 }
 
-function heldSources(content: Content, player: PlayerState): readonly TriggerSource[] {
+function indexTriggers(sources: readonly TriggerSource[]): { readonly total: number; readonly byOn: ReadonlyMap<PowerTrigger, readonly IndexedTrigger[]> } {
+  const byOn: Map<PowerTrigger, IndexedTrigger[]> = new Map<PowerTrigger, IndexedTrigger[]>();
+  let total: number = 0;
+  for (const source of sources) {
+    for (let index: number = 0; index < source.triggers.length; index += 1) {
+      const trigger: PowerTriggerDef | undefined = source.triggers[index];
+      if (trigger === undefined) continue;
+      total += 1;
+      const bucket: IndexedTrigger[] | undefined = byOn.get(trigger.on);
+      const entry: IndexedTrigger = { key: `${source.key}:${index}`, trigger };
+      if (bucket === undefined) byOn.set(trigger.on, [entry]);
+      else bucket.push(entry);
+    }
+  }
+  return { total, byOn };
+}
+
+function heldSources(content: Content, player: PlayerState): SourceCache {
   const held: SourceCache | undefined = SOURCES.get(player);
-  if (held !== undefined && held.content === content && held.wielding === player.wielding && sameVows(held.sworn, player.powers.sworn ?? []) && sameWorn(held.worn, player.equipped) && sameAllocated(held.allocated, player.allocated)) return held.sources;
-  const sources: readonly TriggerSource[] = triggerSources(content, player);
-  SOURCES.set(player, { content, worn: ITEM_SLOTS.map((slot: ItemSlot): ItemInstance | null => player.equipped[slot]), allocated: [...player.allocated], wielding: player.wielding, sworn: player.powers.sworn ?? [], sources });
-  return sources;
+  if (held !== undefined && held.content === content && held.wielding === player.wielding && sameVows(held.sworn, player.powers.sworn ?? []) && sameWorn(held.worn, player.equipped) && sameAllocated(held.allocated, player.allocated)) return held;
+  const indexed = indexTriggers(triggerSources(content, player));
+  const next: SourceCache = {
+    content,
+    worn: ITEM_SLOTS.map((slot: ItemSlot): ItemInstance | null => player.equipped[slot]),
+    allocated: [...player.allocated],
+    wielding: player.wielding,
+    sworn: [...(player.powers.sworn ?? [])],
+    total: indexed.total,
+    byOn: indexed.byOn,
+  };
+  SOURCES.set(player, next);
+  return next;
 }
 
 export function heldTriggers(content: Content, player: PlayerState): number {
-  return heldSources(content, player).reduce((sum: number, source: TriggerSource): number => sum + source.triggers.length, 0);
+  return heldSources(content, player).total;
 }
 
 function ready(state: PowerState, key: string, trigger: PowerTriggerDef): boolean {
@@ -191,33 +231,32 @@ function ready(state: PowerState, key: string, trigger: PowerTriggerDef): boolea
 }
 
 export function firePowers(world: World, player: PlayerState, event: PowerEvent): boolean {
+  const list: readonly IndexedTrigger[] | undefined = heldSources(world.content, player).byOn.get(event.on);
+  if (list === undefined) return false;
   let buffed: boolean = false;
-  for (const source of heldSources(world.content, player)) {
-    source.triggers.forEach((trigger: PowerTriggerDef, index: number): void => {
-      if (trigger.on !== event.on || !skillMatches(world.content, trigger.skill, event.skill) || !targetMatches(world.content, trigger, event.target)) return;
-      const key: string = `${source.key}:${index}`;
-      if (!ready(player.powers, key, trigger)) return;
-      const effect = trigger.effect;
-      switch (effect.type) {
-        case 'cast':
-          cast(world, player, effect, event, trigger);
-          return;
-        case 'buff':
-          if (buff(player.powers, key, effect)) buffed = true;
-          return;
-        case 'empower':
-          empower(player.powers, key, effect);
-          world.events.push({ type: 'empowered', hero: player.id, key, duration: effect.duration, pos: { x: player.pos.x, z: player.pos.z } });
-          buffed = true;
-          return;
-        case 'flask':
-          addFlaskCharges(player, effect.charges);
-          return;
-        case 'restore':
-          restore(player, effect);
-          return;
-      }
-    });
+  for (const { key, trigger } of list) {
+    if (!skillMatches(world.content, trigger.skill, event.skill) || !targetMatches(world.content, trigger, event.target)) continue;
+    if (!ready(player.powers, key, trigger)) continue;
+    const effect = trigger.effect;
+    switch (effect.type) {
+      case 'cast':
+        cast(world, player, effect, event, trigger);
+        break;
+      case 'buff':
+        if (buff(player.powers, key, effect)) buffed = true;
+        break;
+      case 'empower':
+        empower(player.powers, key, effect);
+        world.events.push({ type: 'empowered', hero: player.id, key, duration: effect.duration, pos: { x: player.pos.x, z: player.pos.z } });
+        buffed = true;
+        break;
+      case 'flask':
+        addFlaskCharges(player, effect.charges);
+        break;
+      case 'restore':
+        restore(player, effect);
+        break;
+    }
   }
   return buffed;
 }

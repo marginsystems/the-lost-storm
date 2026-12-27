@@ -5,7 +5,7 @@ import { isWalkable, lineWalkable, moveWithCollision, paceAt, routedGrid, slideA
 import { isDashing, passesThrough } from './dash.ts';
 import { heroShare, pushShare, steadiness } from './poise.ts';
 import type { CrowdGrid } from './crowd-grid.ts';
-import { crowdGrid, moveInGrid, neighboursAfter } from './crowd-grid.ts';
+import { crowdGrid, moveInGrid, neighboursAfterView } from './crowd-grid.ts';
 import type { Actor, ActorState, MonsterState, PlayerState, World } from './types.ts';
 
 export const MOVEMENT = {
@@ -274,6 +274,7 @@ export type Strides = ReadonlyMap<ActorState, Vec2>;
 interface Yield {
   readonly dt: number;
   readonly strides: Strides;
+  readonly strideLen: Map<ActorState, number>;
   readonly left: Map<ActorState, number>;
 }
 
@@ -292,8 +293,13 @@ function yieldTo(grid: NavGrid, budget: Yield, actor: Actor, wanted: number, awa
     moveWithCollision(grid, actor.pos, awayX * wanted, awayZ * wanted);
     return;
   }
-  const step: Vec2 = budget.strides.get(actor) ?? { x: 0, z: 0 };
-  const length: number = Math.hypot(step.x, step.z);
+  const step: Vec2 | undefined = budget.strides.get(actor);
+  if (step === undefined) return;
+  let length: number | undefined = budget.strideLen.get(actor);
+  if (length === undefined) {
+    length = Math.hypot(step.x, step.z);
+    budget.strideLen.set(actor, length);
+  }
   if (length <= MOVEMENT.arrive) return;
   const into: number = -(step.x * awayX + step.z * awayZ) / length;
   if (into <= 0) return;
@@ -332,7 +338,7 @@ function apart(a: Actor, b: Actor): boolean {
 }
 
 function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], first: number, a: MonsterState, budget: Yield): boolean {
-  let near: number[] = neighboursAfter(crowd, a.pos, first);
+  let near: Int32Array = neighboursAfterView(crowd, a.pos, first);
   let next: number = 0;
   let pushed: boolean = false;
   while (next < near.length) {
@@ -344,17 +350,19 @@ function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterS
     pushed = true;
     moveInGrid(crowd, second, b.pos);
     if (!moveInGrid(crowd, first, a.pos)) continue;
-    near = neighboursAfter(crowd, a.pos, second);
+    near = neighboursAfterView(crowd, a.pos, second);
     next = 0;
   }
   return pushed;
 }
 
-function holdAgainst(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], movers: readonly number[], first: number, a: MonsterState, budget: Yield): boolean {
+function holdAgainst(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], first: number, a: MonsterState, budget: Yield): boolean {
+  const near: Int32Array = neighboursAfterView(crowd, a.pos, first);
   let pushed: boolean = false;
-  for (const second of movers) {
-    const b: MonsterState | undefined = second > first ? living[second] : undefined;
-    if (b === undefined || apart(a, b) || !pushApart(grid, a, b, pushShare(a, b), budget)) continue;
+  for (let i: number = 0; i < near.length; i += 1) {
+    const second: number | undefined = near[i];
+    const b: MonsterState | undefined = second === undefined ? undefined : living[second];
+    if (second === undefined || b === undefined || !movable(b) || apart(a, b) || !pushApart(grid, a, b, pushShare(a, b), budget)) continue;
     pushed = true;
     moveInGrid(crowd, second, b.pos);
   }
@@ -363,19 +371,22 @@ function holdAgainst(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterSt
 
 export function separateActors(world: World, dt: number, strides: Strides): void {
   const living: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && (monster.def.boss !== null || monster.motion !== 'lunge') && !passesThrough(monster));
-  const budget: Yield = { dt, strides, left: new Map<ActorState, number>() };
+  const budget: Yield = { dt, strides, strideLen: new Map<ActorState, number>(), left: new Map<ActorState, number>() };
   const heroes: PlayerState[] = world.heroes.filter((hero: PlayerState): boolean => hero.alive && !passesThrough(hero));
-  const movers: readonly number[] = living.flatMap((monster: MonsterState, index: number): number[] => (movable(monster) ? [index] : []));
+  let hasMovers: boolean = false;
   let widest: number = 0;
-  for (const monster of living) widest = Math.max(widest, monster.radius);
-  const crowd: CrowdGrid | null = movers.length > 0 && widest > 0 ? crowdGrid(living.map((monster: MonsterState): Vec2 => monster.pos), 2 * widest) : null;
+  for (const monster of living) {
+    if (movable(monster)) hasMovers = true;
+    widest = Math.max(widest, monster.radius);
+  }
+  const crowd: CrowdGrid | null = hasMovers && widest > 0 ? crowdGrid(living.map((monster: MonsterState): Vec2 => monster.pos), 2 * widest) : null;
   let pushed: boolean = true;
   for (let pass: number = 0; pushed && pass < MOVEMENT.separationPasses; pass += 1) {
     pushed = false;
     for (let first: number = 0; first < living.length; first += 1) {
       const a: MonsterState | undefined = living[first];
       if (a === undefined) continue;
-      if (crowd !== null && (movable(a) ? separateFrom(world.grid, crowd, living, first, a, budget) : holdAgainst(world.grid, crowd, living, movers, first, a, budget))) pushed = true;
+      if (crowd !== null && (movable(a) ? separateFrom(world.grid, crowd, living, first, a, budget) : holdAgainst(world.grid, crowd, living, first, a, budget))) pushed = true;
       for (const hero of heroes) {
         if (apart(hero, a)) continue;
         if (!pushApart(world.grid, hero, a, heroShare(a), budget)) continue;
@@ -396,7 +407,7 @@ export function separateActors(world: World, dt: number, strides: Strides): void
 
 export function predictContacts(world: World, hero: PlayerState, dt: number): void {
   if (hero.motion !== 'stride' || passesThrough(hero)) return;
-  const budget: Yield = { dt, strides: new Map([[hero, hero.walked]]), left: new Map() };
+  const budget: Yield = { dt, strides: new Map([[hero, hero.walked]]), strideLen: new Map<ActorState, number>(), left: new Map() };
   for (let pass: number = 0; pass < MOVEMENT.separationPasses; pass += 1) {
     for (const enemy of world.monsters) {
       if (!enemy.alive || apart(hero, enemy) || (enemy.def.boss === null && enemy.motion === 'lunge') || passesThrough(enemy)) continue;

@@ -28,6 +28,7 @@ import { canPay, revivable } from './revive.ts';
 import { hasWoundedAlly } from './heal.ts';
 import { ledAim } from './lead.ts';
 import { roomAhead } from './queue.ts';
+import { canFactionFeudMonster, monsterFrameOf, noiseMightReach, type MonsterFrame } from './monster-index.ts';
 import { insideShell } from './shell.ts';
 import { heldInUnison, lookTogether } from './unison.ts';
 import type { Actor, MomentState, MonsterStance, MonsterState, World, WorldEvent } from './types.ts';
@@ -302,7 +303,7 @@ function stillBlocked(world: World, monster: MonsterState, foe: Actor, pursuit: 
   const skill: SkillDef | null = monster.nextSkill ?? world.content.skills.get(monster.def.skill) ?? null;
   if (monster.stance === 'hold') return skill !== null && blockedReason(monster, skill) !== null;
   const room: number = Math.min(MONSTERS.queueRoom, monster.radius * MONSTERS.queueBodies);
-  const blocked = (goal: Vec2): boolean => roomAhead(world, monster, facingOf({ x: goal.x - monster.pos.x, z: goal.z - monster.pos.z })) < room;
+  const blocked = (goal: Vec2): boolean => roomAhead(world, monster, facingOf({ x: goal.x - monster.pos.x, z: goal.z - monster.pos.z }), room) < room;
   if (!blocked(foe.pos)) return false;
   if (skill === null || monster.def.behaviour.type !== 'chaser') return true;
   const lane: Vec2 = pursuitGoal(world, pursuit, monster, foe, skill.engageRange);
@@ -326,6 +327,8 @@ function trackProgress(monster: MonsterState, dt: number): void {
 }
 
 function heard(world: World, monster: MonsterState, radius: number): boolean {
+  const frame: MonsterFrame | null = monsterFrameOf(world);
+  if (frame !== null && !noiseMightReach(world, frame, monster.pos, radius)) return false;
   const near = (pos: Vec2): boolean => distance(monster.pos, pos) <= radius;
   return world.events.some((event: WorldEvent): boolean => {
     if (event.type === 'skill_impact') return event.actorId !== monster.id && near(event.origin);
@@ -370,8 +373,11 @@ function nearestFoe(world: World, monster: MonsterState): Actor | null {
     best = hero;
     bestGap = gap;
   }
+  const frame: MonsterFrame | null = monsterFrameOf(world);
+  if (frame !== null && !canFactionFeudMonster(frame, monster.def.faction)) return best;
+  const candidates: readonly MonsterState[] = frame === null ? world.monsters : frame.living;
   const reach: number = monster.def.aggroRadius * MONSTERS.feudReach;
-  for (const other of world.monsters) {
+  for (const other of candidates) {
     if (fartherThan(monster.pos, other.pos, Math.min(reach, bestGap))) continue;
     const gap: number = distance(monster.pos, other.pos);
     if (gap >= bestGap || gap > reach || !strikes(world, monster, other, side)) continue;
@@ -399,7 +405,10 @@ function seesFight(world: World, monster: MonsterState): boolean {
   const radius: number = wakeRadius(monster.def);
   const side: Side = sideOfMonster(monster);
   for (const hero of world.heroes) if (rousedBy(world, monster, hero, radius, side)) return true;
-  for (const other of world.monsters) if (rousedBy(world, monster, other, radius, side)) return true;
+  const frame: MonsterFrame | null = monsterFrameOf(world);
+  if (frame !== null && !canFactionFeudMonster(frame, monster.def.faction)) return false;
+  const candidates: readonly MonsterState[] = frame === null ? world.monsters : frame.living;
+  for (const other of candidates) if (rousedBy(world, monster, other, radius, side)) return true;
   return false;
 }
 

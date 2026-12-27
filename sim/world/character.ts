@@ -1,5 +1,5 @@
 import { boonStatMods } from '../boons.ts';
-import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, StatBlock, XpReduction } from '../content/types.ts';
+import type { Content, EmpowerLook, ItemSlot, PowerDef, SkillDef, SkillMod, SkillVariant, StatBlock, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
 import { isStoryItem, slotOf, sortItemSlots } from '../items.ts';
 import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpLevel, xpReduction } from '../progression.ts';
@@ -7,10 +7,11 @@ import type { ChartChange } from '../progression.ts';
 import type { XpResult } from '../progression.ts';
 import { armedFlag, ownedGroups, starterFor, wantedGroups } from '../save-arm.ts';
 import { assignSlot, chartSkills } from '../skill-book.ts';
-import { computeStats, modTargets, resolveSkill, resolveSkillBar, variantChain } from '../stats.ts';
+import { computeStats, modTargets, variantChain } from '../stats.ts';
+import { cachedStats, heroBuild, resolveCachedSkill, type HeroBuildSnapshot } from '../hero-cache.ts';
 import { heldGroup } from '../weapons.ts';
 import { buffMods, heldPowers, wornVariants, wouldPassLimit } from '../powers.ts';
-import { heroStanceMods } from '../stances.ts';
+import { heroStanceMods, stanceMods } from '../stances.ts';
 import { fits, placeAt, placeIn } from '../stacks.ts';
 import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
@@ -27,18 +28,32 @@ export function refreshPlayer(world: World): void {
   refreshHero(world, world.player);
 }
 
+function buildOf(content: Content, player: PlayerState): HeroBuildSnapshot {
+  return heroBuild(content, player, (): readonly PowerDef[] => heldPowers(content, player.equipped, player.powers), (): readonly SkillVariant[] => wornVariants(content, player.equipped));
+}
+
 export function chartStats(world: World, player: PlayerState, allocated: readonly string[]): StatBlock {
   const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
   const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
-  const bearer: PlayerState = allocated === player.allocated ? player : { ...player, allocated: [...allocated] };
+  if (allocated === player.allocated) {
+    const build = buildOf(world.content, player);
+    return cachedStats(build, [...buffMods(player.powers, player.wielding), ...stanceMods(build.stances, player.powers.stances), ...temper, ...boons, ...vowMods(player.powers)]);
+  }
+  const bearer: PlayerState = { ...player, allocated: [...allocated] };
   return computeStats(world.content, player.level, player.equipped, allocated, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, bearer), ...temper, ...boons, ...vowMods(player.powers)], player.wielding);
 }
 
 function reckonHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
   player.powers.sworn = player === world.player && world.setAside === null && shapedHere(world) !== null ? swornVows(world.content, world.run) : [];
-  player.stats = chartStats(world, player, player.allocated);
-  player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats);
+  const build = buildOf(world.content, player);
+  const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
+  const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
+  player.stats = cachedStats(build, [...buffMods(player.powers, player.wielding), ...stanceMods(build.stances, player.powers.stances), ...temper, ...boons, ...vowMods(player.powers)]);
+  player.skills = player.bar.map((id: string | null): SkillDef | null => {
+    const skill: SkillDef | undefined = id === null ? undefined : world.content.skills.get(id);
+    return skill === undefined ? null : resolveCachedSkill(build, skill, player.stats);
+  });
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);
   player.mana = Math.min(player.mana, player.stats.maxMana);
@@ -55,7 +70,7 @@ export function refreshPowers(world: World, player: PlayerState): void {
 }
 
 export function heldForm(content: Content, player: PlayerState, base: SkillDef): SkillDef {
-  return resolveSkill(content, base, player.allocated, heldPowers(content, player.equipped, player.powers), wornVariants(content, player.equipped), player.wielding, player.changes, player.level, player.stats);
+  return resolveCachedSkill(buildOf(content, player), base, player.stats);
 }
 
 export function heldLook(world: World, skillId: string): EmpowerLook | null {

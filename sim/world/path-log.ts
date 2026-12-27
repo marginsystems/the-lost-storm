@@ -29,6 +29,14 @@ function actOf(world: World, event: WorldEvent): PathAct | null {
 
 export function compactPath(entries: readonly PathEntry[], cap: number): PathEntry[] {
   if (entries.length <= cap) return [...entries];
+  let hasStep: boolean = false;
+  for (let i: number = 0; i < entries.length; i += 1) {
+    if (entries[i]?.act === 'step') {
+      hasStep = true;
+      break;
+    }
+  }
+  if (!hasStep) return entries.slice(entries.length - cap);
   const half: number = Math.floor(entries.length / 2);
   let keep: boolean = false;
   const thinned: PathEntry[] = entries.filter((entry: PathEntry, index: number): boolean => {
@@ -63,8 +71,13 @@ function entryAt(world: World, act: PathAct): PathEntry {
 export function recordPath(world: World, dt: number): void {
   const log: PathLog = world.path;
   log.clock += dt;
-  const acts: PathAct[] = world.events.map((event: WorldEvent): PathAct | null => actOf(world, event)).filter((act: PathAct | null): act is PathAct => act !== null);
-  for (const act of acts) push(world, entryAt(world, act));
+  const count: number = world.events.length;
+  for (let i: number = 0; i < count; i += 1) {
+    const event: WorldEvent | undefined = world.events[i];
+    if (event === undefined) continue;
+    const act: PathAct | null = actOf(world, event);
+    if (act !== null) push(world, entryAt(world, act));
+  }
   if (strayed(world)) push(world, entryAt(world, 'step'));
 }
 

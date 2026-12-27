@@ -3,6 +3,7 @@ import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { PLAYER_SIDE } from '../content/combat-types.ts';
 import { provoke } from './factions.ts';
+import { hasBoss } from './monster-index.ts';
 import type { MonsterState, World } from './types.ts';
 
 export const COUNT = {
@@ -28,7 +29,7 @@ export function keepsPiece(boss: BossDef, pieceId: string): boolean {
 }
 
 export function rouseKeepers(world: World, piece: MonsterState, sourceId: number, faction: string | null): void {
-  if (faction !== null) return;
+  if (faction !== null || !hasBoss(world)) return;
   for (const boss of world.monsters) {
     const def: BossDef | null = boss.def.boss;
     if (def === null || !boss.alive || !keepsPiece(def, piece.def.id)) continue;
@@ -90,6 +91,7 @@ export function holdLine(world: World, monster: MonsterState, amount: number): n
 }
 
 export function breakCount(world: World, fallen: MonsterState): void {
+  if (!hasBoss(world)) return;
   for (const boss of world.monsters) {
     const def: BossDef | null = boss.def.boss;
     if (def === null || !boss.alive || !(phaseOf(boss)?.holds ?? []).includes(fallen.def.id) || holdersOf(world, boss).length > 0) continue;

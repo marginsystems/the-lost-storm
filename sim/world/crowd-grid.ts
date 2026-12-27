@@ -40,6 +40,14 @@ export function crowdGrid(positions: readonly Vec2[], reach: number): CrowdGrid 
   return grid;
 }
 
+export function addToGrid(grid: CrowdGrid, index: number, pos: Vec2): void {
+  const column: number = cellOf(grid.size, pos.x);
+  const row: number = cellOf(grid.size, pos.z);
+  grid.columnOf[index] = column;
+  grid.rowOf[index] = row;
+  place(grid, index, column, row);
+}
+
 export function moveInGrid(grid: CrowdGrid, index: number, pos: Vec2): boolean {
   const wasColumn: number | undefined = grid.columnOf[index];
   const wasRow: number | undefined = grid.rowOf[index];
@@ -49,7 +57,10 @@ export function moveInGrid(grid: CrowdGrid, index: number, pos: Vec2): boolean {
   const cell: number[] | undefined = grid.columns.get(wasColumn)?.get(wasRow);
   if (cell !== undefined) {
     const at: number = cell.indexOf(index);
-    if (at >= 0) cell.splice(at, 1);
+    if (at >= 0) {
+      const last: number | undefined = cell.pop();
+      if (last !== undefined && at < cell.length) cell[at] = last;
+    }
   }
   grid.columnOf[index] = column;
   grid.rowOf[index] = row;
@@ -57,18 +68,41 @@ export function moveInGrid(grid: CrowdGrid, index: number, pos: Vec2): boolean {
   return true;
 }
 
-export function neighboursAfter(grid: CrowdGrid, pos: Vec2, after: number): number[] {
+let scratch: Int32Array = new Int32Array(256);
+
+function growScratch(needed: number): void {
+  let next: number = scratch.length;
+  while (next < needed) next *= 2;
+  const resized: Int32Array = new Int32Array(next);
+  resized.set(scratch);
+  scratch = resized;
+}
+
+export function neighboursAfterView(grid: CrowdGrid, pos: Vec2, after: number): Int32Array {
   const cx: number = cellOf(grid.size, pos.x);
   const cz: number = cellOf(grid.size, pos.z);
-  const found: number[] = [];
+  let count: number = 0;
   for (let dx: number = -1; dx <= 1; dx += 1) {
     const rows: Map<number, number[]> | undefined = grid.columns.get(cx + dx);
     if (rows === undefined) continue;
     for (let dz: number = -1; dz <= 1; dz += 1) {
       const cell: number[] | undefined = rows.get(cz + dz);
       if (cell === undefined) continue;
-      for (const index of cell) if (index > after) found.push(index);
+      for (let i: number = 0; i < cell.length; i += 1) {
+        const index: number | undefined = cell[i];
+        if (index === undefined || index <= after) continue;
+        if (count >= scratch.length) growScratch(count + 1);
+        scratch[count] = index;
+        count += 1;
+      }
     }
   }
-  return found.length > 1 ? found.toSorted((a: number, b: number): number => a - b) : found;
+  const view: Int32Array = scratch.subarray(0, count);
+  if (count > 1) view.sort();
+  return view;
+}
+
+export function neighboursAfter(grid: CrowdGrid, pos: Vec2, after: number): number[] {
+  const view: Int32Array = neighboursAfterView(grid, pos, after);
+  return Array.from(view);
 }

@@ -1,6 +1,6 @@
 import type { FollowUp } from './content/minion-types.ts';
 import type { PressDef } from './content/shape-types.ts';
-import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ProjectileDelivery, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
+import type { ArmourScale, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ProjectileDelivery, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
 import { itemMods } from './items.ts';
 import type { Equipment } from './world/types.ts';
@@ -12,25 +12,100 @@ export const MIN_ATTACK_SPEED: number = 0.2;
 const MIN_CYCLE: number = 0.05;
 export const ADDED_ECHO = { delay: 0.35, heldDamage: 0.5 } as const;
 
-export function applyMods(base: StatBlock, mods: readonly StatMod[]): StatBlock {
+export interface StatPrefix {
+  readonly flat: StatBlock;
+  readonly percent: Partial<Record<StatId, number>>;
+}
+
+interface ContentIndex {
+  readonly nodeById: ReadonlyMap<string, SkillTreeNodeDef>;
+  readonly nodeOrder: ReadonlyMap<string, number>;
+  readonly groupSkills: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+const CONTENT_INDEX: WeakMap<Content, ContentIndex> = new WeakMap<Content, ContentIndex>();
+
+function contentIndex(content: Content): ContentIndex {
+  const cached: ContentIndex | undefined = CONTENT_INDEX.get(content);
+  if (cached !== undefined) return cached;
+  const nodeById: Map<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>();
+  const nodeOrder: Map<string, number> = new Map<string, number>();
+  content.skillTree.forEach((node: SkillTreeNodeDef, index: number): void => {
+    nodeById.set(node.id, node);
+    nodeOrder.set(node.id, index);
+  });
+  const groupSkills: Map<string, ReadonlySet<string>> = new Map<string, ReadonlySet<string>>();
+  for (const entry of content.chart.groups) {
+    const existing: ReadonlySet<string> | undefined = groupSkills.get(entry.id);
+    if (existing === undefined) {
+      groupSkills.set(entry.id, new Set<string>(entry.skills));
+    } else {
+      const merged: Set<string> = new Set<string>(existing);
+      for (const skill of entry.skills) merged.add(skill);
+      groupSkills.set(entry.id, merged);
+    }
+  }
+  const built: ContentIndex = { nodeById, nodeOrder, groupSkills };
+  CONTENT_INDEX.set(content, built);
+  return built;
+}
+
+export function foldStatMods(base: StatBlock, mods: readonly StatMod[]): StatPrefix {
   const flat: StatBlock = { ...base };
   const percent: Partial<Record<StatId, number>> = {};
   for (const mod of mods) {
     if (mod.op === 'add') flat[mod.stat] += mod.value;
     else percent[mod.stat] = (percent[mod.stat] ?? 0) + mod.value;
   }
+  return { flat, percent };
+}
+
+export function applyMods(base: StatBlock, mods: readonly StatMod[]): StatBlock {
+  const { flat, percent } = foldStatMods(base, mods);
   for (const stat of STAT_IDS) flat[stat] *= 1 + (percent[stat] ?? 0);
   return flat;
 }
 
-export function allocatedNodes(content: Content, allocated: readonly string[], held: string | null): SkillTreeNodeDef[] {
-  const taken: ReadonlySet<string> = new Set<string>(allocated);
-  const placed: SkillTreeNodeDef[] = [];
-  for (const node of content.skillTree) if (taken.has(node.id)) placed.push(heldPlace(masteredPlace(node, masteryCount(content, node, allocated)), held));
-  return placed;
+export function staticStatPrefix(content: Content, level: number, equipped: Equipment, placed: readonly SkillTreeNodeDef[]): StatPrefix {
+  const mods: StatMod[] = [];
+  for (const mod of content.player.perLevel) mods.push({ ...mod, value: mod.value * (level - 1) });
+  for (const slot of ITEM_SLOTS) {
+    const item = equipped[slot];
+    if (item !== null) mods.push(...itemMods(content, item));
+  }
+  for (const node of placed) mods.push(...node.statMods);
+  return foldStatMods(content.player.baseStats, mods);
 }
 
-function inAllocationOrder(placed: readonly SkillTreeNodeDef[], allocated: readonly string[]): SkillTreeNodeDef[] {
+export function finishStats(content: Content, prefix: StatPrefix, extra: readonly StatMod[]): StatBlock {
+  const flat: StatBlock = { ...prefix.flat };
+  const percent: Partial<Record<StatId, number>> = { ...prefix.percent };
+  for (const mod of extra) {
+    if (mod.op === 'add') flat[mod.stat] += mod.value;
+    else percent[mod.stat] = (percent[mod.stat] ?? 0) + mod.value;
+  }
+  for (const stat of STAT_IDS) flat[stat] *= 1 + (percent[stat] ?? 0);
+  flat.damageMax = Math.max(flat.damageMax, flat.damageMin);
+  for (const cap of content.player.caps) flat[cap.stat] = Math.min(flat[cap.stat], cap.max);
+  return flat;
+}
+
+export function allocatedNodes(content: Content, allocated: readonly string[], held: string | null): SkillTreeNodeDef[] {
+  const { nodeById, nodeOrder } = contentIndex(content);
+  const seen: Set<string> = new Set<string>();
+  const picked: { readonly order: number; readonly node: SkillTreeNodeDef }[] = [];
+  for (const id of allocated) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node: SkillTreeNodeDef | undefined = nodeById.get(id);
+    const order: number | undefined = nodeOrder.get(id);
+    if (node !== undefined && order !== undefined) picked.push({ order, node });
+  }
+  const ordered: readonly { readonly order: number; readonly node: SkillTreeNodeDef }[] = picked.length > 1 ? picked.toSorted((a, b): number => a.order - b.order) : picked;
+  return ordered.map(({ node }): SkillTreeNodeDef => heldPlace(masteredPlace(node, masteryCount(content, node, allocated)), held));
+}
+
+export function inAllocationOrder(placed: readonly SkillTreeNodeDef[], allocated: readonly string[]): SkillTreeNodeDef[] {
   const rank: Map<string, number> = new Map<string, number>();
   allocated.forEach((id: string, index: number): void => {
     if (!rank.has(id)) rank.set(id, index);
@@ -134,7 +209,7 @@ function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
 }
 
 export function inGroup(content: Content, group: string, skill: string): boolean {
-  return content.chart.groups.some((entry: ChartGroup): boolean => entry.id === group && entry.skills.includes(skill));
+  return contentIndex(content).groupSkills.get(group)?.has(skill) ?? false;
 }
 
 export function skillMatches(content: Content, target: SkillTarget | null, skill: SkillDef): boolean {
@@ -184,11 +259,14 @@ export function activeChanges(variants: readonly SkillVariant[], chosen: ChangeC
   });
 }
 
-function chainFrom(content: Content, skill: SkillDef, placed: readonly SkillTreeNodeDef[], allocated: readonly string[], powers: readonly PowerDef[], worn: readonly SkillVariant[], chosen: ChangeChoice): ChosenSkill {
-  const taken: readonly SkillTreeNodeDef[] = inAllocationOrder(placed, allocated);
+function chainFromOrdered(content: Content, skill: SkillDef, taken: readonly SkillTreeNodeDef[], powers: readonly PowerDef[], worn: readonly SkillVariant[], chosen: ChangeChoice): ChosenSkill {
   const fromTree: readonly SkillVariant[] = activeChanges(taken.flatMap((node: SkillTreeNodeDef): readonly SkillVariant[] => node.variants), chosen);
   const fromPowers: readonly SkillVariant[] = powers.flatMap((power: PowerDef): readonly SkillVariant[] => power.variants);
   return chained(content, varied(content, { skill, through: [skill.id] }, worn), [...fromPowers, ...fromTree]);
+}
+
+function chainFrom(content: Content, skill: SkillDef, placed: readonly SkillTreeNodeDef[], allocated: readonly string[], powers: readonly PowerDef[], worn: readonly SkillVariant[], chosen: ChangeChoice): ChosenSkill {
+  return chainFromOrdered(content, skill, inAllocationOrder(placed, allocated), powers, worn, chosen);
 }
 
 export function variantChain(content: Content, skill: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}): ChosenSkill {
@@ -250,9 +328,11 @@ export function cooldownAtLevel(content: Content, skill: SkillDef, hero: SkillPr
   return skill.cooldown * scaleOf(reduction);
 }
 
-export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): SkillDef {
-  const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
-  const skill = modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
+export function preStatsSkill(content: Content, base: SkillDef, placed: readonly SkillTreeNodeDef[], ordered: readonly SkillTreeNodeDef[], allocated: readonly string[], powers: readonly PowerDef[], worn: readonly SkillVariant[], held: string | null, chosen: ChangeChoice, level: number): SkillDef {
+  return modded(content, chainFromOrdered(content, base, ordered, powers, worn, chosen), base, placed, powers, held, { allocated, level });
+}
+
+export function applySkillStats(content: Content, skill: SkillDef, placed: readonly SkillTreeNodeDef[], allocated: readonly string[], powers: readonly PowerDef[], held: string | null, level: number, stats: StatBlock | undefined, resolveCast: (spell: SkillDef) => SkillDef): SkillDef {
   if (stats === undefined) return skill;
   const { dpsSupport, dpsFalloff, shortfall: rule } = skill.damage;
   if (rule === undefined && dpsSupport === undefined && dpsFalloff === undefined) return skill;
@@ -292,7 +372,7 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
       if (trigger.on !== 'hit' || trigger.target !== 'any' || effect.type !== 'cast' || !skillMatches(content, trigger.skill, skill)) continue;
       const spell = content.skills.get(effect.skill);
       if (spell === undefined) continue;
-      const cast = modded(content, chainFrom(content, spell, placed, allocated, powers, worn, chosen), spell, placed, powers, held, { allocated, level });
+      const cast = resolveCast(spell);
       casts += expectedHit(stats, sharedDamage(cast, effect.weaponShare)) / Math.max(trigger.cooldown, period * trigger.every);
     }
   }
@@ -302,6 +382,13 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
   if (scale === 1) return reduced;
   const scaled: SkillDef = scaleHit(reduced, scale);
   return { ...scaled, damage: { ...scaled.damage, hitTriggerScale: scale } };
+}
+
+export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): SkillDef {
+  const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
+  const ordered: readonly SkillTreeNodeDef[] = inAllocationOrder(placed, allocated);
+  const skill = preStatsSkill(content, base, placed, ordered, allocated, powers, worn, held, chosen, level);
+  return applySkillStats(content, skill, placed, allocated, powers, held, level, stats, (spell: SkillDef): SkillDef => preStatsSkill(content, spell, placed, ordered, allocated, powers, worn, held, chosen, level));
 }
 
 function falloffScale(rate: number, threshold: number, retained: number): number {
@@ -414,9 +501,20 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
 }
 
 export function resolveSkillBar(content: Content, bar: readonly (string | null)[], allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): (SkillDef | null)[] {
+  const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
+  const ordered: readonly SkillTreeNodeDef[] = inAllocationOrder(placed, allocated);
+  const preCache: Map<string, SkillDef> = new Map<string, SkillDef>();
+  const resolvePre = (spell: SkillDef): SkillDef => {
+    const known: SkillDef | undefined = preCache.get(spell.id);
+    if (known !== undefined) return known;
+    const made: SkillDef = preStatsSkill(content, spell, placed, ordered, allocated, powers, worn, held, chosen, level);
+    preCache.set(spell.id, made);
+    return made;
+  };
   return bar.map((id: string | null): SkillDef | null => {
     const skill: SkillDef | undefined = id === null ? undefined : content.skills.get(id);
-    return skill === undefined ? null : resolveSkill(content, skill, allocated, powers, worn, held, chosen, level, stats);
+    if (skill === undefined) return null;
+    return applySkillStats(content, resolvePre(skill), placed, allocated, powers, held, level, stats, resolvePre);
   });
 }
 

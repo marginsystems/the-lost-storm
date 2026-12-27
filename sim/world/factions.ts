@@ -3,6 +3,7 @@ import { PLAYER_SIDE } from '../content/combat-types.ts';
 import type { Content } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { findHero } from './heroes.ts';
+import { monsterById } from './monster-index.ts';
 import type { Actor, MonsterState, PlayerState, World } from './types.ts';
 import { wardStops } from './wards.ts';
 
@@ -27,8 +28,7 @@ export function regardOf(content: Content, from: string, toward: string): Regard
 
 function grudge(world: World, sourceId: number, target: Actor, source: MonsterState | null): boolean {
   if (source !== null) return source.foeId === target.id;
-  for (const monster of world.monsters) if (monster.id === sourceId) return monster.foeId === target.id;
-  return false;
+  return monsterById(world, sourceId)?.foeId === target.id;
 }
 
 export function mayStrike(world: World, side: Side, target: Actor, source: MonsterState | null = null): boolean {

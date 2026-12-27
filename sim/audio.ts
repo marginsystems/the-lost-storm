@@ -8,6 +8,7 @@ import { surfaceAt } from './world/ground-surface.ts';
 import type { Vec2 } from './math.ts';
 import { WARDEN_MARK } from './world/hazards.ts';
 import { findHero } from './world/heroes.ts';
+import { monsterById } from './world/monster-index.ts';
 import type { AreaStage, AreaState, Command, GroundItem, ItemInstance, MonsterState, PlayerState, TradeAction, WakeBeat, World, WorldEvent } from './world/types.ts';
 
 export interface SoundCue extends CueDef {
@@ -67,7 +68,7 @@ function weaponOf(world: World, actorId: number): WeaponKind | null {
 }
 
 function monsterOf(world: World, id: number): MonsterState | undefined {
-  return world.monsters.find((monster: MonsterState): boolean => monster.id === id);
+  return monsterById(world, id);
 }
 
 function positionOf(world: World, actorId: number): Vec2 | null {

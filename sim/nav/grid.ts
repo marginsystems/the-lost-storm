@@ -481,19 +481,40 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
 }
 
 const NO_BODIES: readonly number[] = [];
+const NEAR_TABLES: WeakMap<ReadonlyMap<number, readonly number[]>, (readonly number[] | undefined)[]> = new WeakMap<ReadonlyMap<number, readonly number[]>, (readonly number[] | undefined)[]>();
 
-function bodiesAt(grid: NavGrid, index: number): readonly number[] {
-  return grid.beside?.get(index) ?? grid.near.get(index) ?? NO_BODIES;
+function nearTable(grid: NavGrid): readonly (readonly number[] | undefined)[] {
+  const cached: (readonly number[] | undefined)[] | undefined = NEAR_TABLES.get(grid.near);
+  if (cached !== undefined) return cached;
+  const table: (readonly number[] | undefined)[] = Array.from({ length: grid.columns * grid.rows });
+  for (const [cell, list] of grid.near) table[cell] = list;
+  NEAR_TABLES.set(grid.near, table);
+  return table;
 }
 
-export function bodyGap(grid: NavGrid, x: number, z: number): number {
-  const index: number = cellIndex(grid, x, z);
+function bodiesAt(grid: NavGrid, index: number): readonly number[] {
+  if (index < 0) return NO_BODIES;
+  if (grid.beside !== undefined) {
+    const extra: readonly number[] | undefined = grid.beside.get(index);
+    if (extra !== undefined) return extra;
+  }
+  return nearTable(grid)[index] ?? NO_BODIES;
+}
+
+function bodyGapAt(grid: NavGrid, index: number, x: number, z: number): number {
+  const list: readonly number[] = bodiesAt(grid, index);
+  if (list.length === 0) return Number.POSITIVE_INFINITY;
   let gap: number = Number.POSITIVE_INFINITY;
-  for (const at of bodiesAt(grid, index)) {
-    const body: Blocker | undefined = grid.bodies[at];
+  for (let i: number = 0; i < list.length; i += 1) {
+    const at: number | undefined = list[i];
+    const body: Blocker | undefined = at === undefined ? undefined : grid.bodies[at];
     if (body !== undefined) gap = Math.min(gap, blockerGap(body, x, z));
   }
   return gap;
+}
+
+export function bodyGap(grid: NavGrid, x: number, z: number): number {
+  return bodyGapAt(grid, cellIndex(grid, x, z), x, z);
 }
 
 function onGround(grid: NavGrid, x: number, z: number): boolean {
@@ -502,7 +523,10 @@ function onGround(grid: NavGrid, x: number, z: number): boolean {
 }
 
 export function isWalkable(grid: NavGrid, x: number, z: number): boolean {
-  return onGround(grid, x, z) && (!grid.routed || grid.walkable[cellIndex(grid, x, z)] === 1) && bodyGap(grid, x, z) >= grid.radius - NAV.touch;
+  const index: number = cellIndex(grid, x, z);
+  if (index < 0 || grid.ground[index] !== 1) return false;
+  if (grid.routed && grid.walkable[index] !== 1) return false;
+  return bodyGapAt(grid, index, x, z) >= grid.radius - NAV.touch;
 }
 
 const ROUTED: WeakMap<NavGrid, NavGrid> = new WeakMap<NavGrid, NavGrid>();
@@ -616,7 +640,14 @@ function lineOpen(from: ReadonlyVec2, to: ReadonlyVec2, open: (x: number, z: num
 }
 
 export function lineWalkable(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): boolean {
-  return lineOpen(from, to, (x: number, z: number): boolean => isWalkable(grid, x, z));
+  const dx: number = to.x - from.x;
+  const dz: number = to.z - from.z;
+  const steps: number = Math.max(1, Math.ceil(Math.hypot(dx, dz) / NAV.lineStep));
+  for (let step: number = 0; step <= steps; step += 1) {
+    const t: number = step / steps;
+    if (!isWalkable(grid, from.x + dx * t, from.z + dz * t)) return false;
+  }
+  return true;
 }
 
 export function linePace(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): number {
@@ -629,7 +660,14 @@ export function linePace(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): n
 }
 
 export function lineOfSight(grid: NavGrid, from: ReadonlyVec2, to: ReadonlyVec2): boolean {
-  return lineOpen(from, to, (x: number, z: number): boolean => !isSolid(grid, x, z));
+  const dx: number = to.x - from.x;
+  const dz: number = to.z - from.z;
+  const steps: number = Math.max(1, Math.ceil(Math.hypot(dx, dz) / NAV.lineStep));
+  for (let step: number = 0; step <= steps; step += 1) {
+    const t: number = step / steps;
+    if (isSolid(grid, from.x + dx * t, from.z + dz * t)) return false;
+  }
+  return true;
 }
 
 export function nearestWalkable(grid: NavGrid, point: ReadonlyVec2, maxRadius: number, accept: (at: Vec2) => boolean = (): boolean => true): Vec2 | null {
