@@ -116,19 +116,28 @@ export const groundDecalFragment = (box: readonly string[]): readonly string[] =
   `  float below = ${glsl(GROUND_DECAL.hugBelow)} + stair;`,
   `  return (1.0 - smoothstep(above, above + ${glsl(GROUND_DECAL.feather)}, rise)) * (1.0 - smoothstep(below, below + ${glsl(GROUND_DECAL.feather)}, -rise));`,
   '}',
-  'float onGround(out vec2 local) {',
+  'void decalSurface(out vec2 local, out vec3 p, out vec2 rel, out vec3 facing) {',
   '#ifdef STUDIO_FLOOR',
   '  local = vStudioFloor;',
-  '  return 1.0;',
+  '  p = vec3(0.0);',
+  '  rel = vec2(0.0);',
+  '  facing = vec3(0.0, 1.0, 0.0);',
   '#else',
   '  float depth = texture2D(uSceneDepth, gl_FragCoord.xy / vec2(textureSize(uSceneDepth, 0))).r;',
   '  if (depth >= 1.0) discard;',
   '  float viewZ = (uDepthNear * uDepthFar) / ((uDepthFar - uDepthNear) * depth - uDepthFar);',
-  '  vec3 p = cameraPosition + (vDecalWorld - cameraPosition) * (viewZ / vDecalDepth);',
-  '  vec2 rel = p.xz - vDecalCentre;',
+  '  p = cameraPosition + (vDecalWorld - cameraPosition) * (viewZ / vDecalDepth);',
+  '  facing = normalize(cross(dFdx(p), dFdy(p)));',
+  '  rel = p.xz - vDecalCentre;',
   '  local = vec2(dot(rel, vDecalAxes.xy) / dot(vDecalAxes.xy, vDecalAxes.xy), dot(rel, vDecalAxes.zw) / dot(vDecalAxes.zw, vDecalAxes.zw));',
   '  vec4 box = decalBox();',
   '  if (any(lessThan(local, box.xy)) || any(greaterThan(local, box.zw))) discard;',
+  '#endif',
+  '}',
+  'float floorShareAt(vec3 p, vec2 rel, vec3 facing) {',
+  '#ifdef STUDIO_FLOOR',
+  '  return 1.0;',
+  '#else',
   '  if (flatFloor()) return floorHug(p.y, 0.0);',
   `  float s = ${glsl(GROUND_DECAL.feel)};`,
   '  float here = groundLevel(p.xz);',
@@ -137,7 +146,6 @@ export const groundDecalFragment = (box: readonly string[]): readonly string[] =
   `  float stair = min(slope, ${glsl(GROUND_DECAL.walkSlope)}) * ${glsl(GROUND_DECAL.stairSlack)};`,
   '  float rise = p.y - here;',
   '  float hug = floorHug(rise, stair);',
-  '  vec3 facing = normalize(cross(dFdx(p), dFdy(p)));',
   `  float steep = smoothstep(${glsl(GROUND_DECAL.cliffFrom)}, ${glsl(GROUND_DECAL.cliffTo)}, slope);`,
   `  hug *= mix(1.0, smoothstep(${glsl(GROUND_DECAL.faceFrom)}, ${glsl(GROUND_DECAL.faceTo)}, abs(facing.y)), steep);`,
   '  if (hug <= 0.0) return 0.0;',
@@ -152,6 +160,13 @@ export const groundDecalFragment = (box: readonly string[]): readonly string[] =
   `  float broken = 1.0 + (decalNoise(p.xz * ${glsl(GROUND_DECAL.breakScale)}) - 0.5) * ${glsl(GROUND_DECAL.breakDepth * 2)};`,
   `  return hug * (1.0 - smoothstep(${glsl(GROUND_DECAL.cliffFrom)}, ${glsl(GROUND_DECAL.cliffTo)}, jump / gap * broken));`,
   '#endif',
+  '}',
+  'float onGround(out vec2 local) {',
+  '  vec3 p;',
+  '  vec2 rel;',
+  '  vec3 facing;',
+  '  decalSurface(local, p, rel, facing);',
+  '  return floorShareAt(p, rel, facing);',
   '}',
 ];
 
@@ -250,6 +265,14 @@ function proxyOf(geometry: BufferGeometry): Mesh {
   return proxy;
 }
 
+function quietDecal(anchor: Mesh): boolean {
+  if (!drawn.has(anchor)) return false;
+  const material: unknown = anchor.material;
+  if (!(material instanceof ShaderMaterial)) return false;
+  const strength: unknown = material.uniforms['uStrength']?.value;
+  return typeof strength === 'number' && strength <= 0;
+}
+
 export function groundDecalPass(): GroundDecalPass {
   const stage: Scene = new Scene();
   stage.matrixWorldAutoUpdate = false;
@@ -257,7 +280,8 @@ export function groundDecalPass(): GroundDecalPass {
   return {
     draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture): number {
       const shown: readonly Mesh[] = camera instanceof PerspectiveCamera ? groundDecalsIn(scene) : [];
-      shown.forEach((anchor: Mesh, index: number): void => {
+      const active: readonly Mesh[] = shown.filter((anchor: Mesh): boolean => !quietDecal(anchor));
+      active.forEach((anchor: Mesh, index: number): void => {
         const proxy: Mesh = proxies[index] ?? proxyOf(anchor.geometry);
         if (proxies[index] === undefined) {
           proxies.push(proxy);
@@ -271,11 +295,11 @@ export function groundDecalPass(): GroundDecalPass {
         proxy.visible = true;
         drawn.add(anchor);
       });
-      for (let index: number = shown.length; index < proxies.length; index += 1) {
+      for (let index: number = active.length; index < proxies.length; index += 1) {
         const spare: Mesh | undefined = proxies[index];
         if (spare !== undefined) spare.visible = false;
       }
-      if (shown.length === 0 || !(camera instanceof PerspectiveCamera)) return 0;
+      if (active.length === 0 || !(camera instanceof PerspectiveCamera)) return 0;
       DEPTH_UNIFORMS.uSceneDepth.value = depth;
       DEPTH_UNIFORMS.uDepthNear.value = camera.near;
       DEPTH_UNIFORMS.uDepthFar.value = camera.far;
@@ -287,7 +311,7 @@ export function groundDecalPass(): GroundDecalPass {
       renderer.render(stage, camera);
       renderer.autoClear = clears;
       renderer.info.autoReset = resets;
-      return shown.length;
+      return active.length;
     },
   };
 }

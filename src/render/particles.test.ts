@@ -47,6 +47,8 @@ void test('colours upload only when a burst writes them, and a field with nothin
   const particles = createParticles(scene);
   const tint: number = versionOf(scene, 'tint');
   particles.burst(SPARK);
+  assert.equal(versionOf(scene, 'tint'), tint);
+  particles.update(0.01);
   assert.equal(versionOf(scene, 'tint'), tint + 1);
   particles.update(0.01);
   assert.equal(versionOf(scene, 'tint'), tint + 1, 'moving sparks leaves their colours alone');

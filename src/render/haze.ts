@@ -1,5 +1,5 @@
 import type { Camera, IUniform, Scene, Texture } from 'three';
-import { Color, Matrix4, Vector4 } from 'three';
+import { Color, Matrix4, Vector3, Vector4 } from 'three';
 import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { ZoneHaze } from '../../sim/content/ambience-types.ts';
 import { glsl } from './glsl.ts';
@@ -25,6 +25,7 @@ const MAIN: string = 'void main() {';
 export interface HazeUniforms extends LampAir {
   readonly hazeDepth: IUniform<Texture | null>;
   readonly hazeUnproject: IUniform<Matrix4>;
+  readonly hazeEye: IUniform<Vector3>;
   readonly hazeShape: IUniform<Vector4>;
   readonly hazeClear: IUniform<Vector4>;
   readonly hazeDrift: IUniform<Vector4>;
@@ -44,6 +45,7 @@ export function hazeChunk(): string {
   return [
     'uniform sampler2D hazeDepth;',
     'uniform mat4 hazeUnproject;',
+    'uniform vec3 hazeEye;',
     'uniform vec4 hazeShape;',
     'uniform vec4 hazeClear;',
     'uniform vec4 hazeDrift;',
@@ -66,8 +68,7 @@ export function hazeChunk(): string {
     '  world.xyz /= world.w;',
     '  float rise = clamp( ( hazeShape.x - world.y ) / hazeShape.y, 0.0, 1.0 );',
     '  float bed = hazeShape.x - hazeShape.y;',
-    '  vec4 eye = hazeUnproject * vec4( vUv * 2.0 - 1.0, -1.0, 1.0 );',
-    '  eye.xyz /= eye.w;',
+    '  vec3 eye = hazeEye;',
     '  vec3 surface = world.xyz;',
     '  if ( world.y < bed && eye.y > bed ) world.xyz = mix( eye.xyz, world.xyz, ( eye.y - bed ) / ( eye.y - world.y ) );',
     `  vec2 at = world.xz * hazeDrift.y + hazeShape.w * vec2( ${glsl(HAZE.flowX)}, ${glsl(HAZE.flowZ)} ) * hazeDrift.y;`,
@@ -93,6 +94,7 @@ export function createHaze(): Haze {
     ...lampAir(),
     hazeDepth: { value: null },
     hazeUnproject: { value: new Matrix4() },
+    hazeEye: { value: new Vector3() },
     hazeShape: { value: new Vector4() },
     hazeClear: { value: new Vector4() },
     hazeDrift: { value: new Vector4() },
@@ -133,6 +135,7 @@ export function createHaze(): Haze {
       uniforms.hazeShape.value.z = depth === null ? 0 : density;
       uniforms.hazeShape.value.w = seconds;
       camera.updateMatrixWorld();
+      camera.getWorldPosition(uniforms.hazeEye.value);
       uniforms.hazeUnproject.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     },
   };

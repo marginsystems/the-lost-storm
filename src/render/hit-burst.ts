@@ -201,7 +201,7 @@ function burstParts(): BurstParts {
   ['iFrom', 'iVelocity', 'iLook', 'iTint', 'iMove'].forEach((name: string, index: number): void => {
     geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, index * 4));
   });
-  geometry.instanceCount = HIT_BURST.capacity;
+  geometry.instanceCount = 0;
   const time: IUniform<number> = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uTime: time, ...SOLID_LIGHT }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, blending: NormalBlending });
   const mesh: Mesh<InstancedBufferGeometry, ShaderMaterial> = new Mesh(geometry, material);
@@ -218,24 +218,51 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
   const tint: Color = new Color();
   const until: Float64Array = new Float64Array(HIT_BURST.capacity);
   let cursor: number = 0;
+  let used: number = 0;
   let last: number = 0;
+  let fullUntil: number = 0;
 
   const findRoom = (): boolean => {
+    let soonest: number = Infinity;
     for (let tried: number = 0; tried < HIT_BURST.capacity; tried += 1) {
-      if ((until[cursor] ?? 0) <= time.value) return true;
+      const freeAt: number = until[cursor] ?? 0;
+      if (freeAt <= time.value) return true;
+      if (freeAt < soonest) soonest = freeAt;
       cursor = (cursor + 1) % HIT_BURST.capacity;
     }
+    fullUntil = soonest;
     return false;
   };
 
-  const write = (mote: Mote, lift: number): void => {
+  const write = (mote: Mote, lift: number): number => {
     tint.set(mote.color).multiplyScalar(mote.glow);
-    const at: number = cursor * STRIDE;
-    data.set([mote.x, mote.y + lift, mote.z, lift + HIT_BURST.floorGap, mote.vx, mote.vy, mote.vz, landsAfter(mote), time.value, mote.life, mote.size, KINDS[mote.kind], tint.r, tint.g, tint.b, mote.cover, mote.drag, mote.gravity, mote.stretch, random() * 40], at);
-    buffer.addUpdateRange(at, STRIDE);
-    until[cursor] = time.value + mote.life;
-    cursor = (cursor + 1) % HIT_BURST.capacity;
+    const slot: number = cursor;
+    const at: number = slot * STRIDE;
+    data[at] = mote.x;
+    data[at + 1] = mote.y + lift;
+    data[at + 2] = mote.z;
+    data[at + 3] = lift + HIT_BURST.floorGap;
+    data[at + 4] = mote.vx;
+    data[at + 5] = mote.vy;
+    data[at + 6] = mote.vz;
+    data[at + 7] = landsAfter(mote);
+    data[at + 8] = time.value;
+    data[at + 9] = mote.life;
+    data[at + 10] = mote.size;
+    data[at + 11] = KINDS[mote.kind];
+    data[at + 12] = tint.r;
+    data[at + 13] = tint.g;
+    data[at + 14] = tint.b;
+    data[at + 15] = mote.cover;
+    data[at + 16] = mote.drag;
+    data[at + 17] = mote.gravity;
+    data[at + 18] = mote.stretch;
+    data[at + 19] = random() * 40;
+    until[slot] = time.value + mote.life;
+    cursor = (slot + 1) % HIT_BURST.capacity;
+    if (slot + 1 > used) used = slot + 1;
     last = Math.max(last, time.value + mote.life);
+    return slot;
   };
 
   const rewind = (): void => {
@@ -247,15 +274,26 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     time.value = 0;
     last = 0;
     cursor = 0;
+    used = 0;
+    fullUntil = 0;
+    mesh.geometry.instanceCount = 0;
   };
 
   const scatter = (x: number, z: number, motes: readonly Mote[]): void => {
+    if (motes.length === 0 || time.value < fullUntil) return;
     const lift: number = liftHere(x, z);
+    let dirtyFrom: number = HIT_BURST.capacity;
+    let dirtyTo: number = 0;
     for (const mote of motes) {
       if (!findRoom()) break;
-      write(mote, lift);
+      const slot: number = write(mote, lift);
+      if (slot < dirtyFrom) dirtyFrom = slot;
+      if (slot + 1 > dirtyTo) dirtyTo = slot + 1;
     }
+    if (dirtyTo <= dirtyFrom) return;
+    buffer.addUpdateRange(dirtyFrom * STRIDE, (dirtyTo - dirtyFrom) * STRIDE);
     buffer.needsUpdate = true;
+    mesh.geometry.instanceCount = used;
     mesh.visible = true;
   };
 
@@ -263,6 +301,7 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     mesh,
     scatter,
     strike(at: Contact, density: number): void {
+      if (time.value < fullUntil) return;
       scatter(at.x, at.z, motesOf(at, density, random));
     },
     update(dt: number): void {
@@ -270,6 +309,9 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
       time.value += dt;
       if (time.value < last) return;
       mesh.visible = false;
+      used = 0;
+      fullUntil = 0;
+      mesh.geometry.instanceCount = 0;
       if (time.value > HIT_BURST.rewindAfter) rewind();
     },
     clear(): void {

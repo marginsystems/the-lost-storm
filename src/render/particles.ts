@@ -69,6 +69,7 @@ varying vec3 vTint;
 void main() {
   vec2 offset = gl_PointCoord - vec2(0.5);
   float falloff = 1.0 - smoothstep(0.0, 0.5, length(offset));
+  if (falloff <= 0.002) discard;
   gl_FragColor = vec4(vTint * falloff * vAlpha, falloff * vAlpha);
 }
 `;
@@ -149,6 +150,8 @@ export function createParticles(scene: Scene, floor: (x: number, z: number) => n
   let density: number = 1;
   let first: number = capacity;
   let limit: number = 0;
+  let tintFirst: number = capacity;
+  let tintLimit: number = 0;
 
   return {
     setDensity(next: number): void {
@@ -162,7 +165,8 @@ export function createParticles(scene: Scene, floor: (x: number, z: number) => n
         const end: number = cursor + count;
         first = end > capacity ? 0 : Math.min(first, cursor);
         limit = Math.min(capacity, Math.max(limit, end));
-        upload(tintAttribute, first, limit);
+        tintFirst = end > capacity ? 0 : Math.min(tintFirst, cursor);
+        tintLimit = Math.min(capacity, Math.max(tintLimit, end));
       }
       for (let spawned: number = 0; spawned < count; spawned += 1) {
         const index: number = cursor;
@@ -230,7 +234,15 @@ export function createParticles(scene: Scene, floor: (x: number, z: number) => n
         upload(positionAttribute, first, limit);
         upload(sizeAttribute, first, limit);
         upload(alphaAttribute, first, limit);
+        if (tintLimit > tintFirst) {
+          upload(tintAttribute, tintFirst, tintLimit);
+          tintFirst = capacity;
+          tintLimit = 0;
+        }
         if (changed || count > geometry.drawRange.count) upload(active, 0, count);
+      } else {
+        tintFirst = capacity;
+        tintLimit = 0;
       }
       geometry.setDrawRange(0, count);
       points.visible = count > 0;
@@ -241,6 +253,8 @@ export function createParticles(scene: Scene, floor: (x: number, z: number) => n
       geometry.setDrawRange(0, 0);
       first = capacity;
       limit = 0;
+      tintFirst = capacity;
+      tintLimit = 0;
       points.visible = false;
     },
     dispose(): void {

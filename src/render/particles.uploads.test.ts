@@ -37,7 +37,7 @@ void test('moving spark uploads span the live slots even across skipped draws an
   particles.burst(SPARK);
   particles.update(0.01);
   range(0, 12);
-  assert.deepEqual(attributeOf(scene, 'tint').updateRanges, [{ start: 0, count: 36 }]);
+  assert.deepEqual(attributeOf(scene, 'tint').updateRanges, [{ start: 18, count: 18 }]);
   const points: unknown = scene.children[0];
   assert.ok(points instanceof Points);
   const geometry: unknown = points.geometry;

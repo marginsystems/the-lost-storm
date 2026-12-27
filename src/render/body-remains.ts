@@ -1,5 +1,4 @@
 import type { MonsterState, WorldEvent } from '../../sim/world/types.ts';
-import { renderBudget } from '../mobile/quality.ts';
 import type { ActorView } from './actor-pose.ts';
 import { poseOf } from './actor-pose.ts';
 import type { RestingBody } from './body-rest.ts';
@@ -26,6 +25,7 @@ interface Lying<T> {
   readonly rest: RestingBody;
   deadTime: number;
   floor: number | null;
+  shadowOpacity: number;
 }
 
 export function raisedFrom(events: readonly WorldEvent[], id: number): boolean {
@@ -52,12 +52,11 @@ export function createBodyRemains<T>(bury: (owner: T) => void): BodyRemains<T> {
       fallen.delete(id);
       if (monster === undefined || !leavesBody(monster, plain, view.rig.clips.death.length > 0) || raisedFrom(events, id)) return false;
       view.setHover(false);
-      lying.push({ owner, view, monster, rest: restBody(id), deadTime: monster.deadTime, floor: null });
+      lying.push({ owner, view, monster, rest: restBody(id), deadTime: monster.deadTime, floor: null, shadowOpacity: 1 });
       return true;
     },
     step(dt: number, place: BodyPlace): void {
       if (lying.length === 0) return;
-      const mobile: boolean = renderBudget().name === 'mobile';
       stepBodies(
         lying.map((body: Lying<T>): RestingBody => body.rest),
         dt,
@@ -75,8 +74,12 @@ export function createBodyRemains<T>(bury: (owner: T) => void): BodyRemains<T> {
         const floor: number = place.floorAt(at.pos.x, at.pos.z);
         place.draw(body.view, at.pos.x, floor, at.pos.z);
         const sinking: number = sinkProgress(body.rest);
-        body.view.setShadowOpacity(1 - sinking);
-        if (mobile && sinking === 0 && body.floor === floor && body.view.atRest()) continue;
+        const nextOpacity: number = 1 - sinking;
+        if (nextOpacity !== body.shadowOpacity) {
+          body.shadowOpacity = nextOpacity;
+          body.view.setShadowOpacity(nextOpacity);
+        }
+        if (sinking === 0 && body.floor === floor && body.view.atRest()) continue;
         body.floor = floor;
         body.view.sync(dt, { ...poseOf(at, null), deadTime: body.deadTime }, { rise: 1, floor, turnRate: place.turnRate, seen: place.seen(body.view, at.pos.x, floor, at.pos.z), sink: sinkDepth(body.rest, body.view.height) });
       }

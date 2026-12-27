@@ -168,9 +168,17 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
       const shares: Map<number, number> = new Map<number, number>();
       const elements: Map<number, DeathElement> = new Map<number, DeathElement>();
       const fallen: Fallen[] = [];
+      let monstersById: Map<number, MonsterState> | null = null;
+      const monsterOf = (id: number): MonsterState | undefined => {
+        if (monstersById === null) {
+          monstersById = new Map<number, MonsterState>();
+          for (const candidate of world.monsters) monstersById.set(candidate.id, candidate);
+        }
+        return monstersById.get(id);
+      };
       for (const event of events) {
         if (event.type === 'damage' && event.killed && event.targetTeam === 'monster') {
-          const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.targetId);
+          const monster: MonsterState | undefined = monsterOf(event.targetId);
           shares.set(event.targetId, Math.max(shares.get(event.targetId) ?? 0, blowShare(event.amount, monster?.maxLife ?? 0)));
           const element: DeathElement = deathElementOf(event);
           if (element !== 'none') elements.set(event.targetId, element);
@@ -186,7 +194,7 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
       const delays: ReadonlyMap<number, number> = rippleDelays(fallen, world.player.pos);
       for (const event of events) {
         if (event.type !== 'death' || event.team === 'player') continue;
-        const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
+        const monster: MonsterState | undefined = monsterOf(event.actorId);
         const material: Matter = matterOf(world, event.actorId, 'bone');
         const tint: Color = material === 'storm' ? deps.colorOf(world.content.moments.hostileTint) : monster === undefined ? bone : deps.colorOf(monster.def.color);
         const killedBy: DeathElement = elements.get(event.actorId) ?? 'none';

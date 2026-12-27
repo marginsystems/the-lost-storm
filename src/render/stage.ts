@@ -522,12 +522,13 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       if (composer === null || sceneTarget === null) renderer.getDrawingBufferSize(drawing);
       else drawing.set(sceneTarget.width, sceneTarget.height);
       const now: number = performance.now();
-      aimCutaway(camera, { x: heroAt.x, z: heroAt.y, floor: heroFloor }, drawing.x, drawing.y, drawnAt === null ? 0 : (now - drawnAt) / 1000);
-      aimFade(camera.position, drawnAt === null ? 0 : (now - drawnAt) / 1000);
+      const dt: number = drawnAt === null ? 0 : (now - drawnAt) / 1000;
+      aimFade(camera.position, dt);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000, scene);
-      drawSeenCells(camera, storm, (): void =>
+      drawSeenCells(camera, storm, (): void => {
+        aimCutaway(camera, { x: heroAt.x, z: heroAt.y, floor: heroFloor }, drawing.x, drawing.y, dt);
         seen.during(camera, (): void => casters.during((): void => {
           if (composer === null) renderer.render(scene, camera);
           else if (temporal === null) composer.render();
@@ -539,8 +540,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
               temporal.restore(camera);
             }
           }
-        })),
-      );
+        }));
+      });
       quietLamps(renderer, scene);
       if (spareUsed) dropSpare();
       gpu.mark(submit);

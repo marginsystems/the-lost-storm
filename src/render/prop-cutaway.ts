@@ -368,9 +368,10 @@ function hidden(hero: CutHero): boolean {
 function neededRadius(camera: PerspectiveCamera, centre: Vector3, aspect: number): number {
   let needed: number = CUTAWAY.radius;
   for (const other of company) {
-    if (!hidden(other)) continue;
     otherPoint.set(other.x, other.floor + CUTAWAY.heroHeight, other.z).project(camera);
-    needed = Math.max(needed, radiusFor(((otherPoint.x - centre.x) / 2) * aspect, (otherPoint.y - centre.y) / 2));
+    const candidate: number = radiusFor(((otherPoint.x - centre.x) / 2) * aspect, (otherPoint.y - centre.y) / 2);
+    if (candidate <= needed || !hidden(other)) continue;
+    needed = candidate;
   }
   return needed;
 }

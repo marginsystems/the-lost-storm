@@ -15,7 +15,6 @@ export function turnRoot(root: Object3D, x: number, y: number, z: number): void 
 export function turnInWorld(bone: Object3D, axis: Vector3, angle: number, spare: TurnSpare): void {
   const parent: Object3D | null = bone.parent;
   if (parent === null || angle === 0) return;
-  parent.updateWorldMatrix(true, false);
   parent.getWorldQuaternion(spare.q);
   spare.v.copy(axis).applyQuaternion(spare.q.invert()).normalize();
   spare.turn.setFromAxisAngle(spare.v, angle);

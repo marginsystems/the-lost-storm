@@ -179,6 +179,7 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
   let cursor: number = 0;
   let used: number = 0;
   let last: number = 0;
+  let fullUntil: number = 0;
   let dirtyFrom: number = most;
   let dirtyTo: number = 0;
   let eyeX: number | null = null;
@@ -187,12 +188,18 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
   const pick = (range: Range): number => range.min + (range.max - range.min) * random();
 
   const freePlace = (): number => {
+    let soonest: number = Infinity;
     for (let tried: number = 0; tried < most; tried += 1) {
       const place: number = (cursor + tried) % most;
-      if ((until[place] ?? 0) > time.value) continue;
+      const freeAt: number = until[place] ?? 0;
+      if (freeAt > time.value) {
+        if (freeAt < soonest) soonest = freeAt;
+        continue;
+      }
       cursor = (place + 1) % most;
       return place;
     }
+    fullUntil = soonest;
     return -1;
   };
 
@@ -211,6 +218,7 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
     cursor = 0;
     used = 0;
     last = 0;
+    fullUntil = 0;
     dirtyFrom = most;
     dirtyTo = 0;
   };
@@ -223,6 +231,7 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
       until[place] = (until[place] ?? 0) - by;
     }
     last -= by;
+    if (fullUntil > 0) fullUntil = Math.max(0, fullUntil - by);
     time.value = 0;
     touch(0);
     touch(used - 1);
@@ -264,7 +273,7 @@ export function createFireEmbers(parent: Object3D, density: () => number = (): n
       return count;
     },
     spray(x: number, y: number, z: number, _color: Color, count: number, burst: Partial<BurstOptions>): void {
-      if (unseen(x, z)) return;
+      if (time.value < fullUntil || unseen(x, z)) return;
       const due: number = burstCount(count, density(), random());
       if (due === 0) return;
       const floor: number = y + liftHere(x, z);
