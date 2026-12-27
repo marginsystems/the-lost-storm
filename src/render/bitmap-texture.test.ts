@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Texture } from 'three';
-import { BITMAP_DECODE, createBitmapTextures } from './bitmap-texture.ts';
+import { BITMAP_DECODE, browserBitmaps, createBitmapTextures } from './bitmap-texture.ts';
 import type { BitmapSource, BitmapTextures, ImageLoad } from './bitmap-texture.ts';
 
 interface FakeBitmap {
@@ -180,4 +180,26 @@ void test('without createImageBitmap the old image loader is used as it is', ():
   const textures: BitmapTextures = createBitmapTextures(null, imageLoad(seen, WORKS));
   textures.load('textures/a.webp', (): void => undefined, (): void => undefined);
   assert.deepEqual(seen.images, ['textures/a.webp']);
+});
+
+void test('lobby and zone textures avoid bitmaps on iPhone and iPad even when decoding is available', (): void => {
+  const browser = { userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15', maxTouchPoints: 5 };
+  const globals = { navigator: browser, createImageBitmap: (): never => assert.fail('unexpected decode'), ImageData: (): never => assert.fail('unexpected pixel conversion') };
+  const previous = Object.keys(globals).map((key: string) => ({ key, descriptor: Object.getOwnPropertyDescriptor(globalThis, key) }));
+  try {
+    for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
+    assert.equal(browserBitmaps(), null);
+    browser.userAgent = 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15';
+    assert.equal(browserBitmaps(), null);
+    browser.maxTouchPoints = 0;
+    assert.ok(browserBitmaps());
+    browser.userAgent = 'Android';
+    browser.maxTouchPoints = 5;
+    assert.ok(browserBitmaps());
+  } finally {
+    for (const { key, descriptor } of previous) {
+      if (descriptor === undefined) Reflect.deleteProperty(globalThis, key);
+      else Object.defineProperty(globalThis, key, descriptor);
+    }
+  }
 });

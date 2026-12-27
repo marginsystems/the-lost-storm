@@ -141,7 +141,11 @@ function navRect(cells: LayerRect, nav: NavGrid, explore: ExploreGrid): LayerRec
   return { column: left, row: top, columns: Math.max(0, right - left), rows: Math.max(0, bottom - top) };
 }
 
-export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
+function pixelBuffer(columns: number, rows: number): LayerPixels['data'] {
+  return new Uint8ClampedArray(columns * rows * LAYER.channels);
+}
+
+export function createLayerPixels(look: LayerLook = LAYER, allocate: typeof pixelBuffer = pixelBuffer): LayerPixels {
   let discovery: Uint8Array | undefined;
   let grid: NavGrid | null = null;
   let revision: number = -1;
@@ -209,7 +213,7 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
         grid = nav;
         columns = nav.columns;
         rows = nav.rows;
-        data = new Uint8ClampedArray(columns * rows * LAYER.channels);
+        data = allocate(columns, rows);
         lightField = new Float32Array(columns * rows);
       }
       if (!resized && stampChanged) {
@@ -238,11 +242,70 @@ function pathOf(lines: readonly number[]): Path2D {
   return path;
 }
 
+interface LayerContext extends Pick<CanvasRenderingContext2D, 'putImageData'> {
+  isContextLost?(): boolean;
+}
+
+interface LayerCanvas extends EventTarget {
+  getContext(type: '2d'): LayerContext | null;
+}
+
+type LayerUpload = (image: ImageData, rect: LayerRect | null) => void;
+
+interface PageRestores {
+  count: number;
+}
+
+const restores: WeakMap<EventTarget, PageRestores> = new WeakMap<EventTarget, PageRestores>();
+
+function pageRestores(page: EventTarget): PageRestores {
+  const known: PageRestores | undefined = restores.get(page);
+  if (known !== undefined) return known;
+  const events: PageRestores = { count: 0 };
+  const invalidate = (): void => {
+    events.count += 1;
+  };
+  page.addEventListener('visibilitychange', invalidate, true);
+  page.addEventListener('pageshow', invalidate);
+  page.addEventListener('webglcontextrestored', invalidate, true);
+  restores.set(page, events);
+  return events;
+}
+
+export function createLayerUpload(canvas: LayerCanvas, page: EventTarget): LayerUpload {
+  const events: PageRestores = pageRestores(page);
+  let last: number = events.count;
+  let stale: boolean = false;
+  canvas.addEventListener('contextrestored', (): void => {
+    stale = true;
+  });
+  return (image: ImageData, rect: LayerRect | null): void => {
+    if (last !== events.count) stale = true;
+    if (!stale && (rect === null || rect.columns === 0 || rect.rows === 0)) return;
+    const context: LayerContext | null = canvas.getContext('2d');
+    if (context === null || context.isContextLost?.() === true) {
+      stale = true;
+      return;
+    }
+    if (stale || rect === null) context.putImageData(image, 0, 0);
+    else context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
+    last = events.count;
+    stale = false;
+  };
+}
+
 export function createMapLayer(look: LayerLook = LAYER): MapLayer {
   const patches: Map<number, OutlinePatch> = new Map<number, OutlinePatch>();
   const canvas: HTMLCanvasElement = document.createElement('canvas');
-  const pixels: LayerPixels = createLayerPixels(look);
+  const upload: LayerUpload = createLayerUpload(canvas, window);
   let image: ImageData | null = null;
+  const pixels: LayerPixels = createLayerPixels(look, (columns: number, rows: number): LayerPixels['data'] => {
+    patches.clear();
+    canvas.width = columns;
+    canvas.height = rows;
+    image = new ImageData(columns, rows);
+    return image.data;
+  });
   let width: number = 0;
   let height: number = 0;
 
@@ -256,19 +319,11 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
     },
     refresh(world: World): boolean {
       const rect: LayerRect | null = pixels.update(world);
+      if (image !== null) upload(image, rect);
       if (rect === null) return false;
-      if (image === null || image.data !== pixels.data) {
-        patches.clear();
-        canvas.width = pixels.columns;
-        canvas.height = pixels.rows;
-        image = new ImageData(pixels.data, pixels.columns, pixels.rows);
-      }
       width = world.grid.columns * world.grid.cellSize;
       height = world.grid.rows * world.grid.cellSize;
       if (rect.columns === 0 || rect.rows === 0) return true;
-      const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
-      if (context === null) return false;
-      context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
       for (const patch of patchesIn(rect, pixels.columns, pixels.rows)) {
         const id: number = patch.row * pixels.columns + patch.column;
         const lines: OutlineLines = outlineOf(pixels, patch);

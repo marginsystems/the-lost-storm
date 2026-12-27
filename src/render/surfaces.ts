@@ -1,7 +1,6 @@
 import type { Material, Texture } from 'three';
 import { Color, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
 import type { Content, PropDef, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
-import { appleTouchDevice } from '../mobile/apple-touch.ts';
 import { renderBudget, texturePath } from '../mobile/quality.ts';
 import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
@@ -49,7 +48,7 @@ export function matte(material: Material): Material {
 export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed' | 'feather';
 
 const textures: Map<string, SharedImage> = new Map<string, SharedImage>();
-const bitmaps: BitmapTextures = createBitmapTextures(appleTouchDevice() ? null : browserBitmaps(), browserImageLoad);
+const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
 const images: SharedImages = createSharedImages(
   (url: string, loaded: (texture: Texture) => void, failed: () => void): Texture => bitmaps.load(url, loaded, failed),
   (loaded: Texture): void => void shrinkTexture(loaded, renderBudget().maxTextureSize),

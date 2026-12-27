@@ -1,4 +1,5 @@
 import { Texture, TextureLoader } from 'three';
+import { appleTouchDevice } from '../mobile/apple-touch.ts';
 
 export const BITMAP_DECODE: ImageBitmapOptions = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
 
@@ -38,7 +39,7 @@ async function browserFlipsRows(): Promise<boolean> {
 }
 
 export function browserBitmaps(): BitmapSource<ImageBitmap> | null {
-  if (typeof createImageBitmap === 'undefined' || typeof fetch === 'undefined' || typeof ImageData === 'undefined') return null;
+  if (appleTouchDevice() || typeof createImageBitmap === 'undefined' || typeof fetch === 'undefined' || typeof ImageData === 'undefined') return null;
   return {
     async fetch(url: string): Promise<Blob> {
       const response: Response = await fetch(url);
