@@ -56,7 +56,7 @@ const FOREARM = {
 } as const;
 const LEGS = {
   thigh: [0.56, 0.7, 0.775, 0.92], thighGain: 0.44,
-  calf: [0.195, 0.335, 0.485], calfGain: 0.23, calfZ: -0.055,
+  calf: [0.195, 0.378, 0.505], calfGain: 0.4, calfZ: -0.045,
 } as const;
 const TRAVELLER_FRAME: FrameShape = { ...FRAME.man, forearm: FOREARM };
 
@@ -137,7 +137,7 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
   const forearm = frame.forearm;
   const fullness: number = (1 + w.arms) * 0.5;
   const thighGain: number = LEGS.thighGain * (1 - Math.abs(w.legs));
-  const calfGain: number = LEGS.calfGain * (1 + w.legs);
+  const calfGain: number = LEGS.calfGain * (1 + Math.min(0, w.legs));
   for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
     const x: number = rest.getX(vertex);
     const y: number = rest.getY(vertex);

@@ -1,3 +1,4 @@
+import { wearModel } from '../wear.ts';
 import { dressing } from './parse-props.ts';
 import { choice, choiceList, colour, ContentError, type Fields, fields, flag, positive, share, text, textList } from './read.ts';
 import { WEAR_REGIONS, type WearAccent, type WearableDef, type WearMark, type WearOverlay } from './wear-types.ts';
@@ -27,7 +28,7 @@ function wearFrameTints(value: unknown, where: string): ReadonlyMap<string, Read
     [frame, wearPieceTints(tints, `${where}.${frame}`)]));
 }
 
-function wearOverlay(value: unknown, where: string, base: readonly string[]): WearOverlay {
+function wearOverlay(value: unknown, where: string, garment: string, base: readonly string[]): WearOverlay {
   const source: Fields = fields(value, where);
   const frame: string = text(source, 'frame', where);
   const model: string = text(source, 'model', where);
@@ -36,18 +37,19 @@ function wearOverlay(value: unknown, where: string, base: readonly string[]): We
   if (model.trim() === '') throw new ContentError(`${where}.model`, 'expected a model path');
   if (pieces.length === 0 || pieces.some((name: string): boolean => name.trim() === '') || new Set(pieces).size !== pieces.length) throw new ContentError(`${where}.pieces`, 'expected one or more distinct piece names');
   if (new Set(replaces).size !== replaces.length || replaces.some((name: string): boolean => !base.includes(name))) throw new ContentError(`${where}.replaces`, 'expected distinct base pieces');
-  if (replaces.length > 0 && base.every((name: string): boolean => replaces.includes(name))) throw new ContentError(`${where}.replaces`, 'the overlay must keep at least one base piece');
+  if (replaces.length > 0 && base.every((name: string): boolean => replaces.includes(name)) && wearModel({ model: garment }, frame) !== wearModel({ model }, frame)) throw new ContentError(`${where}.replaces`, 'an overlay from a different model must keep a base piece');
   return { frame, model, pieces, replaces, ...(source['dyes'] === undefined ? {} : { dyes: wearPieceTints(source['dyes'], `${where}.dyes`) }) };
 }
 
 export function wearable(value: unknown, where: string): WearableDef {
   const source: Fields = fields(value, where);
+  const model: string = text(source, 'model', where);
   const pieces: string[] = source['pieces'] === undefined ? [] : textList(source, 'pieces', where);
   return {
     id: text(source, 'id', where),
-    model: text(source, 'model', where),
+    model,
     pieces,
-    ...(source['overlay'] === undefined ? {} : { overlay: wearOverlay(source['overlay'], `${where}.overlay`, pieces) }),
+    ...(source['overlay'] === undefined ? {} : { overlay: wearOverlay(source['overlay'], `${where}.overlay`, model, pieces) }),
     region: choice(source, 'region', WEAR_REGIONS, where),
     ...(source['frames'] === undefined ? {} : { frames: textList(source, 'frames', where) }),
     covers: source['covers'] === undefined ? [] : choiceList(source, 'covers', WEAR_REGIONS, where),

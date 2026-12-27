@@ -813,7 +813,7 @@
     "pieces": [
       "Ranger_Feet"
     ],
-    "overlay": {"frame": "man", "model": "models/wear/man/ranger.glb", "pieces": ["Road_Boots"]},
+    "overlay": {"frame": "man", "model": "models/wear/man/ranger.glb", "pieces": ["Traveller_Feet"], "replaces": ["Ranger_Feet"]},
     "region": "feet",
     "tint": "#cdb5ab",
     "hides": []

@@ -86,7 +86,7 @@ export function wearLayers(def: WearableDef, frame: string): readonly [WearLayer
   if (overlay?.frame !== frame) return [{ model, pieces: def.pieces }];
   const pieces: readonly string[] = def.pieces.filter((name: string): boolean => !overlay.replaces.includes(name));
   const extra: string = wearModel(overlay, frame);
-  if (extra === model) return [{ model, pieces: pieces.length === 0 ? [] : [...new Set([...pieces, ...overlay.pieces])] }];
+  if (extra === model) return [{ model, pieces: def.pieces.length === 0 ? [] : [...new Set([...pieces, ...overlay.pieces])] }];
   return [{ model, pieces }, { model: extra, pieces: overlay.pieces }];
 }
 
