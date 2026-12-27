@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { NUMBER_CROWD, planNumber } from './number-crowd.ts';
 import type { LiveNumber, NumberKind, NumberPlan } from './number-crowd.ts';
 
-function live(key: number | null, kind: NumberKind, age: number, retiring: boolean = false): LiveNumber {
-  return { key, kind, age, retiring };
+function live(key: number | null, kind: NumberKind, age: number): LiveNumber {
+  return { key, kind, age };
 }
 
 function pack(count: number, kind: NumberKind = 'plain'): LiveNumber[] {
@@ -20,7 +20,6 @@ void test('a hit after the merge window, on another monster, or of another kind 
   assert.equal(planNumber([live(7, 'plain', NUMBER_CROWD.mergeWindow + 0.01)], { key: 7, kind: 'plain' }).type, 'new');
   assert.equal(planNumber([live(7, 'plain', 0.05)], { key: 8, kind: 'plain' }).type, 'new');
   assert.equal(planNumber([live(7, 'plain', 0.05)], { key: 7, kind: 'burn' }).type, 'new');
-  assert.equal(planNumber([live(7, 'plain', 0.05, true)], { key: 7, kind: 'plain' }).type, 'new');
 });
 
 void test('crits and gold always stand on their own', (): void => {
@@ -41,12 +40,6 @@ void test('past the cap a new plain number retires the oldest plain numbers, nev
   assert.equal(left + 1, NUMBER_CROWD.crowdCap);
 });
 
-void test('numbers already retiring do not count toward the cap', (): void => {
-  const numbers: LiveNumber[] = Array.from({ length: NUMBER_CROWD.crowdCap }, (_: unknown, index: number): LiveNumber => live(100 + index, 'plain', 0.5, true));
-  const plan: NumberPlan = planNumber(numbers, { key: 999, kind: 'plain' });
-  assert.deepEqual(plan, { type: 'new', retire: [], quiet: false });
-});
-
 void test('a crit past the cap retires nothing and never draws quiet', (): void => {
   assert.deepEqual(planNumber(pack(NUMBER_CROWD.crowdCap + 4), { key: 999, kind: 'crit' }), { type: 'new', retire: [], quiet: false });
 });
@@ -63,11 +56,8 @@ void test('a burst of thirty hits on thirty monsters never leaves more than the 
   for (let index: number = 0; index < 30; index += 1) {
     const plan: NumberPlan = planNumber(numbers, { key: index, kind: 'plain' });
     if (plan.type !== 'new') continue;
-    for (const at of plan.retire) {
-      const old: LiveNumber | undefined = numbers[at];
-      if (old !== undefined) numbers[at] = { ...old, retiring: true };
-    }
+    for (const at of plan.retire.toSorted((a: number, b: number): number => b - a)) numbers.splice(at, 1);
     numbers.push(live(index, 'plain', 0));
   }
-  assert.equal(numbers.filter((number: LiveNumber): boolean => !number.retiring).length, NUMBER_CROWD.crowdCap);
+  assert.equal(numbers.length, NUMBER_CROWD.crowdCap);
 });

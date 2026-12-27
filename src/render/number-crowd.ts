@@ -10,7 +10,6 @@ export interface LiveNumber {
   readonly key: number | null;
   readonly kind: NumberKind;
   readonly age: number;
-  readonly retiring: boolean;
 }
 
 export interface IncomingNumber {
@@ -32,7 +31,7 @@ export function joinsCrowd(kind: NumberKind): boolean {
 
 function mergeTarget(live: readonly LiveNumber[], incoming: IncomingNumber): number {
   if (incoming.key === null || !MERGES[incoming.kind]) return -1;
-  return live.findIndex((number: LiveNumber): boolean => !number.retiring && number.key === incoming.key && number.kind === incoming.kind && number.age < NUMBER_CROWD.mergeWindow);
+  return live.findIndex((number: LiveNumber): boolean => number.key === incoming.key && number.kind === incoming.kind && number.age < NUMBER_CROWD.mergeWindow);
 }
 
 export function planNumber(live: readonly LiveNumber[], incoming: IncomingNumber): NumberPlan {
@@ -40,7 +39,7 @@ export function planNumber(live: readonly LiveNumber[], incoming: IncomingNumber
   if (index >= 0) return { type: 'merge', index };
   if (!joinsCrowd(incoming.kind)) return { type: 'new', retire: [], quiet: false };
   const crowd: number[] = live
-    .map((number: LiveNumber, at: number): number => (number.retiring || !joinsCrowd(number.kind) ? -1 : at))
+    .map((number: LiveNumber, at: number): number => (joinsCrowd(number.kind) ? at : -1))
     .filter((at: number): boolean => at >= 0)
     .toSorted((a: number, b: number): number => (live[b]?.age ?? 0) - (live[a]?.age ?? 0));
   const over: number = Math.max(0, crowd.length - NUMBER_CROWD.crowdCap + 1);

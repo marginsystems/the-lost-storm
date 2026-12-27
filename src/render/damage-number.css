@@ -76,11 +76,6 @@
   opacity: 0.8;
 }
 
-.damage-number.retiring {
-  opacity: 0;
-  transition: opacity var(--spring-exit-ms) var(--spring-exit);
-}
-
 .damage-number b.grew-a {
   animation: damage-grew-a var(--spring-snappy-ms) var(--spring-snappy);
 }

@@ -9,7 +9,6 @@ import { place } from './overlay-place.ts';
 
 export const FLOATING_NUMBERS = {
   numberLife: 1,
-  retireLife: 0.14,
   atHand: 12,
   numberPool: 48,
   spareClass: 'spare-number',
@@ -22,14 +21,11 @@ interface NumberNode {
 }
 
 interface FloatingNumber extends LiveNumber {
-  readonly node: NumberNode;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
+  readonly show: NumberShow;
+  readonly quiet: boolean;
+  node: NumberNode | null;
   age: number;
-  life: number;
   amount: number;
-  retiring: boolean;
   grew: number;
 }
 
@@ -60,6 +56,15 @@ const NUMBER_TEXT: Readonly<Record<NumberKind, (amount: number) => string>> = {
 
 const KIND_CLASS: Readonly<Record<NumberKind, string>> = { plain: '', crit: 'crit', hurt: 'hurt', burn: 'burn', venom: 'venom', gold: 'gold', heal: 'heal' };
 
+function nameOf({ show, quiet }: FloatingNumber): string {
+  return ['damage-number', KIND_CLASS[show.kind], show.kind === 'plain' && landsHard(show.blow) ? 'heavy' : '', quiet ? 'quiet' : ''].filter((name: string): boolean => name !== '').join(' ');
+}
+
+function faceClass(grew: number): string {
+  if (grew === 0) return '';
+  return grew % 2 === 0 ? 'grew-a' : 'grew-b';
+}
+
 export function createFloatingNumbers(layer: Pick<HTMLElement, 'append'>, camera: Pick<IsoCamera, 'project'>): FloatingNumbers {
   const numbers: FloatingNumber[] = [];
   const point: Vector2 = new Vector2();
@@ -84,6 +89,7 @@ export function createFloatingNumbers(layer: Pick<HTMLElement, 'append'>, camera
     return { element, inner, face };
   };
   const spareNumbers: NumberNode[] = Array.from({ length: FLOATING_NUMBERS.atHand }, numberNode);
+  const cleared: NumberNode[] = [];
 
   const putAway = (node: NumberNode): void => {
     if (spareNumbers.length >= FLOATING_NUMBERS.numberPool) {
@@ -94,17 +100,30 @@ export function createFloatingNumbers(layer: Pick<HTMLElement, 'append'>, camera
     spareNumbers.push(node);
   };
 
-  const retire = (number: FloatingNumber): void => {
-    number.retiring = true;
-    number.life = Math.min(number.life, number.age + FLOATING_NUMBERS.retireLife);
-    number.node.element.classList.add('retiring');
+  const write = (node: NumberNode, number: FloatingNumber): void => {
+    writeText(node.face, NUMBER_TEXT[number.kind](number.amount));
+    node.face.className = faceClass(number.grew);
+  };
+
+  const stand = (number: FloatingNumber): NumberNode => {
+    const node: NumberNode = spareNumbers.shift() ?? numberNode();
+    node.element.className = nameOf(number);
+    write(node, number);
+    const thrown: NumberThrow = numberThrow(headingOf(number.show), number.show.blow?.weight ?? 0, Math.random());
+    node.inner.style.setProperty('--throw-x', `${thrown.x.toFixed(1)}px`);
+    node.inner.style.setProperty('--throw-y', `${thrown.y.toFixed(1)}px`);
+    return node;
+  };
+
+  const take = (index: number): void => {
+    const node: NumberNode | null = numbers.splice(index, 1)[0]?.node ?? null;
+    if (node !== null) cleared.push(node);
   };
 
   const grow = (number: FloatingNumber, amount: number): void => {
     number.amount += amount;
     number.grew += 1;
-    writeText(number.node.face, NUMBER_TEXT[number.kind](number.amount));
-    number.node.face.className = number.grew % 2 === 0 ? 'grew-a' : 'grew-b';
+    if (number.node !== null) write(number.node, number);
   };
 
   const show = (incoming: NumberShow): void => {
@@ -114,33 +133,24 @@ export function createFloatingNumbers(layer: Pick<HTMLElement, 'append'>, camera
       if (target !== undefined) grow(target, incoming.amount);
       return;
     }
-    for (const index of plan.retire) {
-      const old: FloatingNumber | undefined = numbers[index];
-      if (old !== undefined) retire(old);
-    }
-    const node: NumberNode = spareNumbers.shift() ?? numberNode();
-    node.element.className = ['damage-number', KIND_CLASS[incoming.kind], incoming.kind === 'plain' && landsHard(incoming.blow) ? 'heavy' : '', plan.quiet ? 'quiet' : ''].filter((name: string): boolean => name !== '').join(' ');
-    node.face.className = '';
-    writeText(node.face, NUMBER_TEXT[incoming.kind](incoming.amount));
-    const thrown: NumberThrow = numberThrow(headingOf(incoming), incoming.blow?.weight ?? 0, Math.random());
-    node.inner.style.setProperty('--throw-x', `${thrown.x.toFixed(1)}px`);
-    node.inner.style.setProperty('--throw-y', `${thrown.y.toFixed(1)}px`);
-    numbers.push({ node, key: incoming.key, kind: incoming.kind, x: incoming.x, y: incoming.y, z: incoming.z, age: 0, life: FLOATING_NUMBERS.numberLife, amount: incoming.amount, retiring: false, grew: 0 });
+    for (const index of plan.retire.toSorted((a: number, b: number): number => b - a)) take(index);
+    numbers.push({ show: incoming, quiet: plan.quiet, node: null, key: incoming.key, kind: incoming.kind, age: 0, amount: incoming.amount, grew: 0 });
   };
 
   const update = (dt: number): void => {
+    for (const number of numbers) number.node ??= stand(number);
     for (let index: number = numbers.length - 1; index >= 0; index -= 1) {
       const number: FloatingNumber | undefined = numbers[index];
-      if (number === undefined) continue;
+      if (number === undefined || number.node === null) continue;
       number.age += dt;
-      if (number.age > number.life) {
-        putAway(number.node);
-        numbers.splice(index, 1);
+      if (number.age > FLOATING_NUMBERS.numberLife) {
+        take(index);
         continue;
       }
-      camera.project(number.x, number.y, number.z, point);
+      camera.project(number.show.x, number.show.y, number.show.z, point);
       place(number.node.element, point);
     }
+    for (const node of cleared.splice(0)) putAway(node);
   };
 
   return { show, update };
