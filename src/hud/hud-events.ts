@@ -63,6 +63,13 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
   return {
     handle(events: readonly WorldEvent[]): void {
       let characterChanged: boolean = false;
+      let risen: boolean = false;
+      let more: number = 0;
+      const rise = (): void => {
+        if (more > 0) progress.xp(more);
+        risen = false;
+        more = 0;
+      };
       for (const event of events) {
         switch (event.type) {
           case 'damage':
@@ -146,7 +153,10 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
           case 'level_up':
             if (event.hero !== api.world.player.id) break;
-            if (event === lastLevelUp(events, event.hero)) progress.level(event.level, pointsGained(events, event.hero));
+            if (event === lastLevelUp(events, event.hero)) {
+              rise();
+              progress.level(event.level, pointsGained(events, event.hero));
+            }
             deps.refreshOpen('character');
             break;
           case 'chart_point':
@@ -164,7 +174,9 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'xp':
             if (event.hero !== api.world.player.id) break;
             xp.gained(event.reduced);
-            progress.xp(event.amount);
+            if (risen) more += event.amount;
+            else progress.xp(event.amount);
+            risen = true;
             if (api.world.player.company.some((member): boolean => member.damage > 0)) deps.refreshOpen('inventory');
             break;
           case 'character_changed':
@@ -267,6 +279,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
         }
       }
+      rise();
       if (characterChanged) {
         deps.refreshOpen('inventory');
         deps.refreshOpen('character');
