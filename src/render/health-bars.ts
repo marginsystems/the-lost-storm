@@ -163,10 +163,39 @@ function plateFont(plate: NamePlate): string {
   return plate.major ? NAME_PLATES.majorFont : NAME_PLATES.minorFont;
 }
 
-function plateBox(target: CanvasRenderingContext2D, id: number, x: number, top: number, plate: NamePlate): PlateBox {
-  target.font = plateFont(plate);
+export interface PlateText {
+  font: string;
+  measureText(name: string): Pick<TextMetrics, 'width'>;
+}
+
+export interface PlateWidths {
+  readonly reset: () => void;
+  width(target: PlateText, plate: NamePlate): number;
+}
+
+export function createPlateWidths(): PlateWidths {
+  const major: Map<string, number> = new Map<string, number>();
+  const minor: Map<string, number> = new Map<string, number>();
+  return {
+    reset: (): void => {
+      major.clear();
+      minor.clear();
+    },
+    width(target: PlateText, plate: NamePlate): number {
+      const widths: Map<string, number> = plate.major ? major : minor;
+      const known: number | undefined = widths.get(plate.name);
+      if (known !== undefined) return known;
+      target.font = plateFont(plate);
+      const width: number = target.measureText(plate.name).width;
+      widths.set(plate.name, width);
+      return width;
+    },
+  };
+}
+
+function plateBox(width: number, id: number, x: number, top: number, plate: NamePlate): PlateBox {
   const height: number = plate.major ? NAME_PLATES.majorHeight : NAME_PLATES.minorHeight;
-  return { id, major: plate.major, x, y: top - NAME_PLATES.gap - height / 2, width: target.measureText(plate.name).width, height };
+  return { id, major: plate.major, x, y: top - NAME_PLATES.gap - height / 2, width, height };
 }
 
 function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number, y: number): void {
@@ -283,6 +312,11 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
   const states: Map<number, BarState> = new Map<number, BarState>();
   const seen: Set<number> = new Set<number>();
+  const widths: PlateWidths = createPlateWidths();
+  document.fonts.addEventListener('loadingdone', widths.reset);
+  document.fonts.addEventListener('loadingerror', widths.reset);
+  let measuredZone: World['zone'] | null = null;
+  let measuredScale: number = 0;
   let shown: boolean = true;
   const point: Vector2 = new Vector2();
   let frame: BarCanvasFrame | null = null;
@@ -323,6 +357,11 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   return {
     update(dt: number, world: World, heightOf: (actorId: number) => number): void {
       if (context === null) return;
+      if (measuredZone !== world.zone || measuredScale !== window.devicePixelRatio || document.fonts.status === 'loading') {
+        widths.reset();
+        measuredZone = world.zone;
+        measuredScale = window.devicePixelRatio;
+      }
       seen.clear();
       const pieces: Set<number> = holdingPieces(world);
       const ranks: readonly PackRankDef[] = world.content.packRanks.ranks;
@@ -361,7 +400,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         state.width = approach(state.width, Math.max(look.width, plateWidth), dt, HEALTH_BARS.fillRate);
         state.height = approach(state.height, look.height, dt, HEALTH_BARS.fillRate);
         const top: number = point.y - state.height / 2;
-        const box: PlateBox | null = plate === null ? null : plateBox(context, monster.id, point.x, top, plate);
+        const box: PlateBox | null = plate === null ? null : plateBox(widths.width(context, plate), monster.id, point.x, top, plate);
         if (box !== null) boxes.push(box);
         draws.push({ id: monster.id, state, look, left: point.x - state.width / 2, top, x: point.x, plate, box });
       }
