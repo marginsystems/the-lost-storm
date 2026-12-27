@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera } from 'three';
+import { BufferAttribute, BufferGeometry, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
+import { buildDescent, floorOf } from '../../sim/world/descent-path.ts';
 import { must, zoneOf } from '../../test/support.ts';
 import { FLOOR_DIAL } from './floor-dial.ts';
 import { forgeSparks } from './forge-sparks.ts';
 import type { GroundBatches, SeenBatch } from './ground.ts';
 import { GROUND_ORDER, groundBatches, solidOrder } from './ground.ts';
+import { groundWhenSeen } from './ground-runs.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { CAMERA, createIsoCamera } from './iso-camera.ts';
 import { liftAt } from './terrain-lift.ts';
@@ -126,17 +128,56 @@ for (const { id, before, after } of PINNED) {
   });
 }
 
+void test('the Stilled Reach path hides most of the basin without losing a visible bank pixel at the fork or the arena', (): void => {
+  const id: string = 'still_reach';
+  const zone: ZoneDef = buildDescent(content, zoneOf(content, id), { zone: id, pins: [], depth: 5, route: { layout: 2, seed: 23, choices: [] } });
+  const path = must(floorOf(zone), 'Descent');
+  const fork = must(path.forks[0], 'fork');
+  const batches = groundBatches(content, zone);
+  const floor = must(batches.floor, 'path');
+  const surface: string = must(zone.outside, 'outside').surface;
+  const basin = must(batches.solid.get(surface), 'basin');
+  assert.ok(solidOrder(true, zone, surface, basin.cells) > GROUND_ORDER.floor);
+  const bank = must([...batches.bed.values()][0], 'bank');
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(bank.positions, 3));
+  geometry.setIndex(new BufferAttribute(bank.indices, 1));
+  const mesh = groundWhenSeen(geometry, must(bank.cells, 'bank cells'), new MeshBasicMaterial());
+  const camera: PerspectiveCamera = new PerspectiveCamera(CAMERA.fov, SCREEN.width / SCREEN.height, SCREEN.near, SCREEN.far);
+  const iso: IsoCamera = createIsoCamera(camera, SCREEN, (): boolean => true);
+  for (const { x, z, share } of [{ x: fork.left, z: fork.cut, share: 0.55 }, { x: path.middle, z: path.arena + 3, share: 0.2 }]) {
+    iso.snap(x, z, 0);
+    camera.updateMatrixWorld();
+    const view = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const original = new Float32Array(SCREEN.width * SCREEN.height);
+    const trimmed = new Float32Array(original.length);
+    const before: number = shade(basin, view, original);
+    shade(floor, view, original);
+    shade(floor, view, trimmed);
+    assert.ok(shade(basin, view, trimmed) < before * share);
+    assert.deepEqual(trimmed, original);
+    assert.ok(mesh.intersectsFrustum(new Frustum().setFromProjectionMatrix(view)));
+    const { start, count } = geometry.drawRange;
+    const drawn: Shape = { positions: bank.positions, indices: bank.indices.subarray(start, start + count) };
+    assert.equal(shade(drawn, view, trimmed), shade(bank, view, original));
+    assert.deepEqual(trimmed, original);
+  }
+});
+
 void test('the floor comes after everything that can hide it, and the plane under the level after the floor', (): void => {
-  const order: readonly number[] = [GROUND_ORDER.solid, GROUND_ORDER.floor, GROUND_ORDER.abyss, GROUND_ORDER.fringe, GROUND_ORDER.overlay, FLOOR_DIAL.order];
+  const order: readonly number[] = [GROUND_ORDER.solid, GROUND_ORDER.floor, GROUND_ORDER.basin, GROUND_ORDER.abyss, GROUND_ORDER.fringe, GROUND_ORDER.overlay, FLOOR_DIAL.order];
   assert.deepEqual(order.toSorted((a: number, b: number): number => a - b), order);
   assert.equal(new Set(order).size, order.length);
   assert.equal(GROUND_ORDER.solid, new Group().renderOrder);
 });
 
 void test('cliffs come before a layered floor, and a floor of tiles takes the place of the layered one', (): void => {
-  assert.equal(solidOrder(true), GROUND_ORDER.solid);
-  assert.equal(solidOrder(false), GROUND_ORDER.floor);
-  assert.equal(groundBatches(content, zoneOf(content, 'ledger_court')).floor, null);
+  const court: ZoneDef = zoneOf(content, 'ledger_court');
+  const hall: ZoneDef = zoneOf(content, 'ledger_hall');
+  const [surface, cliff] = must([...groundBatches(content, hall).solid][0], 'cliff');
+  assert.equal(solidOrder(true, hall, surface, cliff.cells), GROUND_ORDER.solid);
+  assert.equal(solidOrder(false, court, surface, null), GROUND_ORDER.floor);
+  assert.equal(groundBatches(content, court).floor, null);
 });
 
 void test('the sparks of a forge are added on top of the finished floor', (): void => {

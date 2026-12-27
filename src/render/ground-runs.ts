@@ -2,10 +2,11 @@ import type { BufferGeometry, FrustumArray, GeometryGroup, Material, Matrix4, Pl
 import { Frustum, Mesh } from 'three';
 import type { Work } from '../../sim/work.ts';
 
-export const GROUND_RUNS = { strip: 20, cell: 8, bridge: 2400, least: 1000, trianglesPerStep: 8192 } as const;
+export const GROUND_RUNS = { strip: 20, cell: 8, bridge: 2400, least: 1000, trianglesPerStep: 8192, bandReach: 3 } as const;
 
 const CORNERS: number = 3;
 const EDGES: number = 6;
+const TOP: number = 3;
 const PLANE_LANES: number = 4;
 const PLANES: number = 6;
 const KEY_SPAN: number = 65536;
@@ -47,6 +48,45 @@ function widen(bounds: Float64Array, cell: number, lane: number, value: number):
   bounds[at + 1] = Math.max(bounds[at + 1] ?? value, value);
 }
 
+function emptyBounds(count: number): Float64Array {
+  return Float64Array.from({ length: count * EDGES }, (_: unknown, edge: number): number => (edge % 2 === 0 ? Infinity : -Infinity));
+}
+
+function includeCorner(bounds: Float64Array, cell: number, positions: Float32Array, vertex: number): void {
+  const x: number = positions[vertex * 3] ?? 0;
+  const z: number = positions[vertex * 3 + 2] ?? 0;
+  widen(bounds, cell, 0, acrossView(x, z));
+  widen(bounds, cell, 1, positions[vertex * 3 + 1] ?? 0);
+  widen(bounds, cell, 2, alongView(x, z));
+}
+
+export function* orderedGroundWork(positions: Float32Array, indices: Uint32Array): Work<GroundInCells> {
+  const offsets: number[] = [];
+  let left: number = Infinity;
+  let top: number = Infinity;
+  const stride: number = GROUND_RUNS.trianglesPerStep * CORNERS;
+  for (let at: number = 0; at < indices.length; at += CORNERS) {
+    if (at % stride === 0) yield;
+    const vertex: number = (indices[at] ?? 0) * 3;
+    const x: number = positions[vertex] ?? 0;
+    const z: number = positions[vertex + 2] ?? 0;
+    if (Math.abs(x - left) <= GROUND_RUNS.bandReach && Math.abs(z - top) <= GROUND_RUNS.bandReach) continue;
+    offsets.push(at);
+    left = x;
+    top = z;
+  }
+  const bounds: Float64Array = emptyBounds(offsets.length);
+  offsets.push(indices.length);
+  const starts: Uint32Array = Uint32Array.from(offsets);
+  let cell: number = 0;
+  for (let at: number = 0; at < indices.length; at += 1) {
+    if (at % stride === 0) yield;
+    if (starts[cell + 1] === at) cell += 1;
+    includeCorner(bounds, cell, positions, indices[at] ?? 0);
+  }
+  return { indices, cells: { starts, bounds } };
+}
+
 export function* groundCellsWork(positions: Float32Array, indices: Uint32Array): Work<GroundInCells> {
   const triangles: number = indices.length / CORNERS;
   const keys: Float64Array = new Float64Array(triangles);
@@ -66,7 +106,7 @@ export function* groundCellsWork(positions: Float32Array, indices: Uint32Array):
   }
   const next: Uint32Array = starts.slice();
   const ordered: Uint32Array = new Uint32Array(indices.length);
-  const bounds: Float64Array = Float64Array.from({ length: order.length * EDGES }, (_: unknown, edge: number): number => (edge % 2 === 0 ? Infinity : -Infinity));
+  const bounds: Float64Array = emptyBounds(order.length);
   for (let triangle: number = 0; triangle < triangles; triangle += 1) {
     if (triangle % GROUND_RUNS.trianglesPerStep === 0) yield;
     const cell: number = cellOf.get(keys[triangle] ?? 0) ?? 0;
@@ -75,11 +115,7 @@ export function* groundCellsWork(positions: Float32Array, indices: Uint32Array):
     for (let corner: number = 0; corner < CORNERS; corner += 1) {
       const vertex: number = indices[triangle * CORNERS + corner] ?? 0;
       ordered[to + corner] = vertex;
-      const x: number = positions[vertex * 3] ?? 0;
-      const z: number = positions[vertex * 3 + 2] ?? 0;
-      widen(bounds, cell, 0, acrossView(x, z));
-      widen(bounds, cell, 1, positions[vertex * 3 + 1] ?? 0);
-      widen(bounds, cell, 2, alongView(x, z));
+      includeCorner(bounds, cell, positions, vertex);
     }
   }
   return { indices: ordered, cells: { starts, bounds } };
@@ -108,6 +144,12 @@ function cellSeen(bounds: Float64Array, cell: number, planes: Float64Array): boo
     }
     if (reach < 0) return false;
   }
+  return true;
+}
+
+export function entirelyBelow(cells: GroundCells | null, height: number): boolean {
+  if (cells === null || cells.bounds.length === 0) return false;
+  for (let at: number = TOP; at < cells.bounds.length; at += EDGES) if ((cells.bounds[at] ?? Infinity) >= height) return false;
   return true;
 }
 
@@ -152,10 +194,19 @@ export function groundWhenSeen(geometry: BufferGeometry, cells: GroundCells, loo
   const planes: Float64Array = new Float64Array(PLANES * PLANE_LANES);
   const mesh: Mesh = new Mesh(geometry, look);
   mesh.intersectsFrustum = (frustum: Frustum | FrustumArray): boolean => {
-    if (!(frustum instanceof Frustum)) return true;
+    if (!(frustum instanceof Frustum)) {
+      geometry.setDrawRange(0, Infinity);
+      return true;
+    }
     turnPlanes(frustum.planes, mesh.matrixWorld, planes);
-    for (let cell: number = 0; cell < starts.length - 1; cell += 1) if (cellSeen(bounds, cell, planes)) return true;
-    return false;
+    let first: number = 0;
+    let last: number = starts.length - 2;
+    while (first <= last && !cellSeen(bounds, first, planes)) first += 1;
+    if (first > last) return false;
+    while (last > first && !cellSeen(bounds, last, planes)) last -= 1;
+    const start: number = starts[first] ?? 0;
+    geometry.setDrawRange(start, (starts[last + 1] ?? start) - start);
+    return true;
   };
   return mesh;
 }

@@ -27,6 +27,12 @@ export interface FramePasses {
   readonly temporal: TemporalPass | null;
 }
 
+export function sizePasses(composer: Pick<EffectComposer, 'setSize'>, target: Pick<WebGLRenderTarget, 'width' | 'height'>, width: number, height: number, ratio: number): void {
+  const across: number = width * ratio;
+  const down: number = height * ratio;
+  if (target.width !== across || target.height !== down) composer.setSize(across, down);
+}
+
 export function disposePasses(composer: EffectComposer, kept: readonly (Pass | null)[]): void {
   for (const pass of composer.passes) if (!kept.includes(pass)) pass.dispose();
   composer.dispose();
@@ -58,6 +64,7 @@ export interface FramePassBuilder {
 export function createFramePasses({ renderer, scene, camera, haze, grade, openingEdge, tuning }: FramePassParts): FramePassBuilder {
   const build = ({ samples, bloom: blooming, filter }: DrawnLook, finishing: Pass | null, tearing: Pass | null): FramePasses => {
     const made: EffectComposer = new EffectComposer(renderer, postBufferTarget(false));
+    made.setPixelRatio(1);
     const drawn: ScenePass = scenePass(scene, camera, samples, blooming);
     made.addPass(drawn.pass);
     const steadied: TemporalPass | null = filter === 'taa' ? new TemporalPass(drawn.target) : null;

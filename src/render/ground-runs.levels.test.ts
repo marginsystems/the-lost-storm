@@ -86,7 +86,9 @@ function frustums(zone: ZoneDef): readonly Frustum[] {
 }
 
 function runsOf({ batch, mesh }: Layer): readonly GeometryGroup[] {
-  return Array.isArray(mesh.material) ? mesh.geometry.groups : [{ start: 0, count: batch.indices.length }];
+  if (Array.isArray(mesh.material)) return mesh.geometry.groups;
+  const { start, count } = mesh.geometry.drawRange;
+  return [{ start, count: Math.min(count, batch.indices.length - start) }];
 }
 
 function missed(own: Layer, view: Frustum): number {
@@ -137,7 +139,6 @@ void test('every triangle of the ground is in one cell, and inside the bounds of
     const { starts, bounds } = must(batch.cells, name);
     assert.equal(starts.at(-1), batch.indices.length, name);
     assert.ok(starts.every((start: number, cell: number): boolean => cell === 0 || start > (starts[cell - 1] ?? 0)), name);
-    if (name.includes(' bed ')) continue;
     for (let cell: number = 0; cell < starts.length - 1; cell += 1) {
       const [left, right, low, high, far, near] = bounds.subarray(cell * 6, cell * 6 + 6);
       for (const vertex of batch.indices.subarray(starts[cell], starts[cell + 1])) {

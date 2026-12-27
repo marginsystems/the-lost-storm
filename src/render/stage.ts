@@ -15,7 +15,7 @@ import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
 import { pixelRatioFor } from '../mobile/quality.ts';
 import type { DrawnLook, FramePassBuilder, FramePasses } from './frame-passes.ts';
-import { createFramePasses, disposePasses } from './frame-passes.ts';
+import { createFramePasses, disposePasses, sizePasses } from './frame-passes.ts';
 import { RIM_LIGHT } from './character-loader.ts';
 import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
@@ -321,8 +321,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     const automatic: number = Math.min(pixelRatioCap, pixelRatioFor(tier, window.devicePixelRatio, width, height));
     const ratio: number = displayRatio(display.resolution, automatic, window.devicePixelRatio);
     sized.fit(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)), width, height);
-    composer?.setPixelRatio(sized.drawn);
-    composer?.setSize(width, height);
+    if (composer !== null && sceneTarget !== null) sizePasses(composer, sceneTarget, width, height, sized.drawn);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   };
@@ -490,7 +489,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       apply();
     },
     setRenderScale(scale: number): void {
-      if (display.resolution === 'auto' && sized.scaleTo(scale)) composer?.setPixelRatio(sized.drawn);
+      if (display.resolution !== 'auto' || !sized.scaleTo(scale) || composer === null || sceneTarget === null) return;
+      renderer.getSize(drawing);
+      sizePasses(composer, sceneTarget, drawing.x, drawing.y, sized.drawn);
     },
     drawnScene(): DrawnScene {
       const { width, height }: { readonly width: number; readonly height: number } = sceneTarget ?? canvas;

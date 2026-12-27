@@ -16,7 +16,7 @@ import { coverTile, tileFloorStack } from './tile-floor.ts';
 import type { ShareAt, TilePoint } from './tile-floor.ts';
 import { buildCliffs } from './ground-cliffs.ts';
 import type { GroundCells, GroundInCells } from './ground-runs.ts';
-import { GROUND_RUNS, groundCellsWork, groundInView, groundWhenSeen } from './ground-runs.ts';
+import { GROUND_RUNS, entirelyBelow, groundCellsWork, groundInView, groundWhenSeen, orderedGroundWork } from './ground-runs.ts';
 import { terrainGroundWork } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
 import { wetGround } from './wet-ground.ts';
@@ -61,7 +61,7 @@ export const GROUND = {
 
 const GROUND_GRID = { spillMargin: 2 } as const;
 
-export const GROUND_ORDER = { solid: 0, floor: 0.25, abyss: 0.4, fringe: 0.5, overlay: 1 } as const;
+export const GROUND_ORDER = { solid: 0, floor: 0.25, basin: 0.35, abyss: 0.4, fringe: 0.5, overlay: 1 } as const;
 
 export interface Occluder {
   readonly x: number;
@@ -134,8 +134,9 @@ function* seenBatchesWork(batches: ReadonlyMap<string, Batch>, order: 'cells' | 
       seen.set(surface, { ...batch, cells: null });
       continue;
     }
-    const { indices, cells }: GroundInCells = yield* groundCellsWork(batch.positions, batch.indices);
-    seen.set(surface, order === 'cells' ? { ...batch, indices, cells } : { ...batch, cells });
+    const shape = order === 'cells' ? groundCellsWork : orderedGroundWork;
+    const { indices, cells }: GroundInCells = yield* shape(batch.positions, batch.indices);
+    seen.set(surface, { ...batch, indices, cells });
   }
   return seen;
 }
@@ -616,8 +617,10 @@ function* rawGroundWork(content: Content, zone: ZoneDef): Work<RawGround> {
   return { solid, fringe, overlay, bed, drifting, floor: stack };
 }
 
-export function solidOrder(layered: boolean): number {
-  return layered ? GROUND_ORDER.solid : GROUND_ORDER.floor;
+export function solidOrder(layered: boolean, zone: ZoneDef, surface: string, cells: GroundCells | null): number {
+  if (!layered) return GROUND_ORDER.floor;
+  if (zone.terrain !== null || zone.outside?.surface !== surface) return GROUND_ORDER.solid;
+  return entirelyBelow(cells, zone.floorHeight + GROUND.foundationLift) ? GROUND_ORDER.basin : GROUND_ORDER.solid;
 }
 
 export function buildGround(content: Content, zone: ZoneDef): Ground {
@@ -627,7 +630,8 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
 
   const meshes: Mesh[] = [];
   for (const [surfaceId, batch] of solid) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, solidOrder(layered !== null), seenBody(batch, groundInView));
+    const order: number = solidOrder(layered !== null, zone, surfaceId, batch.cells);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, order, seenBody(batch, groundInView));
     if (mesh !== null) meshes.push(mesh);
   }
   const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
