@@ -798,6 +798,8 @@
   },
   {
     "id": "traveller_trousers",
+    "fit": "traveller_cloth",
+    "fits": { "traveller_ankle": "traveller_fitted_trousers" },
     "model": "models/wear/{frame}/peasant.glb",
     "pieces": [
       "Peasant_Legs"
@@ -816,6 +818,35 @@
     "overlay": {"frame": "man", "model": "models/wear/man/ranger.glb", "pieces": ["Traveller_Feet"], "replaces": ["Ranger_Feet"]},
     "region": "feet",
     "tint": "#cdb5ab",
+    "hides": []
+  },
+  {
+    "id": "traveller_field_boots",
+    "model": "models/wear/man/ranger.glb",
+    "pieces": ["Traveller_Feet"],
+    "region": "feet",
+    "frames": ["man"],
+    "fit": "traveller_ankle",
+    "fits": { "traveller_cloth": "traveller_ankle_boots" },
+    "tint": "#cdb5ab",
+    "hides": []
+  },
+  {
+    "id": "traveller_ankle_boots",
+    "model": "models/wear/man/ranger.glb",
+    "pieces": ["Traveller_Ankle"],
+    "region": "feet",
+    "frames": ["man"],
+    "tint": "#cdb5ab",
+    "hides": []
+  },
+  {
+    "id": "traveller_fitted_trousers",
+    "model": "models/wear/man/ranger.glb",
+    "pieces": ["Traveller_Legs"],
+    "region": "legs",
+    "frames": ["man"],
+    "tint": "#a7a299",
     "hides": []
   },
   {

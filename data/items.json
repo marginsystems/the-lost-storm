@@ -1875,7 +1875,7 @@
       "wear": [
         "traveller_boots"
       ],
-      "wearByRig": { "hero_mage": ["mage_boots"] },
+      "wearByRig": { "hero_mage": ["mage_boots"], "hero_man": ["traveller_field_boots"] },
       "implicit": [
         {
           "stat": "armour",

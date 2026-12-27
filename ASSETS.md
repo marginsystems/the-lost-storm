@@ -158,7 +158,7 @@ node tools/repack-models.ts 89 public/models/wear/man/armour.glb
 node tools/phone-models.ts
 ```
 
-The male Traveller’s starter boots and lower trousers use original CC0 geometry from `tools/traveller-boots.ts`. The boot builder replaces `Road_Boots` in the male Ranger file. The heel, instep, toe, laces and inlays follow the Quaternius foot and toe joints. The cloth and ankle share the same transition to the calf. These parts use the existing leather, twill and brass maps.
+The male Traveller’s starter boots and trousers use original CC0 geometry from `tools/traveller-boots.ts` and `tools/traveller-trousers.ts`. The boot builder replaces `Road_Boots` in the male Ranger file. The heel, instep, toe, laces and inlays follow the Quaternius foot and toe joints. With both starter pieces equipped, the male hero wears `Traveller_Legs`, a continuous twill surface from waist to ankle with inset side seams. Its upper skin weights follow the fitted Quaternius Peasant trousers. The cloth tucks into `Traveller_Ankle`, which shares the leather and brass geometry of `Traveller_Feet`. Other leg gear keeps the separate calf covering. These parts use the existing leather, twill and brass maps.
 
 The male armour borrows the shape of the calf and the overlapping waist from the Met’s [Italian greaves](https://www.metmuseum.org/art/collection/search/27676) and [cuirass](https://www.metmuseum.org/art/collection/search/24827). The models use original geometry to fit the game’s rig and separate equipment slots. The cloth, hide and iron use the original outfit’s seams, pixel shading from `tools/traveller-atlas.ts` and new procedural surfaces. No museum images or meshes ship with the game.
 
