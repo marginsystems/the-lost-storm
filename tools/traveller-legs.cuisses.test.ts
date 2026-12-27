@@ -49,7 +49,7 @@ void test('both cuisses narrow toward the knee and stay close through the slidin
   }
 });
 
-void test('knee jewels and outer pivots are anchored on the fitted metal on each leg', (): void => {
+void test('inner and outer knee rivets are anchored on the fitted metal on each leg', (): void => {
   const parts: Ornament[] = plates();
   const surface: Vector3[] = [];
   for (const { cut } of parts) {
@@ -58,9 +58,9 @@ void test('knee jewels and outer pivots are anchored on the fitted metal on each
   }
   for (const { axis, radius } of LEGS) {
     const knee = parts.filter(({ pin }: Ornament): boolean => pin !== undefined && pin.x * axis > 0 && pin.y < 0.67);
-    const gem = knee.find(({ cut }: Ornament): boolean => cut.material === 'jewel');
+    const inner = knee.find(({ pin }: Ornament): boolean => pin !== undefined && Math.abs(pin.x) < Math.abs(axis));
     const pivot = knee.find(({ pin }: Ornament): boolean => pin !== undefined && Math.abs(pin.x) > Math.abs(axis) + radius);
-    for (const point of [gem?.pin, pivot?.pin]) {
+    for (const point of [inner?.pin, pivot?.pin]) {
       assert.ok(point !== undefined);
       assert.ok(surface.some((at: Vector3): boolean => at.distanceTo(point) < 0.0001));
     }

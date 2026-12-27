@@ -1,8 +1,8 @@
-import { Color, OctahedronGeometry, Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
 import type { ArmourMaterial } from '../sim/content/types.ts';
 import { radians, smooth, type ClothPart, type Soup } from './mage-cloth-shape.ts';
-import { carved, placedOn, stud } from './mage-notions.ts';
-import { girthOf, mix, need, reachOn, sheet, steps, type Field, type Grid, type Spot } from './mage-tailor.ts';
+import { piping, stud } from './mage-notions.ts';
+import { girthOf, mix, need, reachOn, sheet, steps, type Field, type Grid } from './mage-tailor.ts';
 import type { Ornament } from './traveller-regalia.ts';
 
 type Weight = Exclude<ArmourMaterial, 'cloth'>;
@@ -16,17 +16,39 @@ const MM: number = 0.001;
 const SURVEY = { low: 1.23, high: 1.52, step: 0.005, angles: 96, middle: -0.046, reach: 0.23, passes: 20 } as const;
 const FIT = {
   weave: 3.8, mail: 1.7, round: 80, depth: 15, inset: -1.2,
-  opening: [[0, 1446], [14, 1463], [39, 1509], [47, 1501], [57, 1435], [73, 1362], [90, 1341],
-    [107, 1362], [124, 1438], [138, 1505], [151, 1512], [180, 1472]],
-  lower: 1239, turn: 180, centre: 1384,
-  stone: { height: 34, width: 21, deep: 12 },
-  plate: { lower: 1305, side: 38, ridge: 10, crown: 18, lift: 13, blade: 4 },
-  straps: { segments: 39, width: 40, welts: 2.6, end: 53, start: 90, height: 1375, slope: 143 },
+  opening: [[0, 1457], [12, 1459], [24, 1475], [38, 1509], [46, 1501], [53, 1446], [63, 1396],
+    [75, 1362], [90, 1341], [105, 1354], [120, 1408], [138, 1505], [151, 1512], [166, 1483], [180, 1472]],
+  lower: 1234, turn: 180, rim: 4, insetRim: 2.3, fold: 1.6, pin: 3.4,
+} as const;
+const PLATE = {
+  front: [-93, 93], back: [89, 271], sweep: 48, overlap: 2.4, base: 5, waist: 1290, tuck: 6, joint: 1305,
+  neck: 1457, swell: 1368, fall: 111, dome: 13, ridge: 3, sharp: 4.2, keel: 11, spine: 2,
+  top: 1317, point: 45, highPoint: 71, arc: 19, lap: 3.4, waistRows: 9,
+  hinge: 86, close: [1302, 1329], shoulder: 36, seat: 17, fastener: 13, sideLap: 1.5,
+  fauld: { lames: 3, step: 21, height: 30, lift: 3.8, kick: 3.3, rise: 5, joint: 68, rows: 4, margin: 9 },
+} as const;
+const CLOTH = {
+  mail: 5.2, leather: 5.8, seam: 1.5, edge: 3.3, eyelet: 4.6, depth: 2.6,
+  lace: { high: 1434, low: 1251, pitch: 27, rise: 10, radius: 1.7, slack: 1.2 },
+  gathering: 3.5, gatherAt: 1268, gatherSpan: 36, gatherCount: 14, back: 132,
+} as const;
+const TASSETS = {
+  survey: { ...SURVEY, low: 0.976, high: 1.185 }, inner: 13, outer: 75,
+  top: 1128, bottom: 996, heel: 20, corner: 17, flare: 4, curve: 3, seat: 5, width: 18, rows: 9,
+  hangers: [24, 61], half: 3.4, strapTop: 1146, drop: 26, lap: 2, pinInset: 8,
+} as const;
+const HELM = {
+  blank: [[1510, 111, 135], [1650, 113, 136], [1690, 111, 133], [1750, 102, 121], [1800, 92, 111],
+    [1815, 88, 107], [1827, 80, 99], [1839, 61, 82], [1849, 33, 49], [1854, 0, 0]],
+  height: 1854, centre: 3, crest: 1756, cap: 1801, steps: 24, crown: 72, roll: 3, ridge: 3.2, overlap: 8,
+  brow: [[0, 1728], [28, 1740], [49, 1742], [84, 1725], [117, 1698], [154, 1689], [180, 1683]],
+  cheeks: [[49, 112], [119, 170]], nose: 7, cheekBottom: 1586, nasalBottom: 1559, taper: 18,
+  cheekRise: 24, cheekRows: 6, cheekSteps: 12, cheekCurve: 3, bevel: 4, inset: -7, rivets: [36, 107, 151], seat: 14,
+  sharpness: 6, transition: 6, lap: 2, margin: 9, rows: 7, nasalFold: 4.8, nasalPins: [1590, 1738],
 } as const;
 const METALS = {
-  gilt: ['trim', '#efc47d'], old: ['trim', '#ab6934'], pale: ['steel', '#bad1da'], blue: ['steel', '#6e8da9'],
-  dusk: ['steel', '#344e65'], dark: ['steel', '#192938'], lining: ['lining', '#1e3444'], mail: ['links', '#8e9fac'],
-  cord: ['strap', '#39232a'], saddle: ['strap', '#8d4930'], russet: ['strap', '#693626'], gem: ['jewel', '#49ebf2'],
+  steel: ['steel', '#878781'], lap: ['steel', '#777671'], mail: ['links', '#777671'],
+  leather: ['strap', '#4a3628'], welt: ['strap', '#37281f'], thread: ['lining', '#555047'],
 } as const;
 
 interface Strip {
@@ -79,84 +101,21 @@ function strip(on: Layout, metal: Finish, band: Strip): Ornament {
   return finish(sheet(metal[0], { grid, facing: band.to > band.from ? 1 : -1 }, weave), metal);
 }
 
-function edgeOf(band: Strip, offset: number, width: number, height: number, bottom: boolean = false): Strip {
+function foldedEdge(band: Strip, bottom: boolean = false): Strip {
   const at: Trace = bottom ? band.low : band.high;
+  const offset: number = bottom ? FIT.insetRim : -FIT.insetRim;
   return {
-    ...band, down: 2,
-    high: (a: number): number => at(a) + offset + width / 2,
-    low: (a: number): number => at(a) + offset - width / 2,
-    height: (a: number, v: number): number => band.height(a, bottom ? 1 : 0) + height + Math.sin(Math.PI * v),
+    ...band, down: 3, sink: 0,
+    high: (a: number): number => at(a) + offset + FIT.rim / 2,
+    low: (a: number): number => at(a) + offset - FIT.rim / 2,
+    height: (a: number, v: number): number => band.height(a, bottom ? 1 : 0) + FIT.fold * Math.sin(Math.PI * v),
   };
 }
 
-function rivet(on: Layout, a: number, y: number, lift: number, radius: number, finishMetal: Finish): Ornament {
+function rivet(on: Layout, a: number, y: number, lift: number, radius: number = FIT.pin): Ornament {
   const at: Vector3 = on(a, y, lift);
   const normal = new Vector3(Math.sin(radians(a)), 0, Math.cos(radians(a)));
-  return finish(stud(finishMetal[0], { at, normal }, radius * MM, radius * MM * 0.64), finishMetal, at);
-}
-
-function seal(on: Layout, a: number, y: number, lift: number, scale: number): Ornament[] {
-  const { width, height, deep } = FIT.stone;
-  const normal = new Vector3(Math.sin(radians(a)), 0, Math.cos(radians(a)));
-  const spot: Spot = { at: on(a, y, lift), normal };
-  const gem = (metal: Finish, size: number, offset: number): Ornament => {
-    const body = new OctahedronGeometry(size * MM * scale).scale(width, height, deep);
-    const frame = placedOn(spot, new Vector3(0, 1, 0), offset * MM * scale);
-    const cut = carved(body, metal[0], frame);
-    const facets = body.getAttribute('normal');
-    const normals: number[] = [];
-    for (let i: number = 0; i < facets.count; i += 1) normals.push(...new Vector3().fromBufferAttribute(facets, i).transformDirection(frame).toArray());
-    return finish({ ...cut, normals }, metal, spot.at);
-  };
-  return [gem(METALS.old, 1.26, -4), gem(METALS.gilt, 1.12, 1), gem(METALS.dark, 0.91, 5), gem(METALS.gem, 0.75, 9)];
-}
-
-const GATE = {
-  flights: [
-    [[3, 5, 8], [12, 25, 24], [29, 75, 8], [32, 92, 2]],
-    [[5, -7, 5], [17, 9, 16], [36, 49, 31], [46, 81, 2]],
-    [[5, -19, 4], [15, -7, 13], [26, 6, 17], [34, 23, 1]],
-  ],
-  quill: [[0.6, -60, 1], [11, -27, 15], [32, -1, 2]],
-} as const;
-const RIDGE = {
-  flights: [
-    [[5, 6, 13], [18, 17, 17], [34, 51, 18], [47, 86, 1]],
-    [[7, -12, 9], [21, -8, 14], [33, 18, 13], [44, 50, 1]],
-    [[5, -26, 5], [14, -33, 12], [28, -15, 9], [37, 10, 1]],
-  ],
-  quill: [[0.6, -72, 1], [8, -53, 11], [13, -35, 1]],
-  facets: 12, height: 4.2, count: 2, shadow: 3, depth: 8,
-} as const;
-
-type Feather = readonly (readonly [angle: number, middle: number, width: number])[];
-
-function feathers(on: Layout, back: boolean, lift: Trace, gate: boolean): Ornament[] {
-  const parts: Ornament[] = [];
-  const centre: number = back ? FIT.turn : 0;
-  const mid: number = FIT.centre + (back ? 12 : 0);
-  const pattern = gate ? GATE : RIDGE;
-  const spread: number = back ? 1.06 : 1;
-  for (const side of [-1, 1]) {
-    const feather = (cut: Feather, material: Finish): void => {
-      const curve = (k: number): Trace => {
-        const line: readonly Row[] = cut.map(([a, h, w]): Row => [a, h + k * w]);
-        return (angle: number): number => mid + heightAt(line, (angle - centre) * side / spread);
-      };
-      const wing: Strip = {
-        from: centre + side * spread * need(cut[0], 'root')[0], to: centre + side * spread * need(cut.at(-1), 'tip')[0],
-        across: RIDGE.facets, down: RIDGE.count, high: curve(0.5), low: curve(-0.5), sink: FIT.inset,
-        height: (a: number, v: number): number => lift(a) + RIDGE.height + RIDGE.height * Math.sin(v * Math.PI),
-      };
-      parts.push(strip(on, METALS.dark, {
-        ...wing, high: curve(0.75), low: curve(-0.81), height: (a: number): number => lift(a) + RIDGE.shadow,
-      }), strip(on, material, wing));
-    };
-    for (const [index, curve] of pattern.flights.entries()) feather(curve, index === 1 ? METALS.pale : METALS.gilt);
-    feather(pattern.quill, gate ? METALS.pale : METALS.old);
-  }
-  parts.push(...seal(on, centre, mid, lift(centre) + RIDGE.depth, back ? 0.92 : 1));
-  return parts;
+  return finish(stud('steel', { at, normal }, radius * MM, radius * MM * 0.64), METALS.lap, at);
 }
 
 function wrap(high: Trace, low: Trace, height: Lift, down: number = FIT.depth): Strip {
@@ -164,98 +123,105 @@ function wrap(high: Trace, low: Trace, height: Lift, down: number = FIT.depth): 
 }
 
 function opening(a: number): number {
-  return heightAt(FIT.opening, Math.abs(a));
+  return heightAt(FIT.opening, a > FIT.turn ? FIT.turn * 2 - a : Math.abs(a));
 }
 
 function sides(a: number): number {
   return Math.abs(Math.sin(radians(a)));
 }
 
-function keel(a: number): number {
-  return Math.max(0, 1 - sides(a) * 1.26);
+function shell(gate: boolean): Lift {
+  const p = PLATE;
+  return (a: number, y: number): number => {
+    const front: number = Math.max(0, Math.cos(radians(a)));
+    const depth: number = Math.max(0, 1 - ((y - p.swell) / p.fall) ** 2);
+    const taper: number = smooth(p.waist, p.swell, y) * (1 - smooth(p.swell, p.neck, y));
+    const ridge: number = Math.max(0, 1 - sides(a) * p.keel) * (gate ? p.sharp : p.ridge);
+    const swell: number = front === 0 ? p.spine * (1 - sides(a)) : p.dome * front ** 2;
+    return p.base + depth * swell + front * taper * ridge;
+  };
 }
 
-function swept(a: number): number {
-  return 1342 + 39 * Math.min(1, sides(a) * 1.42) - 58 * smooth(0.65, 1, sides(a));
+function fauld(on: Layout): Ornament[] {
+  const f = PLATE.fauld;
+  const parts: Ornament[] = [];
+  for (let layer: number = 0; layer < f.lames; layer += 1) {
+    const lip: Trace = (a: number): number => FIT.lower + f.step * layer + f.rise * sides(a) ** 2;
+    const lame = wrap((a: number): number => lip(a) + f.height, lip, (_a: number, v: number): number => f.lift + v * f.kick, f.rows);
+    parts.push(strip(on, layer === 0 ? METALS.lap : METALS.steel, lame));
+    if (layer === 0) parts.push(strip(on, METALS.lap, foldedEdge(lame, true)));
+    for (const a of [-f.joint, f.joint]) parts.push(rivet(on, a, lip(a) + f.margin, lame.height(a, 1 - f.margin / f.height)));
+  }
+  return parts;
 }
 
 function cuirass(on: Layout, gate: boolean): Ornament[] {
-  const p = FIT.plate;
-  const rise: Trace = (a: number): number => p.lower + p.side * Math.min(sides(a) * 1.26, 0.78);
-  const high: Trace = (a: number): number => p.lift + p.ridge * keel(a) ** 3 + p.blade * Math.max(0, 1 - sides(a) * 8);
-  const body = wrap(opening, rise, (a: number, v: number): number => high(a) + p.crown * 0.35 * Math.sin(Math.PI * v) * (1 - sides(a)));
-  const parts: Ornament[] = [];
-  for (const layer of [0, 1]) {
-    const lower: Trace = (a: number): number => FIT.lower + layer * 31 + (8 + 17 * layer) * sides(a);
-    const lame: Strip = wrap((a: number): number => lower(a) + 64, lower, (a: number, v: number): number =>
-      5 + layer * 3 + v * 3 + (layer + 1) * 2 * keel(a), 6);
-    parts.push(strip(on, layer === 0 ? METALS.dark : METALS.dusk, lame), strip(on, METALS.old, edgeOf(lame, 3, 4, 1, true)));
+  const p = PLATE;
+  const contour = shell(gate);
+  const waist: Trace = (a: number): number => p.waist + p.tuck * sides(a) ** 2;
+  const parts: Ornament[] = fauld(on);
+  for (const [from, to] of [p.back, p.front]) {
+    const front: boolean = from < 0;
+    const step: number = front ? p.overlap : 0;
+    const top: Trace = (a: number): number => p.top + (front
+      ? (gate ? p.highPoint : p.point) * (1 - sides(a)) ** 2
+      : p.arc * Math.cos(radians(a)) ** 2);
+    const body: Strip = {
+      from, to, across: p.sweep, down: FIT.depth, high: opening, low: (): number => p.joint,
+      height: (a: number, v: number): number => contour(a, mix(opening(a), p.joint, v)) + step, sink: FIT.inset,
+    };
+    const plackart: Strip = {
+      ...body, from: from - p.sideLap, to: to + p.sideLap, high: top, low: waist, down: p.waistRows,
+      height: (a: number, v: number): number => contour(a, mix(top(a), waist(a), v)) + step + p.lap,
+    };
+    parts.push(strip(on, METALS.steel, body), strip(on, METALS.steel, foldedEdge(body)), strip(on, METALS.lap, plackart));
+    if (front) {
+      const y: number = top(0) - p.fastener;
+      parts.push(rivet(on, 0, y, contour(0, y) + step + p.lap));
+    }
   }
-  parts.push(strip(on, METALS.blue, body));
-  parts.push(strip(on, METALS.dark, edgeOf(body, -10, 24, 0.8)));
-  parts.push(strip(on, METALS.gilt, edgeOf(body, -5, 8, 3)));
-  parts.push(strip(on, METALS.pale, edgeOf(body, -20, 3, 2)));
-  parts.push(strip(on, METALS.dark, edgeOf(body, 8, 19, 1, true)));
-  parts.push(strip(on, METALS.gilt, edgeOf(body, 3, 6, 3, true)));
-  for (const a of [12, 23, 34, 46, 60, 78, 100, 120, 143, 160, 173]) {
-    for (const side of [-1, 1]) parts.push(rivet(on, a * side, rise(a) + 13, high(a) + 2, 3.1, METALS.pale));
+  for (const side of [-1, 1]) {
+    const a: number = p.shoulder * side;
+    const seat: number = opening(a) - p.seat;
+    parts.push(rivet(on, a, seat, contour(a, seat) + p.overlap));
+    for (const y of p.close) {
+      const lift: number = p.overlap + (y < p.top ? p.lap : 0);
+      parts.push(rivet(on, side * p.hinge, y, contour(side * p.hinge, y) + lift));
+    }
   }
-  const crest: Trace = (a: number): number => high(a) + p.crown * 0.32 * (1 - sides(a));
-  return [...parts, ...feathers(on, false, crest, gate), ...feathers(on, true, crest, gate)];
-}
-
-function baldric(on: Layout, rear: boolean, lift: number, light: boolean): Ornament[] {
-  const { segments, width, end, start, height, slope, welts } = FIT.straps;
-  const turn: number = rear ? FIT.turn : 0;
-  const sign: number = rear ? -1 : 1;
-  const centre: Trace = (a: number): number => height + slope * Math.sin(radians((a - turn) * sign)) + 34 * smooth(0.45, 1, -Math.sin(radians((a - turn) * sign)));
-  const strap: Strip = {
-    from: turn - sign * start, to: turn + sign * end, across: segments, down: 4, sink: FIT.inset,
-    high: (a: number): number => centre(a) + width / 2, low: (a: number): number => centre(a) - width / 2,
-    height: (_a: number, v: number): number => lift + Math.sin(v * Math.PI) * 1.4,
-  };
-  const parts = [
-    strip(on, light ? METALS.saddle : METALS.cord, strap),
-    strip(on, METALS.old, edgeOf(strap, -4, welts, 1)),
-    strip(on, METALS.old, edgeOf(strap, 4, welts, 1, true)),
-  ];
-  for (const mark of [-55, -45, -35, -25, -15, -5, 5, 14, 41, 48]) {
-    const a: number = turn + mark * sign;
-    parts.push(rivet(on, a, centre(a), lift + 0.9, 3.4, METALS.gilt));
-  }
-  const anchor: number = turn + 27 * sign;
-  parts.push(...seal(on, anchor, centre(anchor), lift + 3, 0.74));
   return parts;
 }
 
 function hauberk(on: Layout): Ornament[] {
-  const chain = wrap(opening, (): number => FIT.lower, (): number => 6);
-  const yoke = wrap(opening, (a: number): number => opening(a) - 42 - 16 * (1 - sides(a)), (): number => 11, 6);
-  const parts = [
-    strip(on, METALS.mail, chain), strip(on, METALS.cord, yoke),
-    strip(on, METALS.old, edgeOf(yoke, 4, 7, 2, true)),
-    strip(on, METALS.pale, edgeOf(yoke, -4, 6, 2)),
-    strip(on, METALS.cord, edgeOf(chain, 5, 16, 1, true)),
-  ];
-  for (const a of [-167, -154, -136, -88, -55, -39, -24, -12, 0, 12, 24, 39, 55, 88, 136, 154, 167, 180]) {
-    parts.push(rivet(on, a, yoke.low(a) + 15, 11, 4.1, METALS.pale));
-  }
-  return [...parts, ...baldric(on, false, 17, true), ...baldric(on, true, 17, true)];
+  const c = CLOTH;
+  const chain = wrap(opening, (): number => FIT.lower, (a: number, v: number): number => {
+    const y: number = mix(opening(a), FIT.lower, v);
+    const gather: number = Math.max(0, 1 - Math.abs(y - c.gatherAt) / c.gatherSpan);
+    return c.mail + c.gathering * gather * (1 + Math.cos(radians(a * c.gatherCount))) / 2;
+  });
+  return [strip(on, METALS.mail, chain), strip(on, METALS.leather, foldedEdge(chain))];
 }
 
 function jack(on: Layout): Ornament[] {
-  const base = wrap(opening, (): number => FIT.lower, (): number => 5);
-  const parts = [strip(on, METALS.russet, base)];
-  for (const k of [0, 1, 2]) {
-    const fold = wrap(k === 2 ? opening : (a: number): number => swept(a) + 43 * (k - 1),
-      (a: number): number => swept(a) + 43 * (k - 2), (_a: number, v: number): number => 7 + v * 5, k === 2 ? 10 : 4);
-    parts.push(strip(on, k === 2 ? METALS.saddle : METALS.russet, fold));
-    parts.push(strip(on, METALS.cord, edgeOf(fold, 4, 7, 0.6, true)), strip(on, METALS.old, edgeOf(fold, 8, 2.2, 0.9, true)));
-    for (const a of [17, 38, 64, 87, 115, 144, 164]) {
-      for (const side of [-1, 1]) parts.push(rivet(on, a * side, fold.low(a) + 16, 10.4, 3.6, METALS.gilt));
-    }
+  const c = CLOTH;
+  const coat = wrap(opening, (): number => FIT.lower, (): number => c.leather);
+  const parts = [strip(on, METALS.leather, coat), strip(on, METALS.welt, foldedEdge(coat)), strip(on, METALS.welt, foldedEdge(coat, true))];
+  const facing: Strip = {
+    from: -c.edge, to: c.edge, across: 4, down: FIT.depth, high: opening, low: coat.low,
+    height: (): number => c.leather + c.seam, sink: 0,
+  };
+  parts.push(strip(on, METALS.welt, facing));
+  for (const a of [-c.back, c.back, -c.edge, c.edge]) {
+    const run: Vector3[] = steps(FIT.depth).map((v: number): Vector3 => on(a, mix(opening(a), FIT.lower, v), c.leather));
+    parts.push(finish(piping('strap', run, c.seam * MM), METALS.welt));
   }
-  return [...parts, ...baldric(on, false, 16, false), ...baldric(on, true, 16, false)];
+  const l = c.lace;
+  for (let y: number = l.low; y < l.high; y += l.pitch) {
+    const lace: Vector3[] = steps(4).map((u: number): Vector3 =>
+      on(mix(-c.eyelet, c.eyelet, u), y + u * l.rise, c.leather + (c.depth + l.slack * u) * Math.sin(u * Math.PI)));
+    parts.push(finish(piping('lining', lace, l.radius * MM), METALS.thread));
+  }
+  return parts;
 }
 
 export function cuirassOf(soup: Soup, kind: Weight, gate: boolean = false): Ornament[] {
@@ -268,47 +234,31 @@ export function cuirassOf(soup: Soup, kind: Weight, gate: boolean = false): Orna
   }
 }
 
-const TASSETS = {
-  survey: { ...SURVEY, low: 0.976, high: 1.185 }, span: [[17, 79], [83, 125], [129, 175]],
-  start: 1135, end: 992, layers: 3, drop: 42, kick: 18, turn: 16, fall: 12,
-  width: 12, height: 4, fold: 3, detail: 4.2,
-} as const;
-
 export function tassets(soup: Soup): Ornament[] {
-  const pattern = TASSETS;
-  const on = layout(soup, pattern.survey);
+  const p = TASSETS;
+  const on = layout(soup, p.survey);
   const parts: Ornament[] = [];
   for (const side of [-1, 1]) {
-    for (const [left, right] of pattern.span) {
-      const scoop: Trace = (a: number): number => Math.abs((a * side - left) / (right - left) * 2 - 1);
-      const tip: Trace = (a: number): number => pattern.end + pattern.kick * scoop(a) + pattern.turn * sides(a);
-      for (let layer: number = 0; layer < pattern.layers; layer += 1) {
-        const lip: Trace = (a: number): number => tip(a) + layer * pattern.drop;
-        const skirt: Strip = {
-          from: side * left, to: side * right, across: pattern.width, down: pattern.height, sink: FIT.inset,
-          high: layer === pattern.layers - 1 ? (): number => pattern.start : (a: number): number => lip(a) + pattern.drop + pattern.fall,
-          low: lip, height: (a: number, v: number): number => 6 + layer * pattern.fold + v * 2 + (1 - scoop(a)) * pattern.fold,
-        };
-        parts.push(strip(on, layer === 1 ? METALS.dusk : METALS.blue, skirt));
-        parts.push(strip(on, layer === 1 ? METALS.pale : METALS.gilt, edgeOf(skirt, 3, pattern.detail, 1, true)));
-        for (const mark of [left + 6, right - 6]) {
-          const a: number = mark * side;
-          parts.push(rivet(on, a, lip(a) + pattern.fall, skirt.height(a, 0.8) + 1, 3.5, METALS.old));
-        }
-      }
+    const distance: Trace = (a: number): number => Math.abs((Math.abs(a) - p.inner) / (p.outer - p.inner) * 2 - 1);
+    const panel: Strip = {
+      from: side * p.inner, to: side * p.outer, across: p.width, down: p.rows, sink: FIT.inset,
+      high: (): number => p.top,
+      low: (a: number): number => p.bottom + p.corner * distance(a) ** 4 + p.heel * sides(a) ** 2,
+      height: (a: number, v: number): number => p.seat + p.flare * v + p.curve * (1 - distance(a) ** 2),
+    };
+    parts.push(strip(on, METALS.steel, panel), strip(on, METALS.lap, foldedEdge(panel, true)));
+    for (const mark of p.hangers) {
+      const a: number = side * mark;
+      const hanger: Strip = {
+        from: a - p.half, to: a + p.half, across: 3, down: 4,
+        high: (): number => p.strapTop, low: (): number => p.top - p.drop, sink: 0,
+        height: (angle: number): number => panel.height(angle, 0) + p.lap,
+      };
+      parts.push(strip(on, METALS.leather, hanger), rivet(on, a, hanger.low(a) + p.pinInset, hanger.height(a, 1)));
     }
   }
   return parts;
 }
-
-const HELM = {
-  blank: [[1510, 111, 135], [1650, 113, 136], [1690, 111, 133], [1750, 102, 121], [1800, 92, 111],
-    [1815, 88, 107], [1827, 80, 99], [1839, 61, 82], [1849, 33, 49], [1854, 0, 0]],
-  height: 1854, centre: 3, rim: 1726, crest: 1764, cap: 1801, steps: 24, crown: 72, roll: 3,
-  brow: [[0, 1720], [28, 1740], [53, 1752], [84, 1725], [117, 1698], [154, 1689], [180, 1683]],
-  feathers: [[2, 17, 74, 52], [-10, -3, 62, 25]],
-  cheeks: [[49, 112], [119, 170]], catch: 0.63, nose: 7,
-} as const;
 
 function greatHelm(): Layout {
   const widths: Row[] = HELM.blank.map(([y, x]): Row => [y, x]);
@@ -324,58 +274,40 @@ function greatHelm(): Layout {
 }
 
 function headBand(on: Layout, ornate: boolean): Ornament[] {
-  const edge: Trace = (a: number): number => heightAt(HELM.brow, Math.abs(a));
-  const band = wrap((): number => HELM.cap, edge, (): number => 5, 7);
-  const crown: Grid = steps(HELM.steps).map((v: number): Vector3[] => steps(HELM.crown).map((u: number): Vector3 => {
-    const a: number = 360 * u;
-    const y: number = mix(HELM.height, HELM.cap - 8, v);
-    const flare: number = Math.min(1, v * 6);
-    return on(a, y, flare * (HELM.roll + 2 * Math.cos(radians(8 * a))));
+  const h = HELM;
+  const edge: Trace = (a: number): number => heightAt(h.brow, Math.abs(a));
+  const keel: Trace = (a: number): number => ornate ? h.ridge * Math.max(0, 1 - h.sharpness * sides(a)) : 0;
+  const band = wrap((): number => h.cap, edge, (a: number): number => h.bevel + keel(a), h.rows);
+  const crown: Grid = steps(h.steps).map((v: number): Vector3[] => steps(h.crown).map((u: number): Vector3 => {
+    const a: number = FIT.turn * 2 * u;
+    const y: number = mix(h.height, h.cap - h.overlap, v);
+    return on(a, y, Math.min(1, v * h.transition) * (h.roll + keel(a)));
   }));
-  const cap: Ornament = finish(sheet('steel', { grid: crown, facing: 1 }, FIT.weave), METALS.blue);
   const parts: Ornament[] = [
-    cap, strip(on, METALS.dusk, band),
-    strip(on, METALS.dark, edgeOf(band, 7, 19, 1, true)),
-    strip(on, METALS.gilt, edgeOf(band, 3, 6, 3, true)),
-    strip(on, METALS.old, edgeOf(band, -1, 9, 2)),
-    strip(on, METALS.pale, edgeOf(band, -7, 3, 2)),
+    finish(sheet('steel', { grid: crown, facing: 1 }, FIT.weave), METALS.steel),
+    strip(on, METALS.steel, band), strip(on, METALS.lap, foldedEdge(band, true)),
   ];
   for (const side of [-1, 1]) {
-    for (const [left, right] of HELM.cheeks) {
+    for (const [left, right] of h.cheeks) {
       const cheek: Strip = {
-        from: side * left, to: side * right, across: 12, down: 6,
-        low: (a: number): number => 1586 + (left === 49 ? 24 : 0) * Math.cos(radians(a * 3)),
-        high: (a: number): number => edge(a) + 2,
-        height: (a: number, v: number): number => 2 + 5 * Math.sin(Math.PI * (Math.abs(a) - left) / (right - left)) + v * 2,
-        sink: -10,
+        from: side * left, to: side * right, across: h.cheekSteps, down: h.cheekRows,
+        low: (a: number): number => h.cheekBottom + (left === h.cheeks[0][0] ? h.cheekRise : 0) * Math.cos(radians(a * h.cheekCurve)),
+        high: (a: number): number => edge(a) + h.lap,
+        height: (a: number): number => h.roll + h.bevel * Math.sin(Math.PI * (Math.abs(a) - left) / (right - left)),
+        sink: h.inset,
       };
-      parts.push(strip(on, METALS.dusk, cheek), strip(on, METALS.old, edgeOf(cheek, 5, 6, 1, true)));
-      for (const a of [left + 9, right - 9]) {
-        parts.push(rivet(on, side * a, cheek.low(side * a) + 18, 6, 4.5, METALS.gilt));
-      }
+      const pin: number = side * (left + h.margin);
+      parts.push(strip(on, METALS.steel, cheek), rivet(on, pin, cheek.low(pin) + h.seat, cheek.height(pin, 1)));
     }
-    if (ornate) {
-      for (const [root, shoulder, to, tip] of HELM.feathers) {
-        const vane: Trace = (a: number): number => HELM.crest + heightAt([[4, root], [24, shoulder], [to, tip]], Math.abs(a));
-        const width: Trace = (a: number): number => 9 * (1 - smooth(28, to, Math.abs(a)));
-        const wing: Strip = {
-          from: side * 4, to: side * to, across: 19, down: 3, sink: 2,
-          high: (a: number): number => vane(a) + width(a), low: (a: number): number => vane(a) - width(a),
-          height: (_a: number, v: number): number => 8 + Math.sin(v * Math.PI) * 5,
-        };
-        parts.push(strip(on, root > 0 ? METALS.gilt : METALS.pale, wing));
-      }
-    }
-    for (const mark of [18, 36, 57, 78, 103, 123, 146, 165]) parts.push(rivet(on, side * mark, edge(mark) + 13, 5, 3.4, METALS.pale));
+    for (const mark of h.rivets) parts.push(rivet(on, side * mark, h.cap - h.seat, band.height(mark, 0)));
   }
   const nasal: Strip = {
-    from: -HELM.nose, to: HELM.nose, across: 6, down: 12, sink: -7, high: (): number => HELM.crest,
-    low: (a: number): number => 1552 + 27 * Math.abs(a) / HELM.nose,
-    height: (a: number): number => 4 + 5 * (1 - Math.abs(a) / HELM.nose),
+    from: -h.nose, to: h.nose, across: h.cheekRows, down: h.cheekSteps, sink: h.inset, high: (): number => h.crest,
+    low: (a: number): number => h.nasalBottom + h.taper * Math.abs(a) / h.nose,
+    height: (a: number): number => h.bevel + keel(a) + h.nasalFold * (1 - Math.abs(a) / h.nose),
   };
-  parts.push(strip(on, METALS.blue, nasal));
-  for (const y of [1590, 1643, 1693]) parts.push(rivet(on, 0, y, 8, 4, METALS.gilt));
-  if (ornate) parts.push(...seal(on, 0, HELM.crest, 12, HELM.catch));
+  parts.push(strip(on, METALS.lap, nasal));
+  for (const y of h.nasalPins) parts.push(rivet(on, 0, y, nasal.height(0, 0)));
   return parts;
 }
 

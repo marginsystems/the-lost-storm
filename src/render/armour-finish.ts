@@ -24,6 +24,7 @@ const FAMILIES: Readonly<Record<string, Enamel>> = {
 
 const CRAFT = {
   anisotropy: 16,
+  fieldWash: 0.78,
   handSpan: 1.7,
   middle: 0.5,
   legSlope: -0.55,
@@ -75,10 +76,7 @@ const CRAFT = {
   roughness: 0.29,
   rimGlow: 0.23,
   gemGlow: 0.46,
-  stoneGlow: 0.28,
-  familyGlow: 0.58,
   metalDye: 0.18,
-  undercoat: { tint: '#8398ae', roughness: 0.95, metalness: 0.14 },
   hideDye: 0.38,
   studGlow: 0.66,
   pipingGlow: 0.36,
@@ -199,24 +197,20 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   const finish: ArmourFinish | undefined = worn.finish;
   const tailored: boolean = worn.def.overlay?.frame === worn.frame;
   const pigment: string | undefined = tailored ? worn.def.overlay?.dyes?.[material.name] : undefined;
+  if (material.userData['fieldCloth'] === true) {
+    material.color.lerp(new Color('#ffffff'), CRAFT.fieldWash);
+    return;
+  }
   if (material.name.startsWith('forge_')) {
-    const enamel = finish?.family === undefined ? undefined : FAMILIES[finish.family];
-    if (material.name === 'forge_jewel') {
-      material.color.set(enamel?.stone ?? pigment ?? '#49ebf2');
-      material.emissive.copy(material.color).multiplyScalar(enamel === undefined ? CRAFT.stoneGlow : CRAFT.familyGlow);
-    } else if (pigment !== undefined) {
+    if (pigment !== undefined) {
       material.color.set(pigment);
     } else {
       const dye: number = material.metalness > 0 ? CRAFT.metalDye : CRAFT.hideDye;
-      material.color.lerp(new Color(material.name === 'forge_trim' && enamel !== undefined ? enamel.metal : '#ffffff'), 1 - dye);
+      material.color.lerp(new Color('#ffffff'), 1 - dye);
     }
     return;
   }
-  if (tailored && material.name === 'mask_iron:solid') {
-    material.color.multiply(new Color(CRAFT.undercoat.tint));
-    material.roughness = CRAFT.undercoat.roughness;
-    material.metalness = CRAFT.undercoat.metalness;
-  } else if (pigment !== undefined) {
+  if (pigment !== undefined) {
     material.color.multiply(new Color(pigment));
   }
   const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry, tailored);

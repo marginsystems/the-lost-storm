@@ -1,4 +1,4 @@
-import { Color, OctahedronGeometry, Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { ClothPart, Soup } from './mage-cloth-shape.ts';
 import { carved, piping, placedOn, stud } from './mage-notions.ts';
@@ -11,15 +11,15 @@ type Mark = readonly [x: number, y: number, stand: number];
 const MM: number = 0.001;
 const BODY = { low: 1.09, high: 1.22, step: 0.01, angles: 64, middle: -0.046, reach: 0.23, passes: 2 } as const;
 const KIT = {
-  place: [[54, 1, 0.11], [-141, 0.86, -0.13]], seat: 1.157, lap: 0.006, hanger: 43,
+  place: [[81, 0.84, 0.06], [-133, 0.7, -0.07]], seat: 1.157, lap: 0.006, hanger: 43,
   wrap: [110, 116, 46, 14, 0, -13, 20], inset: [98, 96, 31, 11, 0, -19, 32],
   lid: [119, 56, 56, 10, 0, 21, 24], flap: [112, 46, 11, 5, 0, 14, 51],
   tongue: [24, 58, 8, 4, 0, -18, 55], catch: [35, 21, 8, 4, 0, -22, 59],
-  slot: [25, 13, 7, 2, 0, -22, 61], inlay: [11, 14, 4], pin: 3.5, thread: 1.45,
+  slot: [25, 13, 7, 2, 0, -22, 61], pin: 2.4, thread: 1.1,
   border: [[-49, 30, 57], [-48, 6, 57], [-39, 0, 57], [0, -3, 57], [39, 0, 57], [48, 6, 57], [49, 30, 57]],
   hangers: [-37, 37], anchors: [-40, 40], segments: 1,
 } as const;
-const HIDE = { dark: '#321e1d', saddle: '#8a472d', fold: '#653126', bright: '#e8b461', metal: '#a76636', glass: '#42dfdb' } as const;
+const HIDE = { dark: '#322822', saddle: '#634934', fold: '#493629', bright: '#93856c', metal: '#806747' } as const;
 
 function pouch(body: Field, angle: number, scale: number, tilt: number): Ornament[] {
   const at: Vector3 = onField(body, angle, KIT.seat, KIT.lap);
@@ -44,10 +44,6 @@ function pouch(body: Field, angle: number, scale: number, tilt: number): Ornamen
     const rivet: Spot = { at: point(x, 10, 56), normal };
     kit.push(finish(stud('trim', rivet, unit * KIT.pin, unit * KIT.pin), HIDE.bright));
   }
-  const [wide, tall, deep] = KIT.inlay;
-  const gem = new OctahedronGeometry(unit).scale(wide, tall, deep);
-  kit.push(finish(carved(gem, 'trim', placedOn({ at: point(0, 16, 57), normal }, up)), HIDE.bright));
-  kit.push(finish(carved(gem.scale(0.66, 0.66, 1), 'trim', placedOn({ at: point(0, 16, 59), normal }, up)), HIDE.glass));
   return kit;
 }
 

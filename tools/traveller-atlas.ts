@@ -25,6 +25,14 @@ const ATLAS = {
   blotch: 0.069,
 } as const;
 
+const FIELD = {
+  wool: [91, 86, 76], linen: [154, 139, 113], hose: [69, 65, 59], binding: [68, 49, 35],
+  belt: [75, 50, 33], boot: [63, 46, 34], sole: [39, 30, 24], welt: 27, iron: [133, 125, 106], leather: [96, 73, 53],
+  hardware: 0.46, shine: 0.57, matte: 0.74, ironRoughness: 0.51, grain: 0.42,
+  ironValue: 164, pale: 178, midtone: 93, shadow: 0.53, light: 1.4, contrast: 0.0047,
+  cool: 8, rust: 12, normal: 0.7, shoeRoughness: 0.69, leatherValue: 117,
+} as const;
+
 interface Layout {
   readonly names: string[];
   readonly panels: Uint8Array;
@@ -230,4 +238,45 @@ async function dress(document: Document, material: Material, folder: string): Pr
 export async function travellerAtlas(document: Document, folder: string): Promise<void> {
   const materials: Material[] = document.getRoot().listMaterials().filter((material: Material): boolean => material.getBaseColorTexture() !== null);
   await Promise.all(materials.map((material: Material): Promise<void> => dress(document, material, folder)));
+}
+
+export async function fieldAtlas(document: Document, name: string): Promise<void> {
+  const root = document.getRoot();
+  const fabric = required(root.listMaterials().find((part: Material): boolean => part.getName() === name), name);
+  const base = required(fabric.getBaseColorTexture(), 'cloth');
+  const properties = required(fabric.getMetallicRoughnessTexture(), 'cloth finish');
+  const read = (map: Texture): Promise<Buffer> => sharp(required(map.getImage(), name)).removeAlpha().raw().toBuffer();
+  const [color, packed] = await Promise.all([read(base), read(properties)]);
+  const { names, panels, places } = layOut(root.listMeshes(), fabric);
+  if (color.length !== panels.length * 3 || packed.length !== color.length) throw Error('Incorrect cloth map dimensions');
+  const f = FIELD;
+  for (let i: number = 0; i < panels.length; i++) {
+    const garment: string = names[panels[i] ?? 0] ?? '';
+    const at: number = 3 * i;
+    const r: number = color[at] ?? 0;
+    const g: number = color[at + 1] ?? 0;
+    const b: number = color[at + 2] ?? 0;
+    const hardware: boolean = (packed[at + 2] ?? 0) > f.hardware * ATLAS.full;
+    const boot: boolean = garment.endsWith('_Feet');
+    const hose: boolean = garment.endsWith('_Legs');
+    const belt: boolean = garment.startsWith('Ranger_Belt');
+    const iron: boolean = hardware && !boot && !hose;
+    const warm: boolean = r > g + f.rust && g > b && r < f.pale;
+    const linen: boolean = name === 'MI_Peasant' && !warm;
+    const hide: boolean = boot || belt || garment.endsWith('_Bracers') || warm;
+    const textile = linen ? f.linen : b > r + f.cool ? f.wool : f.leather;
+    const shoe = (places[at + 1] ?? 0) < f.welt ? f.sole : f.boot;
+    const dye = iron ? f.iron : boot ? shoe : belt ? f.belt : hose ? f.hose : hide ? f.binding : textile;
+    const centre: number = boot ? f.leatherValue : hardware ? f.ironValue : dye === f.linen ? f.pale : f.midtone;
+    const intensity: number = Math.min(f.light, Math.max(f.shadow, 1 + (Math.max(r, g, b) - centre) * f.contrast));
+    color[at] = byte(dye[0] * intensity);
+    color[at + 1] = byte(dye[1] * intensity);
+    color[at + 2] = byte(dye[2] * intensity);
+    const rough: number = iron ? f.ironRoughness : boot ? f.shoeRoughness : hide ? f.shine : f.matte;
+    packed[at + 1] = byte(rough * ATLAS.full * (1 - f.grain) + (packed[at + 1] ?? 0) * f.grain);
+    packed[at + 2] = iron ? byte(f.shine * ATLAS.full) : 0;
+  }
+  base.setImage(await encode(color, ATLAS.cloth, ATLAS.colourQuality));
+  properties.setImage(await encode(packed, ATLAS.cloth, ATLAS.dataQuality));
+  fabric.setNormalScale(f.normal).setExtras({ ...fabric.getExtras(), fieldCloth: true, fixedTrim: true });
 }

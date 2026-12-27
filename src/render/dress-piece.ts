@@ -20,7 +20,7 @@ export function plainPanel(name: string): boolean {
 export function dressPiece(mesh: SkinnedMesh, dresser: Dresser, surfaces: Readonly<Record<string, string>>, panel?: string): SkinnedMesh {
   const worn: unknown = mesh.material;
   if (!(worn instanceof MeshStandardMaterial)) return mesh;
-  const replace: boolean = surfaces[worn.name] !== undefined;
+  const replace: boolean = worn.userData['fieldCloth'] !== true && surfaces[worn.name] !== undefined;
   if (!replace && panel === undefined) return mesh;
   const dressed: SkinnedMesh = mesh.clone();
   mesh.updateWorldMatrix(true, false);

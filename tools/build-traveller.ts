@@ -44,8 +44,7 @@ export function mountOrnaments(document: Document, node: Node, faces: readonly W
     for (const { cut, color, wear } of pieces) {
       for (let i: number = 0; i < cut.positions.length; i += 3) {
         const level: number = wear?.[i / 3] ?? 1;
-        if (key === 'jewel') colors.push(level, level, level);
-        else colors.push(color.r * level, color.g * level, color.b * level);
+        colors.push(color.r * level, color.g * level, color.b * level);
       }
     }
     if (body.positions.length > 3 * 65535) throw new Error(`Too many vertices for ${name} ${key}`);

@@ -22,38 +22,51 @@ function solid(pieces: readonly Ornament[]): void {
   }
 }
 
-void test('the winged breastplate fits the coat on both sides of the spine', (): void => {
+void test('the breastplate curves over the chest and draws in at the waist on each coat size', (): void => {
   for (const width of [0.13, 0.16]) {
-    const parts: Ornament[] = cuirassOf(coat(width), 'plate');
+    const parts: Ornament[] = cuirassOf(coat(width), 'plate', width > 0.14);
     solid(parts);
-    const gems = parts.filter(({ cut }: Ornament): boolean => cut.material === 'jewel');
-    assert.equal(gems.length, 2);
-    const [front, back] = gems.map(({ pin }: Ornament) => pin);
-    assert.ok(front && back);
-    assert.ok(front.z > width - 0.046 && back.z < -width - 0.046);
-    assert.ok(Math.abs(front.x) + Math.abs(back.x) < 1e-6);
-    assert.ok(parts.some(({ cut }: Ornament): boolean => cut.material === 'steel'));
+    let front: number = 0;
+    let back: number = 0;
+    let hem: number = 0;
+    for (const { cut } of parts) {
+      assert.equal(cut.material, 'steel');
+      for (let i: number = 0; i < cut.positions.length; i += 3) {
+        const x: number = cut.positions[i] ?? 0;
+        const y: number = cut.positions[i + 1] ?? 0;
+        const z: number = (cut.positions[i + 2] ?? 0) + 0.046;
+        front = Math.max(front, z - width);
+        back = Math.max(back, -z - width);
+        if (y < 1.26) hem = Math.max(hem, Math.hypot(x, z) - width);
+      }
+    }
+    assert.ok(front > 0.018 && front < 0.034);
+    assert.ok(back > 0.003 && back < 0.015);
+    assert.ok(hem > 0.004 && hem < 0.011);
+    for (const side of [-1, 1]) assert.ok(parts.some(({ pin }: Ornament): boolean => pin !== undefined && pin.x * side > width));
   }
 });
 
-void test('the light jack and hauberk have a diagonal strap and only the hauberk adds chain', (): void => {
+void test('the leather jack fastens with cord while the hauberk has a bound mail shirt', (): void => {
   for (const kind of ['leather', 'mail'] as const) {
     const parts: Ornament[] = cuirassOf(coat(0.14), kind);
     solid(parts);
     assert.ok(parts.some(({ cut }: Ornament): boolean => cut.material === 'strap'));
     assert.equal(parts.some(({ cut }: Ornament): boolean => cut.material === 'links'), kind === 'mail');
-    for (const { cut, pin } of parts) if (cut.material === 'jewel') assert.ok(pin && pin.x > 0.04);
+    assert.equal(parts.some(({ cut }: Ornament): boolean => cut.material === 'lining'), kind === 'leather');
+    assert.ok(parts.every(({ cut }: Ornament): boolean => ['links', 'strap', 'lining'].includes(cut.material)));
   }
 });
 
 void test('the hip guards end above the leg and leave the belt buckle visible', (): void => {
   const panels: Ornament[] = tassets(coat(0.14));
-  assert.ok(panels.length > 0);
+  assert.equal(panels.filter(({ cut }: Ornament): boolean => cut.material === 'strap').length, 4);
   solid(panels);
   for (const { cut } of panels) {
     const heights = cut.positions.filter((_v: number, i: number): boolean => i % 3 === 1);
     assert.ok(Math.min(...heights) > 0.98);
     assert.ok(Math.max(...heights) < 1.16);
+    assert.ok(cut.positions.every((x: number, i: number): boolean => i % 3 !== 0 || Math.abs(x) > 0.025));
   }
 });
 
@@ -62,7 +75,7 @@ void test('the helm has one head pivot, a raised shell and a clear opening for b
     const pieces = helmCrest(ornate);
     solid(pieces);
     assert.equal(new Set(pieces.map(({ pin }: Ornament) => pin)).size, 1);
-    assert.equal(pieces.some(({ cut }: Ornament): boolean => cut.material === 'jewel'), ornate);
+    assert.ok(pieces.every(({ cut }: Ornament): boolean => cut.material === 'steel'));
     let peak: number = 0;
     for (const { cut } of pieces) {
       for (let i: number = 0; i < cut.positions.length; i += 3) {

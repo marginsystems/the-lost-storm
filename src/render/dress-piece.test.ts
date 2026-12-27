@@ -44,3 +44,21 @@ void test('marking and tinting a skirt retain its relative cloth shapes', (): vo
     assert.equal(piece.geometry.getAttribute('plainPanel').getX(0), 1);
   }
 });
+
+void test('metal assigned to a shared slot leaves the tailored shoe and cloth beneath the plates intact', (): void => {
+  const leather = new MeshStandardMaterial();
+  leather.name = 'MI_Ranger';
+  leather.userData['fieldCloth'] = true;
+  const boot = new SkinnedMesh(new BoxGeometry(), leather);
+  boot.bind(new Skeleton());
+  const surfaces = { MI_Ranger: 'helm_steel' };
+  assert.equal(dressPiece(boot, dress, surfaces, 'Ranger_Feet').material, leather);
+  const steel = new MeshStandardMaterial();
+  const other = new SkinnedMesh(boot.geometry, steel);
+  other.bind(new Skeleton());
+  steel.name = leather.name;
+  const metal = new MeshStandardMaterial();
+  assert.equal(dressPiece(other, (): MeshStandardMaterial => metal, surfaces, 'Ranger_Feet').material, metal);
+  boot.geometry.dispose();
+  for (const material of [steel, metal, leather]) material.dispose();
+});

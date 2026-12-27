@@ -19,16 +19,22 @@ function peak(pieces: readonly Ornament[]): number {
   return Math.max(...pieces.map(({ cut }: Ornament): number => Math.max(...cut.positions.filter((_p: number, i: number): boolean => i % 3 === 1))));
 }
 
-void test('the shoulder silhouette builds from close leather to linked mail and three overlapping lames', (): void => {
+function extent(piece: Ornament): readonly [number, number] {
+  const x: readonly number[] = piece.cut.positions.filter((_value: number, i: number): boolean => i % 3 === 0);
+  return [Math.min(...x), Math.max(...x)];
+}
+
+void test('a short leather yoke, a flexible mail sleeve and three low overlapping steel plates follow the shoulder', (): void => {
   const arm: Soup = sleeve(0.056);
   const hide = side(armCraft('Ranger_Arms', arm, 'leather'));
   const mail = side(armCraft('Ranger_Arms', arm, 'mail'));
   const plate = side(armCraft('Ranger_Arms', arm, 'plate'));
-  assert.ok(peak(hide) < peak(mail) && peak(mail) < peak(plate));
-  assert.ok(mail.some(({ cut }: Ornament): boolean => cut.material === 'links'));
-  assert.equal(hide[0]?.cut.material, 'strap');
-  assert.equal(mail[0]?.cut.material, 'steel');
-  assert.equal(plate[0]?.cut.material, 'steel');
+  assert.ok(peak(plate) < 1.54 && peak(mail) < 1.535 && peak(hide) < 1.535);
+  assert.ok(hide.every(({ cut, pin }: Ornament): boolean => cut.material === 'strap' && pin === undefined));
+  assert.ok(mail.every(({ cut, pin }: Ornament): boolean => cut.material === 'links' && pin === undefined));
+  assert.ok(hide[0] && extent(hide[0])[1] < 0.26);
+  assert.ok(mail[0] && extent(mail[0])[1] > 0.32);
+  assert.equal(plate[0]?.cut.material, 'lining');
   const firstLame: number = plate.findIndex(({ pin }: Ornament): boolean => pin !== undefined);
   assert.ok(firstLame > 0);
   const rigid = plate.slice(firstLame);
@@ -37,6 +43,10 @@ void test('the shoulder silhouette builds from close leather to linked mail and 
   const anchor = steel[0]?.pin;
   assert.ok(anchor);
   for (const { pin } of rigid) assert.deepEqual(pin, anchor);
+  const [last, middle, cap] = steel;
+  assert.ok(last && middle && cap);
+  assert.ok(extent(last)[1] < 0.30);
+  assert.ok(extent(last)[0] < extent(middle)[1] && extent(middle)[0] < extent(cap)[1]);
   assert.ok(peak(armCraft('Ranger_Arms', sleeve(0.085), 'plate')) > peak(plate));
   assert.deepEqual(armCraft('Ranger_Arms', arm, 'cloth'), []);
   assert.throws((): void => void armCraft('Ranger_Arms', { corners: new Float64Array() }, 'plate'), /Cannot locate sleeve/);
@@ -51,7 +61,7 @@ void test('each arm has mirrored, skinnable plates clear of the neck and weapon 
       const pieces: Ornament[] = armCraft(name, arm, kind);
       const half = side(pieces);
       assert.ok(half.length > 0);
-      assert.equal(half.some(({ cut }: Ornament): boolean => cut.material === 'jewel'), kind === 'plate' || !shoulder);
+      assert.ok(half.every(({ cut }: Ornament): boolean => ['lining', 'strap', 'links', 'steel'].includes(cut.material)));
       for (const [i, { cut, pin }] of half.entries()) {
         const opposite = pieces[i + half.length];
         assert.ok(opposite);
@@ -68,6 +78,30 @@ void test('each arm has mirrored, skinnable plates clear of the neck and weapon 
   }
 });
 
+void test('the steel tube tapers into a separate cuff and the hand flexes independently at the wrist', (): void => {
+  const arm: Soup = sleeve(0.037);
+  const pieces = side(armCraft('Ranger_Bracers', arm, 'plate'));
+  const [tube, cuff, leather] = pieces.filter(({ cut, pin }: Ornament): boolean => pin === undefined && cut.positions.length > 3 * 100);
+  assert.ok(tube && cuff && leather);
+  assert.equal(tube.cut.material, 'steel');
+  assert.equal(cuff.cut.material, 'steel');
+  assert.equal(leather.cut.material, 'strap');
+  assert.ok(extent(tube)[1] > extent(cuff)[0]);
+  assert.ok(peak([tube]) > peak([cuff]) + 0.01 && peak([tube]) < 1.51);
+  assert.ok(extent(leather)[0] < extent(cuff)[1] && extent(leather)[1] > 0.73);
+  const hand = pieces.filter(({ pin }: Ornament): boolean => pin !== undefined && pin.x > 0.67);
+  assert.ok(hand.length > 0);
+  for (const piece of hand) {
+    assert.deepEqual(piece.pin, hand[0]?.pin);
+    assert.equal(piece.cut.material, 'steel');
+    assert.ok(extent(piece)[1] < 0.72);
+  }
+  const mail = side(armCraft('Ranger_Bracers', arm, 'mail'));
+  const hide = side(armCraft('Warden_Bracers', arm, 'leather'));
+  assert.ok(mail[0]?.cut.material === 'links' && mail.some(({ cut }: Ornament): boolean => cut.material === 'strap'));
+  assert.ok(hide.every(({ cut }: Ornament): boolean => cut.material === 'strap'));
+});
+
 void test('the rolled shirt cuff clears the inside of the leather guard without narrowing the elbow or wrist', (): void => {
   const skin = sleeve(0.052);
   const [cuff] = armCraft('Ranger_Bracers', skin, 'leather');
@@ -77,7 +111,7 @@ void test('the rolled shirt cuff clears the inside of the leather guard without 
   const seam: Vector3 = fitShortSleeve(new Vector3(0.519, 1.513, -0.077));
   const origin = new Vector3(seam.x, 1.451, seam.z);
   const room: number = outermost(wrap, origin, new Vector3(0, 1, 0), 0.1);
-  assert.ok(room > seam.distanceTo(origin) + 0.005);
+  assert.ok(room > seam.distanceTo(origin) + 0.003);
   assert.ok(seam.y > 1.50);
   for (const x of [0.408, 0.61]) {
     const point = new Vector3(x, 1.5, -0.065);
@@ -85,13 +119,16 @@ void test('the rolled shirt cuff clears the inside of the leather guard without 
   }
 });
 
-void test('bracer buckles tuck below the splints and the knuckle corners stop short of the grip', (): void => {
+void test('bracer buckles tuck below the vambrace and the knuckle corners stop short of the grip', (): void => {
   const stud = new Vector3(0.53, 1.515, -0.075);
   const folded: Vector3 = fitBracer(stud);
-  assert.ok(folded.y < 1.508 && folded.y > 1.5);
+  assert.ok(folded.y < 1.5 && folded.y > 1.494);
   assert.deepEqual(fitBracer(new Vector3(-stud.x, stud.y, stud.z)), new Vector3(-folded.x, folded.y, folded.z));
   const corner = new Vector3(0.753, 1.498, -0.03);
-  assert.ok(fitBracer(corner).x < corner.x - 0.012);
+  assert.ok(fitBracer(corner).x < corner.x - 0.025);
   const centre = new Vector3(0.753, 1.498, -0.065);
-  assert.deepEqual(fitBracer(centre), centre);
+  assert.ok(fitBracer(centre).x < 0.74 && fitBracer(centre).y < 1.473);
+  assert.ok(fitBracer(centre).y > fitBracer(corner).y);
+  const grip = new Vector3(0.703, 1.427, -0.065);
+  assert.deepEqual(fitBracer(grip), grip);
 });

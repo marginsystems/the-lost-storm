@@ -1,12 +1,13 @@
 import type { Document, Material, Node, Skin } from '@gltf-transform/core';
 import { prune } from '@gltf-transform/functions';
 import { join } from 'node:path';
-import type { Vector3 } from 'three';
+import { Color, type Vector3 } from 'three';
 import type { ArmourMaterial } from '../sim/content/types.ts';
 import { mountOrnaments } from './build-traveller.ts';
 import { dressMaterials, type Textile } from './mage-textiles.ts';
 import { bareSkeleton, compress, facesOf, garments, required, soupOf, type WornFace } from './mage-worn-parts.ts';
 import { modelFiles } from './model-size.ts';
+import { fieldAtlas } from './traveller-atlas.ts';
 import { armCraft, fitBracer, fitShortSleeve } from './traveller-arms.ts';
 import { fitBelts, settle, shape } from './traveller-fit.ts';
 import { fitLeg, legCraft } from './traveller-legs.ts';
@@ -17,9 +18,9 @@ import { neckGuard, type Ornament } from './traveller-regalia.ts';
 
 const OUTFITS: string = 'public/models/wear/man';
 const LAYERS: Readonly<Record<string, Textile>> = {
-  trim: 'brass', steel: 'brass', strap: 'leather', lining: 'twill', links: 'mail', jewel: 'patent',
+  trim: 'brass', steel: 'iron', strap: 'leather', lining: 'twill', links: 'mail',
 };
-const METAL: Readonly<Record<string, number>> = { trim: 0.56, steel: 0.54, links: 0.58 };
+const METAL: Readonly<Record<string, number>> = { trim: 0.58, steel: 0.68, links: 0.62 };
 const OUTFIT_PARTS = [
   ['Ranger_Arms', 'Shoulders'], ['Ranger_Bracers', 'Cuffs'], ['Ranger_Legs', 'Knees'], ['Ranger_Feet', 'Boots'],
 ] as const;
@@ -56,6 +57,34 @@ function tailor(document: Document, names: readonly string[]): void {
   }
 }
 
+const SURFACES: Readonly<Record<string, string>> = {
+  strap: '#573a29', lining: '#4d4b43', trim: '#998366', oath_Peasant_Arms: '#523b2a',
+};
+const FIBRE = { minimum: 0.62, maximum: 1.27, shade: 0.66, light: 0.57, contrast: 0.31 } as const;
+
+function bindCloth(document: Document): void {
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const part of mesh.listPrimitives()) {
+      const fabric = required(part.getMaterial(), 'fabric');
+      const name: string = fabric.getName();
+      const colour: string | undefined = SURFACES[name];
+      if (colour === undefined && name !== 'MI_Peasant') continue;
+      fabric.setExtras({ ...fabric.getExtras(), fieldCloth: true, fixedTrim: true });
+      const tones = part.getAttribute('COLOR_0');
+      if (tones === null) continue;
+      const pigment = new Color(colour ?? '#ffffff');
+      const f = FIBRE;
+      for (let i: number = 0; i < tones.getCount(); i++) {
+        const values: number[] = tones.getElement(i, []);
+        const light: number = Math.max(...values.slice(0, 3));
+        const tint: number = colour === undefined ? 1 - f.contrast * (1 - light) : f.shade + f.light * Math.sqrt(light);
+        const shade: number = Math.max(f.minimum, Math.min(f.maximum, tint));
+        tones.setElement(i, [pigment.r * shade, pigment.g * shade, pigment.b * shade, ...values.slice(3)]);
+      }
+    }
+  }
+}
+
 const UNDERLAY = { start: 1.31, end: 1.37, face: 0.102, ratio: 0.18 } as const;
 
 function pressBuckle(point: Vector3): Vector3 {
@@ -70,14 +99,26 @@ async function main(): Promise<void> {
   const io = await modelFiles();
   const [ranger, peasant, armour] = await Promise.all([io.read(join(input, 'ranger.glb')), io.read(join(input, 'peasant.glb')), io.read(join(input, 'ranger.glb'))]);
   const rig: Skin = bareSkeleton(armour);
+  await Promise.all([fieldAtlas(ranger, 'MI_Ranger'), fieldAtlas(peasant, 'MI_Peasant')]);
   const materials: Map<string, Material> = new Map();
   for (const key of Object.keys(LAYERS)) {
     const material = armour.createMaterial('forge_' + key).setDoubleSided(true).setMetallicFactor(METAL[key] ?? 0).setExtras({ fixedTrim: true });
-    if (key === 'jewel') material.setBaseColorFactor([0.07, 0.83, 0.89, 1]).setEmissiveFactor([0.01, 0.13, 0.14]);
     materials.set(key, material);
   }
   for (const part of required(base(peasant, 'Peasant_Arms').getMesh(), 'shirt sleeves').listPrimitives()) shape(part, fitShortSleeve);
-  tailor(peasant, ['Peasant_Legs']);
+  for (const name of ['Ranger_Arms', 'Traveller_Arms']) {
+    for (const part of required(base(ranger, name).getMesh(), name).listPrimitives()) shape(part, fitShortSleeve);
+  }
+  tailor(peasant, ['Peasant_Legs', 'Peasant_Feet']);
+  for (const name of ['Ranger_Feet', 'Ranger_Belt_1', 'Ranger_Belt_2', 'Traveller_Body', 'Traveller_Arm_Skin']) {
+    const mesh = required(base(ranger, name).getMesh(), name);
+    for (const part of mesh.listPrimitives()) {
+      const key: string = required(part.getMaterial(), name).getName();
+      if (key === 'trim' || (name === 'Ranger_Feet' && key === 'strap')) mesh.removePrimitive(part);
+    }
+  }
+  bindCloth(ranger);
+  bindCloth(peasant);
   fitBelts(ranger);
   tailor(ranger, ['Ranger_Legs', 'Warden_Legs', 'Ranger_Feet', 'Warden_Feet']);
   for (const part of required(base(ranger, 'Ranger_Bracers').getMesh(), 'bracers').listPrimitives()) shape(part, fitBracer);

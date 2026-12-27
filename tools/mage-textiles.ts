@@ -4,8 +4,8 @@ import sharp from 'sharp';
 import { Matrix4, Vector3 } from 'three';
 import { required } from './mage-worn-parts.ts';
 
-export type Textile = 'twill' | 'satin' | 'braid' | 'hose' | 'patent' | 'brass' | 'skin' | 'leather' | 'mail';
-type Pattern = 'loom' | 'grain' | 'links';
+export type Textile = 'twill' | 'satin' | 'braid' | 'hose' | 'patent' | 'brass' | 'skin' | 'leather' | 'mail' | 'iron';
+type Pattern = 'steel' | 'loom' | 'grain' | 'links';
 
 interface Finish {
   readonly pattern: Pattern;
@@ -26,6 +26,7 @@ const FABRICS: Readonly<Record<Textile, Finish>> = {
   braid: { pattern: 'loom', normal: 0.72, roughness: 0.52, variation: 0.16 },
   hose: { pattern: 'loom', normal: 0.22, roughness: 0.62, variation: 0.09 },
   patent: { pattern: 'grain', normal: 0.12, roughness: 0.29, variation: 0.05 },
+  iron: { pattern: 'steel', normal: 0.14, roughness: 0.474, variation: 0.19 },
   brass: { pattern: 'grain', normal: 0.26, roughness: 0.36, variation: 0.1 },
   skin: { pattern: 'grain', normal: 0.07, roughness: 0.7, variation: 0.04 },
   leather: { pattern: 'grain', normal: 0.8, roughness: 0.52, variation: 0.19 },
@@ -46,6 +47,11 @@ function patternHeight(pattern: Pattern, u: number, v: number): number {
       const diamond: number = Math.exp(-((Math.abs(seed) - 0.24) ** 2) * 140);
       const star: number = Math.cos(4 * x) ** 16 * Math.cos(4 * y) ** 2 + Math.cos(4 * y) ** 16 * Math.cos(4 * x) ** 2;
       return 0.16 * (warp + weft + twill * (warp - weft)) + 0.14 * twill + 0.32 * diamond + 0.22 * star;
+    }
+    case 'steel': {
+      const broad: number = Math.sin(4 * x + 3 * y + Math.sin(6 * y)) + Math.cos(5 * y - 6 * x + Math.sin(3 * x));
+      const stroke: number = Math.sin(87 * x + 2 * Math.sin(y * 2) + 3 * y) + Math.sin(119 * x - 5 * y + Math.sin(8 * y));
+      return 0.13 * broad + 0.037 * stroke + 0.18 * patternHeight('grain', u, v);
     }
     case 'grain':
       return 0.19 * Math.sin(35 * x + 9 * y + 4 * Math.sin(6 * y + 2 * x)) + 0.13 * Math.sin(47 * y - 20 * x + 5 * Math.sin(12 * x + 3 * y)) + 0.1 * Math.sin(93 * x + 57 * y + 2 * Math.sin(33 * y)) + 0.09 * Math.sin(139 * y - 53 * x + 3 * Math.sin(36 * x));

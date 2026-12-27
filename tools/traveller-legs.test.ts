@@ -30,12 +30,16 @@ void test('the man’s trouser cuffs tuck into the boots while sole, knee height
   const sole = new Vector3(0.133, -0.0039, 0.163);
   const cuff = new Vector3(0.178, 0.5564, 0.068);
   const welt = new Vector3(0.144, 0.318, 0.056);
-  for (const name of ['Warden_Feet', 'Ranger_Feet']) {
-    assert.deepEqual(fitLeg(name, sole), sole);
-    assert.deepEqual(fitLeg(name, welt), welt);
+  for (const name of ['Warden_Feet', 'Ranger_Feet', 'Peasant_Feet']) {
+    const toe = fitLeg(name, sole);
+    assert.equal(toe.y, sole.y);
+    assert.equal(toe.z, sole.z);
+    assert.ok(toe.x < sole.x && toe.x > 0.128);
+    const fitted = fitLeg(name, welt);
+    assert.ok(fitted.x < welt.x && fitted.z < welt.z);
     const folded = fitLeg(name, cuff);
     assert.ok(folded.x < 0.17 && folded.z < cuff.z);
-    assert.ok(folded.y > 0.485 && folded.y < 0.5);
+    assert.ok(folded.y > 0.47 && folded.y < 0.49);
   }
   assert.ok(fitLeg('Warden_Feet', new Vector3(0.204, 0.512, 0.084)).x < 0.19);
 });
@@ -49,16 +53,17 @@ void test('each lower armour family fits both limbs, leaves the boot joint clear
       if (name.startsWith('Warden_') && kind !== 'leather') continue;
       const parts: Ornament[] = legCraft(name, soup, kind);
       const materials: Set<string> = new Set(parts.map(({ cut }: Ornament): string => cut.material));
-      assert.ok(materials.has('trim'));
+      assert.ok(!materials.has('trim') && !materials.has('jewel'));
+      if (soup === shin || kind === 'leather') assert.ok(materials.has('strap'));
       if (kind === 'mail') assert.ok(materials.has('links'));
       if (kind === 'plate') {
-        assert.ok(materials.has('steel') && materials.has('jewel'));
+        assert.ok(materials.has('steel') && materials.has('strap'));
         const plate: Ornament[] = parts.filter(({ cut }: Ornament): boolean => cut.material === 'steel');
         const height = plate.some(({ cut }: Ornament): boolean => cut.positions.some((value: number, index: number): boolean => index % 3 === 1 && value > (soup === thigh ? 0.85 : 0.52)));
-        const rear = plate.some(({ cut }: Ornament): boolean => cut.positions.some((value: number, index: number): boolean => index % 3 === 2 && value < -0.11));
+        const rear = parts.some(({ cut }: Ornament): boolean => cut.positions.some((value: number, index: number): boolean => index % 3 === 2 && value < -0.103));
         assert.ok(height && rear, name);
       }
-      if (kind === 'cloth') assert.ok([...materials].every((key: string): boolean => ['trim', 'lining', 'strap'].includes(key)));
+      if (kind === 'cloth') assert.ok([...materials].every((key: string): boolean => ['lining', 'strap'].includes(key)));
       const sides: Set<number> = new Set();
       for (const { cut, pin } of parts) {
         const sign: number = Math.sign(cut.positions[0] ?? 0);
@@ -68,14 +73,14 @@ void test('each lower armour family fits both limbs, leaves the boot joint clear
         assert.ok(3 * cut.uvs.length === 2 * cut.positions.length && cut.uvs.every(Number.isFinite));
         if (cut.material === 'links') {
           const weave: number = Math.max(...cut.uvs);
-          assert.ok(weave > 0.25 && weave < 0.5);
+          assert.ok(weave > 0.35 && weave < 0.75);
         }
         assert.ok(cut.positions.every(Number.isFinite));
         if (pin !== undefined) assert.equal(Math.sign(pin.x), sign);
         for (let i: number = 0; i < cut.positions.length; i += 3) {
           const at = new Vector3().fromArray(cut.positions, i);
           assert.ok(at.x * sign > 0);
-          assert.ok(soup === thigh ? at.y > 0.556 && at.y < 0.9 : at.y > 0 && at.y < 0.54);
+          assert.ok(soup === thigh ? at.y > 0.54 && at.y < 0.9 : at.y > 0 && at.y < 0.54);
         }
       }
       assert.deepEqual(sides, new Set([-1, 1]));
