@@ -85,7 +85,7 @@ void test('a room is baked into light only after every shader the bake draws wit
   const { renderer, pacer, events, unready } = bench();
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
-  const baked: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, BLUR), pacer);
+  const baked: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, BLUR), pacer, [generator, room]);
   assert.ok(baked.width > 0);
   assert.deepEqual([...unready], []);
   const firstDraw: number = events.indexOf('draw');
@@ -107,7 +107,19 @@ void test('the light baked while the shaders were being built is let go of, and 
       return { index, dispose: (): void => void released.push(index) };
     },
     pacer,
+    [{ dispose: (): void => void released.push(2) }, { dispose: (): void => void released.push(3) }],
   );
   assert.equal(baked.index, 1);
-  assert.deepEqual(released, [0]);
+  assert.deepEqual(released, [0, 2, 3]);
+});
+
+void test('the studio releases its lighting scratch space even if the real draw fails', async (): Promise<void> => {
+  const { renderer, pacer } = bench();
+  let released: number = 0;
+  let primed: boolean = false;
+  await assert.rejects(bakedInSteps(renderer, (): { dispose(): void } => {
+    if (primed) throw new Error('context lost');
+    return { dispose(): void { primed = true; } };
+  }, pacer, [{ dispose(): void { released += 1; } }]), /context lost/);
+  assert.equal(released, 1);
 });

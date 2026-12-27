@@ -320,8 +320,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     if (width === 0 || height === 0) return;
     const automatic: number = Math.min(pixelRatioCap, pixelRatioFor(tier, window.devicePixelRatio, width, height));
     const ratio: number = displayRatio(display.resolution, automatic, window.devicePixelRatio);
-    sized.fit(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)));
-    renderer.setSize(width, height, false);
+    sized.fit(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)), width, height);
     composer?.setPixelRatio(sized.drawn);
     composer?.setSize(width, height);
     camera.aspect = width / height;

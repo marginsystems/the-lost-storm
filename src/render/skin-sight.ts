@@ -1,0 +1,130 @@
+import type { BufferGeometry, Frustum, FrustumArray, Object3D } from 'three';
+import { Box3, InterleavedBufferAttribute, Matrix4, SkinnedMesh, Sphere, Vector3 } from 'three';
+import type { Vertices } from './vertex-layout.ts';
+import { renderBudget } from '../mobile/quality.ts';
+
+export const SKIN_SIGHT = { verticesPerFrame: 4096, influences: 4, margin: 0.04 } as const;
+
+interface JointBox {
+  readonly index: number;
+  readonly bounds: Box3;
+}
+
+interface SkinBoxes {
+  readonly position: Vertices;
+  readonly joints: Vertices;
+  readonly weights: Vertices;
+  readonly positionVersion: number;
+  readonly jointVersion: number;
+  readonly weightVersion: number;
+  readonly byJoint: Map<number, Box3>;
+  readonly parts: JointBox[];
+  deviation: number;
+  next: number;
+}
+
+const cached: WeakMap<BufferGeometry, SkinBoxes | null> = new WeakMap();
+const point: Vector3 = new Vector3();
+const pivot: Sphere = new Sphere(new Vector3(), SKIN_SIGHT.margin);
+const pose: Matrix4 = new Matrix4();
+const joint: Box3 = new Box3();
+const whole: Box3 = new Box3();
+let remaining: number | null = null;
+
+function version(attribute: Vertices): number {
+  return attribute instanceof InterleavedBufferAttribute ? attribute.data.version : attribute.version;
+}
+
+function begin(geometry: BufferGeometry): SkinBoxes | null {
+  const position: Vertices | undefined = geometry.attributes['position'];
+  const joints: Vertices | undefined = geometry.attributes['skinIndex'];
+  const weights: Vertices | undefined = geometry.attributes['skinWeight'];
+  if (position === undefined || joints === undefined || weights === undefined || position.count === 0 || position.count !== joints.count || position.count !== weights.count || joints.itemSize !== SKIN_SIGHT.influences || weights.itemSize !== SKIN_SIGHT.influences) return null;
+  return { position, joints, weights, positionVersion: version(position), jointVersion: version(joints), weightVersion: version(weights), byJoint: new Map(), parts: [], deviation: 0, next: 0 };
+}
+
+function current(geometry: BufferGeometry, skin: SkinBoxes): boolean {
+  return skin.position === geometry.attributes['position'] && skin.joints === geometry.attributes['skinIndex'] && skin.weights === geometry.attributes['skinWeight']
+    && skin.positionVersion === version(skin.position) && skin.jointVersion === version(skin.joints) && skin.weightVersion === version(skin.weights);
+}
+
+function measure(skin: SkinBoxes, end: number): boolean {
+  const { position, joints, weights, byJoint, parts } = skin;
+  for (; skin.next < end; skin.next += 1) {
+    point.fromBufferAttribute(position, skin.next);
+    let sum: number = 0;
+    for (let slot: number = 0; slot < SKIN_SIGHT.influences; slot += 1) {
+      const weight: number = weights.getComponent(skin.next, slot);
+      if (weight === 0) continue;
+      if (weight < 0 || !Number.isFinite(weight)) return false;
+      sum += weight;
+      const index: number = joints.getComponent(skin.next, slot);
+      let bounds: Box3 | undefined = byJoint.get(index);
+      if (bounds === undefined) {
+        bounds = new Box3();
+        byJoint.set(index, bounds);
+        parts.push({ index, bounds });
+      }
+      bounds.expandByPoint(point);
+    }
+    if (sum === 0) return false;
+    skin.deviation = Math.max(skin.deviation, Math.abs(1 - sum));
+  }
+  return true;
+}
+
+function inView(this: SkinnedMesh, view: Frustum | FrustumArray): boolean {
+  if (remaining === null) return true;
+  pivot.center.setFromMatrixPosition(this.matrixWorld);
+  if (view.intersectsSphere(pivot)) return true;
+  if (this.morphTargetInfluences !== undefined) for (const amount of this.morphTargetInfluences) if (amount !== 0) return true;
+  const geometry: BufferGeometry = this.geometry;
+  let skin: SkinBoxes | null | undefined = cached.get(geometry);
+  if (skin === undefined) {
+    skin = begin(geometry);
+    cached.set(geometry, skin);
+  }
+  if (skin === null || !current(geometry, skin)) return true;
+  if (skin.next < skin.position.count) {
+    const end: number = Math.min(skin.position.count, skin.next + remaining);
+    remaining -= end - skin.next;
+    if (!measure(skin, end)) {
+      cached.set(geometry, null);
+      return true;
+    }
+    if (skin.next < skin.position.count) return true;
+    skin.byJoint.clear();
+  }
+  whole.makeEmpty();
+  for (const { index, bounds } of skin.parts) {
+    const bone = this.skeleton.bones[index];
+    const inverse = this.skeleton.boneInverses[index];
+    if (bone === undefined || inverse === undefined) return true;
+    pose.multiplyMatrices(bone.matrixWorld, inverse).multiply(this.bindMatrix);
+    whole.union(joint.copy(bounds).applyMatrix4(pose));
+  }
+  whole.applyMatrix4(pose.multiplyMatrices(this.matrixWorld, this.bindMatrixInverse));
+  const stretch: number = Math.max(whole.min.distanceTo(pivot.center), whole.max.distanceTo(pivot.center)) * skin.deviation;
+  return view.intersectsBox(whole.expandByScalar(SKIN_SIGHT.margin + stretch));
+}
+
+export function setSkinCulling(mesh: Object3D, enemy: boolean): void {
+  mesh.frustumCulled = false;
+  if (enemy && renderBudget().name === 'mobile') cullMonsterSkin(mesh);
+}
+
+export function cullMonsterSkin(mesh: Object3D): void {
+  if (!(mesh instanceof SkinnedMesh)) return;
+  mesh.frustumCulled = true;
+  mesh.intersectsFrustum = inView;
+}
+
+export function drawMobileSkins(draw: () => void): void {
+  const previous: number | null = remaining;
+  remaining = SKIN_SIGHT.verticesPerFrame;
+  try {
+    draw();
+  } finally {
+    remaining = previous;
+  }
+}

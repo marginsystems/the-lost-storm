@@ -2,6 +2,7 @@ import type { Object3D, WebGLRenderer } from 'three';
 import { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
+import { zoneCharacterNeeds, type CharacterNeeds } from '../sim/wear.ts';
 import type { World } from '../sim/world/types.ts';
 import { prepareZonesWork } from '../sim/world/zones.ts';
 import { keepZones } from '../sim/zone-cache.ts';
@@ -24,7 +25,7 @@ import { surfacePath, surfacesWhole } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
 import type { WayLight } from './render/way-light.ts';
 import { wayComing } from './render/way-light.ts';
-import { areaToRaise, keptZonesOf, nearZonesOf, zonesToHold, zoneSurfaces } from './render/zone-assets.ts';
+import { areaToRaise, keptZonesOf, nearZonesOf, reachableZonesOf, zonesToHold, zoneSurfaces } from './render/zone-assets.ts';
 import type { RaisedView, RaisePace, ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, raiseZoneView, releaseOtherZones, standZoneView } from './render/zone-view.ts';
 
@@ -78,16 +79,17 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
   const { world, content, loader, scene, renderer, quality, gate } = deps;
   const paced: LatestPaced = latestPaced(browserPacer(), deps.nearPrepMs);
   const hereGate: TurnGate = turnGate(browserPacer(), deps.nearPrepMs);
-  const load = (zones: readonly ZoneDef[], turns: TurnGate, live: () => boolean): void => {
-    preloadZones(loader, content, zones, turns, live).catch((error: unknown): void => {
+  const needsOf = (zone: ZoneDef): CharacterNeeds | undefined => quality.tier.releaseOtherZones ? zoneCharacterNeeds(content, zone, world.player.equipped, world.player.hero, world.porterUntil > world.now ? content.trade.porter.npc : null, world.player.appearance) : undefined;
+  const load = (zones: readonly ZoneDef[], turns: TurnGate, live: () => boolean, needs?: CharacterNeeds): void => {
+    preloadZones(loader, content, zones, turns, live, needs).catch((error: unknown): void => {
       warnInConsole(`Preloading the next zones failed: ${String(error)}`);
     });
   };
   const fetchAhead: FetchAhead = createFetchAhead({ keep: keepFile, thrifty: (): boolean => sparesData(navigator) });
-  const filesOf = (zone: ZoneDef): AreaFiles => (): ReadonlySet<string> => areaFiles(content, zone, surfacePath);
+  const filesOf = (zone: ZoneDef): AreaFiles => (): ReadonlySet<string> => areaFiles(content, zone, surfacePath, needsOf(zone));
   const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
   const heldNow = (): Set<ZoneDef> => zonesToHold(world, quality.tier.releaseOtherZones, quality.tier.raisesNextFrom);
-  const pictures = (zone: ZoneDef): Promise<boolean> => surfacesWhole(zoneSurfaces(content, zone));
+  const pictures = (zone: ZoneDef, needs: CharacterNeeds | undefined = needsOf(zone)): Promise<boolean> => surfacesWhole(zoneSurfaces(content, zone, needs));
   return {
     build: (replacing?: ZoneDef): Promise<ZoneView> => {
       if (quality.tier.releaseOtherZones && replacing !== undefined && replacing !== world.zone) releaseOtherZones(content, heldNow(), [replacing]);
@@ -102,8 +104,9 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
       here: (): ZoneDef => world.zone,
       next: (): ZoneDef | null => areaToRaise(world, quality.tier.raisesNextFrom),
       fetch: async (zone: ZoneDef, live: () => boolean): Promise<void> => {
-        await preloadZones(loader, content, [zone], gate, live);
-        if (live() && !(await pictures(zone))) throw new Error('some of its pictures did not arrive');
+        const needs: CharacterNeeds | undefined = needsOf(zone);
+        await preloadZones(loader, content, [zone], gate, live, needs);
+        if (live() && !(await pictures(zone, needs))) throw new Error('some of its pictures did not arrive');
       },
       raise: (zone: ZoneDef, pace: RaisePace): Promise<RaisedView> => raiseZoneView(loader, content, zone, quality.tier.name, renderer, pace),
       pacer: browserPacer(),
@@ -121,9 +124,9 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
     },
     preload: (live: () => boolean): void => {
       if (quality.tier.preloadNearZones) load(nearZonesOf(world), gate, live);
-      else void fetchAhead(filesOf(world.zone), nearZonesOf(world).map(filesOf), live);
+      else void fetchAhead(filesOf(world.zone), reachableZonesOf(world).map(filesOf), live);
     },
-    preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live),
+    preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live, needsOf(world.zone)),
     prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),
   };
 }

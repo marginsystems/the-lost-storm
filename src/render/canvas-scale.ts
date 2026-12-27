@@ -1,11 +1,11 @@
-import type { WebGLRenderer } from 'three';
+import { Vector2, type WebGLRenderer } from 'three';
 
-export type SizedCanvas = Pick<WebGLRenderer, 'getPixelRatio' | 'setPixelRatio'>;
+export type SizedCanvas = Pick<WebGLRenderer, 'getPixelRatio' | 'setPixelRatio' | 'getSize' | 'setDrawingBufferSize'>;
 
 export interface CanvasScale {
   readonly whole: number;
   readonly drawn: number;
-  fit(ratio: number): void;
+  fit(ratio: number, width: number, height: number): void;
   scaleTo(scale: number): boolean;
   forScene(): void;
   forLobby(): void;
@@ -14,6 +14,7 @@ export interface CanvasScale {
 export function createCanvasScale(canvas: SizedCanvas): CanvasScale {
   let whole: number = canvas.getPixelRatio();
   let scale: number = 1;
+  const logical: Vector2 = new Vector2();
   const sizeTo = (ratio: number): void => {
     if (canvas.getPixelRatio() !== ratio) canvas.setPixelRatio(ratio);
   };
@@ -24,9 +25,11 @@ export function createCanvasScale(canvas: SizedCanvas): CanvasScale {
     get drawn(): number {
       return whole * scale;
     },
-    fit(ratio: number): void {
+    fit(ratio: number, width: number, height: number): void {
       whole = ratio;
-      sizeTo(whole * scale);
+      const drawn: number = whole * scale;
+      canvas.getSize(logical);
+      if (width !== logical.x || height !== logical.y || canvas.getPixelRatio() !== drawn) canvas.setDrawingBufferSize(width, height, drawn);
     },
     scaleTo(next: number): boolean {
       if (next === scale) return false;

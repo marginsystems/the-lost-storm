@@ -162,8 +162,8 @@ function beginPlay(parts: TitleParts): void {
   sound.unlockAudio();
   sound.playUi('title_gone');
   sound.startZoneAmbience();
-  parts.zones.preloadNear();
-  if (!boot.mobile.quality.tier.backgroundInPlay) inBackground(parts.titleWarm.crossMist, 'Preparing the area past the mist');
+  if (!boot.mobile.quality.tier.backgroundInPlay && parts.world.zone.kind === 'void') inBackground(parts.titleWarm.crossMist, 'Preparing the area past the mist');
+  else parts.zones.preloadNear();
   parts.tracker.entered();
 }
 

@@ -16,6 +16,7 @@ import { zoneMarkerModels, zoneMarkerSurfaces } from '../../sim/content/markers.
 import { exitAllowed } from '../../sim/world/exits.ts';
 import { waitingFlash } from '../../sim/world/flash.ts';
 import { isStair } from '../../sim/world/stair-exit.ts';
+import { wearFrames, wearKey, type CharacterNeeds } from '../../sim/wear.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { RaisesFrom } from '../mobile/quality.ts';
 import { shoreGroundSurfaces } from '../../sim/content/shore-surfaces.ts';
@@ -94,7 +95,7 @@ function modelsWith(landmarks: Landmarks, content: Content, zone: ZoneDef): Set<
   return models;
 }
 
-export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
+export function zoneSurfaces(content: Content, zone: ZoneDef, needs?: CharacterNeeds): Set<string> {
   const ids: Set<string> = new Set<string>(Object.values(zone.floors));
   for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
   const kit: BoundaryKit | undefined = shoreKit(zone);
@@ -122,8 +123,15 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   const walls: CaveWallLook | null = caveWallLook(zone);
   if (walls !== null) ids.add(walls.surface);
   for (const form of vaultForms(zone)) for (const id of Object.values(vaultDress(zone, form))) ids.add(id);
-  for (const attachment of content.attachments.values()) for (const id of Object.values(attachment.surfaces)) ids.add(id);
-  for (const wearable of content.wearables.values()) for (const id of Object.values(wearable.surfaces)) ids.add(id);
+  for (const attachment of content.attachments.values()) {
+    if (needs !== undefined && !needs.attachments.has(attachment.id)) continue;
+    for (const id of Object.values(attachment.surfaces)) ids.add(id);
+  }
+  const frames: readonly string[] = needs === undefined ? [] : wearFrames(content);
+  for (const wearable of content.wearables.values()) {
+    if (needs !== undefined && !frames.some((frame: string): boolean => needs.wearables.has(wearKey(frame, wearable.id)))) continue;
+    for (const id of Object.values(wearable.surfaces)) ids.add(id);
+  }
   return ids;
 }
 
@@ -153,6 +161,11 @@ export function cachedZones(content: Content, zone: ZoneDef, releaseOthers: bool
 
 export function nearZonesOf(world: World): ZoneDef[] {
   return neighbourZones(world.content, world.zone, waitingFlash(world));
+}
+
+export function reachableZonesOf(world: World): ZoneDef[] {
+  const exits: ZoneExit[] = world.zone.exits.filter((exit: ZoneExit): boolean => exitAllowed(world, exit));
+  return neighbourZones(world.content, { ...world.zone, exits }, waitingFlash(world));
 }
 
 function openAreas(world: World): ZoneDef[] {
@@ -187,12 +200,12 @@ export interface ZoneResources {
   readonly surfaces: Set<string>;
 }
 
-export function zoneResources(content: Content, zones: Iterable<ZoneDef>): ZoneResources {
+export function zoneResources(content: Content, zones: Iterable<ZoneDef>, needs?: CharacterNeeds): ZoneResources {
   const models: Set<string> = new Set<string>();
   const surfaces: Set<string> = new Set<string>();
   for (const zone of zones) {
     for (const model of zoneModels(content, zone)) models.add(model);
-    for (const id of zoneSurfaces(content, zone)) surfaces.add(id);
+    for (const id of zoneSurfaces(content, zone, needs)) surfaces.add(id);
   }
   return { models, surfaces };
 }

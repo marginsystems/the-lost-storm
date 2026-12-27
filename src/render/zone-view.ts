@@ -36,6 +36,7 @@ import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { floorAt } from '../../sim/nav/terrain.ts';
 import { allHold } from '../../sim/world/conditions.ts';
+import type { CharacterNeeds } from '../../sim/wear.ts';
 import type { World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
 import type { TerrainSight } from './terrain-sight.ts';
@@ -180,8 +181,8 @@ export function fightsInto(world: World, out: Vec2[]): Vec2[] {
   return out;
 }
 
-export async function preloadZones(loader: GLTFLoader, content: Content, zones: readonly ZoneDef[], gate: TurnGate, live: () => boolean): Promise<void> {
-  await preloadNearby(zoneResources(content, zones), {
+export async function preloadZones(loader: GLTFLoader, content: Content, zones: readonly ZoneDef[], gate: TurnGate, live: () => boolean, needs?: CharacterNeeds): Promise<void> {
+  await preloadNearby(zoneResources(content, zones, needs), {
     gate,
     live,
     model: (path: string): Promise<LoadedModel> => loadModel(loader, path, gate, undefined, 'background'),

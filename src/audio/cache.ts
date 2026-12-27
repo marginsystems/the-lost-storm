@@ -1,5 +1,6 @@
 export interface BufferCache<T> {
   get(key: string): T | undefined;
+  peek(key: string): T | undefined;
   set(key: string, value: T): void;
   has(key: string): boolean;
   readonly size: number;
@@ -24,6 +25,9 @@ export function createBufferCache<T>(budgetBytes: number, sizeOf: (value: T) => 
       entries.delete(key);
       entries.set(key, value);
       return value;
+    },
+    peek(key: string): T | undefined {
+      return entries.get(key);
     },
     set(key: string, value: T): void {
       const old: T | undefined = entries.get(key);

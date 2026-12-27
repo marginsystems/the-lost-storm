@@ -55,3 +55,17 @@ void test('a few missed callbacks or a busy game thread leave phone resolution a
   assert.equal(feed(scale, { intervalMs: 80, workMs: 65, gpuQueued: 0 }, 600), 0);
   assert.equal(scale.scale, 1);
 });
+
+void test('three display refreshes per frame at 60 Hz is overload for a 30 FPS phone even with an empty queue', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  assert.equal(feed(scale, { intervalMs: 50, workMs: 9, gpuQueued: 0 }, RENDER_SCALE.window), 1);
+  assert.equal(scale.scale, 0.75);
+});
+
+void test('frequent smaller delays try one sharp step without dropping below a pixel per CSS pixel', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  assert.equal(feed(scale, { intervalMs: 45, workMs: 15, gpuQueued: 0 }, 600), 1);
+  assert.equal(scale.scale, 0.875);
+  assert.equal(feed(scale, PACED, RENDER_SCALE.raiseAfter * 2), 1);
+  assert.equal(scale.scale, 1);
+});

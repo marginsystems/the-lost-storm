@@ -25,9 +25,9 @@ function wearFiles(content: Content, wanted: ReadonlySet<string>): string[] {
   );
 }
 
-export function areaFiles(content: Content, zone: ZoneDef, texture: TexturePath): Set<string> {
-  const { models, surfaces }: ZoneResources = zoneResources(content, [zone]);
-  const needs: CharacterNeeds = zoneCharacterNeeds(content, zone, null);
+export function areaFiles(content: Content, zone: ZoneDef, texture: TexturePath, requested?: CharacterNeeds): Set<string> {
+  const { models, surfaces }: ZoneResources = zoneResources(content, [zone], requested);
+  const needs: CharacterNeeds = requested ?? zoneCharacterNeeds(content, zone, null);
   const held: string[] = [...needs.attachments].flatMap((id: string): string[] => {
     const model: string | undefined = content.attachments.get(id)?.model;
     return model === undefined ? [] : [model];

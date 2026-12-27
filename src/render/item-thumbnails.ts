@@ -390,7 +390,7 @@ async function openStudio(pacer: FramePacer): Promise<Studio> {
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
   const queue: GpuQueue = studioQueue(context);
-  const reflections: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, THUMBNAIL.environmentBlur), studioPacer(pacer, queue));
+  const reflections: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, THUMBNAIL.environmentBlur), studioPacer(pacer, queue), [generator, room]);
   return {
     renderer,
     firstDraws,

@@ -189,8 +189,16 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
 export function keepFile(path: string): Promise<void> {
   return lanes.run('background', path, async (): Promise<void> => {
     const answer: Response = await fetch(assetUrl(fileFor(path)), { priority: 'low' });
-    if (answer.ok) await answer.arrayBuffer();
+    await drainPrefetch(answer);
   });
+}
+
+export async function drainPrefetch(answer: Response): Promise<void> {
+  if (!answer.ok) {
+    await answer.body?.cancel();
+    throw new Error(`Prefetch failed (${String(answer.status)})`);
+  }
+  if (answer.body !== null) await answer.body.pipeTo(new WritableStream<Uint8Array>());
 }
 
 function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void) | undefined): Promise<string | ArrayBuffer> {

@@ -116,20 +116,20 @@ const MANIFEST: AssetManifest = {
   models: new Map<string, string>(),
 };
 
-void test('sounds asked for before the manifest arrives load first once it does, and spoken lines are handed on to be measured', async (): Promise<void> => {
+void test('sounds asked for before the manifest arrives load first and only the paths of decoded voices are queued for measurement', async (): Promise<void> => {
   const started: string[] = [];
   const measured: string[] = [];
   let manifest: AssetManifest | null = null;
-  const warmer: AssetWarmer = createAssetWarmer<string>({
+  const warmer: AssetWarmer = createAssetWarmer<number>({
     lanes: 1,
     full: (): boolean => false,
     manifest: (): AssetManifest | null => manifest,
-    load: (path: string): Promise<string | null> => {
+    load: (path: string): Promise<number | null> => {
       started.push(path);
-      return Promise.resolve(path);
+      return Promise.resolve(path.length);
     },
-    voiceLoaded: (item: string): void => {
-      measured.push(item);
+    voiceLoaded: (path: string): void => {
+      measured.push(path);
     },
   });
   warmer.warm(['bone_hit'], ['guide_hello']);

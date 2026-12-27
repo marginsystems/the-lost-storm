@@ -46,6 +46,18 @@ void test('a 30 cap runs every fourth frame of a 120 Hz display', (): void => {
   assert.ok(kept.length >= 59 && kept.length <= 61);
 });
 
+void test('a phone already delivering 30 callbacks per second keeps the shorter half of an uneven pair', (): void => {
+  const ticks: number[] = display(30, 10, 3.25);
+  assert.deepEqual(ran(createFramePace(30), ticks), ticks);
+});
+
+void test('a continuous supply of slightly early callbacks cannot defeat the cap', (): void => {
+  const ticks: number[] = display(36, 10);
+  const kept: number[] = ran(createFramePace(30), ticks);
+  assert.ok(kept.length <= 301);
+  for (let index: number = 1; index < kept.length; index += 1) assert.ok((kept[index] ?? 0) - (kept[index - 1] ?? 0) > 25);
+});
+
 void test('a frame that arrives late runs and the pace starts again from it', (): void => {
   const pace: FramePace = createFramePace(30);
   assert.equal(pace.due(0), true);

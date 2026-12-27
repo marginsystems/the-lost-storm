@@ -1,6 +1,7 @@
 export const RENDER_SCALE = {
   budgetMs: 1000 / 60,
   missedAfter: 1.5,
+  pacedMissedAfter: 1.3,
   gpuWorkShare: 0.6,
   gpuBacklog: 2,
   deepQueue: 4,
@@ -104,14 +105,15 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         settle -= 1;
         return false;
       }
-      const missed: boolean = sample.intervalMs > budgetMs * RENDER_SCALE.missedAfter;
+      const paced: boolean = budgetMs > RENDER_SCALE.budgetMs;
+      const missed: boolean = sample.intervalMs > budgetMs * (paced ? RENDER_SCALE.pacedMissedAfter : RENDER_SCALE.missedAfter);
       const onGpu: boolean = missed && sample.gpuQueued > 0 && (sample.workMs < budgetMs * RENDER_SCALE.gpuWorkShare || sample.gpuQueued >= RENDER_SCALE.gpuBacklog);
       windowFrames += 1;
       windowMs += sample.intervalMs;
       const deep: boolean = sample.gpuQueued >= RENDER_SCALE.deepQueue;
       const delayed: boolean = deep && sample.intervalMs > budgetMs * RENDER_SCALE.queuedAfter;
       if (onGpu) windowMisses += 1;
-      else if (missed && budgetMs > RENDER_SCALE.budgetMs && sample.workMs < sample.intervalMs * RENDER_SCALE.gpuWorkShare) latePresentations += 1;
+      else if (missed && paced && sample.workMs < sample.intervalMs * RENDER_SCALE.gpuWorkShare) latePresentations += 1;
       if (deep) deepFrames += 1;
       if (delayed) deepDelays += 1;
       calmFrames += 1;
@@ -119,9 +121,10 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       if (windowFrames >= RENDER_SCALE.window) {
         const congested: boolean = deepFrames / windowFrames >= RENDER_SCALE.deepShare && deepDelays / windowFrames >= RENDER_SCALE.dropShare;
         const meanMs: number = windowMs / windowFrames;
-        const struggling: boolean = (windowMisses + latePresentations) / windowFrames >= RENDER_SCALE.rescueShare && meanMs > budgetMs * RENDER_SCALE.rescueOver;
+        const frequent: boolean = (windowMisses + latePresentations) / windowFrames >= RENDER_SCALE.rescueShare;
+        const struggling: boolean = frequent && meanMs > budgetMs * RENDER_SCALE.rescueOver;
         const lowest: number = struggling ? steps.length - 1 : sharpLevel(base);
-        const dropping: boolean = (struggling || windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
+        const dropping: boolean = (frequent || windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
         windowFrames = 0;

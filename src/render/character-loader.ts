@@ -11,13 +11,13 @@ import type { Bone, BufferGeometry, Group, IUniform, Material, Object3D } from '
 import { AnimationMixer, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
+import { setSkinCulling } from './skin-sight.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import { seatFor } from '../../sim/content/seat.ts';
 import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { MonsterDef, RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
-import type { HeroAppearance } from '../../sim/appearance.ts';
-import { bodyProportions } from '../../sim/appearance.ts';
+import { bodyProportions, type HeroAppearance } from '../../sim/appearance.ts';
 import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
 import { moonEdge, MOON_EDGE, MOON_EDGE_HEAD } from './moon-edge.ts';
@@ -274,7 +274,7 @@ function dress(object: Object3D, look: RigLook, glow: RigGlow, sink: MeshStandar
   if (!(object instanceof Mesh)) return;
   object.castShadow = true;
   object.receiveShadow = false;
-  object.frustumCulled = false;
+  setSkinCulling(object, look.enemy !== undefined);
   const cloned: MeshStandardMaterial[] = flashing(object.material, look, glow, 1, skinTint, rests, undefined, appearance);
   sink.push(...cloned);
   const first: MeshStandardMaterial | undefined = cloned[0];
@@ -478,7 +478,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       const mesh: SkinnedMesh = new SkinnedMesh(lean ? leanShape(geometry) : geometry, cloned.length === 1 ? first : cloned);
       mesh.castShadow = true;
       if (look.ghost !== null) mesh.renderOrder = wornLayer(wearable.def.region);
-      mesh.frustumCulled = false;
+      setSkinCulling(mesh, look.enemy !== undefined);
       mesh.position.copy(skinAnchor.position);
       mesh.quaternion.copy(skinAnchor.quaternion);
       mesh.scale.copy(skinAnchor.scale);

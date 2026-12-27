@@ -21,7 +21,7 @@ import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
 import { measureVoice, voiceGain, type VoiceMeasure } from './loudness.ts';
 import { createAssetWarmer, type AssetWarmer } from './warm-queue.ts';
-import { createIdleQueue, type IdleQueue } from './idle-queue.ts';
+import { createCachedIdleQueue, type IdleQueue } from './idle-queue.ts';
 import { createSoundDecoder, foldOffline, offlineAt, type SoundBudget, type SoundDecoder } from './sound-budget.ts';
 import { createDuckHold, VOICE_BUS, type DuckHold } from './voice-bus.ts';
 
@@ -295,7 +295,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     measured.set(buffer, fresh);
     return fresh;
   };
-  const measureLater: IdleQueue<AudioBuffer> = createIdleQueue<AudioBuffer>(
+  const measureLater: IdleQueue<string> = createCachedIdleQueue<AudioBuffer>(
+    cache,
     (buffer: AudioBuffer): void => {
       measureOf(buffer);
     },
@@ -309,7 +310,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     full: (): boolean => cache.bytes >= budget.cacheBytes * SYSTEM.warmFill,
     manifest: (): AssetManifest | null => (graph === null ? null : loader.current()),
     load: (path: string): Promise<AudioBuffer | null> => load(path, WARM_LOAD),
-    voiceLoaded: (buffer: AudioBuffer): void => measureLater.add(buffer),
+    voiceLoaded: (path: string): void => measureLater.add(path),
   });
 
 

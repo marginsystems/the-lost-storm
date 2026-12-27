@@ -74,7 +74,7 @@ export interface AssetWarmerOptions<T> {
   readonly full: () => boolean;
   readonly manifest: () => AssetManifest | null;
   readonly load: (path: string) => Promise<T | null>;
-  readonly voiceLoaded: (item: T) => void;
+  readonly voiceLoaded: (path: string) => void;
 }
 
 export interface AssetWarmer {
@@ -99,7 +99,7 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
       options.load(path).then((item: T | null): boolean => {
         if (item === null && options.ready?.() === false) queue.first([path]);
         if (item === null || !voicePaths.has(path)) return false;
-        options.voiceLoaded(item);
+        options.voiceLoaded(path);
         return true;
       }),
   });
