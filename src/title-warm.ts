@@ -25,7 +25,7 @@ import type { Pictures } from './render/item-pictures-start.ts';
 import type { KeepLoadingDeps } from './render/keep-loading.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { CoverPace, FramePacer, GpuWork, TurnGate, WarmPace } from './render/paced-work.ts';
-import { browserPacer, coverPace, gpuPaced, heldWhile, rested } from './render/paced-work.ts';
+import { browserPacer, coverPace, idleGpuPacer, rested } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
 import type { AheadPace, ShadersAhead } from './render/shaders-ahead.ts';
@@ -97,7 +97,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   };
   const ahead: ShadersAhead = createShadersAhead({ stage, zones, standIns, loot, settings });
   const retries: KeepLoadingDeps = { timers: createBrowserTimers(), warn: warnInConsole };
-  const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+  const calm = (): FramePacer => idleGpuPacer(browserPacer(), stage.gpu, deps.steered);
   const inMist = (): boolean => world.zone.kind === 'void';
   const stoodStill: (ms: number) => boolean = createStillWatch((): boolean => standingStill(world), (): number => performance.now());
   const held = (): boolean => deps.steered() || fighting(world);
@@ -105,9 +105,10 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
     const { drawsAheadWalking }: QualityTier = deps.quality.tier;
     const walks = (): boolean => drawsAheadWalking && inMist() && !onTitle();
     if (walks()) return mobileMistPace(world, browserPacer(), stage.gpu, held);
+    const deferDraw = (): boolean => deps.steered() || !mayDrawAhead({ onTitle: onTitle(), inMist: inMist(), waking: world.wake !== null, drawsAheadWalking, stoodStill });
     return {
-      build: heldWhile(calm(), (): boolean => fighting(world)),
-      draw: heldWhile(rested(calm(), CROSSING.restMs, walks), (): boolean => !mayDrawAhead({ onTitle: onTitle(), inMist: inMist(), waking: world.wake !== null, drawsAheadWalking, stoodStill })),
+      build: idleGpuPacer(browserPacer(), stage.gpu, held),
+      draw: rested(idleGpuPacer(browserPacer(), stage.gpu, deferDraw), CROSSING.restMs, walks),
       links: inMist() ? WARM_UP.linksAhead : WARM_UP.linksInView,
     };
   };

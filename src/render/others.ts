@@ -24,6 +24,7 @@ import { keepTagInView } from './label-edge.ts';
 import { HEAD_TOP } from './head-top.ts';
 import type { WorldTag } from './world-tag.ts';
 import type { MapCharacter } from '../minimap/marks.ts';
+import { cullCrowdSkins } from './skin-sight.ts';
 import { SEES_ALL } from './sight.ts';
 import type { GestureClips } from './gesture-clips.ts';
 import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
@@ -255,6 +256,7 @@ export function createOthers(options: OthersOptions): Others {
     const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident);
     view.rig.setGear(dressed.look.held);
     view.rig.setWear(dressed.look.wearables, dressed.look.hidden);
+    cullCrowdSkins(view.rig.root);
     view.setShadowOpacity(0);
     const blink: Blink | null = other.resident && other.called === 'Wayfarer' ? createWayfarerBlink(view.rig.root) : null;
     return { view, ghost, blink, key: dressed.key, presence: { value: 0, target: 1 }, loaded, cued: -1, actionCued: 0, bare: true };

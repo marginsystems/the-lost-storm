@@ -5,6 +5,7 @@ import type { NpcState } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, type ActorView } from './actor-view.ts';
 import type { ContactShadowPool } from './contact-shadow.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
+import { cullCrowdSkins } from './skin-sight.ts';
 import { dressRig } from './hero-gear.ts';
 import { createNpcEntry, fadeNpc, refreshNpcPose, type NpcEntry } from './npc-view.ts';
 
@@ -37,6 +38,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
     const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
     view.rig.setGear(def.gear);
     dressRig(content, view.rig, def.wear, null);
+    cullCrowdSkins(view.rig.root);
     return view;
   };
   const arriving = (npc: NpcState): ActorView | null => {

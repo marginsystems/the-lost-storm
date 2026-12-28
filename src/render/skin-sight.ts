@@ -110,21 +110,30 @@ function inView(this: SkinnedMesh, view: Frustum | FrustumArray): boolean {
 
 export function setSkinCulling(mesh: Object3D, enemy: boolean): void {
   mesh.frustumCulled = false;
-  if (enemy && renderBudget().name === 'mobile') cullMonsterSkin(mesh);
+  if (enemy && renderBudget().name === 'mobile') cullPosedSkin(mesh);
 }
 
-export function cullMonsterSkin(mesh: Object3D): void {
+export function cullPosedSkin(mesh: Object3D): void {
   if (!(mesh instanceof SkinnedMesh)) return;
   mesh.frustumCulled = true;
   mesh.intersectsFrustum = inView;
 }
 
-export function drawMobileSkins(draw: () => void): void {
-  const previous: number | null = remaining;
+export function cullCrowdSkins(root: Object3D): void {
+  root.traverse((part: Object3D): void => {
+    if (part instanceof SkinnedMesh && !part.castShadow && !part.frustumCulled) cullPosedSkin(part);
+  });
+}
+
+export function drawPosedSkins(draw: () => void): void {
+  if (remaining !== null) {
+    draw();
+    return;
+  }
   remaining = SKIN_SIGHT.verticesPerFrame;
   try {
     draw();
   } finally {
-    remaining = previous;
+    remaining = null;
   }
 }

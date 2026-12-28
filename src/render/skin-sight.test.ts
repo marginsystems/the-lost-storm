@@ -6,7 +6,7 @@ import { must, worldIn } from '../../test/support.ts';
 import { missingBodies } from '../walk/body-walk.ts';
 import { drawable } from './actor-guard.ts';
 import { createRainMirror } from './rain-mirror.ts';
-import { cullMonsterSkin, drawMobileSkins, SKIN_SIGHT } from './skin-sight.ts';
+import { cullPosedSkin, drawPosedSkins, SKIN_SIGHT } from './skin-sight.ts';
 
 interface Piece {
   readonly root: Group;
@@ -34,7 +34,7 @@ function piece(count: number = 3): Piece {
   const mesh: SkinnedMesh = new SkinnedMesh(geometry, new MeshStandardMaterial());
   mesh.bind(new Skeleton([spine, arm]), new Matrix4());
   root.add(mesh);
-  cullMonsterSkin(mesh);
+  cullPosedSkin(mesh);
   return { root, arm, mesh };
 }
 
@@ -55,7 +55,7 @@ void test('mobile checks each current pose including minor joint weights, nonuni
   root.position.set(6, 0, 0);
   root.scale.set(2, 3, 0.5);
   root.updateMatrixWorld(true);
-  drawMobileSkins((): void => {
+  drawPosedSkins((): void => {
     assert.equal(mesh.intersectsFrustum(frame), false);
     arm.position.x = -12;
     root.updateMatrixWorld(true);
@@ -80,7 +80,7 @@ void test('a raised body off the portrait edge can still contribute to a puddle,
   const { root, mesh } = piece();
   root.position.set(2.1, 4, 0);
   root.updateMatrixWorld(true);
-  drawMobileSkins((): void => {
+  drawPosedSkins((): void => {
     assert.equal(mesh.intersectsFrustum(main), false);
     assert.equal(mesh.intersectsFrustum(reflected), true);
     root.position.set(0, -0.5, 0);
@@ -96,11 +96,14 @@ void test('unexpected morphs, edits or unmeasured vertices always draw and both 
   const frame: Frustum = front();
   root.position.x = 10;
   root.updateMatrixWorld(true);
-  drawMobileSkins((): void => {
+  drawPosedSkins((): void => {
+    drawPosedSkins((): void => {
+      assert.equal(mesh.intersectsFrustum(frame), true);
+    });
     assert.equal(mesh.intersectsFrustum(frame), true);
     assert.equal(mesh.intersectsFrustum(frame), true);
   });
-  drawMobileSkins((): void => {
+  drawPosedSkins((): void => {
     assert.equal(mesh.intersectsFrustum(frame), false);
     mesh.morphTargetInfluences = [1];
     assert.equal(mesh.intersectsFrustum(frame), true);
@@ -117,7 +120,7 @@ void test('the body walk keeps a real off-camera monster and a failed draw leave
   root.position.set(monster.pos.x, 0, monster.pos.z);
   root.updateMatrixWorld(true);
   const frame: Frustum = front();
-  assert.throws((): void => drawMobileSkins((): void => {
+  assert.throws((): void => drawPosedSkins((): void => {
     assert.equal(mesh.intersectsFrustum(frame), false);
     assert.equal(drawable(root), true);
     assert.deepEqual(missingBodies([monster], [root]), []);

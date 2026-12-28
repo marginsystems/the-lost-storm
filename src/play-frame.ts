@@ -1,6 +1,7 @@
 import type { Color } from 'three';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
+import { drawPosedSkins } from './render/skin-sight.ts';
 import { LIVE_ZONE } from './backend/live-protocol.ts';
 import { chartTime, studyFrame, whileStudying, type ChartTime } from './chart-time.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
@@ -306,7 +307,9 @@ function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, dr
   if (covered) return;
   if (!deferred) {
     extras.perf.beforeRender(time.now);
-    stage.render(travel.transition.blocking || firstFallback || time.interval >= FRAME_LOOP.fallbackMs ? 'flush' : 'present');
+    const submit = travel.transition.blocking || firstFallback || time.interval >= FRAME_LOOP.fallbackMs ? 'flush' : 'present';
+    if (parts.world.zone.id === LIVE_ZONE) drawPosedSkins((): void => stage.render(submit));
+    else stage.render(submit);
     extras.perf.afterRender();
   }
   const moved: boolean = renderScale.fit(adaptive ? stage.pixelRatio : 1);

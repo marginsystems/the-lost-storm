@@ -8,7 +8,7 @@ import { frameGuardPass } from './frame-guard.ts';
 import type { GroundDecalPass } from './ground-decal.ts';
 import { groundDecalPass } from './ground-decal.ts';
 import { createRainMirror, type RainMirror } from './rain-mirror.ts';
-import { drawMobileSkins } from './skin-sight.ts';
+import { drawPosedSkins } from './skin-sight.ts';
 
 export interface ScenePass {
   readonly pass: ShaderPass;
@@ -44,7 +44,7 @@ export function scenePass(scene: Scene, camera: Camera, samples: number, guarded
   pass.render = (renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, _readBuffer: WebGLRenderTarget, deltaTime: number, maskActive: boolean): void => {
     renderer.setRenderTarget(target);
     const pace: boolean = renderBudget().name === 'mobile' && !renderer.shadowMap.enabled;
-    if (pace) drawMobileSkins((): void => mirror.draw(renderer, scene, camera, target, deltaTime));
+    if (pace) drawPosedSkins((): void => mirror.draw(renderer, scene, camera, target, deltaTime));
     else mirror.draw(renderer, scene, camera, target);
     resolve(renderer, writeBuffer, target, deltaTime, maskActive);
     if (target.depthTexture !== null) decals.draw(renderer, scene, camera, writeBuffer, target.depthTexture);

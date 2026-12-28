@@ -130,6 +130,17 @@ export function gpuPaced(pacer: FramePacer, gpu: GpuWork, holdMs: number = PACED
   return paceFences(pacer, gpu, holdMs, (): number => Infinity, never);
 }
 
+export function idleGpuPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean): FramePacer {
+  const pace: GpuPacer = paceFences(pacer, gpu, PACED_WORK.gpuHoldMs, (): number => Infinity, paused);
+  const unheld: FramePacer = pace.unheld ?? heldWhile(pacer, paused);
+  const waitForIdle = (): Promise<void> => paused() ? unheld.next().then(waitForIdle) : pace.next();
+  return {
+    unheld,
+    now: (): number => pacer.now(),
+    next: waitForIdle,
+  };
+}
+
 export function warmupPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean = never, budget: number = PACED_WORK.warmBudgetMs): GpuPacer {
   return paceFences(pacer, gpu, PACED_WORK.warmHoldMs, (): number => budget, paused);
 }
