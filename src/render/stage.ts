@@ -52,7 +52,7 @@ import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
 import { protectRestoredContext } from './gpu-context.ts';
-import type { GpuQueue } from './gpu-fence.ts';
+import type { GpuBacklog, GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
@@ -157,7 +157,7 @@ export interface Stage {
   inLook<T>(next: GraphicsPreset, display: Display, work: () => T): T;
   compileLook(next: GraphicsPreset, display?: Display): Promise<void>;
   readonly gpu: GpuQueue;
-  gpuQueued(): number;
+  gpuQueued(backlog?: GpuBacklog): number;
   applyQuality(tier: QualityTier): void;
   setRenderScale(scale: number): void;
   drawnScene(): DrawnScene;
@@ -549,8 +549,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       if (!tier.releaseOtherZones) holdPrograms(renderer);
     },
     gpu,
-    gpuQueued(): number {
-      return gpu.waiting();
+    gpuQueued(backlog?: GpuBacklog): number {
+      return gpu.waiting(backlog);
     },
     compileAsync(target: Object3D, viewer: Camera): Promise<Object3D> {
       steadyShadows.steady(target);

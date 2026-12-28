@@ -30,6 +30,7 @@ import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { Actors } from './render/actors.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
+import type { GpuBacklog } from './render/gpu-fence.ts';
 import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
 import { watchSize } from './render/element-size.ts';
@@ -105,6 +106,7 @@ interface FrameTime {
   readonly dt: number;
   readonly worldDt: number;
   readonly gpuQueued: number;
+  readonly drawBacklog: number;
 }
 
 function stopState({ session, travel, touch, play, replaced }: PlayFrameParts): BreakState {
@@ -301,7 +303,7 @@ function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, dr
   const { renderScale } = scene;
   const covered: boolean = portal.paused() || session.lobby?.render(time.dt) === true || !gate.draw || play.hud.coversScene();
   const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
-  const deferred: boolean = !covered && !travel.transition.blocking && !draw(time.now, time.gpuQueued, firstFallback, adaptive);
+  const deferred: boolean = !covered && !travel.transition.blocking && !draw(time.now, time.drawBacklog, firstFallback, adaptive);
   if (!deferred) play.hud.measureFrame(travel.transition.blocking ? 'veiled' : 'shown');
   extras.perf.frame(time, deferred);
   if (covered) return;
@@ -323,6 +325,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
+  const backlog: GpuBacklog = { batches: 0 };
   const overlays: HTMLDivElement = element('overlays', HTMLDivElement);
   const standing = (x: number, z: number): number => standLift(parts.world.zone, parts.world.content.props, x, z);
   const road: RoadLead = createRoadLead({
@@ -345,7 +348,10 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     const dt: number = Math.min(PLAY_FRAME.maxSeconds, Math.max(0, (now - last) / 1000));
     if (last > 0) travel.transition.frame(now - last);
     last = now;
-    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued(), firstFallback };
+    const inSquare: boolean = parts.world.zone.id === LIVE_ZONE && !travel.transition.blocking;
+    const gpuQueued: number = stage.gpuQueued(backlog);
+    const drawBacklog: number = inSquare ? backlog.batches : gpuQueued;
+    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued, drawBacklog, firstFallback };
   };
   return {
     frame(now: number, firstFallback: boolean): void {

@@ -13,22 +13,34 @@ export interface FenceContext {
   flush(): void;
 }
 
+export interface GpuBacklog {
+  batches: number;
+}
+
 export interface GpuQueue {
-  mark(submit?: 'flush' | 'present'): number;
+  mark(submit?: 'flush' | 'present' | 'prepare'): number;
   finished(ticket: number): boolean;
-  waiting(): number;
+  waiting(backlog?: GpuBacklog): number;
+}
+
+interface PendingFence {
+  readonly sync: WebGLSync;
+  readonly batch: number;
 }
 
 export function createGpuQueue(context: FenceContext | null): GpuQueue {
   const generation: ContextGeneration = generationOf(context?.canvas);
   let current: number = generation.value;
-  const open: WebGLSync[] = [];
+  const open: PendingFence[] = [];
+  let batch: number = 0;
+  let preparing: boolean = false;
   let placed: number = 0;
   let completed: number = 0;
   const ready = (gl: FenceContext): boolean => {
     const lost: boolean = gl.isContextLost();
     if (lost || current !== generation.value) {
       open.length = 0;
+      preparing = false;
       completed = placed;
       current = generation.value;
     }
@@ -37,35 +49,42 @@ export function createGpuQueue(context: FenceContext | null): GpuQueue {
   const drain = (): void => {
     if (context === null || !ready(context)) return;
     while (open.length > 0) {
-      const oldest: WebGLSync | undefined = open[0];
+      const oldest: PendingFence | undefined = open[0];
       if (oldest === undefined) break;
-      const status: unknown = context.getSyncParameter(oldest, context.SYNC_STATUS);
+      const status: unknown = context.getSyncParameter(oldest.sync, context.SYNC_STATUS);
       if (status === context.UNSIGNALED) break;
-      if (status === context.SIGNALED) context.deleteSync(oldest);
+      if (status === context.SIGNALED) context.deleteSync(oldest.sync);
       else if (!ready(context) || open.length === 0) return;
       open.shift();
       completed += 1;
     }
   };
   return {
-    mark(submit: 'flush' | 'present' = 'flush'): number {
+    mark(submit: 'flush' | 'present' | 'prepare' = 'prepare'): number {
       if (context === null || !ready(context)) return completed;
       const sync: WebGLSync | null = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync === null || current !== generation.value || context.isContextLost()) {
         drain();
         return completed;
       }
-      open.push(sync);
+      if (!preparing || submit !== 'prepare') batch += 1;
+      preparing = submit === 'prepare';
+      open.push({ sync, batch });
       placed += 1;
-      if (submit === 'flush') context.flush();
+      if (submit !== 'present') context.flush();
       return placed;
     },
     finished(ticket: number): boolean {
       drain();
       return completed >= ticket;
     },
-    waiting(): number {
+    waiting(backlog?: GpuBacklog): number {
       drain();
+      preparing = false;
+      if (backlog !== undefined) {
+        const oldest: PendingFence | undefined = open[0];
+        backlog.batches = oldest === undefined ? 0 : batch - oldest.batch + 1;
+      }
       return open.length;
     },
   };
