@@ -80,7 +80,7 @@ import type { FigureGauge } from './render/figure-gauge.ts';
 import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
-import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
+import { createTitleWarm, followMistExit, titleWork, type TitleWarm } from './title-warm.ts';
 import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
@@ -126,6 +126,7 @@ async function start(): Promise<void> {
   }
   if (lobby !== null) void lobby.feed.refresh(true);
   const session: PlaySession = createPlaySession(save !== null);
+  const inWorld = (): boolean => session.inWorld;
   const nameVoice: NameVoiceClient | null = createBrowserNameVoice(serverUrl);
   lobby?.feed.subscribe((board: Leaderboard | null): void => {
     if (board !== null) session.name(spokenName(board));
@@ -156,7 +157,7 @@ async function start(): Promise<void> {
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
   });
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
-  const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs });
+  const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs, inWorld });
   const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
   boot.progress.report('models', 1, 1);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
@@ -291,6 +292,7 @@ async function start(): Promise<void> {
   const events: PlayEvents = createPlayEvents({
     listeners: [
       (happened: readonly WorldEvent[]): void => tracker.world(happened),
+      followMistExit(world, mobile.quality, inWorld, (): Promise<void> => titleWarm.crossMist()),
       gearAhead,
       (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
@@ -368,7 +370,7 @@ async function start(): Promise<void> {
   const steered = (): boolean => pauseBackground() || session.arriving;
   const chosenRig = (): string => heroRig(content, selection.pick.chosen);
   const titleWarm: TitleWarm = createTitleWarm(
-    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, effects, loot, pictures, hud, steered, zones, settings: gameSettings, quality: mobile.quality }),
+    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, effects, loot, pictures, hud, steered, zones, settings: gameSettings, quality: mobile.quality, inWorld }),
     (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen,
   );
   requestAnimationFrame((): void => hud.warm());

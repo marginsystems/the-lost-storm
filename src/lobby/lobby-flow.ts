@@ -2,6 +2,7 @@ import type { WebGLRenderer } from 'three';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { QualityName } from '../mobile/quality.ts';
+import { appleTouchDevice } from '../mobile/apple-touch.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
 import type { FramePacer } from '../render/paced-work.ts';
@@ -26,7 +27,7 @@ import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
 import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import type { LobbyDetail } from './lobby-detail.ts';
-import { createLobbyPreparation, type LobbyPreparation } from './lobby-preparation.ts';
+import { createLobbyPreparation, lobbyCovered, type LobbyPreparation } from './lobby-preparation.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyStage } from './lobby-stage.ts';
 import { bodyKey, type LobbyLook } from './lobby-body.ts';
@@ -174,6 +175,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     screen.setBusy(next);
   };
   const preparation: LobbyPreparation = createLobbyPreparation();
+  const covered = (): boolean => lobbyCovered(veil.closed, held, undrawn);
   const warmStage = (): Promise<void> => {
     const look: LobbyLook = parts.look();
     const tier: QualityName = parts.tier();
@@ -211,6 +213,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     }
     parts.load.begin(parts.carried());
     await cover.close();
+    if (fromLobby && appleTouchDevice() && covered()) stage.releaseTargets();
     await cover.during(
       within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs)
         .then(rehearse)
@@ -482,7 +485,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     render(dt: number): boolean {
       fps.frame(performance.now(), active, busy);
       if (!active) return false;
-      if (veil.closed && held && undrawn === 0) return true;
+      if (covered()) return true;
       parts.wholeCanvas();
       const shown: boolean = stage.render(parts.renderer, dt, parts.tier(), window.devicePixelRatio);
       if (shown && undrawn > 0) {

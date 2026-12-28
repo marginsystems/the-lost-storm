@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../sim/content/types.ts';
 import { zoneCharacterNeeds } from '../sim/wear.ts';
-import type { Equipment, PlayerState, World } from '../sim/world/types.ts';
+import type { Equipment, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import type { AreaPrep } from './area-prep.ts';
 import { createAreaPrep } from './area-prep.ts';
 import { followAreas } from './areas-ahead.ts';
@@ -12,7 +12,7 @@ import { createStillWatch, fighting, standingStill } from './hud/calm.ts';
 import type { HeroDrops, OnTitle } from './hero-drops.ts';
 import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
-import { createMistCrossing, CROSSING, mayDrawAhead, type MistCrossing } from './mist-crossing.ts';
+import { createMistCrossing, CROSSING, mayDrawAhead, mistUnlocked, openMistWay, type MistCrossing } from './mist-crossing.ts';
 import { appleTouchDevice } from './mobile/apple-touch.ts';
 import type { Quality, QualityTier } from './mobile/quality.ts';
 import type { Actors } from './render/actors.ts';
@@ -55,6 +55,7 @@ export interface TitleWorkDeps {
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
+  readonly inWorld: () => boolean;
   readonly quality: Pick<Quality, 'tier'>;
 }
 
@@ -89,6 +90,14 @@ export function mobileMistPace(world: World, frames: FramePacer, gpu: GpuWork, h
   return { deferToZoneWarm: appleTouchDevice(), build: pacer, draw: rested(pacer, CROSSING.restMs, inMist), links: WARM_UP.linksInView, uploads: { pacer, bytesPerFrame: CROSSING.textureBytesPerFrame } };
 }
 
+export function followMistExit(world: World, quality: Pick<Quality, 'tier'>, inWorld: () => boolean, cross: MistCrossing): (events: readonly WorldEvent[]) => void {
+  const apple: boolean = appleTouchDevice();
+  return (events: readonly WorldEvent[]): void => {
+    if (!apple || !inWorld() || quality.tier.backgroundInPlay || !mistUnlocked(world, events)) return;
+    void cross().catch((error: unknown): void => warnInConsole(`Preparing the area past the mist failed: ${String(error)}`));
+  };
+}
+
 export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot, zones, settings } = deps;
   const standIns = async (zone: ZoneDef, pacer: FramePacer): Promise<readonly Object3D[]> => {
@@ -99,8 +108,10 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   const retries: KeepLoadingDeps = { timers: createBrowserTimers(), warn: warnInConsole };
   const calm = (): FramePacer => idleGpuPacer(browserPacer(), stage.gpu, deps.steered);
   const inMist = (): boolean => world.zone.kind === 'void';
+  const apple: boolean = appleTouchDevice();
+  const pastMist = (): ZoneDef | null => inMist() && (!apple || (deps.inWorld() && openMistWay(world))) ? nextAreaOf(world) : null;
   const stoodStill: (ms: number) => boolean = createStillWatch((): boolean => standingStill(world), (): number => performance.now());
-  const held = (): boolean => deps.steered() || fighting(world);
+  const held = (): boolean => deps.steered() || fighting(world) || (apple && inMist() && !deps.inWorld());
   const paceOf = (onTitle: OnTitle): AheadPace => {
     const { drawsAheadWalking }: QualityTier = deps.quality.tier;
     const walks = (): boolean => drawsAheadWalking && inMist() && !onTitle();
@@ -114,12 +125,13 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   };
   const prepareNext: AreaPrep = createAreaPrep({ ahead, files: zones.nextFiles, here: (): ZoneDef => world.zone, view: (): object => zones.view, held, warn: warnInConsole });
   const bodiesOf = (zone: ZoneDef): Promise<void> => {
+    if (apple && pastMist() !== zone) return Promise.resolve();
     const { equipped, hero, appearance }: PlayerState = world.player;
     return loadNeedsAhead(deps.loader, deps.content, deps.dresser, deps.library, zoneCharacterNeeds(deps.content, zone, equipped, hero, null, appearance), deps.gate);
   };
   const crossMist: MistCrossing = createMistCrossing({
-    calm: (): Promise<void> => calm().next(),
-    ahead: (): ZoneDef | null => (inMist() ? nextAreaOf(world) : null),
+    calm: (): Promise<void> => idleGpuPacer(browserPacer(), stage.gpu, (): boolean => deps.steered() || (apple && deps.inWorld() && inMist() && world.wake !== null)).next(),
+    ahead: pastMist,
     prepare: (zone: ZoneDef): Promise<boolean> => prepareNext(paceOf((): boolean => false), (): Promise<void> => bodiesOf(zone)),
     pause: (ms: number): Promise<void> => new Promise<void>((resolve: () => void): void => void createBrowserTimers().after(ms, resolve)),
     warn: warnInConsole,

@@ -2,8 +2,6 @@ import type { BookDef, PageDef, VoidShore } from '../../sim/content/story-types.
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import { metresInland } from '../../sim/world/shore.ts';
 import { blendAmbience, fillReach, shoreEase, shoreReach } from '../render/shore-look.ts';
-import { bookOf } from '../../sim/content/story.ts';
-import { baseOf } from '../../sim/items.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import { hudHidden } from '../../sim/world/hud.ts';
@@ -20,6 +18,7 @@ import { createWakeStyle, WAKE_CLEAR, WAKE_STYLE } from './wake-style.ts';
 import type { SpokenName } from '../backend/name-voice.ts';
 import type { NameEcho } from './name-echo.ts';
 import { createNameEcho } from './name-echo.ts';
+import { bookIn, knownBooks, noticeBooks } from './book-notices.ts';
 import type { Reader } from './reader.ts';
 import { createReader } from './reader.ts';
 import type { OverlayManager } from '../hud/overlays.ts';
@@ -56,16 +55,6 @@ export interface Opening {
   arrived(): void;
 }
 
-function bookIn(world: World, item: ItemInstance): BookDef | null {
-  return bookOf(world.content, baseOf(world.content, item));
-}
-
-function carriedBooks(world: World): Set<number> {
-  const uids: Set<number> = new Set<number>();
-  for (const item of world.player.inventory) if (item !== null && bookIn(world, item) !== null) uids.add(item.uid);
-  return uids;
-}
-
 export function createOpening(deps: OpeningDeps): Opening {
   const { world, camera, hud } = deps;
   const style: HTMLStyleElement = document.createElement('style');
@@ -80,7 +69,7 @@ export function createOpening(deps: OpeningDeps): Opening {
   const reader: Reader = createReader(hud, deps.touch, deps.overlays);
   const pageVoice: PageVoice = createPageVoice(deps.pageVoice);
   const echo: NameEcho = createNameEcho({ root: hud, fetchVoice: (): Promise<SpokenName | null> => deps.fetchVoice(), play: (audio: ArrayBuffer): Promise<void> => deps.playVoice(audio), nameOf: (): string | null => deps.nameOf(), refreshName: (): Promise<void> => deps.refreshName() });
-  let books: Set<number> = carriedBooks(world);
+  let books: Set<number> = knownBooks(world);
   let shownShore: number = 0;
   let reach: number | null = null;
   let reachAt: number = world.time;
@@ -115,18 +104,12 @@ export function createOpening(deps: OpeningDeps): Opening {
     );
   };
 
-  const noticeBooks = (): void => {
-    const now: Set<number> = carriedBooks(world);
-    for (const item of world.player.inventory) if (item !== null && now.has(item.uid) && !books.has(item.uid) && !readBook(item)) now.delete(item.uid);
-    books = now;
-  };
-
   return {
     get storm(): number { return storm; },
     get wakeAir(): number { return wakeAir; },
     readBook,
     rereadCharacter(): void {
-      books = carriedBooks(world);
+      books = knownBooks(world);
       shift = { x: world.shift.x, z: world.shift.z };
       shiftZone = world.zone.id;
       reach = null;
@@ -186,7 +169,7 @@ export function createOpening(deps: OpeningDeps): Opening {
         deps.setAmbience(blendAmbience(inland, shore.ambience, depth));
         deps.setRain(shore.rain * depth);
       }
-      noticeBooks();
+      books = noticeBooks(world, books, veiled, readBook);
       pageVoice.update();
       followWorld(gate, world, reader.isOpen(), veiled);
       echo.update(world);

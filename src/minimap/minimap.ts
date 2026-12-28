@@ -9,6 +9,7 @@ import { shapedLine } from '../hud/run-table-model.ts';
 import { CAMERA } from '../render/iso-camera.ts';
 import type { MapLayer } from './layer.ts';
 import { createMapLayer, mapDiscovery } from './layer.ts';
+import { createCornerTerrain, paintTerrain } from './corner-terrain.ts';
 import type { MapFit, WorldBox } from './zone-fit.ts';
 import { easeFit, fitBox, seenBox } from './zone-fit.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
@@ -122,6 +123,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
   const layer: MapLayer = createMapLayer();
+  const terrain = hooks.touch ? createCornerTerrain(layer) : null;
   const nameGlide: NameGlide = createNameGlide();
   const settleName = (name: string, offset: NameOffset): NameOffset => nameGlide.settle(name, offset);
   let seenDirty: boolean = true;
@@ -222,14 +224,9 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   const paint = (target: Surface, matrix: MapMatrix, unit: number, edgeArrows: boolean, pen: number): void => {
     fit(target);
     const context: CanvasRenderingContext2D = target.context;
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, target.canvas.width, target.canvas.height);
-    context.setTransform(target.ratio, 0, 0, target.ratio, 0, 0);
-    context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(layer.canvas, 0, 0, layer.width, layer.height);
-    layer.trace(context, matrix, target.width, target.height, pen);
+    if (!edgeArrows || terrain === null || !terrain.paint(context, matrix, target, pen)) {
+      paintTerrain(context, layer, matrix, target.width, target.height, pen, target.ratio);
+    }
     context.setTransform(target.ratio, 0, 0, target.ratio, 0, 0);
     drawMarks(context, matrix, world, { width: target.width, height: target.height, unit, edgeArrows, labels: !edgeArrows, characters: hooks.characters?.() ?? [], settle: settleName });
   };
@@ -279,7 +276,10 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
         dragging = null;
         return;
       }
-      if (layer.refresh(world)) seenDirty = true;
+      if (layer.refresh(world)) {
+        terrain?.invalidate();
+        seenDirty = true;
+      }
       setText(zoneName, world.zone.name, true);
       const levelText: string | null = zoneLevelText(world);
       if (levelText !== null) setText(zoneLevel, levelText, zoneLevel.classList.contains('visible'));

@@ -1,4 +1,6 @@
-import type { ZoneDef } from '../sim/content/types.ts';
+import type { Condition, ZoneDef, ZoneExit } from '../sim/content/types.ts';
+import { exitAllowed, exitNeeds } from '../sim/world/exits.ts';
+import type { World, WorldEvent } from '../sim/world/types.ts';
 import { CALM } from './hud/calm.ts';
 
 export interface DrawMoment {
@@ -26,6 +28,18 @@ export interface MistCrossingDeps {
 }
 
 export type MistCrossing = () => Promise<void>;
+
+export function openMistWay(world: World, changed?: readonly string[]): boolean {
+  return world.zone.kind === 'void' && world.zone.exits.some((exit: ZoneExit): boolean => {
+    const to: ZoneDef | undefined = world.content.zones.get(exit.to);
+    if (to === undefined || to.kind === 'void' || !exitAllowed(world, exit)) return false;
+    return changed === undefined || exitNeeds(world.content, exit).some((need: Condition): boolean => need.type === 'flag' && changed.includes(need.flag));
+  });
+}
+
+export function mistUnlocked(world: World, events: readonly WorldEvent[]): boolean {
+  return world.zone.kind === 'void' && events.some((event: WorldEvent): boolean => event.type === 'flags_changed' && openMistWay(world, event.flags));
+}
 
 export function createMistCrossing({ calm, ahead, prepare, pause, warn }: MistCrossingDeps): MistCrossing {
   let crossing: Promise<void> | null = null;

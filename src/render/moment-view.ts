@@ -31,6 +31,7 @@ import type { FigureView, MomentFigures } from './moment-figures.ts';
 import type { MomentCompiler, WarmTarget } from './moment-warm.ts';
 import { figureTextures, warmRootsInTurn } from './moment-warm.ts';
 import { uploadPaced } from './warm-up.ts';
+import { setOffView } from './actor-guard.ts';
 
 export const MOMENT_VIEW = {
   domeSegments: 40,
@@ -460,6 +461,10 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       const walker: TransitWalker | null = walkerOf(moment.transit, view.echo);
       const gone: boolean = figure?.turned === true;
       view.shown = gone ? Math.max(0, view.shown - dt / MOMENT_VIEW.turnFade) : easeToward(view.shown, marking ? 0 : 1, MOMENT_VIEW.appearRate, dt);
+      if (phone && gone && view.shown === 0 && walker === null) {
+        setOffView(view.rig.root, true);
+        continue;
+      }
       if (walker === null) {
         view.action.timeScale = moment.phase === 'awake' ? 1 : 0;
         if (view.action.timeScale !== 0) view.rig.mixer.update(dt);
@@ -471,7 +476,9 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       view.ghost.mix.value = MOMENT_VIEW.echoMix + MOMENT_VIEW.stillMix * (1 - entry.awake);
       view.ghost.rim.value = MOMENT_VIEW.echoRim + entry.awake * MOMENT_VIEW.echoRimAwake;
       view.ghost.bound.value.set(moment.pos.x, moment.pos.z, moment.def.radius);
-      view.rig.root.visible = view.shown > 0 && (walker === null || walker.walking);
+      const shown: boolean = view.shown > 0 && (walker === null || walker.walking);
+      if (phone) setOffView(view.rig.root, !shown);
+      else view.rig.root.visible = shown;
       if (walker !== null) {
         view.rig.root.position.set(walker.pos.x, 0, walker.pos.z);
         view.rig.root.rotation.y = walker.heading;

@@ -165,9 +165,11 @@ export function nearZonesOf(world: World): ZoneDef[] {
   return neighbourZones(world.content, world.zone, waitingFlash(world));
 }
 
-export function reachableZonesOf(world: World): ZoneDef[] {
+export function reachableZonesOf(world: World, first?: ZoneDef): ZoneDef[] {
   const exits: ZoneExit[] = world.zone.exits.filter((exit: ZoneExit): boolean => exitAllowed(world, exit));
-  return neighbourZones(world.content, { ...world.zone, exits }, waitingFlash(world));
+  const zones: ZoneDef[] = neighbourZones(world.content, { ...world.zone, exits }, waitingFlash(world));
+  if (first === undefined || zones.indexOf(first) <= 0) return zones;
+  return [first, ...zones.filter((zone: ZoneDef): boolean => zone !== first)];
 }
 
 function openAreas(world: World): ZoneDef[] {

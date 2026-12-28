@@ -8,6 +8,7 @@ export const NEXT_AREA = { coveredBudgetMs: 24 } as const;
 export interface NextAreaDeps {
   readonly here: () => ZoneDef;
   readonly next: () => ZoneDef | null;
+  readonly active?: () => boolean;
   readonly fetch: (zone: ZoneDef, live: () => boolean) => Promise<void>;
   readonly raise: (zone: ZoneDef, pace: RaisePace) => Promise<RaisedView>;
   readonly pacer: FramePacer;
@@ -31,16 +32,16 @@ interface Asked {
 
 function nobodyWaits(): void {}
 
-export function createNextArea({ here, next, fetch, raise, pacer, warn }: NextAreaDeps): NextArea {
+export function createNextArea({ here, next, active, fetch, raise, pacer, warn }: NextAreaDeps): NextArea {
   let asked: Asked | null = null;
   const raiseFor = async (mine: Asked, ready: Promise<unknown>, held: () => boolean): Promise<RaisedView | null> => {
     const pace: RaisePace = {
-      pacer: heldWhile(pacer, (): boolean => !mine.wanted && held()),
+      pacer: heldWhile(pacer, (): boolean => !mine.wanted && !mine.left && held()),
       budget: (): number => (mine.wanted ? NEXT_AREA.coveredBudgetMs : PACED_WORK.frameBudgetMs),
     };
     try {
       await ready;
-      return mine.left ? null : await raise(mine.zone, pace);
+      return mine.left || (!mine.wanted && active?.() === false) ? null : await raise(mine.zone, pace);
     } catch (error: unknown) {
       warn(`Raising ${mine.zone.id} ahead failed: ${String(error)}`);
       return null;
@@ -52,7 +53,7 @@ export function createNextArea({ here, next, fetch, raise, pacer, warn }: NextAr
       stopWaiting = resolve;
     });
     const mine: Asked = { zone, stopWaiting, files: Promise.resolve(false), raised: Promise.resolve(null), wanted: false, left: false };
-    const live = (): boolean => !mine.wanted && !mine.left;
+    const live = (): boolean => !mine.wanted && !mine.left && active?.() !== false;
     mine.files = fetch(zone, live).then(live);
     mine.raised = raiseFor(mine, Promise.race([mine.files, waitedEnough]), held);
     return mine;
@@ -64,6 +65,7 @@ export function createNextArea({ here, next, fetch, raise, pacer, warn }: NextAr
   };
   return {
     async begin(held: () => boolean): Promise<RaisedView | null> {
+      if (active?.() === false) return null;
       const zone: ZoneDef | null = next();
       if (zone === null) return null;
       if (asked !== null && asked.zone !== zone) {

@@ -41,6 +41,7 @@ void test('pacing an unpaced scale moves its budget', (): void => {
 void test('a phone that repeatedly misses presentation with completed fences keeps the sharp floor and can recover', (): void => {
   const scale: RenderScale = createRenderScale(1.25, 30);
   const delayed: FrameSample = { intervalMs: 80, workMs: 27, gpuQueued: 0 };
+  assert.equal(feed(scale, delayed, RENDER_SCALE.window * (RENDER_SCALE.presentationWindows - 1)), 0);
   assert.equal(feed(scale, delayed, RENDER_SCALE.window), 1);
   assert.equal(feed(scale, delayed, 600), 0);
   assert.equal(scale.scale, 0.875);
@@ -59,7 +60,7 @@ void test('a few missed callbacks or a busy game thread leave phone resolution a
 
 void test('late callbacks alone never trigger subpixel rescue, but a subsequent GPU backlog still can', (): void => {
   const scale: RenderScale = createRenderScale(1.25, 30);
-  assert.equal(feed(scale, { intervalMs: 50, workMs: 9, gpuQueued: 0 }, RENDER_SCALE.window), 1);
+  assert.equal(feed(scale, { intervalMs: 50, workMs: 9, gpuQueued: 0 }, RENDER_SCALE.window * RENDER_SCALE.presentationWindows), 1);
   assert.equal(scale.scale, 0.875);
   assert.equal(feed(scale, PACED_MISSED, RENDER_SCALE.settle + RENDER_SCALE.window), 1);
   assert.equal(scale.scale, 0.6);

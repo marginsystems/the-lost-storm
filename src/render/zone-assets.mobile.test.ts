@@ -51,3 +51,19 @@ void test('phone file warming keeps open exits and flashes without downloading l
   const flash: World = worldIn(content, 'next_moment', 7);
   assert.ok(reachableZonesOf(flash).includes(zoneOf(content, 'between')));
 });
+
+void test('prioritizing a phone fetch keeps the other reachable navigation grids and skips locked exits', (): void => {
+  const hall: World = worldIn(content, 'hall_of_time', 1);
+  const gate: ZoneDef = zoneOf(content, 'keepers_gate');
+  hall.player.level = 1;
+  assert.deepEqual(reachableZonesOf(hall, gate), reachableZonesOf(hall));
+  hall.player.level = 8;
+  const all: ZoneDef[] = reachableZonesOf(hall);
+  assert.ok(all.length > 1);
+  for (const first of all) {
+    const next: ZoneDef[] = reachableZonesOf(hall, first);
+    assert.equal(next[0], first);
+    assert.equal(next.length, all.length);
+    assert.deepEqual(new Set(next), new Set(all));
+  }
+});

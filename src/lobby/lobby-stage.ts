@@ -91,6 +91,7 @@ export interface LobbyStage {
   prepare(look: LobbyLook): Promise<void>;
   steered(): boolean;
   preparing(): boolean;
+  releaseTargets(): void;
   release(): void;
 }
 
@@ -203,6 +204,10 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const pipelineFor = (renderer: WebGLRenderer): LobbyPipeline => {
     pipeline ??= createLobbyPipeline(renderer, scene, camera, sky.texture, pacer, detail, loadStormPicture);
     return pipeline;
+  };
+  const releaseTargets = (): void => {
+    pipeline?.release();
+    sky.release();
   };
   const placeDressing = async (made: LobbyPipeline, tier: QualityName): Promise<void> => {
     const group: Group = await dressing.build();
@@ -426,13 +431,13 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     preparing(): boolean {
       return active() && (cast.busy || gathered > LOBBY_GATHER.gone);
     },
+    releaseTargets,
     release(): void {
       rosterGeneration += 1;
       cast.release();
       emotes.reset();
       arrival.settle();
-      pipeline?.release();
-      sky.release();
+      releaseTargets();
     },
     async warm(renderer: WebGLRenderer, tier: QualityName): Promise<void> {
       if (cast.wanted === null && wanted !== null) dress(wanted);

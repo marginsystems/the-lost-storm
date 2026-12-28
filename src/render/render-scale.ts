@@ -2,6 +2,7 @@ export const RENDER_SCALE = {
   budgetMs: 1000 / 60,
   missedAfter: 1.5,
   pacedMissedAfter: 1.3,
+  presentationWindows: 3,
   gpuWorkShare: 0.6,
   gpuBacklog: 2,
   deepQueue: 4,
@@ -65,6 +66,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let windowFrames: number = 0;
   let windowMisses: number = 0;
   let latePresentations: number = 0;
+  let slowWindows: number = 0;
   let windowMs: number = 0;
   let deepFrames: number = 0;
   let deepDelays: number = 0;
@@ -78,6 +80,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     windowFrames = 0;
     windowMisses = 0;
     latePresentations = 0;
+    slowWindows = 0;
     windowMs = 0;
     deepFrames = 0;
     deepDelays = 0;
@@ -127,7 +130,8 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         const gpuLimited: boolean = windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested;
         const struggling: boolean = frequent && gpuLimited && meanMs > budgetMs * RENDER_SCALE.rescueOver;
         const lowest: number = struggling ? steps.length - 1 : sharp;
-        const dropping: boolean = (frequent || gpuLimited) && level < lowest;
+        slowWindows = frequent && !gpuLimited ? slowWindows + 1 : 0;
+        const dropping: boolean = (slowWindows >= RENDER_SCALE.presentationWindows || gpuLimited) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
         windowFrames = 0;

@@ -4,6 +4,10 @@ export interface LobbyPreparation {
   release(): void;
 }
 
+export function lobbyCovered(closed: boolean, held: boolean, undrawn: number): boolean {
+  return closed && held && undrawn === 0;
+}
+
 export function createLobbyPreparation(): LobbyPreparation {
   let prepared: string | null = null;
   let current: Promise<void> | null = null;

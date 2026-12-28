@@ -1,6 +1,7 @@
 import type { Camera, IUniform, Object3D, Scene, Texture, WebGLRenderer } from 'three';
-import { Color, HalfFloatType, Matrix4, PerspectiveCamera, Plane, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { Color, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, Plane, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import { isDryRun } from '../three-kit/dry-draw.ts';
+import { drawReflectedProps } from './prop-instances.ts';
 import { clearRainSteps, PUDDLES } from './rain-steps.ts';
 
 export const RAIN_MIRROR = {
@@ -83,6 +84,7 @@ export function createRainMirror(samples: number): RainMirror {
   const empty: Color = new Color(0);
   const hidden: Object3D[] = [];
   const lens: Matrix4 = new Matrix4();
+  const main: Frustum = new Frustum();
   const from: Vector3 = new Vector3();
   const turn = camera.quaternion.clone();
   let reuseFor: number | null = null;
@@ -168,7 +170,10 @@ export function createRainMirror(samples: number): RainMirror {
         && from.distanceToSquared(camera.position) <= RAIN_MIRROR.reuseDistance ** 2 && Math.abs(turn.dot(camera.quaternion)) >= RAIN_MIRROR.reuseTurn;
       reuseFor = null;
       if (!reuse) {
-        reflect(renderer, scene, floor, into);
+        if (mobileStep > 0) {
+          main.setFromProjectionMatrix(lens.multiplyMatrices(viewer.projectionMatrix, viewer.matrixWorldInverse), viewer.coordinateSystem, viewer.reversedDepth);
+          drawReflectedProps(scene, main, (): void => reflect(renderer, scene, floor, into));
+        } else reflect(renderer, scene, floor, into);
         lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         from.copy(camera.position);
         turn.copy(camera.quaternion);

@@ -10,6 +10,8 @@ import { warnInConsole } from './backend/console-log.ts';
 import { sparesData } from './connection.ts';
 import type { NextArea } from './next-area.ts';
 import { createNextArea } from './next-area.ts';
+import { openMistWay } from './mist-crossing.ts';
+import { appleTouchDevice } from './mobile/apple-touch.ts';
 import type { Quality } from './mobile/quality.ts';
 import { areaFiles } from './render/area-files.ts';
 import { keepFile } from './render/character-library.ts';
@@ -38,6 +40,7 @@ export interface ZonePartsDeps {
   readonly quality: Quality;
   readonly gate: TurnGate;
   readonly nearPrepMs: number;
+  readonly inWorld: () => boolean;
 }
 
 export interface MarkersAhead {
@@ -77,6 +80,8 @@ export interface ZoneStage {
 
 export function zoneParts(deps: ZonePartsDeps): ZoneParts {
   const { world, content, loader, scene, renderer, quality, gate } = deps;
+  const apple: boolean = appleTouchDevice();
+  const active = (): boolean => !apple || (deps.inWorld() && (world.zone.kind !== 'void' || openMistWay(world)));
   const paced: LatestPaced = latestPaced(browserPacer(), deps.nearPrepMs);
   const hereGate: TurnGate = turnGate(browserPacer(), deps.nearPrepMs);
   const needsOf = (zone: ZoneDef): CharacterNeeds | undefined => quality.tier.releaseOtherZones ? zoneCharacterNeeds(content, zone, world.player.equipped, world.player.hero, world.porterUntil > world.now ? content.trade.porter.npc : null, world.player.appearance) : undefined;
@@ -101,9 +106,11 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
       return standZoneView(raised, content, scene, quality.tier.name);
     },
     next: createNextArea({
+      active,
       here: (): ZoneDef => world.zone,
       next: (): ZoneDef | null => areaToRaise(world, quality.tier.raisesNextFrom),
       fetch: async (zone: ZoneDef, live: () => boolean): Promise<void> => {
+        if (apple) void paced(prepareZonesWork(content, reachableZonesOf(world, zone)));
         const needs: CharacterNeeds | undefined = needsOf(zone);
         await preloadZones(loader, content, [zone], gate, live, needs);
         if (live() && !(await pictures(zone, needs))) throw new Error('some of its pictures did not arrive');
@@ -127,7 +134,10 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
       else void fetchAhead(filesOf(world.zone), reachableZonesOf(world).map(filesOf), live);
     },
     preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live, needsOf(world.zone)),
-    prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),
+    prepare: (): void => {
+      const near: ZoneDef[] = apple ? reachableZonesOf(world) : nearZonesOf(world);
+      void paced(prepareZonesWork(content, active() ? near : []));
+    },
   };
 }
 
