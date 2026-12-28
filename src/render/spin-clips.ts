@@ -11,7 +11,9 @@ export const SPIN_CLIPS = {
   entryShare: 0.25,
   settle: 0.001,
   gather: 0.31,
-  recover: 0.46,
+  recover: 0.52,
+  standard: 0.46,
+  overlap: 0.14,
   plant: 0.2,
 } as const;
 
@@ -77,7 +79,10 @@ export function continueSpin(rig: RigInstance, clips: ClipPlayer, playback: Spin
     }
   }
   const cycled: AnimationAction | null = sequence === null ? action : sequence.loop;
-  if (cycled !== null && cycled === clips.current() && pose.cycle !== null) cycled.time = pose.cycle * cycled.getClip().duration;
+  if (cycled !== null && cycled === clips.current() && pose.cycle !== null) {
+    cycled.timeScale = 0;
+    cycled.time = pose.cycle * cycled.getClip().duration;
+  }
   return started;
 }
 
@@ -88,8 +93,11 @@ export function endSpin(rig: RigInstance, clips: ClipPlayer, playback: SpinPlayb
   if (ending === undefined) return null;
   const early: boolean = sequence.loop === null;
   const duration: number = ending.clip.duration;
-  const blend: number = spinBlend(duration, SPIN_CLIPS.recover, early ? SPIN_CLIPS.plant : fade);
+  const transfer: boolean = sequence.clips.weightTransfer === true;
+  const recover: number = transfer ? SPIN_CLIPS.recover : SPIN_CLIPS.standard;
+  const blend: number = spinBlend(duration, recover, early ? SPIN_CLIPS.plant : fade);
   if (early) clips.current().timeScale = 0;
-  clips.play(ending.clip, blend, Math.max(1, duration / SPIN_CLIPS.recover), true, true);
-  return Math.min(duration, SPIN_CLIPS.plant);
+  const speed: number = duration / recover;
+  clips.play(ending.clip, blend, transfer ? speed : Math.max(1, speed), true, true);
+  return transfer ? recover - SPIN_CLIPS.overlap : Math.min(duration, SPIN_CLIPS.plant);
 }

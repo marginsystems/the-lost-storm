@@ -14,6 +14,7 @@ export interface FollowThrough {
   readonly speed: number;
   readonly bias?: number;
   readonly clock?: StrikeClock;
+  recovered?: number;
 }
 
 export interface Resume {
@@ -48,26 +49,42 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   current.play();
   current.time = stood * first.duration;
 
+  const advanceStrike = (swing: FollowThrough, step: number): void => {
+    const { clock, duration, speed } = swing;
+    const interval: number = Math.min(step, swing.left);
+    if (interval > 0) {
+      if (clock === undefined) current.timeScale = swing.rate * impactScale(swing.left, duration, interval, swing.bias);
+      else {
+        const phase: number = 1 - (swing.left - interval) / duration;
+        const amount: number = phase * impactScale(duration, duration, phase * duration, swing.bias);
+        current.timeScale = Math.max(0, clock.approach(amount) - current.time) / interval;
+      }
+      updateRigAnimation(rig, interval);
+      swing.left -= interval;
+      if (swing.left > 0) return;
+    }
+    const remaining: number = step - interval;
+    if (clock === undefined || clock.tail <= 0) {
+      current.timeScale = speed;
+      follow = null;
+      if (remaining > 0) updateRigAnimation(rig, remaining);
+      return;
+    }
+    if (remaining <= 0) return;
+    swing.recovered = (swing.recovered ?? 0) + remaining;
+    const progress: number = Math.min(1, swing.recovered * speed / clock.tail);
+    current.timeScale = Math.max(0, clock.recover(progress) - current.time) / remaining;
+    updateRigAnimation(rig, remaining);
+    if (progress >= 1) {
+      current.timeScale = 0;
+      follow = null;
+    }
+  };
+
   const advancePose = (step: number | null): void => {
     if (step !== null && !frozen) blend.advance(step);
-    if (follow !== null && step !== null && !frozen) {
-      const interval: number = Math.min(step, follow.left);
-      if (follow.clock !== undefined && interval > 0) {
-        const phase: number = 1 - (follow.left - interval) / follow.duration;
-        const amount: number = phase * impactScale(follow.duration, follow.duration, phase * follow.duration, follow.bias);
-        current.timeScale = Math.max(0, follow.clock(amount) - current.time) / interval;
-      } else current.timeScale = follow.rate * impactScale(follow.left, follow.duration, interval, follow.bias);
-      if (step >= follow.left) {
-        updateRigAnimation(rig, follow.left);
-        const remaining: number = step - follow.left;
-        current.timeScale = follow.speed;
-        follow = null;
-        if (remaining > 0) updateRigAnimation(rig, remaining);
-        return;
-      }
-      follow.left -= step;
-    }
-    updateRigAnimation(rig, frozen ? null : step);
+    if (follow !== null && step !== null && step > 0 && !frozen) advanceStrike(follow, step);
+    else updateRigAnimation(rig, frozen ? null : step);
   };
 
   const payOwed = (): void => {

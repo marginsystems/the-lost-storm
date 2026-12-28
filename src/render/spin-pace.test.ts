@@ -14,7 +14,7 @@ function travel(hz: number, speed: number, share: number): number {
   for (let i: number = 1; i <= hz * 2; i += 1) {
     const angle: number = (Math.floor(i * 20 / hz) * speed / 20) % LAP;
     const next: number = pace.step(1 / hz, angle, speed, share);
-    assert.ok(next > last && next - last <= LAP * 2.55 / hz + 1e-8);
+    assert.ok(next > last && next - last <= LAP * 2.16 / hz + 1e-8);
     last = next;
   }
   assert.equal(pace.step(0, 0, speed, share), last);
@@ -25,7 +25,7 @@ function travel(hz: number, speed: number, share: number): number {
 
 void test('a held turn stays continuous between batched updates, respects momentum and limits peak speed', (): void => {
   const target: number = travel(60, BASE, 0);
-  assert.ok(target > LAP * 3.8 && target < LAP * 4);
+  assert.ok(target > LAP * 3.65 && target < LAP * 3.7);
   for (const hz of [30, 60, 120, 144]) {
     assert.ok(Math.abs(travel(hz, BASE, 0) - target) < 1e-8);
     const wound: number = travel(hz, BASE * 1.06, 1);

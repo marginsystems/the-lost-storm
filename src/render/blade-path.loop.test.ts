@@ -47,6 +47,14 @@ void test('the stroke that lands is drawn, not a faster one on the way back', ()
   covers(strikeOf(frames), RETURN);
 });
 
+void test('a late wrist roll cannot steal the trail or shorten the arc at impact', (): void => {
+  const roll: Stroke = { from: 0.78, to: 0.82, spin: -140 };
+  const frames: readonly BladeFrame[] = swung([STRIKE, roll]);
+  covers(strikeOf(frames, STRIKE.to), STRIKE);
+  covers(strikeOf(frames), roll);
+  assert.deepEqual(strikeOf(swung([roll]), STRIKE.to), []);
+});
+
 void test('a full turn of the blade keeps its whole arc', (): void => {
   const spin: Stroke = { from: 0.3, to: 0.5, spin: 28 };
   covers(strikeOf(swung([spin]), spin.to), spin);

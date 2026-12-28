@@ -74,9 +74,11 @@ export function createHeroDrive({ upperChest, head }: Pick<BodyJoints, 'upperChe
   let joined: number = 0;
   let startAim: number = 0;
   let interrupted: boolean = false;
+  let coasting: boolean = false;
 
-  const join = (duration: number): void => {
-    blend = Math.min(DRIVE.release, duration * DRIVE.handover);
+  const join = (duration: number, leavingSpin: boolean = false): void => {
+    blend = leavingSpin ? duration : Math.min(DRIVE.release, duration * DRIVE.handover);
+    coasting = leavingSpin;
     joined = elapsed;
     outgoing.copy(pose);
     startAim = aim;
@@ -106,8 +108,7 @@ export function createHeroDrive({ upperChest, head }: Pick<BodyJoints, 'upperChe
       contact = windup;
       finish = recovery;
       interrupted = false;
-      join(windup);
-      if (leavingSpin) blend = windup;
+      join(windup, leavingSpin);
     },
     restore(): void {
       if (!applied) return;
@@ -135,7 +136,8 @@ export function createHeroDrive({ upperChest, head }: Pick<BodyJoints, 'upperChe
           interrupted = false;
         }
         elapsed += dt;
-        const carry: number = blend > 0 ? 1 - easeInOut((elapsed - joined) / blend) : 0;
+        const share: number = blend > 0 ? easeInOut((elapsed - joined) / blend) : 1;
+        const carry: number = 1 - (coasting ? share * share : share);
         strikeTurn(pose, strike, elapsed, contact, finish);
         pose.lerp(outgoing, carry);
         aim = startAim * carry;

@@ -7,7 +7,7 @@ const LEG = {
 } as const;
 
 export interface StrideLeg {
-  place(offset: Vector3, weight: number): boolean;
+  place(offset: Vector3, weight: number, pole?: Vector3): boolean;
   restore(): void;
 }
 
@@ -36,7 +36,7 @@ export function strideLeg(thigh: Object3D, knee: Object3D, foot: Object3D): Stri
   let applied: boolean = false;
 
   return {
-    place(offset: Vector3, weight: number): boolean {
+    place(offset: Vector3, weight: number, pole?: Vector3): boolean {
       if (weight <= 0 || offset.lengthSq() < LEG.release ** 2) return true;
       const parent: Object3D | null = thigh.parent;
       if (parent === null) return false;
@@ -60,6 +60,11 @@ export function strideLeg(thigh: Object3D, knee: Object3D, foot: Object3D): Stri
       if (Math.min(a, b, distance, limb.length()) < LEG.minimum) return false;
       limb.normalize();
       bend.copy(upper).addScaledVector(limb, -limb.dot(upper));
+      if (pole !== undefined) {
+        joint.copy(pole).applyMatrix3(inverse);
+        joint.addScaledVector(limb, -limb.dot(joint)).normalize();
+        bend.normalize().lerp(joint, weight).multiplyScalar(a);
+      }
       if (bend.length() < a * LEG.poleLimit) return false;
       target.divideScalar(distance);
       turn.setFromUnitVectors(limb, target);

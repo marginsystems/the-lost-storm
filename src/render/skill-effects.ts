@@ -145,7 +145,7 @@ export function createSkillEffects(scene: Scene, particles: ParticleSystem, libr
       color.set(vfx.color);
       if (event.skill.element === 'fire') fire.spray(x, 0, z, color, SHOW.flameCount, SHOW.embers);
       if (event.burn) return;
-      spinContact(event, spray);
+      spinContact(event, spray, fire.spray);
       flash(x, SHOW.height, z, color, SHOW.glow * vfx.light);
       if (event.skill.delivery.type === 'projectile') return;
       spray(x, SHOW.height, z, color, vfx.impact?.sparks ?? SHOW.sparkCount, SHOW.sparks);

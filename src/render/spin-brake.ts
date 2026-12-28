@@ -5,10 +5,11 @@ import { bladeSamples, heldBlade, type Blade } from './blade-sampler.ts';
 import { gaitClip, idleClip } from './actor-clips.ts';
 import { easeInOut } from './motion-blend.ts';
 import type { RigInstance } from './character-loader.ts';
+import { FOLLOW, spinFollow, type SpinFollow } from './spin-follow.ts';
 import { coastSpin, releaseYaw, type SpinRelease } from './spin-pace.ts';
 
 const BRAKE = {
-  keep: 0.12,
+  keep: 0.34,
   speed: 18,
   forearm: 0.48,
   minRadius: 0.19,
@@ -26,7 +27,7 @@ interface Recovery {
 
 const recovery = new WeakMap<Object3D, Recovery>();
 
-function recoveryAngles(rig: RigInstance, blade: Blade): Recovery {
+export function recoveryAngles(rig: RigInstance, blade: Blade): Recovery {
   const idle: AnimationClip = idleClip(rig);
   const known: Recovery | undefined = recovery.get(blade.holder);
   if (known?.idle === idle) return known;
@@ -65,6 +66,7 @@ function advance(course: Course, yaw: number, facing: number, dt: number): numbe
 }
 
 interface BladeBrake {
+  readonly follow: SpinFollow | null;
   readonly clearance: number;
   step(course: Course, before: number, dt: number, foot: ReadonlyVec2, walking: boolean): number;
 }
@@ -86,13 +88,19 @@ function bladeBrake(rig: RigInstance, origin: ReadonlyVec2): BladeBrake | null {
     return Math.atan2(x, z) - root.rotation.y;
   };
   let last: number | null = bearing(origin);
+  const follow: SpinFollow | null = spinFollow(blade);
   return {
+    follow,
     clearance: last === null ? 0 : Math.max(0, angleBetween(rest, last)),
     step(course: Course, before: number, dt: number, foot: ReadonlyVec2, walking: boolean): number {
       const aim: number = root.rotation.y;
       const { release, destination, share } = course;
-      if (release.elapsed >= release.duration || rig.inHands?.().includes(holder) !== true) return aim;
-      if (dt <= 0) return before;
+      if (rig.inHands?.().includes(holder) !== true) return aim;
+      if (dt <= 0) {
+        follow?.ease(0);
+        return before;
+      }
+      follow?.reset();
       const now: number | null = bearing(foot);
       const sweep: number = now === null || last === null ? 0 : angleBetween(last, now);
       last = now;
@@ -102,7 +110,13 @@ function bladeBrake(rig: RigInstance, origin: ReadonlyVec2): BladeBrake | null {
       const finish: number = easeInOut((release.elapsed - BRAKE.forearm) / (release.duration - BRAKE.forearm));
       const projected: number = Math.max(travel * BRAKE.keep, arc - sweep);
       const wanted: number = projected + finish * (travel - projected);
-      const yaw: number = Math.max(before - sweep, Math.min(destination, before + Math.min(wanted, Math.max(travel, BRAKE.speed * dt))));
+      const forward: number = before - sweep;
+      let yaw: number = Math.min(destination, Math.max(forward, before + Math.min(wanted, Math.max(travel, BRAKE.speed * dt))));
+      if (now !== null && forward > yaw) {
+        follow?.sustain(root, point, foot, aim + now + (forward - yaw));
+        last = bearing(foot);
+        if (last !== null) yaw = Math.max(yaw, forward - angleBetween(now, last));
+      }
       const turn: number = yaw - aim;
       const x: number = root.position.x - foot.x;
       const z: number = root.position.z - foot.z;
@@ -116,8 +130,11 @@ function bladeBrake(rig: RigInstance, origin: ReadonlyVec2): BladeBrake | null {
 
 export interface SpinBrake {
   active: boolean;
+  transferring(): boolean;
   velocity: number;
   offset(): Vector3;
+  restore(): void;
+  cancel(): void;
   prepare(): void;
   start(turned: number): void;
   remember(at: ReadonlyVec2, turned: number, dt: number): void;
@@ -128,15 +145,28 @@ export interface SpinBrake {
 export function createSpinBrake(rig: RigInstance, settled: () => void): SpinBrake {
   const origin = { x: 0, z: 0 };
   let spin: number = 0;
+  let tail: number = 0;
   let course: Course | null = null;
   let brake: BladeBrake | null = null;
   const coast: SpinBrake = {
     active: false,
     velocity: 0,
+    transferring: (): boolean => tail > 0,
     offset(): Vector3 {
       return new Vector3(rig.root.position.x - origin.x, 0, rig.root.position.z - origin.z);
     },
+    restore(): void {
+      brake?.follow?.restore();
+    },
+    cancel(): void {
+      coast.active = false;
+      tail = 0;
+      course = null;
+      brake?.follow?.reset();
+    },
     prepare(): void {
+      coast.restore();
+      brake = null;
       spin = 0;
       coast.velocity = 0;
       origin.x = rig.root.position.x;
@@ -162,17 +192,22 @@ export function createSpinBrake(rig: RigInstance, settled: () => void): SpinBrak
         const release: SpinRelease = coastSpin(yaw, facing, spin, brake?.clearance);
         course = { release, destination: yaw + release.distance, planned: yaw, share: 0 };
       }
-      const next: number = advance(course, yaw, facing, dt);
-      if (course.release.elapsed >= course.release.duration) {
-        coast.active = false;
-        settled();
-      }
-      return next;
+      return advance(course, yaw, facing, dt);
     },
     settle(yaw: number, before: number, dt: number, foot: ReadonlyVec2, walking: boolean): number {
       origin.x = foot.x;
       origin.z = foot.z;
+      if (!coast.active) {
+        tail = Math.max(0, tail - dt);
+        if (brake?.follow?.ease(dt) !== true) brake = null;
+        return yaw;
+      }
       const shown: number = course === null || brake === null ? yaw : brake.step(course, before, dt, foot, walking);
+      if (course !== null && course.release.elapsed >= course.release.duration) {
+        coast.active = false;
+        tail = FOLLOW.settle;
+        settled();
+      }
       if (dt > 0) coast.velocity = Math.max(0, (shown - before) / dt);
       return shown;
     },

@@ -292,7 +292,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       hits.struck(event, skillColor, 'flesh');
       return;
     }
-    if (!motion.reduced) spinContact(event, fires.embers);
+    if (!motion.reduced) spinContact(event, fires.embers, fires.flame);
     hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'), girthOf(world, event.targetId));
   };
 

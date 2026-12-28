@@ -8,14 +8,14 @@ import type { SkillBounceLight } from './skill-lights.ts';
 
 const RIBBON = {
   history: 48,
-  seconds: 0.168,
-  lightLag: 0.35,
+  seconds: 0.214,
+  lightLag: 0.31,
   head: 0.999,
   inner: 0.28,
   maxShift: 1.65,
   brightness: 0.97,
-  brightAt: 0.085,
-  motionAt: 0.95,
+  brightAt: 0.114,
+  motionAt: 1.3,
   shortest: 0.045,
 } as const;
 

@@ -25,8 +25,7 @@ export const BLADE_PATH = {
   samples: 72,
   smoothing: 5,
   sameTurn: 0.6,
-  farShare: 0.75,
-  farFall: 1.25,
+  impactWindow: 0.2,
 } as const;
 
 function gap(from: BladePoint, to: BladePoint): number {
@@ -71,10 +70,10 @@ function drawsBack(sampled: readonly BladeFrame[], step: number, peak: number): 
 
 function strongest(sampled: readonly BladeFrame[], speeds: readonly number[], impact: number | null): number {
   let best: number = 0;
-  let found: number = 0;
+  let found: number = -1;
   speeds.forEach((speed: number, index: number): void => {
     const away: number = impact === null ? 0 : Math.abs((sampled[index + 1]?.time ?? impact) - impact);
-    const worth: number = speed * Math.max(BLADE_PATH.farShare, 1 - away * BLADE_PATH.farFall);
+    const worth: number = speed * Math.max(0, 1 - away / BLADE_PATH.impactWindow);
     if (worth <= best) return;
     best = worth;
     found = index;
@@ -88,9 +87,9 @@ export function strikeOf(sampled: readonly BladeFrame[], impact: number | null =
     const step: number = frame.time - before.time;
     return step > 0 ? gap(before.tip, frame.tip) / step : 0;
   });
-  const peak: number = Math.max(0, ...speeds);
-  if (peak <= 0) return [];
   const top: number = strongest(sampled, speeds, impact);
+  const peak: number = speeds[top] ?? 0;
+  if (peak <= 0) return [];
   let first: number = top;
   let last: number = top;
   while (first > 0 && (speeds[first - 1] ?? 0) >= peak * BLADE_PATH.slowest && !drawsBack(sampled, first - 1, top)) first -= 1;

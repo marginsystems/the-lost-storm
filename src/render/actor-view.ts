@@ -11,7 +11,6 @@ import { createFlightBody } from './flight-body.ts';
 import { turnRoot } from './root-turn.ts';
 import { wakeClipTime, type WakePose } from './wake-pose.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
-import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export { poseOf } from './actor-pose.ts';
@@ -37,11 +36,10 @@ import { createWakeGrounding, type WakeGrounding } from './wake-grounding.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { headReader } from './head-top.ts';
-import type { SpinCentre } from './spin-centre.ts';
-import { centreShift, createSpinCentre, followPivot, holdSpinCentre } from './spin-centre.ts';
+import { spinBalance, type SpinBalance } from './spin-balance.ts';
 import type { SpinPose } from './spin-view.ts';
 import { createSpinBrake, type SpinBrake } from './spin-brake.ts';
-import { continueSpin, endSpin, enterSpin, spinWeight, type SpinPlayback } from './spin-clips.ts';
+import { continueSpin, endSpin, enterSpin, type SpinPlayback } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 import { createHeroDrive, type HeroDrive } from './hero-drive.ts';
 import { createActionCarry, type ActionCarry } from './action-carry.ts';
@@ -280,6 +278,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     recoil.restore();
     body.restore();
     carry?.restore();
+    coast.restore();
+    balance?.restore();
   }, stood);
   let oneShot: number = 0;
   let coiling: boolean = false;
@@ -297,12 +297,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const body: StrideBody = createStrideBody(rig.root, joints, heroTiming, scale);
   const recoil: BodyRecoil = createBodyRecoil(struckJoints(rig.root, rig.def.flex, joints));
   const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, floorBody(rig.root, rig.def));
-  const centre: SpinCentre = createSpinCentre();
+  let balance: SpinBalance | null = null;
   let centring: boolean = false;
   let spinPose: AnimationAction | null = null;
-  let spinLayers: Set<AnimationAction> | null = null;
   let playback: SpinPlayback | null = null;
-  let pivot: Object3D | null = null;
   const grounded: WakeGrounding = createWakeGrounding(rig.root, rig.def.contacts);
   const wakeLayer: WakeLayer = createWakeLayer(rig.root, joints, grounded);
   const fixedYaw: number | null = RIG_FINISHES.get(rig.def.id)?.fixedYaw ?? null;
@@ -334,14 +332,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const shadow: BodyShadow = createBodyShadow(rig.root, shadows);
   const letGo = (): void => {
     carry?.reset();
-    coast.active = false;
+    coast.cancel();
     oneShot = flinchLeft = 0;
     resume = glance = acting = null;
   };
 
   const react = (span: number): void => {
     if (rig.clips.hit.length === 0) return;
-    coast.active = false;
+    coast.cancel();
     const clip: AnimationClip = bodyClip(rig, 'hit', chance);
     const length: number = Math.max(ACTOR.hitTime, span);
     clips.play(clip, coiling && acting !== null ? ACTOR.breakFade : ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minHitSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
@@ -393,6 +391,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       recoil.step(dt);
       body.restore();
       carry?.restore();
+      coast.restore();
+      balance?.restore();
       const beforeYaw: number = yaw;
       heat = flight.step(dt, actor.flightTime !== undefined && !dead, angleBetween(beforeYaw, actor.facing));
       rig.root.position.set(actor.pos.x, options.floor, actor.pos.z);
@@ -417,7 +417,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnY = yaw;
       } else {
         rig.root.position.y = options.floor - (1 - options.rise) * ACTOR.riseDepth + liftAt(rig.def.lift, scale, null, clock);
-        if (coast.active && (glance !== null || (actor.motion !== 'still' && actor.motion !== 'stride') || flinchLeft > 0 || actor.knockTime > 0)) coast.active = false;
+        if (coast.active && (glance !== null || (actor.motion !== 'still' && actor.motion !== 'stride') || flinchLeft > 0 || actor.knockTime > 0)) coast.cancel();
         if (spinning && bearing !== null) yaw = bearing;
         else if (coast.active) yaw = coast.turn(yaw, actor.facing, dt * pace.value);
         else if (glance === null) yaw = steering.advance(yaw, actor, options, shared && walking && actor.gait > 0, dt * pace.value);
@@ -427,13 +427,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
           if (glance.left <= 0) glance = null;
         }
         turnY = fixedYaw ?? (yaw + turned);
-        centring = spinLayers !== null && holdSpinCentre(centre, spinWeight(spinLayers, spinPose)) && hips !== null;
-        if (!spinning && spinLayers?.size === 0) spinPose = spinLayers = null;
-        if (centring) {
-          const shift: ReadonlyVec2 = centreShift(centre, turnY);
-          rig.root.position.x += shift.x;
-          rig.root.position.z += shift.z;
-        }
+        centring = balance?.shift(spinPose, turnY) === true;
+        if (!spinning && balance?.empty() === true) spinPose = null;
         const kind: ClipKind = clipKindOf(actor.motion);
         if (flinchLeft > 0 && kind === 'knock') {
           flinchLeft = 0;
@@ -457,7 +452,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnZ = lean.roll(turnY) + turnStep.roll;
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) {
-          if (coast.active && acting === spinPose && spinPose !== null) spinPose.timeScale = 0;
           const calm: boolean = stand === null && kind === 'idle' && !actor.busy && !actor.held && actor.flightTime === undefined && !spinning && glance === null;
           const gait: ActorPose = coast.active && walking && source.gait > actor.gait ? source : actor;
           stride.play(gait, weighted, recovering, stand, pace.value, turnStep.share, calm ? { dt: dt * pace.value, still: options.reducePhysiqueMotion === true } : null);
@@ -483,19 +477,22 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const step: number | null = settled && !posing ? null : clips.take(dt * pace.value, posing || options.seen);
       if (step !== null && actor.beat !== null && !actor.held && rig.def.idleRate > 0 && flinchLeft <= 0 && acting === null && clips.current().getClip() === idleClip(rig)) clips.onBeat(actor.beat - step);
       clips.advance(step);
-      carry?.step(step ?? 0, !dead && !posing && acting === clips.current());
+      const braking: boolean = coast.active && !dead;
+      balance?.step(step ?? 0, turned, spinning && !dead && acting === spinPose, braking);
+      if (!spinning && !dead && (braking || coast.transferring())) yaw = coast.settle(yaw, beforeYaw, dt * pace.value, actor.pos, actor.gait > 0);
+      balance?.feet(step ?? 0, options.floor);
+      carry?.step(step ?? 0, !dead && !posing && (braking || acting === clips.current()));
       if (!spinning && !centring) carry?.place(rig.root);
       const movingSecondary: boolean = options.seen && !dead && !posing && !actor.held && !spinning && actor.flightTime === undefined;
       const sourcePose: boolean = actor.busy || acting !== null || oneShot > 0 || flinchLeft > 0;
       rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose, dead);
-      const canLean: boolean = weighted && !dead && !posing && !spinning && !coast.active && !centring && glance === null
+      const canLean: boolean = weighted && !dead && !posing && !spinning && !braking && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       body.lean(actor, dt, step ?? 0, beforeYaw, yaw, canLean, hero && !dead && !posing && !spinning, striking && acting !== spinPose && acting === clips.current() ? acting : null);
       if (!posing) recoil.apply(turnY);
-      if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
+      if (centring) balance?.follow();
       if (spinning) coast.remember(actor.pos, turned, dt);
-      else if (coast.active) yaw = coast.settle(yaw, beforeYaw, dt * pace.value, actor.pos, actor.gait > 0);
-      body.plant(actor, dt, options.floor, walking && (canLean || (coast.active && oneShot <= 0)), stride.jog());
+      body.plant(actor, dt, options.floor, walking && (canLean || (braking && oneShot <= 0)), stride.jog());
       rig.stepWear(dt);
       if (dead) fall.meetFloor(dt, options.floor - sink, settled);
       rig.showWeapon?.(clips.current().getClip() !== gestureClip && (standArmed || clips.current().getClip() !== stand));
@@ -527,35 +524,36 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         recovering = true;
         return;
       }
-      coast.active = false;
+      coast.cancel();
       turned = turn;
       oneShot = Math.max(oneShot, ACTOR.actionTail);
-      if (spinning && playback !== null) {
+      if (spinning && playback !== null && (spinPose === null || clips.current() === spinPose)) {
         const loop: AnimationAction | null = continueSpin(rig, clips, playback, pose);
         if (loop !== null) acting = spinPose = loop;
         return;
       }
       spinning = true;
       coast.prepare();
-      spinLayers ??= new Set<AnimationAction>();
+      balance ??= spinBalance(rig, hips, scale);
       playback = enterSpin(rig, clips, pose, animation, ACTOR.spinFade, ACTOR.spinPose);
-      pivot = playback.sequence?.pivot ?? null;
+      balance.begin(playback);
       acting = spinPose = playback.action;
     },
     startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
       const entry: ActionClip | undefined = nextActionClip(rig, animation);
       if (dead || entry === undefined) return false;
-      const leavingSpin: boolean = spinning || coast.active;
-      if (compatible) steering.attack(windup, leavingSpin ? coast.velocity : 0);
-      coast.active = false;
+      const turning: boolean = spinning || coast.active;
+      const leavingSpin: boolean = turning || coast.transferring();
+      if (compatible) steering.attack(windup, turning ? coast.velocity : 0);
+      coast.cancel();
       recovering = heroTiming;
       if (heroTiming) carry ??= createActionCarry(rig);
       const blade: RigInstance | null = heroTiming && (animation === 'sweep' || animation.startsWith('attack') || animation.startsWith('slam')) ? rig : null;
-      const chain: boolean = !leavingSpin && !coiled && animation !== 'sweep' && entry.impactTime > 0 && windup <= ACTOR.linkWindow;
+      const chain: boolean = !coiled && animation !== 'sweep' && entry.impactTime > 0 && windup <= ACTOR.linkWindow;
       const carrying: boolean = carry?.begin(windup, leavingSpin ? coast.offset() : undefined, chain) === true;
       oneShot = playAction(clips, entry, { animation, windup, recovery, coiled, heroTiming, carrying, linked: chain && carrying, blade });
       body.start(animation, windup, recovery, leavingSpin);
-      spinLayers?.delete(clips.current());
+      balance?.remove(clips.current());
       if (clips.current() === spinPose) spinPose = null;
       acting = clips.current();
       coiling = coiled;

@@ -82,6 +82,7 @@ attribute vec4 iRoot;
 attribute vec4 iForm;
 attribute vec4 iTint;
 attribute vec4 iState;
+uniform float uGrain;
 varying vec2 vUv;
 varying vec2 vFlow;
 varying vec3 vTint;
@@ -94,7 +95,7 @@ void main() {
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), ${glsl(TONGUES.face)}));
   float across = position.x * iForm.x * 0.5;
   float along = position.y * iForm.y;
-  vFlow = vec2(across, along) * ${glsl(TONGUES.grain)} + iRoot.w * vec2(${TONGUES.seedSpread.map(glsl).join(', ')});
+  vFlow = vec2(across, along) * uGrain + iRoot.w * vec2(${TONGUES.seedSpread.map(glsl).join(', ')});
   vec3 at = iRoot.xyz + right * across + up * along + vec3(iForm.z, 0.0, iForm.w) * position.y;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(at, 1.0);
 }
@@ -184,7 +185,7 @@ interface TongueParts {
   readonly time: IUniform<number>;
 }
 
-function tongueParts(capacity: number): TongueParts {
+function tongueParts(capacity: number, grain: number = TONGUES.grain): TongueParts {
   const geometry: InstancedBufferGeometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(CORNERS, 3));
   geometry.setIndex([...INDEX]);
@@ -197,7 +198,7 @@ function tongueParts(capacity: number): TongueParts {
   geometry.instanceCount = 0;
   const time: IUniform<number> = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({
-    uniforms: { uTime: time },
+    uniforms: { uTime: time, uGrain: { value: grain } },
     defines: { OCTAVES: TONGUES.octaves[renderBudget().name] },
     vertexShader: TONGUE_VERTEX,
     fragmentShader: TONGUE_FRAGMENT,
@@ -249,11 +250,11 @@ const TALL: number = 9;
 const PULL: number = 10;
 const DRAG: number = 11;
 
-export function createFlameTongues(parent: Object3D, density: () => number = (): number => 1, random: () => number = Math.random): FlameTongues {
+export function createFlameTongues(parent: Object3D, density: () => number = (): number => 1, random: () => number = Math.random, grain: number = TONGUES.grain): FlameTongues {
   const tier = renderBudget().name;
   const looseMost: number = TONGUES.loose[tier];
   const heldMost: number = TONGUES.held[tier];
-  const { mesh, data, buffer, time } = tongueParts(looseMost + heldMost);
+  const { mesh, data, buffer, time } = tongueParts(looseMost + heldMost, grain);
   mesh.visible = false;
   parent.add(mesh);
   const motion: Float32Array = new Float32Array(looseMost * MOTION);

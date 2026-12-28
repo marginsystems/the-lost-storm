@@ -2,7 +2,7 @@ import { lapDelta, turnStep, type SpinStyle } from './spin-style.ts';
 
 const PACE = {
   lap: Math.PI * 2,
-  response: 16,
+  response: 9.5,
   releaseRate: Math.PI * 4,
   minDistance: 1.8,
   minRelease: 0.76,
