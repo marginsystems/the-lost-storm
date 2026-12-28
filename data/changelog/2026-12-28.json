@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-28",
+  "version": "1.11",
+  "stage": "beta",
+  "title": "The Reckoner’s clock",
+  "summary": "Roll under a flying clock hand at the Last Gate, plant your feet and turn the opening into a three-cut counterattack.",
+  "highlights": [
+    {
+      "title": "Watch the Reckoner’s hand",
+      "text": "A brass hand gathers in the Reckoner’s palm before he flings it across the flooded dial. His shoulder tips forward just before he commits.",
+      "image": {
+        "src": "/changelog/beta-1-11/the-reckoner.webp",
+        "alt": "A red-cloaked Warrior rolls past the Reckoner as a brass clock hand streaks across the flooded dial."
+      }
+    },
+    {
+      "title": "Carry the cut through",
+      "text": "The Warrior steps into Cleave, draws the sword back across the body and turns from the hips for the final blow. Sparks show where the edge caught the armour.",
+      "image": {
+        "src": "/changelog/beta-1-11/cleave.webp",
+        "alt": "The Warrior steps in from the right, sword extended against the Reckoner’s blue plate."
+      }
+    }
+  ],
+  "sections": [
+    {
+      "heading": "In a fight",
+      "lines": [
+        "Your hero leans into a run, braces to turn and plants a foot to stop.",
+        "The Mage tucks her legs and gathers her cloak as she rolls.",
+        "The Sluice Warden bears down on you in layers of carved stone and battered metal.",
+        "Heavy swings pull the attacker off balance, and a blow from the side turns the defender’s shoulders."
+      ]
+    },
+    {
+      "heading": "After the rain",
+      "lines": [
+        "Look for a stranded skiff among the chains in the Unlit Harbour.",
+        "Stone drains line the wet cobbles on Lampbreak Road and the Bleeding Street.",
+        "Wakes bend the reflections of lanterns and passing fighters."
+      ]
+    }
+  ],
+  "tech": [
+    "The main view and planar reflections use matching resolution and four-sample antialiasing on supported devices.",
+    "Four areas have new baked lighting and directional light probes for moving characters."
+  ]
+}
