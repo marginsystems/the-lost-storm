@@ -238,6 +238,7 @@ export function createOthers(options: OthersOptions): Others {
   const foot: Vector2 = new Vector2();
   let lit: string | null = null;
   let lastWorld: World | null = null;
+  let frame: number = 0;
   const screen: ElementSize = watchSize(options.labels);
   const plateOf = (other: Other): ElementSize => {
     if (other.plate !== null) return other.plate;
@@ -270,7 +271,7 @@ export function createOthers(options: OthersOptions): Others {
   });
 
   const redress = (other: Other, facing: number): void => {
-    const made: Figure | null = bodies.next(other, other.figure?.key ?? null);
+    const made: Figure | null = bodies.next(other, other.figure?.key ?? null, frame);
     if (made === null) return;
     made.view.face(facing);
     scene.add(made.view.rig.root);
@@ -437,6 +438,7 @@ export function createOthers(options: OthersOptions): Others {
       }
     },
     update(dt: number, floorAt: FloorAt, world?: World): void {
+      frame += 1;
       lastWorld = world ?? null;
       sight.refresh();
       const now: number = options.clock();

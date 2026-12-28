@@ -435,7 +435,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
         floating.push(update);
       }
       if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
-      else if (quality === 'mobile' && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced);
+      else if ((quality === 'mobile' || zone.id === 'hideout') && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced);
       still.hold(instanced);
     });
   };

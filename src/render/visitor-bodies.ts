@@ -27,7 +27,7 @@ export interface VisitorBody {
 }
 
 export interface VisitorBodies<Who, Body> {
-  next(visitor: Who, shown: string | null): Body | null;
+  next(visitor: Who, shown: string | null, frame?: number): Body | null;
   leave(id: string): void;
 }
 
@@ -52,6 +52,12 @@ interface Waiting<Body> {
   wanted: boolean;
 }
 
+interface Outfit {
+  readonly hero: string | null;
+  readonly worn: Worn;
+  readonly dressed: Dressed;
+}
+
 export interface BodyStage extends AheadStage {
   readonly gpu: GpuWork;
 }
@@ -65,6 +71,17 @@ export function bodyPreparer(stage: BodyStage, frames: FramePacer = browserPacer
 
 export function createVisitorBodies<Who extends Visitor, Rig, Body extends VisitorBody>({ content, rigs, rigLoaded, make, discard, prepare, warn }: VisitorBodiesDeps<Who, Rig, Body>): VisitorBodies<Who, Body> {
   const waiting: Map<string, Waiting<Body>> = new Map<string, Waiting<Body>>();
+  const outfits: WeakMap<Who, Outfit> = new WeakMap<Who, Outfit>();
+  let lastFit: number | undefined;
+
+  const outfit = (visitor: Who): Dressed => {
+    const { hero, worn } = visitor;
+    const saved: Outfit | undefined = outfits.get(visitor);
+    if (saved?.hero === hero && saved.worn === worn) return saved.dressed;
+    const dressed: Dressed = dressedFor(content, hero, worn);
+    outfits.set(visitor, { hero, worn, dressed });
+    return dressed;
+  };
 
   const leave = (id: string): void => {
     const kept: Waiting<Body> | undefined = waiting.get(id);
@@ -85,7 +102,7 @@ export function createVisitorBodies<Who extends Visitor, Rig, Body extends Visit
     fresh.ready = true;
   };
 
-  const fitted = (visitor: Who, dressed: Dressed): Body | null => {
+  const fitted = (visitor: Who, dressed: Dressed, frame: number | undefined): Body | null => {
     const kept: Waiting<Body> | undefined = waiting.get(visitor.id);
     if (kept?.body.key === dressed.key) {
       if (!kept.ready) return null;
@@ -98,6 +115,8 @@ export function createVisitorBodies<Who extends Visitor, Rig, Body extends Visit
       return null;
     }
     leave(visitor.id);
+    if (frame !== undefined && lastFit === frame) return null;
+    lastFit = frame;
     const body: Body = make(visitor, dressed, loaded);
     if (prepare === null) return body;
     void begin(visitor.id, body, prepare);
@@ -105,16 +124,16 @@ export function createVisitorBodies<Who extends Visitor, Rig, Body extends Visit
   };
 
   return {
-    next(visitor: Who, shown: string | null): Body | null {
-      const dressed: Dressed = dressedFor(content, visitor.hero, visitor.worn);
+    next(visitor: Who, shown: string | null, frame?: number): Body | null {
+      const dressed: Dressed = outfit(visitor);
       if (shown === dressed.key) {
         leave(visitor.id);
         return null;
       }
-      const whole: Body | null = fitted(visitor, dressed);
+      const whole: Body | null = fitted(visitor, dressed, frame);
       if (whole !== null || shown !== null || rigs.ready(dressed) !== null || !rigLoaded(dressed.rig)) return whole;
       const plain: Dressed = dressedFor(content, visitor.hero, {});
-      return plain.key === dressed.key ? null : fitted(visitor, plain);
+      return plain.key === dressed.key ? null : fitted(visitor, plain, frame);
     },
     leave,
   };

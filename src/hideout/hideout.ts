@@ -20,7 +20,7 @@ import type { ChatLine } from '../backend/live-protocol.ts';
 import { LIVE_ZONE } from '../backend/live-protocol.ts';
 import type { CharacterLibrary, Dresser } from '../render/character-loader.ts';
 import type { TurnGate } from '../render/paced-work.ts';
-import { loadNeeds } from '../render/character-loader.ts';
+import { loadNeedsPaced } from '../render/character-loader.ts';
 import type { InputHooks } from '../input.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
 import type { FloorAt, Others } from '../render/others.ts';
@@ -311,7 +311,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     feather: parts.feather,
     camera: parts.camera,
     labels: parts.labels,
-    load: (needs: CharacterNeeds): Promise<void> => loadNeeds(parts.loader, parts.content, parts.dresser, parts.library, needs, parts.gate),
+    load: (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(parts.loader, parts.content, parts.dresser, parts.library, needs, parts.gate),
     prepare: parts.prepareBody,
     clock: (): number => performance.now(),
     sight: parts.sight,
