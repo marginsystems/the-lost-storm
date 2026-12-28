@@ -167,7 +167,7 @@ export function createRainfall(stage: Stage, quality: Quality, settings: LensSet
       if (!lensOn || (strength <= 0 && !lensPass.pass.enabled)) return;
       if (kick > 0) kickLens(lens, kick);
       stepLens(lens, dt, strength, random);
-      stage.renderer.getSize(size);
+      stage.sceneSize(size);
       lensPass.update(lens, size.y > 0 ? size.x / size.y : 1, flash);
       lensPass.pass.enabled = anyLensDrop(lens);
     },

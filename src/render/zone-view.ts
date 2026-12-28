@@ -383,6 +383,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   );
 
   const looks: Map<string, Material> = new Map<string, Material>();
+  const shadowsEnabled = quality === 'mobile' && renderer !== null ? (): boolean => renderer.shadowMap.enabled : null;
   const addBatch = (batch: Batch, gltf: LoadedModel): void => {
     const propId: string = batch.prop;
     const list: Placement[] = batch.list;
@@ -434,8 +435,9 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
         update(GLOW_CLOCK.value);
         floating.push(update);
       }
-      if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
-      else if ((quality === 'mobile' || zone.id === 'hideout') && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced);
+      const cuts: boolean = batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder));
+      if (cuts) occluders.push(instanced);
+      if ((quality === 'mobile' || (zone.id === 'hideout' && !cuts)) && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced, shadowsEnabled);
       still.hold(instanced);
     });
   };

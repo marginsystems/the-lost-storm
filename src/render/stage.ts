@@ -368,6 +368,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     resize();
   };
   apply();
+  sized.forScene();
 
   return {
     renderer,
@@ -496,8 +497,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     setRenderScale(scale: number): void {
       if (display.resolution !== 'auto' || !sized.scaleTo(scale) || composer === null || sceneTarget === null) return;
-      renderer.getSize(drawing);
-      sizePasses(composer, sceneTarget, drawing.x, drawing.y, sized.drawn);
+      sizePasses(composer, sceneTarget, sized.width, sized.height, sized.drawn);
     },
     drawnScene(): DrawnScene {
       const { width, height }: { readonly width: number; readonly height: number } = sceneTarget ?? canvas;

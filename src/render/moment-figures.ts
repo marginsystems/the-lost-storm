@@ -6,11 +6,13 @@ import { hiddenBodyParts, wornWearables } from '../../sim/wear.ts';
 import type { TransitWalker } from '../../sim/world/moment-transit.ts';
 import { TRANSIT_RULES, walksAcross } from '../../sim/world/moment-transit.ts';
 import type { MomentFigure } from '../../sim/world/types.ts';
+import { renderBudget } from '../mobile/quality.ts';
 import { wornOn } from './character-library.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
 import { hasWear, instantiateRig } from './character-loader.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms, rimPhases } from './ghost-material.ts';
+import { cullPosedSkin } from './skin-sight.ts';
 
 export const MOMENT_FIGURES = {
   echoMix: 0.12,
@@ -105,6 +107,7 @@ export function createMomentFigures(deps: MomentFiguresDeps): MomentFigures {
       rig.setGear(gear);
       const worn: string[] = wornWearables(content, rigId, wear, null);
       rig.setWear(worn, hiddenBodyParts(content, worn));
+      if (renderBudget().name === 'mobile') rig.root.traverse(cullPosedSkin);
       if (walksAcross(TRANSIT_RULES, echo)) {
         rig.root.traverse((object: Object3D): void => {
           object.castShadow = false;

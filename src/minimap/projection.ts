@@ -1,3 +1,5 @@
+import type { Vec2 } from '../../sim/math.ts';
+import type { ElementSize } from '../render/element-size.ts';
 import type { WorldBox } from './zone-fit.ts';
 
 export interface MapFrame {
@@ -31,6 +33,14 @@ export interface EdgeMark {
 }
 
 const DIAGONAL: number = Math.SQRT1_2;
+
+interface CornerSurface {
+  readonly size: ElementSize;
+}
+
+export function cornerProjection(surface: CornerSurface, focus: Vec2, scale: number, squash: number): MapMatrix {
+  return mapMatrix({ scale, squash, centreX: surface.size.width / 2, centreY: surface.size.height / 2, focusX: focus.x, focusZ: focus.z });
+}
 
 export function mapMatrix(frame: MapFrame): MapMatrix {
   const a: number = DIAGONAL * frame.scale;

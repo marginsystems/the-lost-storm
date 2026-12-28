@@ -58,6 +58,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let base: number = pixelRatio;
   let budgetMs: number = frameBudgetMs(fps);
   let steps: readonly number[] = scaleSteps(base);
+  let sharp: number = sharpLevel(base);
   let level: number = 0;
   let frame: number = 0;
   let settle: number = 0;
@@ -93,6 +94,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       const before: number = steps[level] ?? 1;
       base = next;
       steps = scaleSteps(base);
+      sharp = sharpLevel(base);
       level = 0;
       raiseNeed = RENDER_SCALE.raiseAfter;
       restart();
@@ -117,14 +119,15 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       if (deep) deepFrames += 1;
       if (delayed) deepDelays += 1;
       calmFrames += 1;
-      if (missed || delayed) calmMisses += 1;
+      if (delayed || (level > sharp ? onGpu : missed)) calmMisses += 1;
       if (windowFrames >= RENDER_SCALE.window) {
         const congested: boolean = deepFrames / windowFrames >= RENDER_SCALE.deepShare && deepDelays / windowFrames >= RENDER_SCALE.dropShare;
         const meanMs: number = windowMs / windowFrames;
         const frequent: boolean = (windowMisses + latePresentations) / windowFrames >= RENDER_SCALE.rescueShare;
-        const struggling: boolean = frequent && meanMs > budgetMs * RENDER_SCALE.rescueOver;
-        const lowest: number = struggling ? steps.length - 1 : sharpLevel(base);
-        const dropping: boolean = (frequent || windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
+        const gpuLimited: boolean = windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested;
+        const struggling: boolean = frequent && gpuLimited && meanMs > budgetMs * RENDER_SCALE.rescueOver;
+        const lowest: number = struggling ? steps.length - 1 : sharp;
+        const dropping: boolean = (frequent || gpuLimited) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
         windowFrames = 0;

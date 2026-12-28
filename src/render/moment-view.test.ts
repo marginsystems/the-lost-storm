@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Camera, Material, Object3D, Scene as SceneType } from 'three';
-import { AnimationClip, BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture } from 'three';
+import { AnimationClip, Bone, BoxGeometry, BufferAttribute, BufferGeometry, Frustum, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Skeleton, SkinnedMesh, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadContent } from '../../sim/content/content.ts';
 import { createWorld } from '../../sim/world/create.ts';
@@ -11,7 +11,9 @@ import type { Content, MonsterDef, RigDef } from '../../sim/content/types.ts';
 import { wearKey, wornWearables } from '../../sim/wear.ts';
 import { settle } from '../../test/backend-support.ts';
 import { must, worldIn } from '../../test/support.ts';
-import { QUALITY_TIERS } from '../mobile/quality.ts';
+import { configureRenderBudget, QUALITY_TIERS, renderBudget } from '../mobile/quality.ts';
+import { createMomentFigures } from './moment-figures.ts';
+import { drawPosedSkins } from './skin-sight.ts';
 import type { CharacterLibrary, LoadedRig, LoadedWearable, RigClipSet } from './character-loader.ts';
 import type { MomentView } from './moment-view.ts';
 import type { MomentCompiler } from './moment-warm.ts';
@@ -108,6 +110,45 @@ function rigRootsOf(view: MomentView, scene: Scene): Object3D[] {
   hide();
   return roots;
 }
+
+void test('dormant Echoes outside the phone camera are skipped only for mobile draws', (): void => {
+  const library: CharacterLibrary = { rigs: new Map(), attachments: new Map(), wearables: new Map() };
+  const echo: MomentEcho = must([...content.moments.defs.values()].flatMap((moment: MomentDef) => moment.echoes).find((entry: MomentEcho): boolean => echoRig(entry) === 'human_elder'), 'elder');
+  makeReady(library, 'human_elder', new Texture());
+  const rig: LoadedRig = must(library.rigs.get('human_elder'), 'rig');
+  const bone: Bone = new Bone();
+  const geometry: BufferGeometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(12), 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
+  const skin: SkinnedMesh = new SkinnedMesh(geometry, new MeshStandardMaterial());
+  rig.template.add(bone, skin);
+  skin.bind(new Skeleton([bone]));
+  const original = renderBudget();
+  try {
+    for (const tier of [QUALITY_TIERS.mobile, QUALITY_TIERS.desktop]) {
+      configureRenderBudget(tier);
+      const figures = createMomentFigures({ content, library, feather: false });
+      const figure = must(figures.make(1, new Group(), { echo: 0, pos: { x: 100, z: 0 }, facing: 0, turned: false, monsterId: null }, echo), 'figure');
+      const mesh = figure.rig.root.getObjectByProperty('isSkinnedMesh', true);
+      assert.ok(mesh instanceof SkinnedMesh);
+      figure.rig.root.updateMatrixWorld(true);
+      const camera: PerspectiveCamera = new PerspectiveCamera(45, 1, 0.1, 50);
+      const view: Frustum = new Frustum().setFromProjectionMatrix(camera.projectionMatrix);
+      assert.equal(mesh.frustumCulled, tier.name === 'mobile');
+      if (!mesh.frustumCulled) continue;
+      assert.ok(mesh.intersectsFrustum(view));
+      drawPosedSkins((): void => {
+        assert.equal(mesh.intersectsFrustum(view), false);
+        figure.rig.root.position.set(0, 0, -5);
+        figure.rig.root.updateMatrixWorld(true);
+        assert.ok(mesh.intersectsFrustum(view));
+      });
+    }
+  } finally {
+    configureRenderBudget(original);
+  }
+});
 
 function echoesOf(rigId: string): number {
   let count: number = 0;

@@ -18,6 +18,7 @@ import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
 import { figureNeeds } from './item-pictures-start.ts';
 import type { StudioFigure, StudioPreview, ThumbnailStudio } from './item-thumbnails.ts';
 import { createParticles, type OwnedParticles } from './particles.ts';
+import { RAIN_MIRROR } from './rain-mirror.ts';
 import { createSkillEncounter, previewMonster, type SkillEncounter } from '../../sim/world/skill-encounter.ts';
 import { REHEARSAL, stillTime } from './skill-rehearsal.ts';
 import { createSkillTargets, type SkillTargets } from './skill-targets.ts';
@@ -50,6 +51,7 @@ const FRAME = {
 const DEFAULT: PreviewOptions = { targets: 'single', speed: 'slow' };
 
 export function frameSkill(camera: OrthographicCamera, encounter: SkillEncounter): void {
+  camera.layers.enable(RAIN_MIRROR.unreflectedLayer);
   const { world, plan } = encounter;
   const mid: number = REHEARSAL.mid;
   const group: boolean = world.monsters.length > 1;

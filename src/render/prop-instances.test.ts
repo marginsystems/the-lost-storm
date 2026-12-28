@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BoxGeometry, Color, Frustum, InstancedBufferAttribute, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, MeshStandardMaterial, OrthographicCamera, Raycaster, Vector3 } from 'three';
+import { BoxGeometry, Color, Frustum, InstancedBufferAttribute, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, MeshStandardMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { threeFunction, threeSource } from '../../test/three-source-support.ts';
+import { CUTAWAY, heroBehind } from './prop-cutaway.ts';
 import { cullStaticProps } from './prop-instances.ts';
+import { createRainMirror, type RainMirror } from './rain-mirror.ts';
 
 function props(): InstancedMesh {
   const xs: number[] = [-10, 0, 1, 10];
@@ -89,4 +92,86 @@ void test('shadow casters and props with independent per-instance data stay whol
   assert.deepEqual(drawn(changed, view(0)), [0, 1]);
   changed.castShadow = true;
   assert.deepEqual(drawn(changed, view(0)), [-10, 0, 1, 10]);
+});
+
+void test('switching shadows back on restores all caster matrices even outside the viewer and before the light renders', (): void => {
+  const mesh: InstancedMesh = props();
+  mesh.castShadow = true;
+  const original = mesh.instanceMatrix.array.slice();
+  let shadows: boolean = false;
+  cullStaticProps(mesh, (): boolean => shadows);
+  assert.deepEqual(drawn(mesh, view(10)), [10]);
+  const compact: number = mesh.instanceMatrix.version;
+  shadows = true;
+  assert.deepEqual(drawn(mesh, view(50)), []);
+  assert.equal(mesh.count, 4);
+  assert.deepEqual(mesh.instanceMatrix.array, original);
+  const restored: number = mesh.instanceMatrix.version;
+  assert.ok(restored > compact);
+  assert.deepEqual(drawn(mesh, view(-10)), [-10, 0, 1, 10]);
+  assert.equal(mesh.instanceMatrix.version, restored);
+  shadows = false;
+  assert.deepEqual(drawn(mesh, view(0)), [0, 1]);
+  shadows = true;
+  assert.deepEqual(drawn(mesh, view(10)), [-10, 0, 1, 10]);
+});
+
+void test('a shadowless mobile view and its rain mirror can each see a different crag in the same batch', (): void => {
+  const eye: PerspectiveCamera = new PerspectiveCamera(36, 1, 0.1, 120);
+  eye.position.set(0, 10, 10);
+  eye.lookAt(0, 0, 0);
+  eye.updateMatrixWorld();
+  const mirror: RainMirror = createRainMirror(4);
+  const mesh: InstancedMesh = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 2);
+  mesh.castShadow = true;
+  mesh.setMatrixAt(0, new Matrix4().makeTranslation(0, 6.5, 5));
+  mesh.setMatrixAt(1, new Matrix4().makeTranslation(0, 6.5, -5));
+  cullStaticProps(mesh, (): boolean => false);
+  const visibleZ = (camera: PerspectiveCamera): number => {
+    const frustum: Frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    assert.equal(mesh.intersectsFrustum(frustum), true);
+    assert.equal(mesh.count, 1);
+    return new Vector3().setFromMatrixPosition(mesh.getMatrixAt(0, new Matrix4())).z;
+  };
+  try {
+    assert.ok(mirror.aim(eye, 0));
+    assert.equal(visibleZ(mirror.camera), -5);
+    assert.equal(visibleZ(eye), 5);
+    assert.equal(visibleZ(mirror.camera), -5);
+  } finally {
+    mirror.dispose();
+  }
+});
+
+void test('camera cutaways and picking use all original placements regardless of the previous draw', (): void => {
+  const mesh: InstancedMesh = props();
+  mesh.castShadow = true;
+  mesh.position.y = CUTAWAY.chest;
+  mesh.updateMatrixWorld();
+  cullStaticProps(mesh, (): boolean => false);
+  const behind = (x: number): boolean => heroBehind({ x, z: -4, floor: 0 }, new Vector3(x, CUTAWAY.chest, 8), [mesh]);
+  for (const x of [10, -10, 5, 0]) {
+    const selected: number[] = drawn(mesh, view(x));
+    const version: number = mesh.instanceMatrix.version;
+    assert.ok(behind(-10) && behind(10) && behind(0));
+    assert.equal(behind(5), false);
+    const ray: Raycaster = new Raycaster(new Vector3(10, CUTAWAY.chest, 8), new Vector3(0, 0, -1));
+    assert.equal(ray.intersectObject(mesh)[0]?.instanceId, 3);
+    assert.equal(mesh.count, selected.length);
+    assert.deepEqual(drawn(mesh, view(x)), selected);
+    assert.equal(mesh.instanceMatrix.version, version);
+  }
+  mesh.position.x = 25;
+  mesh.updateMatrixWorld();
+  assert.equal(behind(10), false);
+  assert.equal(behind(35), true);
+});
+
+void test('three asks the viewer and the light for visible instances before uploading their matrices', (): void => {
+  const project: string = threeFunction(threeSource('renderers', 'WebGLRenderer.js'), 'function projectObject(');
+  const shadow: string = threeFunction(threeSource('renderers', 'webgl', 'WebGLShadowMap.js'), 'function renderObject(');
+  for (const pass of [project.slice(project.indexOf('object.isMesh || object.isLine')), shadow]) {
+    const cull: number = pass.indexOf('object.intersectsFrustum( _frustum )');
+    assert.ok(cull >= 0 && cull < pass.indexOf('objects.update( object )'));
+  }
 });

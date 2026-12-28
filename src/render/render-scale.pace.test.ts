@@ -38,11 +38,12 @@ void test('pacing an unpaced scale moves its budget', (): void => {
   assert.equal(feed(scale, PACED, RENDER_SCALE.settle + RENDER_SCALE.window), 1);
 });
 
-void test('a phone can miss presentation repeatedly even when the next frame finds a completed fence', (): void => {
+void test('a phone that repeatedly misses presentation with completed fences keeps the sharp floor and can recover', (): void => {
   const scale: RenderScale = createRenderScale(1.25, 30);
   const delayed: FrameSample = { intervalMs: 80, workMs: 27, gpuQueued: 0 };
   assert.equal(feed(scale, delayed, RENDER_SCALE.window), 1);
-  assert.equal(scale.scale, 0.6);
+  assert.equal(feed(scale, delayed, 600), 0);
+  assert.equal(scale.scale, 0.875);
   feed(scale, PACED, RENDER_SCALE.raiseAfter * 8);
   assert.equal(scale.scale, 1);
 });
@@ -56,10 +57,36 @@ void test('a few missed callbacks or a busy game thread leave phone resolution a
   assert.equal(scale.scale, 1);
 });
 
-void test('three display refreshes per frame at 60 Hz is overload for a 30 FPS phone even with an empty queue', (): void => {
+void test('late callbacks alone never trigger subpixel rescue, but a subsequent GPU backlog still can', (): void => {
   const scale: RenderScale = createRenderScale(1.25, 30);
   assert.equal(feed(scale, { intervalMs: 50, workMs: 9, gpuQueued: 0 }, RENDER_SCALE.window), 1);
-  assert.equal(scale.scale, 0.75);
+  assert.equal(scale.scale, 0.875);
+  assert.equal(feed(scale, PACED_MISSED, RENDER_SCALE.settle + RENDER_SCALE.window), 1);
+  assert.equal(scale.scale, 0.6);
+});
+
+void test('a long Hall fight with empty fences does not repeatedly shrink the portrait canvas', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  const slow: FrameSample = { intervalMs: 64, workMs: 30, gpuQueued: 0 };
+  for (let index: number = 0; index < 900; index += 1) {
+    scale.observe(index % 15 === 0 ? PACED_MISSED : slow);
+    assert.ok(Math.floor(430 * 1.25 * scale.scale) >= 430);
+  }
+  assert.equal(scale.scale, 0.875);
+});
+
+void test('after an overload, late callbacks with no remaining GPU queue let the Hall return to its sharp floor', (): void => {
+  for (const [ratio, fps, sharp] of [[1.25, 30, 0.875], [1.5, null, 0.6875]] as const) {
+    const scale: RenderScale = createRenderScale(ratio, fps);
+    feed(scale, PACED_MISSED, 240);
+    assert.ok(scale.scale < sharp);
+    const late: FrameSample = { intervalMs: 52, workMs: 24, gpuQueued: 0 };
+    feed(scale, late, RENDER_SCALE.raiseAfter * 8);
+    assert.equal(scale.scale, sharp);
+    assert.equal(feed(scale, late, RENDER_SCALE.raiseAfter * 4), 0);
+    assert.ok(feed(scale, PACED_MISSED, RENDER_SCALE.window * 2) > 0);
+    assert.ok(scale.scale < sharp);
+  }
 });
 
 void test('frequent smaller delays try one sharp step without dropping below a pixel per CSS pixel', (): void => {

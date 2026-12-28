@@ -7,10 +7,22 @@ import { stepWorld } from '../../sim/world/step.ts';
 import type { World } from '../../sim/world/types.ts';
 import { must, worldIn } from '../../test/support.ts';
 import { CAMERA } from '../render/iso-camera.ts';
-import { edgeMark, headingOnMap, mapMatrix, toMap, toWorld } from './projection.ts';
+import { cornerProjection, edgeMark, headingOnMap, mapMatrix, toMap, toWorld } from './projection.ts';
 import type { MapMatrix } from './projection.ts';
 
 const matrix: MapMatrix = mapMatrix({ scale: 4, squash: 0.8, centreX: 100, centreY: 100, focusX: 20, focusZ: 30 });
+
+void test('the corner map centres the player on the first paint and immediately after a resize', (): void => {
+  const surface = { size: { width: 120, height: 120 }, width: 0, height: 0 };
+  const first = toMap(cornerProjection(surface, { x: 20, z: 30 }, 3, 0.7), 20, 30);
+  assert.ok(Math.abs(first.x - 60) < 1e-9 && Math.abs(first.y - 60) < 1e-9);
+  surface.width = 120;
+  surface.height = 120;
+  surface.size.width = 140;
+  surface.size.height = 130;
+  const resized = toMap(cornerProjection(surface, { x: 21, z: 29 }, 3, 0.7), 21, 29);
+  assert.ok(Math.abs(resized.x - 70) < 1e-9 && Math.abs(resized.y - 65) < 1e-9);
+});
 
 void test('the focus sits in the centre and a point maps back to where it came from', (): void => {
   assert.deepEqual(toMap(matrix, 20, 30), { x: 100, y: 100 });

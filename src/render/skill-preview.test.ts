@@ -10,6 +10,7 @@ import type { World } from '../../sim/world/types.ts';
 import { must } from '../../test/support.ts';
 import { createSkillEncounter } from '../../sim/world/skill-encounter.ts';
 import { REHEARSAL } from './skill-rehearsal.ts';
+import { RAIN_MIRROR } from './rain-mirror.ts';
 import { frameSkill, previewGear } from './skill-preview.ts';
 
 void test('preview gear follows the resolved form without replacing the equipped Millwheel', (): void => {
@@ -36,6 +37,8 @@ void test('the camera reserves space above grouped enemies and tracks the full k
     const skill: SkillDef = { ...base, knockback: base.knockback * 1.5 };
     const encounter = createSkillEncounter(content, world.player, skill, { targets: 'group' });
     frameSkill(camera, encounter);
+    assert.ok(camera.layers.isEnabled(0));
+    assert.ok(camera.layers.isEnabled(RAIN_MIRROR.unreflectedLayer));
     camera.updateMatrixWorld();
     for (const monster of encounter.world.monsters) {
       assert.ok(Math.abs(monster.pos.x - encounter.world.player.pos.x) > 0.9, id);

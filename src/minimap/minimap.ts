@@ -21,7 +21,7 @@ import { exitUnder } from '../../sim/world/exits.ts';
 import { partShown } from '../../sim/world/hud.ts';
 import minimapCss from './minimap.css?inline';
 import type { MapMatrix } from './projection.ts';
-import { mapMatrix, toWorld } from './projection.ts';
+import { cornerProjection, mapMatrix, toWorld } from './projection.ts';
 import type { ElementSize } from '../render/element-size.ts';
 import { watchSize } from '../render/element-size.ts';
 import { t } from '../../sim/text/translate.ts';
@@ -235,7 +235,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const drawCorner = (): void => {
-    cornerMatrix = mapMatrix({ scale: zoom, squash: SQUASH, centreX: cornerSurface.width / 2, centreY: cornerSurface.height / 2, focusX: world.player.pos.x, focusZ: world.player.pos.z });
+    cornerMatrix = cornerProjection(cornerSurface, world.player.pos, zoom, SQUASH);
     paint(cornerSurface, cornerMatrix, 1, true, MINIMAP.cornerPen);
   };
 

@@ -3,6 +3,7 @@ import type { Object3D } from 'three';
 import type { Vec2 } from '../../sim/math.ts';
 import type { PassThrough } from './terrain-lift.ts';
 import type { Point3, TerrainSight } from './terrain-sight.ts';
+import { propPlacements, type PropPlacements } from './prop-instances.ts';
 import { meshBlocks, prepareTrees } from './triangle-tree.ts';
 import type { Intersection } from 'three';
 import { InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Raycaster, Sphere, Vector2, Vector3 } from 'three';
@@ -114,16 +115,16 @@ interface InstanceSpheres {
 
 const instanceSpheres: WeakMap<InstancedMesh, InstanceSpheres> = new WeakMap<InstancedMesh, InstanceSpheres>();
 
-function current(cached: InstanceSpheres, mesh: InstancedMesh, source: Sphere): boolean {
-  return cached.version === mesh.instanceMatrix.version && cached.count === mesh.count && cached.world.equals(mesh.matrixWorld) && cached.source.equals(source);
+function current(cached: InstanceSpheres, placements: PropPlacements, world: Matrix4, source: Sphere): boolean {
+  return cached.version === placements.instanceMatrix.version && cached.count === placements.count && cached.world.equals(world) && cached.source.equals(source);
 }
 
-function spheresOf(mesh: InstancedMesh, source: Sphere): Float64Array {
+function spheresOf(mesh: InstancedMesh, placements: PropPlacements, source: Sphere): Float64Array {
   const cached: InstanceSpheres | undefined = instanceSpheres.get(mesh);
-  if (cached !== undefined && current(cached, mesh, source)) return cached.spheres;
-  const spheres: Float64Array = new Float64Array(mesh.count * 4);
-  for (let index: number = 0; index < mesh.count; index += 1) {
-    mesh.getMatrixAt(index, instanceLocal);
+  if (cached !== undefined && current(cached, placements, mesh.matrixWorld, source)) return cached.spheres;
+  const spheres: Float64Array = new Float64Array(placements.count * 4);
+  for (let index: number = 0; index < placements.count; index += 1) {
+    placements.getMatrixAt(index, instanceLocal);
     instanceWorld.multiplyMatrices(mesh.matrixWorld, instanceLocal);
     instanceSphere.copy(source).applyMatrix4(instanceWorld);
     spheres[index * 4] = instanceSphere.center.x;
@@ -131,7 +132,7 @@ function spheresOf(mesh: InstancedMesh, source: Sphere): Float64Array {
     spheres[index * 4 + 2] = instanceSphere.center.z;
     spheres[index * 4 + 3] = instanceSphere.radius;
   }
-  instanceSpheres.set(mesh, { world: mesh.matrixWorld.clone(), source: source.clone(), version: mesh.instanceMatrix.version, count: mesh.count, spheres });
+  instanceSpheres.set(mesh, { world: mesh.matrixWorld.clone(), source: source.clone(), version: placements.instanceMatrix.version, count: placements.count, spheres });
   return spheres;
 }
 
@@ -157,12 +158,13 @@ function instanceBlocks(mesh: InstancedMesh): boolean {
   if (mesh.geometry.boundingSphere === null) mesh.geometry.computeBoundingSphere();
   const source: Sphere | null = mesh.geometry.boundingSphere;
   if (source === null) return false;
-  const spheres: Float64Array = spheresOf(mesh, source);
+  const placements: PropPlacements = propPlacements(mesh);
+  const spheres: Float64Array = spheresOf(mesh, placements, source);
   single.geometry = mesh.geometry;
   single.material = mesh.material;
-  for (let index: number = 0; index < mesh.count; index += 1) {
+  for (let index: number = 0; index < placements.count; index += 1) {
     if (segmentMisses(spheres, index)) continue;
-    mesh.getMatrixAt(index, instanceLocal);
+    placements.getMatrixAt(index, instanceLocal);
     single.matrixWorld.multiplyMatrices(mesh.matrixWorld, instanceLocal);
     if (meshBlocks(single, probe, hits)) return true;
   }
