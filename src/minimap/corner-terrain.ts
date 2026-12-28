@@ -22,6 +22,10 @@ export interface CornerTerrain {
   paint(context: CanvasRenderingContext2D, matrix: MapMatrix, size: TerrainSize, pen: number): boolean;
 }
 
+export function terrainAnchor(matrix: MapMatrix, ratio: number): MapMatrix {
+  return { ...matrix, e: Math.round(matrix.e * ratio) / ratio, f: Math.round(matrix.f * ratio) / ratio };
+}
+
 export function terrainFits(anchor: Anchor, matrix: MapMatrix, size: TerrainSize): boolean {
   const old: MapMatrix = anchor.matrix;
   const room: number = CORNER_TERRAIN.margin - CORNER_TERRAIN.guard;
@@ -68,9 +72,10 @@ export function createCornerTerrain(layer: MapLayer): CornerTerrain {
         const rows: number = Math.ceil(down * ratio);
         if (canvas.width !== cols) canvas.width = cols;
         if (canvas.height !== rows) canvas.height = rows;
-        const centred: MapMatrix = { ...matrix, e: matrix.e + margin, f: matrix.f + margin };
+        const snapped: MapMatrix = terrainAnchor(matrix, ratio);
+        const centred: MapMatrix = { ...snapped, e: snapped.e + margin, f: snapped.f + margin };
         paintTerrain(terrain, layer, centred, across, down, pen, ratio);
-        anchor = { matrix, width, height, ratio };
+        anchor = { matrix: snapped, width, height, ratio };
       }
       const left: number = (margin + anchor.matrix.e - matrix.e) * ratio;
       const top: number = (margin + anchor.matrix.f - matrix.f) * ratio;
