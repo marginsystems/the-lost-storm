@@ -20,10 +20,12 @@ export function coilBias(windup: number): number {
   return MOTION.windupBias + (MOTION.coilBias - MOTION.windupBias) * Math.min(1, Math.max(0, windup) / MOTION.coilFull);
 }
 
-export function impactScale(left: number, duration: number, step: number, bias: number = MOTION.windupBias): number {
-  const start: number = 1 - left / duration;
-  const end: number = start + step / duration;
-  return 1 + bias * (start * start + start * end + end * end - start - end);
+export function impactScale(left: number, duration: number, step: number, bias: number = MOTION.windupBias, lead: number = 0): number {
+  const from: number = 1 - left / duration;
+  const to: number = from + step / duration;
+  const start: number = from + lead * from * (1 - from);
+  const end: number = to + lead * to * (1 - to);
+  return (1 + lead * (1 - from - to)) * (1 + bias * (start * start + start * end + end * end - start - end));
 }
 
 export function hitCompression(age: number): number {

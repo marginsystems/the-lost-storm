@@ -6,6 +6,7 @@ import { BLADE_PATH } from './blade-path.ts';
 
 export const BLADE_TRAIL = {
   rows: 5,
+  diffusion: 6,
   inner: 0.02,
   outer: 1.2,
   outerHeavy: 1.34,
@@ -19,12 +20,13 @@ export const BLADE_TRAIL = {
   cooling: 0.167,
   part: 0.028,
   point: 0.19,
-  glow: 0.95,
-  glowHeavy: 1.5,
-  heat: 1.9,
-  heatHeavy: 2.8,
+  glow: 0.78,
+  glowHeavy: 1.19,
+  heat: 1.63,
+  heatHeavy: 2.18,
   whiten: 0.33,
-  front: 0.16,
+  front: 0.13,
+  taper: 0.058,
   cover: 0.36,
   second: 0.45,
   secondIn: 0.8,
@@ -99,7 +101,10 @@ void main() {
   float cloth = body * whole * (0.08 + 0.78 * streak * streak) * (1.0 - age * 0.45);
   float behind = (v - mix(uEdge * ${BLADE_TRAIL.secondIn.toFixed(2)}, uEdge - 0.02, max(age, left))) / (width * ${BLADE_TRAIL.secondThin.toFixed(2)});
   float second = exp(-behind * behind) * (1.0 - age) * (1.0 - uDrain) * whole * ${BLADE_TRAIL.second.toFixed(2)};
-  float shown = drawn * closing * (1.0 - left);
+  float hollow = abs(v - uEdge);
+  float nib = min(span * 0.33, ${BLADE_TRAIL.taper.toFixed(3)}) * (0.22 + smoothstep(0.0, 0.19, hollow));
+  float lip = smoothstep(-0.001, nib + 0.001, uHead - vBlade.x);
+  float shown = drawn * closing * lip * (1.0 - left);
   float cell = vBlade.x * ${BLADE_TRAIL.inlayCount.toFixed(1)};
   float facet = abs(fract(cell) - 0.5);
   float tip = (1.0 - age) * (1.0 - left);
@@ -122,7 +127,7 @@ export interface BladeStrike {
 export interface BladeTrail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   start(strike: BladeStrike): void;
-  trace(frames: readonly BladeFrame[]): void;
+  trace(frames: readonly BladeFrame[], head?: number): void;
   spin(path: BladePath, tint: Color, strength: number, reached: number, time?: number): void;
   follow(place: Matrix4): void;
   step(dt: number, head: number): void;
@@ -174,6 +179,28 @@ function stripGeometry(): BufferGeometry {
   geometry.setAttribute('blade', new BufferAttribute(share, 2));
   geometry.setIndex(indices);
   return geometry;
+}
+
+function roundWake(geometry: BufferGeometry, head: number): void {
+  const points = geometry.getAttribute('position');
+  const across: number = BLADE_TRAIL.rows;
+  const end: number = Math.floor(head * BLADE_PATH.segments) * across;
+  for (let pass: number = 0; pass < BLADE_TRAIL.diffusion; pass++) {
+    for (let start: number = 0; start < across; start++) {
+      let u: number = points.getX(start);
+      let v: number = points.getY(start);
+      let w: number = points.getZ(start);
+      for (let i: number = start + across; i < end; i += across) {
+        const x: number = points.getX(i);
+        const y: number = points.getY(i);
+        const z: number = points.getZ(i);
+        points.setXYZ(i, (u + 2 * x + points.getX(i + across)) / 4, (v + 2 * y + points.getY(i + across)) / 4, (w + 2 * z + points.getZ(i + across)) / 4);
+        u = x;
+        v = y;
+        w = z;
+      }
+    }
+  }
 }
 
 function layStrip(geometry: BufferGeometry, frames: readonly BladeFrame[], reach: number): void {
@@ -261,8 +288,9 @@ export function createBladeTrail(seed: () => number = Math.random, burning: bool
       mesh.matrix.copy(place);
       mesh.matrixWorldNeedsUpdate = true;
     },
-    trace(frames: readonly BladeFrame[]): void {
+    trace(frames: readonly BladeFrame[], at: number = 0): void {
       layStrip(mesh.geometry, frames, reach);
+      if (at > 0) roundWake(mesh.geometry, Math.min(1, at));
     },
     step(dt: number, reached: number): void {
       if (!state.live) return;

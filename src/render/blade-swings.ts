@@ -4,7 +4,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import type { ActionState } from '../../sim/world/types.ts';
 import { actionClip } from './actor-clips.ts';
 import { createBladeContact, type BladeContact } from './blade-contact.ts';
-import type { BladePath } from './blade-path.ts';
+import type { BladeFrame, BladePath } from './blade-path.ts';
 import { headAt } from './blade-path.ts';
 import type { Blade, BladeSampler } from './blade-sampler.ts';
 import { createBladeSampler, heldBlade } from './blade-sampler.ts';
@@ -42,6 +42,7 @@ interface Running {
   readonly holder: Object3D;
   readonly path: BladePath;
   readonly clip: ActionClip;
+  placed: boolean;
 }
 
 export function swungSkill(skill: SkillDef): boolean {
@@ -95,7 +96,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
         if (skill.damage.type === 'physical' && skill.vfx.lightning === null) bladeTint(tint, tint);
         trail.start({ path, color: skill.vfx.lightning === null ? tint : charged(tint), weight: heft(skill.shake) });
         contact.begin(path, blade);
-        running = { trail, path, clip, holder: blade.holder };
+        running = { trail, path, clip, holder: blade.holder, placed: false };
         if (owner !== null) drawn.add(owner);
       };
       return {
@@ -115,12 +116,16 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
           if (running !== null) {
             const { trail, path, clip } = running;
             const action: AnimationAction | null = rig.mixer.existingAction(clip.clip);
-            if (action === null || (trail.head() > 0 && action.getEffectiveWeight() < BLADE_SWINGS.weightFloor)) release();
+            if (action === null || running.holder.parent === null || held?.includes(running.holder) !== true || (trail.head() > 0 && action.getEffectiveWeight() < BLADE_SWINGS.weightFloor)) release();
             else {
-              rig.root.updateWorldMatrix(true, false);
-              trail.follow(rig.root.matrixWorld);
               const head: number = headAt(path, action.time);
-              if (head > 0 && action.time <= path.to && held?.includes(running.holder) === true) trail.trace(contact.follow(rig.root.matrixWorld, head));
+              if (head === 0 || !running.placed) {
+                rig.root.updateWorldMatrix(true, false);
+                trail.follow(rig.root.matrixWorld);
+                running.placed = true;
+              }
+              const frames: readonly BladeFrame[] = contact.follow(trail.mesh.matrix, head);
+              if (head > 0) trail.trace(frames, head);
               trail.step(dt, head);
               if (head >= 1 || !trail.live()) running = null;
               for (const other of trails) if (other !== trail) other.step(dt, 0);

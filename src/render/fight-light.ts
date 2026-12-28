@@ -1,7 +1,7 @@
 import regions from '../../data/regions.json' with { type: 'json' };
 import { regionSources } from '../../sim/content/regions.ts';
 import raw from '../../data/fight-light.json' with { type: 'json' };
-import type { Color, Object3D } from 'three';
+import type { Color, Object3D, Vector3 } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Fields } from '../../sim/content/read.ts';
 import { colour, ContentError, each, fields, flag, text, textList } from '../../sim/content/read.ts';
@@ -162,7 +162,7 @@ export interface FightLightDeps {
 
 export interface FightLight {
   windup(monster: MonsterState, skill: SkillDef, windup: number, world: World): void;
-  release(event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World): void;
+  release(event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World, palm?: Vector3 | null): void;
   cancel(owner: number): void;
   fall(event: Extract<WorldEvent, { type: 'death' }>, world: World): void;
   update(dt: number, world: World): void;
@@ -252,17 +252,17 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
       glows.push({ owner: monster.id, light, windup, age: 0, shown: 0, phase: { kind: 'rising' } });
       if (heft(skill.shake) > 0) deps.spray(monster.pos.x, FIGHT_LIGHT.moteHeight, monster.pos.z, deps.colorOf(look.spark), FIGHT_LIGHT.moteCount, { ...MOTES, life: { min: windup * 0.5, max: windup } });
     },
-    release(event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World): void {
+    release(event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World, palm: Vector3 | null = null): void {
       for (const glow of glows) if (glow.owner === event.actorId && rising(glow)) glow.phase = { kind: 'released', since: 0, from: glow.shown };
       if (event.echo || event.team !== 'monster') return;
       const strength: number = releaseStrength(event.skill);
       if (strength < FIGHT_LIGHT.releaseLeast || reach(event.origin, world.player.pos) > FIGHT_LIGHT.releaseRange) return;
       const look: FightPalette = paletteOf(world, event.actorId);
       const { ahead, height }: StrikeSpot = strikeSpot(event.skill);
-      const x: number = event.origin.x + event.direction.x * ahead;
-      const z: number = event.origin.z + event.direction.z * ahead;
-      deps.flash(x, height, z, deps.colorOf(look.strike), strength);
-      deps.spray(x, height * 0.6, z, deps.colorOf(look.spark), Math.round(FIGHT_LIGHT.releaseSparks * heft(event.skill.shake)), { ...SPARKS, dirX: event.direction.x, dirZ: event.direction.z, spread: 1.6 });
+      const x: number = palm?.x ?? event.origin.x + event.direction.x * ahead;
+      const z: number = palm?.z ?? event.origin.z + event.direction.z * ahead;
+      deps.flash(x, palm?.y ?? height, z, deps.colorOf(look.strike), strength);
+      deps.spray(x, palm?.y ?? height * 0.6, z, deps.colorOf(look.spark), Math.round(FIGHT_LIGHT.releaseSparks * heft(event.skill.shake)), { ...SPARKS, dirX: event.direction.x, dirZ: event.direction.z, spread: 1.6 });
     },
     cancel(owner: number): void {
       for (const glow of glows) if (glow.owner === owner) settle(glow);

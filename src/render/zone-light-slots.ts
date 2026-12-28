@@ -1,12 +1,37 @@
-import type { Group, Scene } from 'three';
-import { PointLight } from 'three';
+import type { Camera, Group, Scene, Vector3 } from 'three';
+import { Frustum, Matrix4, PointLight } from 'three';
 import { renderBudget } from '../mobile/quality.ts';
 
 export const ZONE_LAMPS = {
   most: 6,
+  outsideWeight: 2.4,
 } as const;
 
+interface LampView {
+  readonly camera: Camera;
+  readonly matrix: Matrix4;
+  readonly frustum: Frustum;
+}
+
+const views: WeakMap<Scene, LampView> = new WeakMap();
 const idleByScene: WeakMap<Scene, PointLight[]> = new WeakMap<Scene, PointLight[]>();
+
+export function setLampCamera(scene: Scene, camera: Camera): void {
+  views.set(scene, { camera, matrix: new Matrix4(), frustum: new Frustum() });
+}
+
+export function lampFrustum(scene: Scene): Frustum | null {
+  const view: LampView | undefined = views.get(scene);
+  if (view === undefined) return null;
+  const { camera, matrix, frustum } = view;
+  return frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+
+export function lampScore(frustum: Frustum | null, point: Vector3, reach: number, x: number, z: number): number {
+  let outside: number = 0;
+  if (frustum !== null) for (const plane of frustum.planes) outside = Math.max(outside, -plane.distanceToPoint(point));
+  return Math.hypot(point.x - x, point.z - z) - reach + outside * ZONE_LAMPS.outsideWeight;
+}
 
 export function takeLightSlots(scene: Scene, group: Group, count: number, decay: number = 2): PointLight[] {
   const idle: PointLight[] | undefined = idleByScene.get(scene);

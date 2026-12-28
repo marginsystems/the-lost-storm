@@ -2,7 +2,7 @@ import type { LoadedModel } from './loaded-model.ts';
 import { buildCrusher } from './ore-crusher.ts';
 import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
-import { returnLightSlots, showLightSlots, takeLightSlots, withLightSlots, zoneLamps } from './zone-light-slots.ts';
+import { lampFrustum, lampScore, returnLightSlots, showLightSlots, takeLightSlots, withLightSlots, zoneLamps } from './zone-light-slots.ts';
 import { buildMill } from './yard-mill.ts';
 import { buildGate } from './road-gates.ts';
 import { buildVaults } from './seal-vaults.ts';
@@ -57,6 +57,7 @@ import type { PropDressing } from './surfaces.ts';
 import { carryLook, dressedProp, dressingFor, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import { GROUND_FILM } from './ground-film.ts';
 import { withPatchShares } from './ground-patch.ts';
+import { rainSky } from './rain-sky.ts';
 import { reflectFloor } from './rain-mirror.ts';
 import { sunkBy } from './ground-terrain.ts';
 import { floatsOnWater } from './still-steps.ts';
@@ -491,7 +492,8 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   const localWind: Vector2 = new Vector2();
   const life: LifeView = createLifeView(LIFE, authored ? placesFor(LIFE, zone.id, 'zone') : [], lifeDensity(1, quality === 'mobile'));
   group.add(life.group);
-  const ready: Promise<void> = dressLate().catch((): void => undefined);
+  const clouds = rainSky(group, zone.weather.rain, zone.weather.wet);
+  const ready: Promise<void> = Promise.all([dressLate(), clouds?.ready]).then((): void => undefined, (): void => undefined);
   const clear = (): void => {
     live = false;
     mill?.dispose();
@@ -503,6 +505,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     lids.dispose();
     roofs.dispose();
     life.dispose();
+    clouds?.dispose();
     group.removeFromParent();
     verges?.dispose();
     walls?.dispose();
@@ -531,7 +534,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     const cutaway: symbol = claimCutaway(occluders, terrainSight);
     const fadeClaim: symbol = claimFade(fadeSets);
     const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
-    const stopMirror = reflectFloor(scene, { root: group, receivers, height: zone.floorHeight, rain: zone.weather.rain }, zone.weather.wet);
+    const stopMirror = reflectFloor(scene, { root: group, receivers, height: zone.floorHeight, rain: zone.weather.rain, clouds: clouds?.plane }, zone.weather.wet);
     const endLandscape = commitLandscape();
     const zoneLight: ZoneLightBake = createZoneLightBake(authored ? zone.id : 'descent');
     const fights: Vec2[] = [];
@@ -617,9 +620,10 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
           if (conditional.object !== null) conditional.object.visible = conditional.shown > 0;
         }
         const player = world.player.pos;
+        const frustum = lampFrustum(scene);
         for (const source of ranked) {
           const lit: boolean = source.conditional === null || source.conditional.shown > 0;
-          source.score = lit ? Math.hypot(source.point.x - player.x, source.point.z - player.z) - source.distance : Number.POSITIVE_INFINITY;
+          source.score = lit ? lampScore(frustum, source.point, source.distance, player.x, player.z) : Number.POSITIVE_INFINITY;
         }
         ranked.sort((a: Source, b: Source): number => a.score - b.score);
         const cutoff: number = ranked[activeLights]?.score ?? Number.POSITIVE_INFINITY;

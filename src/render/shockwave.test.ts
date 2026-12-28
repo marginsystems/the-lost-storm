@@ -1,13 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Group } from 'three';
+import { Color, Group, Vector3 } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import type { ParticleSystem } from './particles.ts';
-import { charged, createShockwave, SHOCKWAVE, waveShare } from './shockwave.ts';
+import { charged, createShockwave, landingSparks, SHOCKWAVE, waveShare } from './shockwave.ts';
 import { createSlamTongues } from './slam-tongues.ts';
+
+void test('a wet slam scatters steel at the settled weapon tip and falls back for a raised or missing weapon', (): void => {
+  const hits: Vector3[] = [];
+  const weapon: Vector3 = new Vector3(3, 6, 4);
+  const sparks = landingSparks((id: number): Vector3 | null => id === 2 ? weapon : null, (x: number, y: number, z: number): void => {
+    hits.push(new Vector3(x, y, z));
+  });
+  sparks.contact(2, 1, 1, new Color());
+  weapon.y = 2.02;
+  sparks.emit(2);
+  sparks.emit(2);
+  sparks.contact(2, 0, 0, new Color());
+  sparks.clear();
+  sparks.contact(2, 1, 2, new Color());
+  sparks.contact(4, 3, 1, new Color());
+  weapon.y = 5;
+  sparks.emit(2);
+  assert.deepEqual(hits, [new Vector3(3, SHOCKWAVE.scrape, 4), new Vector3(1, SHOCKWAVE.splashLift, 2), new Vector3(3, SHOCKWAVE.splashLift, 1)]);
+});
 
 const QUIET: ParticleSystem = { burst(): void {}, setDensity(): void {}, update(): void {}, clear(): void {} };
 

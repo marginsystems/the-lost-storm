@@ -6,6 +6,7 @@ import { hasStaggerBar } from '../../sim/world/stun.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { StruckJoints } from './body-joints.ts';
+import type { GuardWeight } from './guard-weight.ts';
 import type { TurnSpare } from './root-turn.ts';
 import { turnInWorld } from './root-turn.ts';
 
@@ -17,9 +18,15 @@ export const RECOIL = {
   shove: 0.03,
   shoveMost: 0.25,
   steadyFloor: 0.35,
+  hero: 0.43,
+  anchored: 0.22,
   braced: 0.45,
   start: 0.7,
   kick: 6.5,
+  give: 0.14,
+  deflect: 18.5,
+  openGuard: 0.9,
+  bracedTurn: 0.5,
   rear: 9.5,
   bend: 0.62,
   root: 0.17,
@@ -41,6 +48,7 @@ export interface Blow {
   readonly z: number;
   readonly strength: number;
   readonly pulled?: boolean;
+  readonly deflection?: number;
 }
 
 export type DamageEvent = Extract<WorldEvent, { readonly type: 'damage' }>;
@@ -64,6 +72,16 @@ function pulls(world: World, monster: MonsterState, knockback: number): boolean 
   return knockback < 0 && !hasStaggerBar(world, monster) && !sparedPull(world.content.world.recovery, monster);
 }
 
+export function heroImpact(event: Pick<DamageEvent, 'amount' | 'dealt' | 'crit' | 'direction' | 'skill'>, maxLife: number, anchored: boolean): Blow | null {
+  const length: number = Math.hypot(event.direction.x, event.direction.z);
+  const damage: number = event.dealt ?? event.amount;
+  if (length <= 0 || damage <= 0) return null;
+  const pulled: boolean = event.skill.knockback < 0;
+  const toward: number = (pulled ? -1 : 1) / length;
+  const strength: number = blowStrength(damage, maxLife, event.crit, event.skill.knockback) * (anchored ? RECOIL.anchored : RECOIL.hero);
+  return { x: event.direction.x * toward, z: event.direction.z * toward, strength, pulled };
+}
+
 export function blowOn(world: World, monster: MonsterState, event: Pick<DamageEvent, 'amount' | 'dealt' | 'crit' | 'direction' | 'skill'>): Blow | null {
   const length: number = Math.hypot(event.direction.x, event.direction.z);
   if (length <= 0) return null;
@@ -71,7 +89,12 @@ export function blowOn(world: World, monster: MonsterState, event: Pick<DamageEv
   const toward: number = pulled ? -1 : 1;
   const steady: number = RECOIL.steadyFloor + (1 - RECOIL.steadyFloor) * Math.min(1, Math.max(0, steadiness(monster)));
   const braced: number = monster.action?.phase === 'windup' ? RECOIL.braced : 1;
-  return { x: (event.direction.x / length) * toward, z: (event.direction.z / length) * toward, strength: blowStrength(event.dealt ?? event.amount, monster.maxLife, event.crit, event.skill.knockback) * steady * braced, pulled };
+  const damage: number = event.dealt ?? event.amount;
+  const force: number = blowStrength(damage, monster.maxLife, event.crit, event.skill.knockback);
+  const strength: number = force * steady * braced;
+  const blow: Blow = { x: (event.direction.x / length) * toward, z: (event.direction.z / length) * toward, strength, pulled };
+  if (damage <= 0 || pulled || monster.def.boss === null || monster.def.gear.length === 0 || event.skill.delivery.type !== 'arc') return blow;
+  return { ...blow, deflection: Math.max(0, force - strength) };
 }
 
 export interface BodyRecoil {
@@ -105,7 +128,7 @@ function push(x: Spring, z: Spring, blow: Blow, start: number, kick: number): vo
   z.velocity += blow.z * faster;
 }
 
-export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | 'arms'> & Partial<Pick<StruckJoints, 'lie'>>): BodyRecoil {
+export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | 'arms'> & Partial<Pick<StruckJoints, 'lie'>>, weight?: GuardWeight | null): BodyRecoil {
   const lie: number = joints.lie ?? 0;
   const rootTilt: number = RECOIL.root * (1 + lie * RECOIL.lyingRoot);
   const torso: readonly Loose[] = joints.chest.map(loose);
@@ -113,6 +136,8 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
   const head: Object3D | undefined = joints.head;
   const bendX: Spring = { value: 0, velocity: 0, target: 0 };
   const bendZ: Spring = { value: 0, velocity: 0, target: 0 };
+  const openX: Spring = { value: 0, velocity: 0, target: 0 };
+  const openZ: Spring = { value: 0, velocity: 0, target: 0 };
   const axis: Vector3 = new Vector3();
   const spare: TurnSpare = { q: new Quaternion(), turn: new Quaternion(), v: new Vector3() };
   let lagX: number = 0;
@@ -130,6 +155,7 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
   const swing = (x: number, z: number, yaw: number): number => (x * Math.cos(yaw) - z * Math.sin(yaw)) * lie * RECOIL.lyingYaw;
 
   const restore = (): void => {
+    weight?.restore();
     if (!applied) return;
     for (const part of trailing) part.bone.quaternion.copy(part.beneath);
     for (const part of torso) part.bone.quaternion.copy(part.beneath);
@@ -140,6 +166,10 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
     strike(blow: Blow): void {
       push(bendX, bendZ, blow, RECOIL.start, RECOIL.kick);
       side = -side;
+      if (blow.deflection !== undefined) {
+        push(openX, openZ, { ...blow, strength: blow.deflection }, RECOIL.give, RECOIL.deflect);
+        if (blow.deflection > 0) weight?.strike(blow.x, blow.z, blow.deflection, side);
+      }
     },
     rear: (from: Blow): void => push(bendX, bendZ, from, 0, RECOIL.rear),
     step(dt: number): void {
@@ -148,6 +178,9 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
       springTo(bendZ, 0);
       stepSpring(bendX, dt);
       stepSpring(bendZ, dt);
+      stepSpring(openX, dt);
+      stepSpring(openZ, dt);
+      weight?.step(dt);
       const share: number = -Math.expm1(-dt / RECOIL.follow);
       lagX += (bendX.value - lagX) * share;
       lagZ += (bendZ.value - lagZ) * share;
@@ -156,11 +189,19 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
     apply(yaw: number = 0): void {
       const behindX: number = lagX - bendX.value;
       const behindZ: number = lagZ - bendZ.value;
-      const bent: number = Math.hypot(bendX.value, bendZ.value);
+      const chestX: number = bendX.value + openX.value;
+      const chestZ: number = bendZ.value + openZ.value;
+      const bent: number = Math.hypot(chestX, chestZ);
       if (applied || Math.max(bent, Math.hypot(behindX, behindZ)) < RECOIL.rest) return;
       const each: number = torso.length > 0 ? RECOIL.bend / torso.length : 0;
-      const twist: number = torso.length > 0 ? (bent * side * RECOIL.twist * (1 - lie)) / torso.length : 0;
-      for (const part of torso) turn(part, bendX.value * each, bendZ.value * each, twist + swing(bendX.value, bendZ.value, yaw) * each);
+      const across: number = chestX * Math.cos(yaw) - chestZ * Math.sin(yaw);
+      const torque: number = across + side * (bent - Math.abs(across));
+      const opening: number = Math.hypot(openX.value, openZ.value);
+      const lateral: number = Math.min(1, Math.abs(across) / Math.max(RECOIL.rest, bent));
+      const limit: number = RECOIL.bracedTurn + (RECOIL.openGuard - RECOIL.bracedTurn) * lateral;
+      const twistRate: number = RECOIL.twist + (limit - RECOIL.twist) * Math.min(1, opening / Math.max(RECOIL.rest, bent));
+      const twist: number = torso.length > 0 ? (torque * twistRate * (1 - lie)) / torso.length : 0;
+      for (const part of torso) turn(part, chestX * each, chestZ * each, twist + swing(bendX.value, bendZ.value, yaw) * each);
       for (const part of trailing) {
         const loosely: number = part.bone === head ? RECOIL.whip : RECOIL.arms;
         const past: number = part.bone === head ? 1 : -1;
@@ -169,7 +210,9 @@ export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | '
       applied = true;
     },
     reset(): void {
+      weight?.reset();
       bendX.value = bendX.velocity = bendZ.value = bendZ.velocity = 0;
+      openX.value = openX.velocity = openZ.value = openZ.velocity = 0;
       lagX = lagZ = 0;
     },
     pitch: (yaw: number): number => (bendX.value * Math.sin(yaw) + bendZ.value * Math.cos(yaw)) * rootTilt,

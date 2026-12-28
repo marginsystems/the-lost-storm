@@ -1,6 +1,7 @@
 import { ownerFinish } from './encounter-finish.ts';
 import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
-import type { Scene } from 'three';
+import type { Scene, Vector3 } from 'three';
+import { leavePalm, lightClockHand, type CastPalm } from './clock-cast.ts';
 import { Color, Group, Mesh } from 'three';
 import type { ProjectileDelivery } from '../../sim/content/types.ts';
 import type { VfxBody, VfxImpact } from '../../sim/content/vfx-types.ts';
@@ -21,6 +22,7 @@ import { quarterHand } from './quarter-hand.ts';
 import type { ShotTail, TailTone } from './shot-bodies.ts';
 import { isSolid, noseOf, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
 import type { ShotLanding } from './shot-dust.ts';
+import type { SkillBounceLight } from './skill-lights.ts';
 import { followSceneLight } from './solid-light.ts';
 import type { Landing, SpentShots } from './spent-shots.ts';
 import { createSpentShots, landingOf, SPENT_SHOTS, staysAfter } from './spent-shots.ts';
@@ -147,6 +149,7 @@ export function tailTone(body: VfxBody, color: Color, tint: ShotTint | null, lig
 
 export interface ProjectileViewDeps {
   readonly scene: Scene;
+  readonly castPalm?: CastPalm;
   readonly kit: EffectKit;
   readonly waves: GhostWaves;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
@@ -159,6 +162,7 @@ export interface ProjectileViewDeps {
 }
 
 export interface ProjectileViews {
+  readonly handLights: readonly SkillBounceLight[];
   spawn(projectile: ProjectileState, world?: World): void;
   end(event: ShotEnd, world: World): void;
   update(dt: number, world: World): void;
@@ -167,6 +171,7 @@ export interface ProjectileViews {
 
 interface ProjectileView {
   readonly mesh: Mesh | Group;
+  palm?: Vector3;
   readonly solid: Mesh | null;
   readonly tail: ShotTail | null;
   readonly body: VfxBody;
@@ -209,6 +214,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
   const torn: TornStones = createTornStones({ scene, height: PROJECTILE_VIEWS.height, sizeOf, colorOf, landed, still });
   const views: Map<number, ProjectileView> = new Map<number, ProjectileView>();
   const flights: Map<number, number> = new Map<number, number>();
+  const handLights: SkillBounceLight[] = [];
 
   const viewOf = (projectile: ProjectileState, world?: World): ProjectileView | null => {
     const vfx = projectile.skill.vfx;
@@ -217,8 +223,11 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     if (existing !== undefined) return existing;
     const tint: ShotTint | null = tintOf(projectile.id);
     const color: Color = tint?.glow ?? colorOf(vfx.color);
-    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true || (projectile.team === 'monster' && ownerFinish(world, projectile.ownerId, 'projectile')?.clockHand === true);
+    const raised: boolean = projectile.team === 'monster' && ownerFinish(world, projectile.ownerId, 'projectile')?.clockHand === true;
+    const hand: boolean = raised || SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true;
     const view: ProjectileView = hand ? bare(quarterHand(color), vfx.body, color) : vfx.style === 'firebird' ? bare(birdOf(vfx.light), vfx.body, color) : bodied(projectile, vfx.body, color, tint);
+    const palm = raised && !projectile.echo ? deps.castPalm?.(projectile.ownerId) : null;
+    if (palm !== undefined && palm !== null) view.palm = palm.clone();
     view.mesh.rotation.y = facingOf(projectile.direction);
     scene.add(view.mesh);
     views.set(projectile.id, view);
@@ -265,6 +274,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
   };
 
   return {
+    handLights,
     spawn(projectile: ProjectileState, world?: World): void {
       viewOf(projectile, world);
       const look = projectile.skill.vfx.wave;
@@ -300,6 +310,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       flashLight(event.pos.x, PROJECTILE_VIEWS.hitLightHeight, event.pos.z, color, PROJECTILE_VIEWS.hitLight);
     },
     update(dt: number, world: World): void {
+      handLights.length = 0;
       lightShots();
       spent.update(dt, still());
       torn.update(dt, world);
@@ -320,6 +331,10 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
         if (view === null) continue;
         const drop: number = view.tail === null ? 0 : fly(view, view.tail, projectile, world.time, dt);
         view.mesh.position.set(projectile.pos.x, floorUp(projectile.pos.x, flying - drop, projectile.pos.z), projectile.pos.z);
+        if (view.palm !== undefined) {
+          leavePalm(view.mesh, projectile, view.palm);
+          handLights.push(lightClockHand(view.mesh, projectile, still()));
+        }
         if (vfx.style === 'firebird' && view.mesh instanceof Mesh) {
           beatWings(view.mesh, world.time, projectile.id);
           const side: number = projectile.id % 2 === 0 ? 1 : -1;
@@ -327,14 +342,17 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
           const rz: number = -projectile.direction.x * side * PROJECTILE_VIEWS.firebirdWingSpan;
           spray(projectile.pos.x + rx, flying, projectile.pos.z + rz, view.color, 1, FLIGHT_SPRAY);
         }
-        if (vfx.trail > 0) kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);
-        else spray(projectile.pos.x, flying, projectile.pos.z, view.color, PROJECTILE_VIEWS.flightMotes, FLIGHT_SPRAY);
+        const { x, y, z } = view.mesh.position;
+        const up: number = view.palm === undefined ? flying : y - liftHere(x, z);
+        if (vfx.trail > 0) kit.carry(projectile.id, x, up, z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);
+        else spray(x, up, z, view.color, PROJECTILE_VIEWS.flightMotes, FLIGHT_SPRAY);
       }
     },
     clear(): void {
       for (const view of views.values()) disposeObject(view.mesh);
       views.clear();
       spent.clear();
+      handLights.length = 0;
       torn.clear();
       flights.clear();
     },

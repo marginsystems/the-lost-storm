@@ -8,7 +8,7 @@
     { "id": "first_to_stop", "blowsOnly": true, "danger": "#ff5f4a", "echo": "#dcecf6" },
     { "id": "the_loom", "blowsOnly": true, "danger": "#ff6040", "echo": "#ffe2ad" },
     { "id": "the_seeker", "blowsOnly": true, "danger": "#ff5a3c", "echo": "#ffc766" },
-    { "id": "sluice_warden", "blowsOnly": true, "danger": "#ff6238", "echo": "#8fe8cf" },
+    { "id": "sluice_warden", "zoneLight": true, "blowsOnly": true, "danger": "#ff6238", "echo": "#8fe8cf" },
     { "id": "crossing_marshal", "blowsOnly": true, "danger": "#ff6134", "echo": "#ffd073" },
     { "id": "threshold_custodian", "blowsOnly": true, "danger": "#ff5834", "echo": "#ffe08a" },
     { "id": "the_usurper", "blowsOnly": true, "danger": "#ff5a34", "echo": "#ffae6a" },

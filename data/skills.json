@@ -145,7 +145,7 @@
     "stagger": 0,
     "shake": 0,
     "hitStop": 0,
-    "vfx": { "style": "roll", "color": "#8a7a62", "cue": "none", "shadow": { "color": "#5a2fc0", "strength": 0.9 } }
+    "vfx": { "style": "roll", "color": "#8a7a62", "cue": "none", "shadow": { "color": "#b5d5e4", "strength": 0.29 } }
   },
   {
     "id": "volatile_burst",

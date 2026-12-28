@@ -27,6 +27,13 @@ function fastest(motes: readonly Mote[]): number {
   return Math.max(...motes.map((mote: Mote): number => Math.hypot(mote.vx, mote.vz)));
 }
 
+void test('the flash and both showers start together on steel even on a large armoured target', (): void => {
+  const contact = { x: 4.3, y: 0.88, z: 7.6 };
+  const motes = hit('armour', { contact, girth: 0.7 });
+  assert.ok(motes.length > 2);
+  for (const mote of motes) assert.deepEqual([mote.x, mote.y, mote.z], [contact.x, contact.y, contact.z]);
+});
+
 void test('every kind of body answers a hit with one flash and matter of its own colour', (): void => {
   const looks: Set<string> = new Set<string>();
   for (const material of BODY_MATERIALS) {
@@ -37,6 +44,15 @@ void test('every kind of body answers a hit with one flash and matter of its own
     looks.add(matter.map((mote: Mote): string => mote.color.toString(16)).join());
   }
   assert.equal(looks.size, BODY_MATERIALS.length);
+});
+
+void test('the steel impact leaves room to see the blade between the sparks', (): void => {
+  const plate = hit('armour')[0];
+  const body = hit('flesh')[0];
+  assert.ok(plate !== undefined && body !== undefined);
+  assert.ok(plate.size > 0 && plate.size < body.size);
+  assert.ok(plate.glow > 0 && plate.glow < body.glow);
+  assert.equal(plate.life, body.life);
 });
 
 void test('armour throws the most sparks', (): void => {

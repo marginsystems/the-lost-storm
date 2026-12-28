@@ -4,6 +4,30 @@ import { Color, Group } from 'three';
 import { KIT } from './effect-kit.ts';
 import { createFlashLights } from './flash-lights.ts';
 
+void test('reflected steel light follows the same envelope as its source and vanishes when reclaimed', (): void => {
+  const pool = createFlashLights(new Group(), 1);
+  const reflect = { color: '#ffd49d', radius: 3.5, gain: 1.7 };
+  const casting = [{ x: 1, y: 2, z: 3, color: '#0055ee', strength: 1, radius: 2 }];
+  const flash = (): void => pool.flash(3, 1, 2, new Color(reflect.color), 4, KIT.flashRise, 20, reflect);
+  flash();
+  assert.equal(pool.withBounce(casting), casting);
+  pool.update(KIT.flashRise);
+  assert.deepEqual(pool.withBounce(casting), [...casting, { x: 3, y: 1, z: 2, color: reflect.color, strength: 4 * reflect.gain, radius: reflect.radius }]);
+  assert.equal(casting.length, 1);
+  pool.update(0.1);
+  const echo = pool.withBounce(casting)[1];
+  assert.ok(echo && echo.strength > 0 && echo.strength < 1);
+  pool.flash(5, 2, 2, new Color(0xffffff), 6, KIT.flashRise);
+  pool.update(KIT.flashRise);
+  assert.equal(pool.withBounce(casting), casting);
+  pool.clear();
+  flash();
+  pool.update(KIT.flashRise);
+  assert.equal(pool.withBounce(casting).length, 2);
+  pool.clear();
+  assert.equal(pool.withBounce(casting), casting);
+});
+
 void test('a flash rises from dark over its rise, peaks, then decays, and the pool never grows past its lights', (): void => {
   const parent: Group = new Group();
   const flashes = createFlashLights(parent, 2);

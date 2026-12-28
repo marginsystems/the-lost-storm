@@ -7,7 +7,9 @@ import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { bodyStep, type ActorPose, type ActorView, type SyncOptions } from './actor-pose.ts';
 import { bodyJoints, struckJoints } from './body-joints.ts';
 import { createChestDraw, type ChestDraw, type ChestPull } from './chest-draw.ts';
+import { chargeStride, type ChargeStride } from './charge-stride.ts';
 import { leaveTread } from './heavy-tread.ts';
+import { slamBlade, type SlamBlade } from './slam-blade.ts';
 import { pivotOf, turnAbout } from './turn-about.ts';
 
 export const BODY_GATHER = {
@@ -87,6 +89,8 @@ export function gathering(view: ActorView, scale: number): ActorView {
   const { gather: look } = rig.def;
   if (look === undefined) return view;
   const chest: ChestDraw = createChestDraw(struckJoints(rig.root, rig.def.flex, bodyJoints(rig.root, rig.def.bodyParts)));
+  let stride: ChargeStride | null | undefined;
+  let slam: SlamBlade | null = null;
   const turn: Euler = rig.root.rotation;
   const middle: number = pivotOf(rig.def, scale);
   const amount: Spring = { value: 0, velocity: 0, target: 0 };
@@ -95,6 +99,8 @@ export function gathering(view: ActorView, scale: number): ActorView {
   let springing: number = 0;
 
   const letGo = (): void => {
+    slam?.restore();
+    slam = null;
     winding = null;
     springing = 0;
     springTo(amount, 0);
@@ -143,7 +149,9 @@ export function gathering(view: ActorView, scale: number): ActorView {
   return {
     ...view,
     startAction(animation: string, windup: number, recovery: number, coiled?: boolean): boolean {
+      slam?.restore();
       const played: boolean = view.startAction(animation, windup, recovery, coiled);
+      if (played) slam = coiled === true && rig.clips.actions.get(animation)?.clip.name === 'Sword_Slam_Charged' ? slamBlade(rig, scale) : null;
       if (windup > BODY_GATHER.lead) {
         winding = { windup, most: gatherMost(windup) };
         elapsed = 0;
@@ -166,10 +174,18 @@ export function gathering(view: ActorView, scale: number): ActorView {
       view.revive();
     },
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
+      slam?.restore();
       chest.restore();
+      stride?.restore();
       view.sync(dt, actor, options);
       advance(bodyStep(dt, actor), actor, options);
+      if (actor.chargeDistance !== undefined && actor.leap !== undefined && options.seen && actor.deadTime <= 0) {
+        if (stride === undefined) stride = chargeStride(rig.model, rig.clips.run, rig.clips.gaits);
+        stride?.apply(actor.leap, actor.chargeDistance, options.reducePhysiqueMotion === true);
+      }
       if (amount.value !== 0) pose(options);
+      if (!actor.busy) slam = null;
+      slam?.apply(options.floor, actor.leap, bodyStep(dt, actor), options.seen);
     },
   };
 }

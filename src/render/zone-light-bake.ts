@@ -7,7 +7,7 @@ import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
 import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
 import { SHAFT_UNIFORMS } from './causeway.ts';
-import { MOVING_SHAFT_LIGHT, SHAFT_HEAD } from './causeway-shader.ts';
+import { MOVING_SHAFT_LIGHT, SHAFT_HEAD, shadowShafts } from './causeway-shader.ts';
 import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_SHADE, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
 
 export const ZONE_LIGHT = {
@@ -111,6 +111,7 @@ export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUnif
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${FRAGMENT_HEAD}\n${landscape ? '' : SHAFT_HEAD}\n${SKILL_LIGHT_FRAGMENT_HEAD}\nvoid main() {`)
     .replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${landscape ? '' : MOVING_SHAFT_LIGHT}\n${SKILL_LIGHT_FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
+  shader.fragmentShader = shadowShafts(shader.fragmentShader);
 }
 
 const patched: WeakSet<MeshStandardMaterial> = new WeakSet<MeshStandardMaterial>();

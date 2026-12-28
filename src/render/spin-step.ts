@@ -42,7 +42,7 @@ export function createSpinStep(root: Object3D, left: boolean, mage: boolean, sca
   const foot = bone('foot', 'foot');
   const toe = bone('ball', 'toe');
   if (!hip || !knee || !foot || !toe) return null;
-  const leg: StrideLeg = strideLeg(hip, knee, foot);
+  const leg: StrideLeg = strideLeg(hip, knee, foot, 'steer');
   const point = new Vector3();
   const target = new Vector3();
   const last = new Vector3();

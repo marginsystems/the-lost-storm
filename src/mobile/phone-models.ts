@@ -8,6 +8,7 @@ export const PHONE_COPIED: readonly string[] = [
   'models/cave/rock_chunk_a.glb',
   'models/cave/rock_chunk_b.glb',
   'models/cave/scree_shards.glb',
+  'models/creatures/golem.glb',
   'models/props/axe.glb',
   'models/props/barrel.glb',
   'models/props/basket.glb',

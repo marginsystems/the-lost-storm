@@ -68,6 +68,8 @@ const EMBER: Color = new Color(0xff8a2e);
 const TELEGRAPH: Color = new Color(0xc65a4a);
 const SPARK: Color = new Color(0xffc070);
 const ECHO_GLOW: Color = new Color(0xe6d4a3);
+const ECHO_BRASS: Color = new Color(0xcf8538);
+const ECHO_SWEEP: Partial<BurstOptions> = { speed: { min: 1.6, max: 4.2 }, lift: { min: 0.1, max: 1.2 }, life: { min: 0.13, max: 0.29 }, size: { min: 0.08, max: 0.17 }, gravity: 5, drag: 3.8, spread: 0.95, jitter: 0.21 };
 const ECHO_SPRAY: Partial<BurstOptions> = { speed: { min: 1.2, max: 4.5 }, lift: { min: 0.8, max: 3.4 }, life: { min: 0.24, max: 0.52 }, size: { min: 0.18, max: 0.42 }, gravity: 0.6, drag: 2.1, spread: 1.4, jitter: 0.35 };
 const REVIVE_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.1 }, lift: { min: 1.8, max: 5.4 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.18, max: 0.44 }, gravity: -0.6, drag: 1.4, jitter: 0.55 };
 const REVIVE_THREAD_SPRAY: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min: 0.4, max: 1.4 }, life: { min: 0.3, max: 0.6 }, size: { min: 0.14, max: 0.28 }, gravity: -0.4, drag: 1.8, jitter: 0.14 };
@@ -121,9 +123,10 @@ export function handleEchoBurst(kit: EffectBurstKit, event: Extract<WorldEvent, 
   const delivery = event.skill.delivery;
   if (delivery.type === 'projectile') return;
   const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.type === 'arc' ? delivery.reach * EFFECT_BURSTS.echoArcScale : EFFECT_BURSTS.echoMinRadius;
-  const color: Color = ECHO_GLOW;
+  const sweep: boolean = event.team === 'monster' && delivery.type === 'arc';
+  const color: Color = sweep ? ECHO_BRASS : ECHO_GLOW;
   kit.ring(event.origin.x, event.origin.z, radius, color.clone().multiplyScalar(EFFECT_BURSTS.echoRingGlow), EFFECT_BURSTS.echoRingTime);
-  kit.spray(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoSparks, { ...ECHO_SPRAY, dirX: event.direction.x, dirZ: event.direction.z });
+  kit.spray(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoSparks, { ...(sweep ? ECHO_SWEEP : ECHO_SPRAY), dirX: event.direction.x, dirZ: event.direction.z });
   kit.flashLight(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoLight);
 }
 

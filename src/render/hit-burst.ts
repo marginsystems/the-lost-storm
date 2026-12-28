@@ -3,7 +3,7 @@ import { BufferAttribute, Color, DoubleSide, DynamicDrawUsage, InstancedBufferGe
 import { CHIP_FACETS, CHIP_FRAGMENT, CHIP_VERTEX } from './chip-facets.ts';
 import type { Contact, Mote, MoteKind } from './hit-matter.ts';
 import { motesOf } from './hit-matter.ts';
-import { SOLID_LIGHT } from './solid-light.ts';
+import { SOLID_LIGHT, SOLID_LIGHT_READ } from './solid-light.ts';
 import { liftHere } from './terrain-lift.ts';
 import { skipRainMirror } from './rain-mirror.ts';
 
@@ -29,6 +29,7 @@ const STRIDE: number = 20;
 const LEAST_DRAG: string = '0.0001';
 
 const KINDS: Readonly<Record<MoteKind, number>> = { streak: 0, flash: 1, puff: 2 };
+const WATER: number = 3;
 
 const VERTEX: string = `
 attribute vec2 corner;
@@ -84,7 +85,7 @@ void main() {
   float nearer = 0.0;
   if (iLook.w == 0.0 && vChip > 0.5) {
     offset = chipCorner(corner, vTurn, share) * size;
-  } else if (iLook.w == 0.0) {
+  } else if (iLook.w == 0.0 || iLook.w == ${WATER.toFixed(1)}) {
     float reach = size + min(${HIT_BURST.longest.toFixed(2)}, pace * iMove.z);
     offset = along * (corner.y - 1.0) * reach + across * corner.x * size;
   } else if (iLook.w == 1.0) {
@@ -127,6 +128,15 @@ void main() {
     float seed = floor(vShare.z * ${CHIP_FACETS.seeds.toFixed(1)} + 0.5);
     shape = chipShape(vCorner, seed);
     light = chipLight(vCorner, vTurn, seed);
+  } else if (vShare.y == ${WATER.toFixed(1)}) {
+    ${SOLID_LIGHT_READ}
+    vec2 p = vCorner;
+    float width = 0.74 + 0.26 * p.y;
+    float edge = abs(p.x) / width;
+    float drop = edge * edge + p.y * p.y;
+    float gleam = smoothstep(0.18, 0.9, dot(p, vTurn)) * (1.0 - drop * 0.4);
+    light = vec3(0.38) + 0.38 * skyLight + 0.22 * groundLight + gleam * (vec3(0.86) + 0.32 * keyLight);
+    shape = (1.0 - smoothstep(0.25, 1.0, drop)) * (1.0 - smoothstep(0.62, 1.0, share));
   } else if (vShare.y == 0.0) {
     float head = vCorner.y * 0.5 + 0.5;
     float round = clamp((head - ${(1 - HIT_BURST.dropHead).toFixed(2)}) / ${HIT_BURST.dropHead.toFixed(2)}, 0.0, 1.0);
@@ -236,6 +246,8 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
 
   const write = (mote: Mote, lift: number): number => {
     tint.set(mote.color).multiplyScalar(mote.glow);
+    const landing: number = landsAfter(mote);
+    const life: number = mote.water ? landing : mote.life;
     const slot: number = cursor;
     const at: number = slot * STRIDE;
     data[at] = mote.x;
@@ -245,11 +257,11 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     data[at + 4] = mote.vx;
     data[at + 5] = mote.vy;
     data[at + 6] = mote.vz;
-    data[at + 7] = landsAfter(mote);
+    data[at + 7] = landing;
     data[at + 8] = time.value;
-    data[at + 9] = mote.life;
+    data[at + 9] = life;
     data[at + 10] = mote.size;
-    data[at + 11] = KINDS[mote.kind];
+    data[at + 11] = mote.water ? WATER : KINDS[mote.kind];
     data[at + 12] = tint.r;
     data[at + 13] = tint.g;
     data[at + 14] = tint.b;
@@ -258,10 +270,10 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     data[at + 17] = mote.gravity;
     data[at + 18] = mote.stretch;
     data[at + 19] = random() * 40;
-    until[slot] = time.value + mote.life;
+    until[slot] = time.value + life;
     cursor = (slot + 1) % HIT_BURST.capacity;
     if (slot + 1 > used) used = slot + 1;
-    last = Math.max(last, time.value + mote.life);
+    last = Math.max(last, time.value + life);
     return slot;
   };
 

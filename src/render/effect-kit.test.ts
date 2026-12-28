@@ -64,6 +64,10 @@ void test('a glow lights the place of a hit and throws nothing, for a hit whose 
   kit.glow(0, 0, BLUE, HIT.flash, 0.5);
   assert.deepEqual(record.bursts, []);
   assert.deepEqual(flashes, [KIT.impactLight * 0.5]);
+  kit.glow(0, 0, BLUE, HIT.flash, 0.5, { x: 1, z: 0 });
+  assert.deepEqual(flashes, [KIT.impactLight * 0.5, KIT.impactLight * 0.5 * KIT.bodyLightShare]);
+  const share: number = must(flashes[1], 'blade light') / must(flashes[0], 'unobstructed light');
+  assert.ok(share > 0 && share < 0.5);
 });
 
 void test('an impact sprays its sparks scaled by the budget, flashes a light, and a delayed one waits for its time', (): void => {

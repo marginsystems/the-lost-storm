@@ -1,5 +1,6 @@
 import type { Color, IUniform } from 'three';
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, NoColorSpace, Vector4 } from 'three';
+import { MONSTER_FINISHES } from '../../sim/content/encounter-looks.ts';
 import { areaOf } from '../../sim/world/areas.ts';
 import type { AreaState, PlayerState, ProjectileState, World } from '../../sim/world/types.ts';
 import { isFlying } from './flight-fx.ts';
@@ -9,6 +10,7 @@ export const SKILL_LIGHTS = {
   slots: 8,
   mobileSlots: 4,
   lutSize: 64,
+  dial: { radius: 6.5, gain: 3.2, height: 1.28, reach: 15, fade: 4, rise: 0.55 },
   falloffKnee: 4.5,
   verticalScale: 1.35,
   auraReach: 6,
@@ -363,8 +365,24 @@ export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS
   return out;
 }
 
-export function syncSkillLights(world: World, colorOf: (hex: string) => Color, maxSlots: number = SKILL_LIGHTS.slots): number {
-  const lights: readonly SkillBounceLight[] = collectSkillLights(world, maxSlots, EMBERS);
+export function syncSkillLights(world: World, colorOf: (hex: string) => Color, maxSlots: number = SKILL_LIGHTS.slots, palms: readonly SkillBounceLight[] = []): number {
+  const lights: SkillBounceLight[] = collectSkillLights(world, maxSlots, EMBERS);
+  for (const light of palms) if (lights.length < maxSlots) lights.push(light);
+  if (lights.length < maxSlots) {
+    const dial = SKILL_LIGHTS.dial;
+    for (const monster of world.monsters) {
+      if (!monster.alive || monster.yielded || monster.def.boss === null) continue;
+      const finish = MONSTER_FINISHES.get(monster.def.id);
+      if (finish?.clockHand !== true) continue;
+      const { x, z } = monster.pos;
+      const distance: number = Math.hypot(x - world.player.pos.x, z - world.player.pos.z);
+      const near: number = smoothShare((dial.reach - distance) / dial.fade);
+      const rise: number = 1 - smoothShare(monster.spawnTime / dial.rise);
+      if (near * rise <= 0) continue;
+      lights.push({ x, y: floorUp(x, dial.height, z), z, radius: dial.radius, color: finish.echo, strength: dial.gain * near * rise });
+      break;
+    }
+  }
   const count: number = Math.min(SKILL_LIGHTS.slots, lights.length);
   for (let index: number = 0; index < count; index += 1) {
     const light: SkillBounceLight | undefined = lights[index];

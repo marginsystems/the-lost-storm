@@ -1,8 +1,9 @@
 import { Bone, BufferGeometry, Color, Float32BufferAttribute, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import type { MonsterDef } from '../../sim/content/types.ts';
+import { forgeDialHelm } from './gate-aureole.ts';
 
-type Form = 'tusk' | 'rime' | 'loom' | 'eclipse' | 'wing' | 'spire' | 'fork' | 'dial' | 'thorn' | 'quill' | 'bell';
+type Form = 'tusk' | 'rime' | 'loom' | 'eclipse' | 'wing' | 'spire' | 'fork' | 'dial' | 'thorn' | 'quill' | 'bell' | 'coronet';
 type Enemy = Pick<MonsterDef, 'id' | 'rig' | 'faction' | 'boss'>;
 interface Crest {
   readonly form: Form;
@@ -62,7 +63,7 @@ export const BOSSES: ReadonlyMap<string, Crest> = new Map([
   ['sluice_warden', design('fork', '#479c91', '#69ffd8', 3, 0.32, 0.27)],
   ['crossing_marshal', design('wing', '#b78a53', '#ff683d', 5, 0.43, 0.31)],
   ['threshold_custodian', design('spire', '#9984ad', '#d385ff', 3, 0.29, 0.44)],
-  ['timekeeper_gatekeeper', design('spire', '#dfab63', '#ffc34c', 4, 0.26, 0.25)],
+  ['timekeeper_gatekeeper', design('coronet', '#709bd0', '#a7dff0', 3, 0.25, 0.29)],
   ['stormcaller_rival', design('thorn', '#617fac', '#6dcbff', 3, 0.39, 0.35)],
   ['sundercoil', design('wing', '#a2b357', '#d5ff36', 4, 0.37, 0.23)],
   ['timekeeper_reclaimer', design('dial', '#f1cc7b', '#52e9ff', 12, 0.32, 0.34)],
@@ -141,6 +142,16 @@ export function forgeCrest(c: Crest, face: number | null = null): BufferGeometry
     sweep((t: number): Vector3 => V(Math.cos(t * Math.PI * 2) * size, Math.sin(t * Math.PI * 2) * size, z), (): number => width, tone, f.arcSteps, tone === gem);
   };
   const { span, height, count, form } = c;
+  if (form === 'coronet') {
+    forgeDialHelm((a: Vector3, b: Vector3, tip: Vector3, tint: Color): void => {
+      for (const p of [a, b, tip]) {
+        faces.push(fire.length);
+        points.push(p.x, p.y, p.z);
+        colours.push(tint.r, tint.g, tint.b);
+        fire.push(0);
+      }
+    }, f.mount, f.back);
+  }
   if (form === 'dial' || form === 'eclipse') {
     arc(span * f.ring, 0, f.ridge, dark);
     arc(span * f.ring, f.ridge, f.needle, gem);
@@ -174,6 +185,7 @@ export function forgeCrest(c: Crest, face: number | null = null): BufferGeometry
           case 'quill': x = span * (f.sweep + u * f.lift); bend = -f.depth; break;
           case 'wing': x = span * (1 - u * f.flare); y -= u * f.mount; break;
           case 'bell': x = span * (f.lean + u * f.glaze); y *= f.lift; bend = f.gap; break;
+          case 'coronet':
           case 'spire': x = span * (f.low + u * f.core); break;
         }
         const tip: Vector3 = at(x, y, -f.depth);

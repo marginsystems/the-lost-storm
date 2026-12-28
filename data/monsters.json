@@ -1664,8 +1664,9 @@
   {
     "id": "timekeeper_gatekeeper",
     "name": "The Reckoner",
-    "rig": "timekeeper",
-    "bodyMaterial": "flesh",
+    "rig": "timekeeper_figure",
+    "mantle": "dial",
+    "bodyMaterial": "armour",
     "faction": "timekeepers",
     "scale": 1.38,
     "radius": 0.5,
@@ -1691,9 +1692,11 @@
       "keeper_blade"
     ],
     "wear": [
-      "keeper_robe",
+      "blackened_plate",
       "lens_mask",
-      "keeper_gloves"
+      "iron_vambraces",
+      "iron_greaves",
+      "iron_sabatons"
     ],
     "boss": {
       "title": "Timekeeper",

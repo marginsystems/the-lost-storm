@@ -13,6 +13,7 @@ export const PUDDLES = {
   edge: 0.035,
   bank: 0.07,
   deep: 0.045,
+  sheet: 1,
   bed: 0.08,
   rise: 0.24,
   lobes: [
@@ -36,10 +37,11 @@ export const WAKE = {
   impact: 1.85,
   life: 1.42,
   ease: 0.065,
-  speed: 1.16,
+  speed: 1.36,
+  carry: 2.65,
   shift: 0.075,
-  envelope: 6.8,
-  frequency: 33,
+  envelope: 5.2,
+  frequency: 24,
   least: 0.04,
   tilt: 0.21,
   fadeFrom: 1.1,
@@ -89,13 +91,17 @@ export function pressRain(x: number, z: number, dirX: number, dirZ: number, time
   cursor = (cursor + 2) % RAIN_STEPS.length;
 }
 
-export function disturbWater(zone: ZoneDef, x: number, z: number, dirX: number, dirZ: number, time: number, strength: number): boolean {
+export function waterAt(zone: ZoneDef, x: number, z: number): number | null {
   const wet: number = zone.weather.wet;
-  if (wet <= PUDDLES.wetFrom || zone.kind === 'void' || Math.abs(liftAt(zone, x, z)) >= PUDDLES.bed) return false;
+  if (wet <= PUDDLES.wetFrom || zone.kind === 'void' || Math.abs(liftAt(zone, x, z)) >= PUDDLES.bed) return null;
   const surface: string | null = surfaceAt(zone, x, z);
-  if (surface === null) return false;
-  const sheet: boolean = WATER_SHEETS.has(surface);
-  const depth: number = puddleDepth(x, z, wet);
-  if (sheet || depth >= -PUDDLES.edge || zone.terrain !== null) pressRain(x, z, dirX, dirZ, time, strength);
-  return sheet || (wet >= PUDDLES.wetFull && depth > PUDDLES.deep);
+  if (surface === null) return null;
+  return WATER_SHEETS.has(surface) ? PUDDLES.sheet : puddleDepth(x, z, wet);
+}
+
+export function disturbWater(zone: ZoneDef, x: number, z: number, dirX: number, dirZ: number, time: number, strength: number): boolean {
+  const depth: number | null = waterAt(zone, x, z);
+  if (depth === null) return false;
+  if (depth >= -PUDDLES.edge || zone.terrain !== null) pressRain(x, z, dirX, dirZ, time, strength);
+  return depth === PUDDLES.sheet || (zone.weather.wet >= PUDDLES.wetFull && depth > PUDDLES.deep);
 }

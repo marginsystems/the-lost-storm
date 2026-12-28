@@ -34,13 +34,28 @@ void test('every shipped skill produces finite airborne trails and leaves the ba
       const area = must(placeArea(world, offenceOf(boss), skill, ARENA_CENTRE), skill.id);
       trails.take({ type: 'area', area, stage: 'start', hits: 0 }, world);
     } else trails.take(release(skill, boss.id), world);
-    trails.update(0.24, false);
+    trails.update(skill.delivery.type === 'arc' && !throwsLight(skill) ? 0.075 : 0.24, false);
     assert.equal(trails.mesh.visible, true, skill.id);
     const geometry = trails.mesh.geometry;
     for (const attr of Object.values(geometry.attributes)) assert.ok(attr.array.every(Number.isFinite), skill.id);
     trails.update(1, false);
     assert.equal(geometry.drawRange.count, 0);
   }
+});
+
+void test('a physical boss sweep leaves one low edge and clears before the next recovery step', (): void => {
+  const world = arena(6, loadContent());
+  const trails = createSpellTrails(new Scene());
+  const boss = place(world, 'unfinished_colossus', ARENA_CENTRE);
+  const skill = must(world.content.skills.get('gate_replay'), 'sweep');
+  trails.take(release(skill, boss.id), world);
+  trails.update(0.075, false);
+  const { geometry } = trails.mesh;
+  assert.equal(geometry.drawRange.count, 12 * 6);
+  const positions = geometry.getAttribute('position');
+  for (let i = 0; i < 26; i++) assert.ok(positions.getY(i) > 0.5 && positions.getY(i) < 1);
+  trails.update(0.09, false);
+  assert.equal(trails.mesh.visible, false);
 });
 
 void test('a delayed mark waits for detonation and a boss displaces ordinary hits in a full mobile batch', (): void => {

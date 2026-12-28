@@ -49,6 +49,21 @@ void test('a stronger hit arriving mid-fall blends smoothly toward the new direc
   assert.ok(Math.abs(peak.zoomScale - (1 + CAMERA_ACCENT.hitPullback)) < 1e-9);
 });
 
+void test('the first and last frames of recoil ease in and out of the punch at display cadence', (): void => {
+  const struck = triggerHitAccent(stillAccent(), 1, 1, 0);
+  for (const hz of [60, 120]) {
+    let offset: number = 0;
+    let velocity: number = 0;
+    for (let frame = 1; frame <= hz * CAMERA_ACCENT.hitTotal; frame++) {
+      const shift: number = sampleAccent(stepAccent(struck, frame / hz)).shiftX;
+      const step: number = (shift - offset) / CAMERA_ACCENT.hitShift;
+      assert.ok(Math.abs(step - velocity) < 0.31 * 60 / hz);
+      velocity = step;
+      offset = shift;
+    }
+  }
+});
+
 void test('a kick is at its peak within three frames and mostly gone in a fifth of a second', (): void => {
   const struck = triggerHitAccent(stillAccent(), 1, 1, 0);
   assert.ok(sampleAccent(stepAccent(struck, 3 / 60)).shiftX > CAMERA_ACCENT.hitShift * 0.99);

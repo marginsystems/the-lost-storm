@@ -246,7 +246,7 @@ The creatures, each a body and its own clips on its own skeleton:
 | `public/models/animations/serpent/Snake_Attack.glb`, `public/models/animations/serpent/Snake_Idle.glb`, `public/models/animations/serpent/Snake_Walk.glb` | The viper watches from a low S-curve, slithers with a wave down the spine, and opens its jaw during the strike | Original animation authored with `blender/build_cave_serpent.py` | CC0 1.0 |
 | `public/models/creatures/sundercoil.glb` | Sundercoil, a fork-necked Hourfall viper with two jaw hinges, two pairs of folding fangs, and a copper collar | Original mesh and pigment authored with `blender/build_cave_serpent.py --twin`, `blender/serpent_fork.py` and `blender/serpent_skin.py` | CC0 1.0 |
 | `public/models/animations/sundercoil/Snake_Idle.glb`, `public/models/animations/sundercoil/Snake_Walk.glb`, `public/models/animations/sundercoil/Snake_Attack.glb`, `public/models/animations/sundercoil/Snake_Spit.glb`, `public/models/animations/sundercoil/Snake_Crush.glb` | Sundercoil’s watch, slither, bite, venom spit and coil slam | Original animation authored with the body in Blender | CC0 1.0 |
-| `public/models/creatures/golem.glb` | The Golem body, its colour materials and its skeleton, with no clips and no texture | "Goleling" by Quaternius on Poly Pizza (https://poly.pizza/m/71gomWolax), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/creatures/golem.glb` | The Golem’s chiseled shell and original skeleton, with a 1024 px atlas for the carved stone shell, patinated wings and brass inlay | ["Goleling" by Quaternius](https://poly.pizza/m/71gomWolax) from the Ultimate Monsters Bundle, with [Dark Rock 02 by Amal Kumar](https://polyhaven.com/a/dark_rock_02) and [Rusty Metal 02 by Rob Tuytel](https://polyhaven.com/a/rusty_metal_02) from Poly Haven. The Lost Storm’s sculpt reshapes the original shell, visor and eyes and adds raised trim. | CC0 1.0 |
 | `public/models/animations/golem/Death.glb`, `public/models/animations/golem/Fast_Flying.glb`, `public/models/animations/golem/Flying_Idle.glb`, `public/models/animations/golem/Headbutt.glb`, `public/models/animations/golem/HitReact.glb`, `public/models/animations/golem/Punch.glb` | The Golem's clips, one clip per file; the pack's No and Yes clips are not shipped | "Goleling" by Quaternius on Poly Pizza (https://poly.pizza/m/71gomWolax), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
 | `public/models/creatures/imp.glb` | The Imp body, its colour materials and its skeleton, with no clips and no texture | "Demon" by Quaternius on Poly Pizza (https://poly.pizza/m/LnfIziKv4o), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
 | `public/models/animations/imp/Death.glb`, `public/models/animations/imp/HitReact.glb`, `public/models/animations/imp/Idle.glb`, `public/models/animations/imp/Punch.glb`, `public/models/animations/imp/Run.glb`, `public/models/animations/imp/Walk.glb`, `public/models/animations/imp/Weapon.glb` | The Imp's clips, one clip per file; the pack's Duck, Jump, Jump_Idle, Jump_Land, No, Wave and Yes clips are not shipped | "Demon" by Quaternius on Poly Pizza (https://poly.pizza/m/LnfIziKv4o), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
@@ -267,6 +267,15 @@ The creatures, each a body and its own clips on its own skeleton:
 | `public/models/animations/gale_stalker/Velociraptor_Death.glb`, `public/models/animations/gale_stalker/Velociraptor_Idle.glb`, `public/models/animations/gale_stalker/Velociraptor_Jump.glb`, `public/models/animations/gale_stalker/Velociraptor_Run.glb` | The Gale-Stalker's clips, one clip per file; unused attack and walk clips are not shipped | "Velociraptor" by Quaternius on Poly Pizza (https://poly.pizza/m/cnlGH2UcDd), the GLB download, built by the commands below | CC0 1.0 |
 | `public/models/creatures/thunder_horn.glb` | The Thunderhorn body, repainted in dark charcoal armour with pale horns, and its skeleton, with no clips | "Triceratops" by Quaternius on Poly Pizza (https://poly.pizza/m/IGvrUqGrRM), the GLB download, built by the commands below with `--palette` | CC0 1.0 |
 | `public/models/animations/thunder_horn/Triceratops_Attack.glb`, `public/models/animations/thunder_horn/Triceratops_Death.glb`, `public/models/animations/thunder_horn/Triceratops_Idle.glb`, `public/models/animations/thunder_horn/Triceratops_Run.glb` | The Thunderhorn's clips, one clip per file; unused jump and walk clips are not shipped | "Triceratops" by Quaternius on Poly Pizza (https://poly.pizza/m/IGvrUqGrRM), the GLB download, built by the commands below | CC0 1.0 |
+
+The Golem body uses the simplified Goleling mesh at `6601ca644`. The pack conversion below only supplies the six clips. Use the following commands for the body, starting from that uncarved mesh each time. The builder projects the wing panels and brow in the bind pose, carves the eye sockets, guard, cheeks and chin, then rebuilds the normals and tangent frames. Its three WebP images use the local `dark_stone` and `iron` maps. The Sluice Warden, Stoneling and Magma Stoneling share this body and the same six separate clips.
+
+```bash
+scratch=$(mktemp -d)
+git show 6601ca644:public/models/creatures/golem.glb > "$scratch/golem.glb"
+node tools/build-golem.ts "$scratch/golem.glb"
+node tools/phone-models.ts
+```
 
 Build a creature from its pack file into a body and a clip folder. `tools/build-creature.ts` drops the clips from the body, writes each clip on bare joints under its plain action name (Blender writes `Armature|Armature|Action`), makes any material that a conversion left see-through or glowing opaque and unlit, resamples redundant keyframes, and holds a clip of a single pose for a second so it can loop; `--flat #rrggbb` drops every texture and paints the body one colour, and `--palette Name=#rrggbb,...` repaints named materials in sRGB; keep only the clip files the rig names. A pack that ships only FBX is first converted in Blender 4.4: import the FBX with automatic bone orientation off, then export GLB with every action as its own animation and sampling forced:
 
@@ -303,12 +312,12 @@ node tools/build-creature.ts <scratch>/cave_serpent.glb public/models/creatures/
 blender -b --factory-startup --python-exit-code 1 --python blender/build_cave_serpent.py -- <scratch>/sundercoil.glb --twin
 node tools/build-creature.ts <scratch>/sundercoil.glb public/models/creatures/sundercoil.glb public/models/animations/sundercoil
 node tools/compress-models.ts public/models/creatures/sundercoil.glb public/models/animations/sundercoil/*.glb
-node tools/build-creature.ts <Goleling.glb from Poly Pizza> public/models/creatures/golem.glb public/models/animations/golem
+node tools/build-creature.ts <Goleling.glb from Poly Pizza> <scratch>/goleling.glb public/models/animations/golem
 node tools/build-creature.ts <Demon.glb from Poly Pizza> public/models/creatures/imp.glb public/models/animations/imp
 node tools/build-creature.ts <Armabee.glb from Poly Pizza> public/models/creatures/beetle.glb public/models/animations/beetle
-node tools/compress-models.ts public/models/creatures/{serpent,golem,imp,beetle}.glb public/models/animations/{serpent,golem,imp,beetle}/*.glb
-node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/imp.glb public/models/creatures/golem.glb
-node tools/compress-models.ts public/models/creatures/imp.glb public/models/creatures/golem.glb
+node tools/compress-models.ts public/models/creatures/{serpent,imp,beetle}.glb public/models/animations/{serpent,golem,imp,beetle}/*.glb
+node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/imp.glb
+node tools/compress-models.ts public/models/creatures/imp.glb
 blender -b --factory-startup --python-exit-code 1 --python blender/build_act2_creatures.py -- <scratch>
 node tools/build-creature.ts <scratch>/still_monolith.glb public/models/creatures/still_monolith.glb public/models/animations/still_monolith
 node tools/build-creature.ts <scratch>/loom_frame.glb public/models/creatures/loom_frame.glb public/models/animations/loom_frame
@@ -430,6 +439,7 @@ node tools/phone-models.ts
 | `public/models/phone/cave/rock_chunk_a.glb` | Phone copy of rock chunk a | `public/models/cave/rock_chunk_a.glb` | CC0 1.0 |
 | `public/models/phone/cave/rock_chunk_b.glb` | Phone copy of rock chunk b | `public/models/cave/rock_chunk_b.glb` | CC0 1.0 |
 | `public/models/phone/cave/scree_shards.glb` | Phone copy of scree shards | `public/models/cave/scree_shards.glb` | CC0 1.0 |
+| `public/models/phone/creatures/golem.glb` | Phone copy of the Golem with a 256 px atlas | `public/models/creatures/golem.glb` | CC0 1.0 |
 | `public/models/phone/props/axe.glb` | Phone copy of axe | `public/models/props/axe.glb` | CC0 1.0 |
 | `public/models/phone/props/barrel.glb` | Phone copy of barrel | `public/models/props/barrel.glb` | CC0 1.0 |
 | `public/models/phone/props/basket.glb` | Phone copy of basket | `public/models/props/basket.glb` | CC0 1.0 |
@@ -722,6 +732,8 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 
 The four sealed vaults are built by `blender/build_vaults.py`, which shares the stonework of `blender/build_markers.py`. Run it with an output folder, compress each `vault_*.glb` with `node tools/compress-models.ts` and copy them to `public/models/world/`.
 
+Build the damaged clock pavement and gutter with `blender --background --factory-startup --python-exit-code 1 --python blender/build_paving.py -- public/models/world`, then run `node tools/compress-models.ts public/models/world/broken_dial.glb public/models/world/stone_drain.glb`. These meshes reuse the dark stone, ashlar and iron texture sets through the prop surface table.
+
 | File | What it is | Source | Licence |
 |---|---|---|---|
 | `public/models/world/banner.glb` | Draped banner with a border, an hourglass and a swallow tail | Built by `blender/build_environment.py` from `blender/hanging.py` | MIT |
@@ -729,6 +741,8 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
+| `public/models/world/broken_dial.glb` | Chipped radial paving with bronze clock inlays | Built by `blender/build_paving.py` | MIT |
+| `public/models/world/stone_drain.glb` | Six-metre kerb and channel with broken iron grilles | Built by `blender/build_paving.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
@@ -785,6 +799,7 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 | `public/models/world/statue_base.glb` | Statue base | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/still_figure.glb` | Still figure standing, in a hooded robe | Built from the MakeHuman base body and the "Monks Robe" and "Monks Hood" garments (Donitz, `suits02_cc0.zip`), posed, joined and decimated to about 1400 triangles with the textures dropped. The builder read the MakeHuman-era townsfolk body and wearables, which are no longer in this repository, so a source rebuild is unavailable. The simplification recipe below starts from the committed meshes | CC0 1.0 |
 | `public/models/world/still_figure_bowed.glb` | Still figure with bowed head, in a hooded robe | Built like `still_figure.glb` with the neck, head and spine turned forward | CC0 1.0 |
+| `public/models/world/stranded_skiff.glb` | Clinker-built skiff listing to one side, with broken strakes, bronze fasteners and a loose oar | Built by `blender/build_skiff.py` | MIT |
 | `public/models/world/sunken_cart.glb` | Cart sunk to its axle | Built by `blender/build_road.py` | MIT |
 | `public/models/world/table_broken.glb` | Broken trestle table | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/tally_stone.glb` | Standing stone cut with tally marks | Built by `blender/build_environment.py` | MIT |
@@ -1554,6 +1569,8 @@ The Lost Storm contributors modelled the gate in `blender/build_title_scene.py` 
 - `wide.webp` and `tall.webp` show the whole gate. Their `-shares` maps isolate light from the fires, the passage and lightning. Their `-depth` maps place the scenery.
 - `doors.webp`, `relief.webp` and `bars.webp` hold the two leaves, their carving and their crossbars. `posts.webp` separates the braziers from the wall, `passage.webp` shows the way through and `far.webp` holds the distant keeps.
 - `sky.webp` comes from Poly Haven's [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky) by Sergej Majboroda, with sky edits by Jarod Guest, under [CC0](licenses/Poly-Haven-CC0.txt). The lossless WebP keeps the entire 4096 × 2048 panorama. Its blue night grade maps linear HDR luminance to three colour curves. [sky.json](src/title-gate/scene/sky.json) records the original HDR download, checksums, exact grade, encoder settings and projection.
+
+Outdoor puddles use this same full-resolution panorama behind the live reflection of the world. The brightest cloud break follows the key light at X −16, Z +10. The panorama uses a linear sampling pass with the photographic night grade and the scene's flash response. Indoor floors keep their enclosed reflections.
 
 The stills and live view look up 11.14275024° at a longitude of 0.5126994556 turns from the left edge of the panorama. This puts the bright break in the clouds over the left tower, on the side of the gate lit by the cold key light. The photograph is a backdrop. The gate's lighting and shadows come from the original Cycles light groups. The title scene does not use the HDR as a light probe.
 

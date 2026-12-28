@@ -13,7 +13,7 @@ void test('wet receivers skip only fully faded wakes and drips with zero weight'
     assert.match(wake, /float resolved = 1\.0 - smoothstep\([^;]+;\s*if \( resolved <= 0\.0 \) return vec2\( 0\.0 \);/);
     assert.ok(wake.indexOf('return vec2( 0.0 )') < wake.indexOf('for ( int i'));
     assert.match(wake, /return slope \* [\d.]+ \* resolved;/);
-    if (kind === 'film') assert.doesNotMatch(source, /rainSlope \+= rainDrips/);
-    else assert.match(source, /if \( rainFine > 0\.0 && uRainFall > 0\.0 \) rainSlope \+= rainDrips\( rainPoint\.xz \) \* rainFine \* min\( 1\.0, uRainFall/);
+    if (kind === 'film') assert.doesNotMatch(source, /rainSlope \+= .*rain(?:Drips|Wind)/);
+    else assert.match(source, /if \( rainFine > 0\.0 && uRainFall > 0\.0 \) rainSlope \+= \( rainDrips\( rainPoint\.xz \) \+ rainWind\( rainPoint\.xz, uRainTime \) \) \* rainFine \* min\( 1\.0, uRainFall/);
   }
 });

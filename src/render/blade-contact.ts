@@ -1,15 +1,14 @@
-import { Matrix4, Vector3 } from 'three';
-import type { BladeFrame, BladePath, BladePoint } from './blade-path.ts';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import type { BladeFrame, BladePath } from './blade-path.ts';
 import { BLADE_PATH } from './blade-path.ts';
 import type { Blade } from './blade-sampler.ts';
 
-interface Offset {
+const ARC = { reversalCosine: -0.95 } as const;
+
+interface Trace {
+  time: number;
   readonly tip: Vector3;
   readonly hilt: Vector3;
-}
-
-interface Trace extends Offset {
-  time: number;
 }
 
 export interface BladeContact {
@@ -17,40 +16,25 @@ export interface BladeContact {
   follow(place: Matrix4, head: number): readonly BladeFrame[];
 }
 
-function offset(): Offset {
-  return { tip: new Vector3(), hilt: new Vector3() };
-}
-
-function apply(out: Vector3, point: BladePoint, before: Vector3, now: Vector3, t: number): void {
-  out.lerpVectors(before, now, t);
-  out.x += point.x;
-  out.y += point.y;
-  out.z += point.z;
-}
-
 export function createBladeContact(): BladeContact {
-  const frames: Trace[] = Array.from({ length: BLADE_PATH.segments + 1 }, (): Trace => ({ time: 0, ...offset() }));
+  const frames: Trace[] = Array.from({ length: BLADE_PATH.segments + 1 }, (): Trace => ({ time: 0, tip: new Vector3(), hilt: new Vector3() }));
   const local: Matrix4 = new Matrix4();
-  const previous: Offset = offset();
-  const current: Offset = offset();
-  const point: Vector3 = new Vector3();
-  let last: number = 0;
-  let source: readonly BladeFrame[] = [];
+  const priorHilt: Vector3 = new Vector3();
+  const priorAxis: Vector3 = new Vector3();
+  const hilt: Vector3 = new Vector3();
+  const axis: Vector3 = new Vector3();
+  const turn: Quaternion = new Quaternion();
+  const sample: Quaternion = new Quaternion();
+  const from: Vector3 = new Vector3();
+  const to: Vector3 = new Vector3();
+  let last: number = -1;
   let held: Blade | null = null;
-
-  const delta = (out: Vector3, position: Vector3, from: BladePoint, to: BladePoint, t: number): void => {
-    point.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t);
-    out.copy(position).applyMatrix4(local).sub(point);
-  };
 
   return {
     begin(path: BladePath, blade: Blade): void {
-      source = path.frames;
       held = blade;
-      last = 0;
-      previous.tip.setScalar(0);
-      previous.hilt.setScalar(0);
-      source.forEach((frame: BladeFrame, index: number): void => {
+      last = -1;
+      path.frames.forEach((frame: BladeFrame, index: number): void => {
         const trace: Trace | undefined = frames[index];
         if (trace === undefined) return;
         trace.time = frame.time;
@@ -60,25 +44,29 @@ export function createBladeContact(): BladeContact {
     },
     follow(place: Matrix4, head: number): readonly BladeFrame[] {
       const at: number = head * BLADE_PATH.segments;
-      const lo: number = Math.floor(at);
-      const a: BladeFrame | undefined = source[lo];
-      const b: BladeFrame | undefined = source[lo + 1] ?? a;
-      if (held === null || at <= last || a === undefined || b === undefined) return frames;
+      if (held === null || at < last || head < 0 || head > 1) return frames;
       held.holder.updateWorldMatrix(true, false);
       local.copy(place).invert().multiply(held.holder.matrixWorld);
-      delta(current.tip, held.tip, a.tip, b.tip, at - lo);
-      delta(current.hilt, held.hilt, a.hilt, b.hilt, at - lo);
-      for (let i: number = Math.ceil(last); i <= Math.ceil(at); i++) {
-        const frame: BladeFrame | undefined = source[i];
+      hilt.copy(held.hilt).applyMatrix4(local);
+      axis.copy(held.tip).applyMatrix4(local).sub(hilt);
+      const length: number = axis.length();
+      const before: number = priorAxis.length();
+      const start: number = Math.max(0, Math.floor(last));
+      const end: number = Math.floor(at);
+      const reversing: boolean = last >= 0 && end - start > 1 && priorAxis.dot(axis) < ARC.reversalCosine * before * length;
+      if (reversing) turn.setFromUnitVectors(from.copy(priorAxis).normalize(), to.copy(axis).normalize());
+      for (let i: number = start; i <= Math.ceil(at); i++) {
         const trace: Trace | undefined = frames[i];
-        if (frame === undefined || trace === undefined) continue;
-        const t: number = Math.min(1, (i - last) / (at - last));
-        apply(trace.tip, frame.tip, previous.tip, current.tip, t);
-        apply(trace.hilt, frame.hilt, previous.hilt, current.hilt, t);
+        if (trace === undefined) continue;
+        const t: number = last < 0 || i >= end ? 1 : (i - start) / (end - start);
+        trace.hilt.lerpVectors(priorHilt, hilt, t);
+        if (reversing && t > 0 && t < 1) trace.tip.copy(from).applyQuaternion(sample.identity().slerp(turn, t));
+        else trace.tip.lerpVectors(priorAxis, axis, t);
+        trace.tip.setLength(before + (length - before) * t).add(trace.hilt);
       }
       last = at;
-      previous.tip.copy(current.tip);
-      previous.hilt.copy(current.hilt);
+      priorHilt.copy(hilt);
+      priorAxis.copy(axis);
       return frames;
     },
   };

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { AnimationClip, AnimationMixer, Bone, BoxGeometry, Group, Mesh, type Object3D } from 'three';
+import { loadContent } from '../../sim/content/content.ts';
+import { must } from '../../test/support.ts';
+import { heroClearance } from './hero-clearance.ts';
+
+void test('a low sword clears a weighted dive and clamped cut, then releases the wrist at zero weight', (): void => {
+  const def = must(loadContent().rigs.get('hero_man'), 'warrior');
+  const root = new Group();
+  const hips = new Bone();
+  hips.name = 'pelvis';
+  root.add(hips);
+  const hand = new Bone();
+  hand.name = 'hand_r';
+  hand.position.y = 0.6;
+  hand.rotation.x = -2.55;
+  const wrist = hand.quaternion.clone();
+  hips.add(hand);
+  for (const side of ['l', 'r']) {
+    const toe = new Bone();
+    toe.name = 'ball_' + side;
+    hips.add(toe);
+  }
+  const steel = new Mesh(new BoxGeometry(0.05, 1, 0.07));
+  steel.position.y = 0.5;
+  const holder = new Group().add(steel);
+  hand.add(holder);
+  const clearance = must(heroClearance({ def, root, model: root, inHands: (): readonly Object3D[] => [holder] }, 1), 'clearance');
+  const mixer = new AnimationMixer(root);
+  const roll = mixer.clipAction(new AnimationClip('Roll', 1, [])).play();
+  const cut = mixer.clipAction(new AnimationClip('Sword_Combo_A', 1, [])).play();
+  roll.time = 0.45;
+  clearance.start(roll);
+  cut.setEffectiveWeight(0);
+  clearance.start(cut);
+  clearance.apply(0, true);
+  assert.ok(hips.position.y > 0);
+  clearance.restore();
+  roll.enabled = false;
+  clearance.apply(0, true);
+  assert.ok(hand.quaternion.equals(wrist));
+  clearance.restore();
+  cut.time = cut.getClip().duration;
+  cut.paused = true;
+  cut.setEffectiveWeight(0.4);
+  clearance.apply(0, true);
+  assert.ok(hand.quaternion.angleTo(wrist) > 0.1);
+  clearance.restore();
+  cut.setEffectiveWeight(0);
+  clearance.apply(0, true);
+  assert.ok(hand.quaternion.equals(wrist));
+});

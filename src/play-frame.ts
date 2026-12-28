@@ -229,7 +229,8 @@ function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   scene.ward.update(dt, world);
   stage.follow(aim.x, aim.z, zone.floorHeight + lift(aim.x, aim.z), dt);
   const hero = { x: player.pos.x, z: player.pos.z, floor: 0 };
-  setCutawayCompany(cutawayCompany(hero, world.monsters, (x: number, z: number): number => zone.floorHeight + lift(x, z)));
+  const rolling: boolean = aim === player.pos && player.alive && player.action?.skill.vfx.style === 'roll';
+  setCutawayCompany(cutawayCompany(hero, world.monsters, (x: number, z: number): number => zone.floorHeight + lift(x, z)), rolling);
 }
 
 function drawSurroundings(parts: PlayFrameParts, time: FrameTime): void {

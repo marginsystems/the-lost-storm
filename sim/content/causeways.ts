@@ -1,6 +1,6 @@
 import { byId, colour, ContentError, each, fields, numeric, positive, share, text } from './read.ts';
 
-export const CAUSEWAY_LIMIT = { lanes: 3, shafts: 6, minSpan: 1, minWidth: 1, minClearance: 2.2, sag: 0.16 } as const;
+export const CAUSEWAY_LIMIT = { lanes: 3, shafts: 6, maxIntensity: 4, minSpan: 1, minWidth: 1, minClearance: 2.2, sag: 0.16 } as const;
 
 interface Span {
   readonly x: number;
@@ -19,6 +19,8 @@ export interface SunShaft {
   readonly z: number;
   readonly radius: number;
   readonly gain: number;
+  readonly intensity?: number;
+  readonly mist?: number;
 }
 
 export interface Drape extends Span {
@@ -54,7 +56,10 @@ function lane(value: unknown, where: string): PavingLane {
 
 function shaft(value: unknown, where: string): SunShaft {
   const row = fields(value, where);
-  return { x: numeric(row, 'x', where), z: numeric(row, 'z', where), radius: positive(row, 'radius', where), gain: share(row, 'gain', where) };
+  const intensity: number = row['intensity'] === undefined ? 1 : positive(row, 'intensity', where);
+  if (intensity > CAUSEWAY_LIMIT.maxIntensity) throw new ContentError(where, `shaft intensity exceeds ${CAUSEWAY_LIMIT.maxIntensity}`);
+  const mist: number = row['mist'] === undefined ? 1 : share(row, 'mist', where);
+  return { x: numeric(row, 'x', where), z: numeric(row, 'z', where), radius: positive(row, 'radius', where), gain: share(row, 'gain', where), intensity, mist };
 }
 
 function drape(value: unknown, where: string): Drape {

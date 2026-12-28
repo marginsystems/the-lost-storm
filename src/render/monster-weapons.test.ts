@@ -72,8 +72,12 @@ void test('a windup catches the moving maul and an interruption before release l
   const tip: unknown = glint.material.uniforms['uTip']?.value;
   assert.ok(tip instanceof Vector3);
   const before: number = tip.x;
+  const point = must(swings.monsters.tip(BRUTE), 'current point');
+  assert.ok(point.distanceTo(tip) < 1e-5);
   step(-0.22, 1);
   assert.ok(Math.abs(tip.x - before - 1) < 1e-6);
+  assert.equal(point.x, before);
+  assert.equal(swings.monsters.tip(BRUTE + 1), null);
   assert.equal(swings.drew(BRUTE), false);
   swings.monsters.finish(DT);
   assert.equal(seen(), 0);

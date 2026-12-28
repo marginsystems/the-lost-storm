@@ -159,6 +159,7 @@ varying vec2 vCorner;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vAge;
+varying float vSheen;
 
 void main() {
   vec2 corner = vec2(aCorner.x, aCorner.y * 2.0 - 1.0);
@@ -173,6 +174,7 @@ void main() {
   float shown = age / life;
   vec3 land = dropStart + dropVelocity * dropCycle;
   land = rainPlace(vec3(land.x, 0.02, land.z));
+  vSheen = 0.0;
   if (shown >= 1.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vAlpha = 0.0;
@@ -186,6 +188,7 @@ void main() {
   vec3 point = land + vec3(corner.x, 0.0, corner.y) * radius * 1.35;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
   vec3 toEye = normalize(cameraPosition - land);
+  vSheen = dot(corner, toEye.xz + 0.04 * dropVelocity.xz);
   vColor = rainLight(land + vec3(0.0, 0.3, 0.0), toEye);
   vAlpha = uBright * pow(1.0 - shown, 1.6) * rainFog(land);
   vCorner = corner;
@@ -199,13 +202,17 @@ varying vec2 vCorner;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vAge;
+varying float vSheen;
 
 void main() {
   float distance_ = length(vCorner) * 1.35;
-  float ring = exp(-pow((distance_ - 1.0) / uThickness, 2.0));
-  float inner = exp(-pow((distance_ - 0.55) / (uThickness * 1.4), 2.0)) * 0.35 * (1.0 - vAge);
+  float crest = (distance_ - 1.0) / uThickness;
+  float trough = (distance_ - 0.55) / (uThickness * 1.4);
+  float ring = exp(-crest * crest);
+  float inner = exp(-trough * trough) * 0.35 * (1.0 - vAge);
   float impact = exp(-distance_ * distance_ * 9.0) * (1.0 - smoothstep(0.0, 0.25, vAge));
-  float alpha = vAlpha * (ring + inner + impact);
+  float glint = 0.18 + 0.82 * smoothstep(0.08, 0.52, abs(vSheen));
+  float alpha = vAlpha * ((ring + inner) * glint + impact);
   if (alpha < 0.002) discard;
   gl_FragColor = vec4(vColor, alpha);
   #include <tonemapping_fragment>

@@ -20,6 +20,7 @@ export const KIT = {
   impactHeight: 1.5,
   bodyLightHeight: 2.3,
   bodyLightBack: 1.1,
+  bodyLightShare: 0.34,
   impactMiss: 0.4,
   sparkSpeedMin: 3,
   sparkSpeedMax: 8,
@@ -333,7 +334,8 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
   const glow = (x: number, z: number, color: Color, radius: number, light: number, along?: ReadonlyVec2): void => {
     const length: number = along === undefined ? 0 : Math.hypot(along.x, along.z);
     const back: number = length > 0 ? KIT.bodyLightBack / length : 0;
-    flash(x - (along?.x ?? 0) * back, KIT.bodyLightHeight, z - (along?.z ?? 0) * back, color, KIT.impactLight * light, KIT.impactRise);
+    const strength: number = KIT.impactLight * light * (back > 0 ? KIT.bodyLightShare : 1);
+    flash(x - (along?.x ?? 0) * back, KIT.bodyLightHeight, z - (along?.z ?? 0) * back, color, strength, KIT.impactRise);
     groundFlash(x, z, radius, color);
   };
 

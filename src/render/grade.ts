@@ -21,6 +21,7 @@ export const GRADE = {
   warmFrom: 0.12,
   warmTo: 0.55,
   least: 0.00001,
+  lens: { full: 0.12, far: 1.65, falloff: 0.47, highlight: 0.6, steel: 0.13, amber: 0.18 },
 } as const;
 
 export const GRADE_CALL: string = 'gl_FragColor.rgb = CustomToneMapping( gl_FragColor.rgb );';
@@ -85,6 +86,11 @@ export function gradeChunk(): string {
     '  float light = smoothstep( gradeCurve.w, 1.0, graded );',
     `  c *= mix( vec3( 1.0 ), gradeShadow, shade * gradeSplit.x * ( 1.0 - warmth * ${glsl(GRADE.emberRecovery)} ) );`,
     '  c *= mix( vec3( 1.0 ), gradeHighlight, light * gradeSplit.y * warmth );',
+    '  vec2 lens = 2.0 * vUv - 1.0;',
+    `  float outer = smoothstep( ${glsl(GRADE.lens.full)}, ${glsl(GRADE.lens.far)}, dot(lens, lens) );`,
+    `  float rolloff = outer * ${glsl(GRADE.lens.falloff)} * ( 1.0 - light * ${glsl(GRADE.lens.highlight)} );`,
+    `  c = mix( c, vec3( dot( c, vec3( ${glsl(r)}, ${glsl(g)}, ${glsl(b)} ) ) ), mix( ${glsl(GRADE.lens.steel)}, ${glsl(GRADE.lens.amber)}, warmth ) * patina );`,
+    '  c *= 1.0 - rolloff;',
     `  return clamp( c + ${glsl(GRADE.floor)} * shade * gradeShadow, 0.0, 1.0 );`,
     '}',
   ].join('\n');

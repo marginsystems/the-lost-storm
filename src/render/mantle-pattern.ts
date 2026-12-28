@@ -81,8 +81,12 @@ export class Pattern {
   private readonly sweep: number[] = [];
   private readonly turn: number[] = [];
 
+  get vertexCount(): number {
+    return this.positions.length / 3;
+  }
+
   panel(across: number, down: number, point: Panel): void {
-    const start: number = this.positions.length / 3;
+    const start: number = this.vertexCount;
     const stride: number = across + 1;
     for (let row: number = 0; row <= down; row += 1) {
       for (let col: number = 0; col <= across; col += 1) {

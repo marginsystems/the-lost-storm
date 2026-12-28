@@ -1,7 +1,7 @@
 import type { BossDef, PieceStrikes } from './boss-types.ts';
 import type { AlarmDef, AmbushBehaviour, BodyCrust, DormantDef, GuardDef, MonsterElement, MonsterPoise, MonsterTrail, StalkerBehaviour, SummonDef, SwarmBehaviour } from './combat-types.ts';
 import type { MonsterRank } from './rank-types.ts';
-import type { Crest } from './regalia.ts';
+import type { Crest, MantleCut } from './regalia.ts';
 
 export interface ChaserBehaviour {
   readonly type: 'chaser';
@@ -36,6 +36,7 @@ export type BodyMaterial = (typeof BODY_MATERIALS)[number];
 
 export interface MonsterDef {
   readonly crest?: { readonly form: Crest; readonly gem: string; readonly metal: string };
+  readonly mantle?: MantleCut;
   readonly id: string;
   readonly name: string;
   readonly rig: string;

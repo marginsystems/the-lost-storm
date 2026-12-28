@@ -10,8 +10,10 @@ void test('a fresh reflection shares current transforms with the main view, even
   const receiver: Group = new Group();
   const actor: Group = new Group();
   scene.add(root);
-  root.add(receiver, actor);
-  const unbind = reflectFloor(scene, { root, receivers: [receiver], height: 0, rain: 0.5 }, 0.8);
+  const clouds = new Group();
+  clouds.visible = false;
+  root.add(receiver, actor, clouds);
+  const unbind = reflectFloor(scene, { root, clouds, receivers: [receiver], height: 0, rain: 0.5 }, 0.8);
   const eye: PerspectiveCamera = new PerspectiveCamera(40, 1.8, 1, 200);
   eye.position.set(10, 14, 12);
   eye.lookAt(0, 0, 0);
@@ -33,6 +35,7 @@ void test('a fresh reflection shares current transforms with the main view, even
       }
       if (camera === mirror.camera) reflections += 1;
       assert.equal(receiver.visible, camera === eye);
+      assert.equal(clouds.visible, camera === mirror.camera);
       assert.equal(receiver.matrixWorld.elements[12], root.position.x + receiver.position.x);
       assert.equal(actor.matrixWorld.elements[12], root.position.x + actor.position.x);
       if (camera === eye && fail) throw new Error('main draw failed');
@@ -54,6 +57,7 @@ void test('a fresh reflection shares current transforms with the main view, even
   fail = true;
   assert.throws((): void => step(), /main draw failed/);
   assert.equal(scene.matrixWorldAutoUpdate, true);
+  assert.equal(clouds.visible, false);
   fail = false;
   scene.matrixWorldAutoUpdate = false;
   mirror.draw(renderer, scene, eye, target);

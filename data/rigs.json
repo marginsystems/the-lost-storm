@@ -393,8 +393,7 @@
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "impactFraction": 0.274
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
@@ -1220,8 +1219,7 @@
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "impactFraction": 0.274
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
@@ -1675,8 +1673,7 @@
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
-          "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "impactFraction": 0.274
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
@@ -5172,6 +5169,7 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 5, "bankDegrees": 6},
     "gaits": [
       {
         "clip": "Walk_Loop",
@@ -5182,6 +5180,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.03, "leanDegrees": 4, "archDegrees": 19, "coilDegrees": 18},
     "clips": {
       "idle": "Sword_Idle",
       "run": "Walk_Loop",
@@ -5204,7 +5203,7 @@
         },
         "sweep": {
           "clip": "Sword_Sweep",
-          "impactFraction": 0.579
+          "impactFraction": 0.568
         },
         "slam_charged": {
           "clip": "Sword_Slam_Charged",
@@ -5246,6 +5245,7 @@
         "scale": 1
       }
     },
+    "reel": {"tipDegrees": 7, "sag": 0.04, "long": 0.16, "wide": 0.2},
     "hiddenNodes": [],
     "bodyParts": {
       "head": [
@@ -7122,7 +7122,9 @@
     "sockets": {},
     "reel": {"tipDegrees": 5, "sag": 0.1, "long": 0.8, "wide": 0.3},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "fur", "dull": 0.56, "pale": "#908b81", "depth": 0.92, "marks": 0, "bare": ["Material.001", "Material.010"], "eyes": {"part": "Material.011", "color": "#da9251"}},
+    "bodyParts": {},
+    "flex": {"head": ["Head"], "torso": ["Torso3", "Neck1"], "arms": ["Tail1"]}
   },
   {
     "id": "skull_wraith",
@@ -7165,7 +7167,8 @@
     "sockets": {},
     "reel": {"tipDegrees": 9, "sag": 0.08, "long": 0.35, "wide": 0.5},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {},
+    "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArmL", "UpperArmR", "Body1"]}
   },
   {
     "id": "still_monolith",
@@ -7321,7 +7324,8 @@
     "hiddenNodes": [
       "Eyes"
     ],
-    "bodyParts": {}
+    "bodyParts": {},
+    "flex": {"head": ["Head"], "torso": ["Body", "Neck"], "arms": ["Wing1L", "Wing1R", "Tail1"]}
   },
   {
     "id": "gale_stalker",
@@ -7357,7 +7361,9 @@
     "sockets": {},
     "reel": {"tipDegrees": 6, "sag": 0.12, "long": 1, "wide": 0.25},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "shell", "dull": 0.48, "pale": "#796d63", "depth": 0.65, "marks": 0.28, "bare": ["Black"], "eyes": {"color": "#b8844f"}},
+    "bodyParts": {},
+    "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "thunder_horn",
@@ -7397,7 +7403,9 @@
     "sockets": {},
     "reel": {"tipDegrees": 5, "sag": 0.09, "long": 1.2, "wide": 0.35},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "shell", "dull": 0.42, "pale": "#ac9975", "depth": 0.95, "marks": 0.43, "bare": ["Brown"], "eyes": {"color": "#d49a5a"}},
+    "bodyParts": {},
+    "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "standing_clock",

@@ -1,5 +1,5 @@
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Object3D } from 'three';
+import type { Object3D, Vector3 } from 'three';
 import type { World } from '../sim/world/types.ts';
 import type { GameServices } from './game-services.ts';
 import type { Actors } from './render/actors.ts';
@@ -53,7 +53,7 @@ export interface PlayScene {
   readonly actors: Actors;
 }
 
-function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: Sky, blades: BladeSwings): MomentEffects {
+function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: Sky, blades: BladeSwings, actors: () => Actors): MomentEffects {
   const { boot, services, stage, camera, zones } = parts;
   const drawn = createEffects(
     stage.scene,
@@ -63,6 +63,9 @@ function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: S
     (): boolean => !services.gameSettings.get().graphics.streakEffects,
     (actorId: number): boolean => blades.drew(actorId),
     (): number => services.gameSettings.preset().effectsDensity,
+    (id: number): Vector3 | null => actors().castPalm(id),
+    blades.monsters.tip,
+    (source: number, target: number): Vector3 | null => actors().bladeImpact(source, target),
   );
   const moments = {
     scene: stage.scene,
@@ -93,7 +96,7 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
   applyWeather(world.zone);
   const renderScale: RenderScale = createRenderScale(stage.pixelRatio, quality.tier.frameRate);
   const blades: BladeSwings = createBladeSwings(stage.scene);
-  const effects: MomentEffects = effectsFor(parts, particles, weather, blades);
+  const effects: MomentEffects = effectsFor(parts, particles, weather, blades, (): Actors => actors);
   const ward: Ward = createWard(stage.scene);
   const pacer: FramePacer = browserPacer();
   const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, { build: pacer, draw: pacer, links: GEAR_READY.linksAtOnce }), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer), blades);

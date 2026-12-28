@@ -25,6 +25,8 @@ const FAMILIES: Readonly<Record<string, Enamel>> = {
 const CRAFT = {
   anisotropy: 16,
   fieldWash: 0.78,
+  gambeson: '#58606b',
+  lining: '#453c3d',
   handSpan: 1.7,
   middle: 0.5,
   legSlope: -0.55,
@@ -199,6 +201,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   const pigment: string | undefined = tailored ? worn.def.overlay?.dyes?.[material.name] : undefined;
   if (material.userData['fieldCloth'] === true) {
     material.color.lerp(new Color('#ffffff'), CRAFT.fieldWash);
+    if (tailored && finish?.material === 'plate') material.color.multiply(new Color(worn.def.region === 'chest' ? CRAFT.gambeson : CRAFT.lining));
     return;
   }
   if (material.name.startsWith('forge_')) {

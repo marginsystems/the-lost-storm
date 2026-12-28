@@ -15,8 +15,15 @@ export const RAIN_COAT = {
   grit: 0.035,
   crack: 0.062,
   grain: 0.066,
+  shallows: 0.26,
+  worn: 0.18,
+  joint: 0.47,
+  relief: 0.25,
   textureRough: 0.56,
   edge: 0.04,
+  outside: 0.012,
+  chop: 0.064,
+  glint: 0.48,
   mirror: 0.62,
   grazing: 0.92,
   bend: 1.18,
@@ -30,14 +37,14 @@ const SHOWERS: WaterMotion = {
   swellScale: 2.4,
   swellPace: 0.27,
   swellTurn: 8.7,
-  swellTilt: 0.039,
+  swellTilt: 0.054,
   dripCell: 1.6,
   dripInset: 0.33,
-  dripTime: 1.47,
+  dripTime: 1.22,
   dripReach: 0.51,
   dripWave: 53,
   dripTight: 10.2,
-  dripTilt: 0.205,
+  dripTilt: 0.17,
   dripStart: 0.04,
   dripFade: 0.17,
 };
@@ -77,7 +84,8 @@ vec2 rainWakes( vec2 p, float span ) {
     vec4 foot = uRainSteps[ i ];
     float age = uRainTime - foot.z;
     if ( foot.w <= 0.0 || age < 0.0 || age >= ${glsl(WAKE.life)} ) continue;
-    vec2 radial = p - foot.xy;
+    vec2 travel = foot.xy - uRainSteps[ i - i % 2 ].xy;
+    vec2 radial = p - foot.xy - travel * ( age * ${glsl(WAKE.carry)} );
     float speed = ${glsl(WAKE.speed)} + ${glsl(WAKE.shift)} * ( foot.w - float( i % 2 ) );
     float distanceOut = length( radial );
     float front = distanceOut - speed * age;
@@ -87,6 +95,14 @@ vec2 rainWakes( vec2 p, float span ) {
     slope += radial / max( distanceOut, ${glsl(WAKE.least)} ) * energy * wave;
   }
   return slope * ${glsl(WAKE.tilt)} * resolved;
+}
+vec2 rainWind( vec2 p, float time ) {
+  vec2 along = vec2( p.x - p.y, p.x + p.y );
+  float gust = rainHollow( along * vec2( 0.73, 1.8 ) - vec2( 0.3, 0.5 ) * time );
+  float crest = rainHollow( along * vec2( 1.5, 8.2 ) - vec2( 0.1, 1.85 ) * time + gust );
+  float crossWind = rainHollow( along * vec2( 3.6, 5.15 ) - vec2( 0.36, 1.4 ) * time );
+  vec2 swell = vec2( crest - 0.5 ) + vec2( 0.4, -0.4 ) * ( crossWind - 0.5 );
+  return swell * ( 0.35 + gust ) * ${glsl(RAIN_COAT.chop)};
 }
 `;
 
@@ -108,7 +124,7 @@ export type RainBed = 'tile' | 'layers' | 'lake' | 'film';
 function rainBed(kind: RainBed, wet: number): string {
   const s = RAIN_COAT;
   const p = PUDDLES;
-  if (kind === 'film') return 'float rainPool = patchCover;';
+  if (kind === 'film') return 'float rainPool = patchCover; float rainStone = 0.0;';
   const natural: string = kind === 'lake' ? 'max( stillCover, floorWater.x )' : kind === 'layers' ? 'floorWater.x' : 'uRainSheet';
   const crack: string = kind === 'tile' ? 'groundCrack' : 'floorWater.y';
   return `
@@ -123,11 +139,14 @@ float rainDamp = smoothstep( -${glsl(p.bank)}, rainRim, rainDepthHere );
 float rainDepthMask = smoothstep( -rainRim, rainRim, rainDepthHere );
 float rainFill = smoothstep( ${glsl(p.wetFrom)}, ${glsl(p.wetFull)}, rainWet );
 float rainSolid = clamp( ${natural}, 0.0, 1.0 );
+float rainShallow = ( 1.0 - rainSolid ) * ( 1.0 - 0.75 * smoothstep( 0.0, ${glsl(s.shallows)}, rainDepthHere ) );
+float rainWear = smoothstep( 0.002, 0.08, 1.0 - dot( normal, nonPerturbedNormal ) );
+float rainStone = rainShallow * ( ${glsl(s.worn)} + ${glsl(s.joint)} * ${crack} + ${glsl(s.relief)} * rainWear );
 float rainPool = max( rainSolid, rainDepthMask * rainFill );
 float rainFilm = max( rainPool, rainDamp * rainWet ) * rainLevel;
 float rainDeep = rainPool * rainLevel * ( 1.0 - rainSolid );
 diffuseColor.rgb *= mix( 1.0, ${glsl(s.bankDarken)}, rainFilm );
-diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ${glsl(s.poolDarken)} + vec3( ${s.poolCool.map(glsl).join(', ')} ), rainDeep );
+diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( ${glsl(s.poolDarken)}, 1.0, rainStone ) + vec3( ${s.poolCool.map(glsl).join(', ')} ), rainDeep );
 roughnessFactor *= mix( 1.0, ${glsl(s.bankRough)}, rainFilm );
 roughnessFactor = mix( roughnessFactor, ${glsl(s.poolRough)}, rainPool * rainLevel );
 normal = normalize( mix( normal, mat3( viewMatrix )[ 1 ], rainLevel * rainPool * ( 1.0 - ${glsl(s.grain)} ) * ${kind === 'lake' ? '( 1.0 - stillCover )' : '1.0'} ) );
@@ -143,12 +162,14 @@ function rainNormal(kind: RainBed, wet: number): string {
     rainBed(kind, wet),
     'float rainSpan = max( length( dFdx( rainPoint.xz ) ), length( dFdy( rainPoint.xz ) ) );',
     'float rainCover = rainLevel * rainPool;',
+    'float rainCrest = 0.0;',
     'if ( rainCover > 0.0 ) {',
     '  vec2 rainSlope = rainWakes( rainPoint.xz, rainSpan );',
     ...(kind === 'film' ? [] : [
       `  float rainFine = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, rainSpan * ${glsl(SHOWERS.dripWave)} );`,
-      `  if ( rainFine > 0.0 && uRainFall > 0.0 ) rainSlope += rainDrips( rainPoint.xz ) * rainFine * min( 1.0, uRainFall * ${glsl(s.drops)} );`,
+      `  if ( rainFine > 0.0 && uRainFall > 0.0 ) rainSlope += ( rainDrips( rainPoint.xz ) + rainWind( rainPoint.xz, uRainTime ) ) * rainFine * min( 1.0, uRainFall * ${glsl(s.drops)} );`,
     ]),
+    '  rainCrest = clamp( -dot( rainSlope, vec2( 0.707 ) ) * 9.0, 0.0, 1.0 );',
     '  normal = normalize( normal - mat3( viewMatrix ) * vec3( rainSlope.x, 0.0, rainSlope.y ) * rainCover );',
     '}',
   ].join('\n');
@@ -164,12 +185,16 @@ if ( rainCover > 0.0 ) {
   vec4 rainBend = uRainLens * vec4( rainFacing.x, 0.0, rainFacing.z, 0.0 ) * ${glsl(RAIN_COAT.bend)};
   vec4 rainBent = rainAt + rainBend * rainFade * rainCover;
   vec2 rainTap = rainBent.xy / max( rainBent.w, ${glsl(RAIN_COAT.least)} ) * 0.5 + 0.5;
-  vec4 rainImage = textureLod( uRainMirror, rainTap, 0.0 );
+  vec2 rainTapBorder = min( rainTap, 1.0 - rainTap );
+  vec4 rainImage = textureLod( uRainMirror, clamp( rainTap, 0.0, 1.0 ), 0.0 );
   float rainAngle = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
   float rainFresnel = mix( ${glsl(RAIN_COAT.mirror)}, ${glsl(RAIN_COAT.grazing)}, rainAngle * rainAngle * rainAngle );
-  float rainShare = rainFresnel * rainCover * rainFade;
+  float rainValid = smoothstep( -${glsl(RAIN_COAT.outside)}, 0.0, min( rainTapBorder.x, rainTapBorder.y ) );
+  float rainShare = rainFresnel * rainCover * rainValid;
   float rainBright = max( 0.0, max( rainImage.r, max( rainImage.g, rainImage.b ) ) );
+  rainShare *= 1.0 - rainStone * ( 1.0 - rainAngle * rainAngle ) * ( 1.0 - smoothstep( 0.3, 1.2, rainBright ) );
   vec3 rainLight = max( rainImage.rgb, vec3( 0.0 ) ) / ( 1.0 + rainBright / ${glsl(RAIN_COAT.most)} );
+  rainLight *= 1.0 + ${glsl(RAIN_COAT.glint)} * rainCrest;
   vec3 rainBase = max( vec3( 0.0 ), outgoingLight - totalSpecular - totalEmissiveRadiance );
   outgoingLight += ( rainLight - rainBase * clamp( rainImage.a, 0.0, 1.0 ) ) * rainShare;
 }

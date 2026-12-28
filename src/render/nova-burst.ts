@@ -18,11 +18,11 @@ export interface NovaBurstKit extends BreakerKit {
   readonly colorOf: (hex: string) => Color;
 }
 
-export type NovaBurst = (x: number, z: number, radius: number, skill: SkillDef) => void;
+export type NovaBurst = (x: number, z: number, radius: number, skill: SkillDef, landing?: number) => void;
 
 export function createNovaBurst(kit: NovaBurstKit): NovaBurst {
   const { cues } = kit;
-  return (x: number, z: number, radius: number, skill: SkillDef): void => {
+  return (x: number, z: number, radius: number, skill: SkillDef, landing?: number): void => {
     const color: Color = kit.colorOf(skill.vfx.color);
     if (skill.vfx.water !== null) {
       breaker(kit, { x, z }, radius, kit.colorOf(skill.vfx.water.foam), color);
@@ -30,7 +30,7 @@ export function createNovaBurst(kit: NovaBurstKit): NovaBurst {
     }
     switch (novaLook(skill.vfx.style)) {
       case 'shockwave':
-        kit.shockwave(x, z, radius, color, skill);
+        kit.shockwave(x, z, radius, color, skill, landing);
         break;
       case 'whirl':
         cues.whirl(x, z, radius, skill.vfx.lightning === null ? color : charged(color));

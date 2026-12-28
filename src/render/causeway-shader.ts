@@ -1,13 +1,34 @@
+import { ShaderChunk } from 'three';
 import { CAUSEWAY_LIMIT } from '../../sim/content/causeways.ts';
 import { SHAFT } from './causeway.ts';
+import { FACE_LIGHT } from './face-light.ts';
 import { glsl } from './glsl.ts';
+import { HERO_GLINT } from './hero-glint.ts';
 
 export const SHAFT_HEAD: string = `
+float shaftVisibility = 1.0;
 uniform vec3 uShaft;
 uniform float uRelief;
 uniform int uShaftCount;
 uniform vec4 uShaftPool[ ${CAUSEWAY_LIMIT.shafts} ];
 `;
+
+const SHADOW = `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && UNROLLED_LOOP_INDEX == 0
+shaftVisibility = clamp(dot(directLight.color, vec3(1.)) / max(0.0001, dot(directionalLight.color, vec3(1.))), 0., 1.);
+#endif
+`;
+
+export function shadowShafts(source: string): string {
+  if (!source.includes(SHAFT_HEAD) || source.includes(SHADOW)) return source;
+  const lit: string = source.replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin);
+  const sun: number = lit.indexOf(FACE_LIGHT.read);
+  if (sun < 0) return source;
+  const end: number = lit.indexOf('#pragma unroll_loop_end', sun);
+  const at: number = lit.indexOf(HERO_GLINT.lit, sun);
+  if (at < 0 || at >= end) return source;
+  return lit.slice(0, at) + SHADOW + lit.slice(at);
+}
 
 function shaftLight(actor: boolean): string {
   return `
@@ -28,11 +49,11 @@ if (uShaftCount > 0) {
   }
   vec3 gapNormal = normalize(vec3(${glsl(SHAFT.leanX)}, 1., ${glsl(SHAFT.leanZ)}));
   float gapFacing = max(0., dot(gapSurface, gapNormal));
-  float gapRay = gapOpen * gapFacing${actor ? '' : ' * (0.84 + 0.32 * landGrain)'};
-  vec3 gapLight = uShaft * uRelief${actor ? ' * 0.55' : ''};
+  float gapRay = gapOpen * gapFacing * (0.065 + 0.935 * shaftVisibility)${actor ? '' : ' * (0.84 + 0.32 * landGrain)'};
+  vec3 gapLight = uShaft * uRelief${actor ? ' * (0.55 * inversesqrt(max(1., gapOpen)))' : ''};
   reflectedLight.directDiffuse += gapLight * (material.diffuseContribution + vec3(0.016)) * gapRay * 1.4;
-  reflectedLight.indirectDiffuse += gapLight * material.diffuseContribution * (0.23 * gapDiffuse * (0.55 + 0.45 * max(0., gapSurface.y)));
-  reflectedLight.indirectSpecular *= 1. + gapLight * gapRay * 0.95;
+  reflectedLight.indirectDiffuse += gapLight * material.diffuseContribution * (0.23 * gapDiffuse * (0.85 + 0.15 * shaftVisibility) * (0.55 + 0.45 * max(0., gapSurface.y)));
+  reflectedLight.indirectSpecular *= 1. + gapLight * min(1., gapRay) * 0.95;
 }
 `;
 }

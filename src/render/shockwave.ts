@@ -1,4 +1,4 @@
-import type { Group, IUniform, Mesh } from 'three';
+import type { Group, IUniform, Mesh, Vector3 } from 'three';
 import { Color } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { EffectKit } from './effect-kit.ts';
@@ -37,6 +37,14 @@ export const SHOCKWAVE = {
   fractures: 2.1,
   shadeGrow: 1.1,
   sprayRays: 20,
+  splashSparks: 7,
+  splashLift: 0.18,
+  scrape: 0.065,
+  groundTolerance: 0.21,
+  splashSpeed: { min: 1, max: 4 },
+  splashRise: { min: 2, max: 6 },
+  splashLife: { min: 0.15, max: 0.42 },
+  splashSize: { min: 0.12, max: 0.25 },
   strikeReach: 1.3,
   fireMinRadius: 0.25,
   firePuffs: 14,
@@ -80,9 +88,39 @@ export interface ShockwaveKit {
   readonly dust: Color;
   readonly scatter: Scatter;
   readonly density: () => number;
+  readonly contact?: (id: number, x: number, z: number, color: Color) => void;
 }
 
-export type Shockwave = (x: number, z: number, radius: number, color: Color, skill: SkillDef) => void;
+export interface LandingSparks {
+  contact(this: void, id: number, x: number, z: number, color: Color): void;
+  clear(): void;
+  emit(floor: number): void;
+}
+
+export function landingSparks(tip: (id: number) => Vector3 | null, spray: ShockwaveKit['spray']): LandingSparks {
+  const pending: { id: number; x: number; z: number; color: Color }[] = [];
+  return {
+    contact(id: number, x: number, z: number, color: Color): void {
+      pending.push({ id, x, z, color });
+    },
+    clear(): void {
+      pending.length = 0;
+    },
+    emit(floor: number): void {
+      for (const mark of pending) {
+        const point: Vector3 | null = tip(mark.id);
+        const grounded: boolean = point !== null && Math.abs(point.y - floorUp(point.x, floor, point.z)) <= SHOCKWAVE.groundTolerance;
+        const at = grounded && point !== null ? point : mark;
+        spray(at.x, grounded ? SHOCKWAVE.scrape : SHOCKWAVE.splashLift, at.z, mark.color, SHOCKWAVE.splashSparks, {
+          speed: SHOCKWAVE.splashSpeed, lift: SHOCKWAVE.splashRise, life: SHOCKWAVE.splashLife, size: SHOCKWAVE.splashSize, jitter: SHOCKWAVE.scrape,
+        });
+      }
+      pending.length = 0;
+    },
+  };
+}
+
+export type Shockwave = (x: number, z: number, radius: number, color: Color, skill: SkillDef, landing?: number) => void;
 
 export function createShockwave(deps: ShockwaveKit): Shockwave {
   const dustSlam = (x: number, z: number, radius: number): void => {
@@ -115,7 +153,7 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
     for (const mesh of thrown.meshes) deps.add(mesh, SHOCKWAVE.waveTime, tick, null);
   };
 
-  return (x: number, z: number, radius: number, color: Color, skill: SkillDef): void => {
+  return (x: number, z: number, radius: number, color: Color, skill: SkillDef, landing?: number): void => {
     const light: number = skill.vfx.light;
     const heft: number = SHOCKWAVE.dustFloor + (1 - SHOCKWAVE.dustFloor) * Math.min(1, light);
     const dustCount: number = light < 1 ? 1 : 2;
@@ -144,6 +182,11 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
     );
     if (wide) tongues(x, z, radius, lit, strength);
     if (ring) deps.char(x, z, radius);
+    if (landing !== undefined && !ring) {
+      deps.contact?.(landing, x, z, color);
+      deps.flashLight(x, 3, z, color, SHOCKWAVE.waveLight * light);
+      return;
+    }
     const scorch = scorchMesh(lit);
     scorch.mesh.position.set(x, floorUp(x, SHOCKWAVE.scorchHeight, z), z);
     scorch.mesh.scale.setScalar(radius * SHOCKWAVE.scorchSize);

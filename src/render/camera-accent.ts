@@ -63,20 +63,17 @@ function smooth(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function thrown(value: number): number {
-  const left: number = 1 - clamp01(value);
-  return 1 - left * left;
-}
-
 function settle(age: number): number {
-  const left: number = 1 - clamp01((age - CAMERA_ACCENT.hitRise) / (CAMERA_ACCENT.hitTotal - CAMERA_ACCENT.hitRise));
+  const elapsed: number = age - CAMERA_ACCENT.hitRise;
+  const release: number = elapsed * smooth(elapsed / CAMERA_ACCENT.hitRise);
+  const left: number = 1 - clamp01(release / (CAMERA_ACCENT.hitTotal - CAMERA_ACCENT.hitRise));
   return left ** CAMERA_ACCENT.hitReturn;
 }
 
 function sampleHit(accent: CameraAccent): { readonly pull: number; readonly shiftX: number; readonly shiftZ: number } {
   if (accent.hitStrength <= 0 || accent.hitAge >= CAMERA_ACCENT.hitTotal) return { pull: 0, shiftX: 0, shiftZ: 0 };
   if (accent.hitAge < CAMERA_ACCENT.hitRise) {
-    const u: number = thrown(accent.hitAge / CAMERA_ACCENT.hitRise);
+    const u: number = smooth(accent.hitAge / CAMERA_ACCENT.hitRise);
     return {
       pull: accent.hitFromPull + (accent.hitTargetPull - accent.hitFromPull) * u,
       shiftX: accent.hitFromX + (accent.hitTargetX - accent.hitFromX) * u,

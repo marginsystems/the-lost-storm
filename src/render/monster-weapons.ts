@@ -1,4 +1,4 @@
-import { Color, type Object3D } from 'three';
+import { Color, type Object3D, type Vector3 } from 'three';
 import type { ActionState, MonsterState } from '../../sim/world/types.ts';
 import { heldBlade, type Blade } from './blade-sampler.ts';
 import { createBladeTrail, type BladeTrail } from './blade-trail.ts';
@@ -40,6 +40,7 @@ type Fighter = Pick<MonsterState, 'id' | 'alive' | 'action'>;
 export interface MonsterWeapons {
   show(monster: Fighter, rig: RigInstance): void;
   finish(dt: number): void;
+  tip(this: void, id: number): Vector3 | null;
   drew(id: number): boolean;
   clear(): void;
 }
@@ -120,6 +121,12 @@ export function createMonsterWeapons(parent: Object3D): MonsterWeapons {
         swing.stroke.trail.step(dt, 1);
         if (!swing.stroke.trail.live()) release(id, swing);
       }
+    },
+    tip(id: number): Vector3 | null {
+      const swing: Swing | undefined = swings.get(id);
+      if (swing === undefined || !swing.rig.root.visible || swing.blade.holder.parent === null) return null;
+      const { blade } = swing;
+      return blade.holder.localToWorld(blade.tip.clone());
     },
     drew: (id: number): boolean => swings.get(id)?.tracing === true,
     clear(): void {

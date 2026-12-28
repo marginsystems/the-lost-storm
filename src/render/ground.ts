@@ -624,6 +624,10 @@ export function solidOrder(layered: boolean, zone: ZoneDef, surface: string, cel
   return entirelyBelow(cells, zone.floorHeight + GROUND.foundationLift) ? GROUND_ORDER.basin : GROUND_ORDER.solid;
 }
 
+export function fringeOffset(zone: ZoneDef): number {
+  return zone.walls === null && zone.terrain === null && zone.drifts.length === 0 ? -GROUND.overlayLift : 0;
+}
+
 export function buildGround(content: Content, zone: ZoneDef): Ground {
   const { solid, fringe, overlay, bed, drifting, floor } = groundBatches(content, zone);
   const layered: LayeredFloor | null = floor === null ? null : layeredFloor(content, zone, floor);
@@ -642,7 +646,9 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     if (batch === undefined) continue;
     const order: number = GROUND_ORDER.fringe + (GROUND_ORDER.overlay - GROUND_ORDER.fringe) * (index / edges.length);
     const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order, plainBody, paved);
-    if (mesh !== null) meshes.push(mesh);
+    if (mesh === null) continue;
+    mesh.position.y = fringeOffset(zone);
+    meshes.push(mesh);
   }
   for (const [surfaceId, batch] of overlay) {
     const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, GROUND_ORDER.overlay, plainBody, paved);

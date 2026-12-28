@@ -7,6 +7,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { AttachmentDef, Content, RigDef, SkillDef } from '../../sim/content/types.ts';
 import { heroOf } from '../../sim/hero.ts';
 import type { ActionState } from '../../sim/world/types.ts';
+import { bladeImpact } from './blade-impact.ts';
 import { createBladeSampler, heldBlade } from './blade-sampler.ts';
 import type { BladeSwing, BladeSwings } from './blade-swings.ts';
 import { createBladeSwings } from './blade-swings.ts';
@@ -65,6 +66,35 @@ function armed(turn: number, weapon: string | null = 'rusted_blade'): RigInstanc
   rig.setGear(weapon === null ? [] : [weapon]);
   return rig;
 }
+
+void test('a melee flash follows the loaded blade and the struck joint, with no phantom hit when either leaves', (): void => {
+  const striker = armed(0);
+  const target = armed(0, null);
+  striker.root.position.set(2, 1.3, 8);
+  striker.root.rotation.y = 0.78;
+  striker.root.scale.setScalar(1.34);
+  target.root.position.set(5, 1, 3);
+  const bone = new Bone();
+  bone.name = 'spine_02';
+  target.model.add(bone);
+  const resolve = bladeImpact((id: number): RigInstance | undefined => [striker, target][id]);
+  const blade = must(heldBlade(striker), 'steel');
+  const mid = blade.holder.localToWorld(blade.hilt.clone().lerp(blade.tip, 0.6));
+  bone.position.copy(target.model.worldToLocal(mid.clone()));
+  assert.ok(must(resolve(0, 1), 'contact').distanceTo(mid) < 1e-6);
+  assert.equal(resolve(1, 0), null);
+  assert.equal(resolve(0, 0), null);
+  assert.equal(resolve(0, 3), null);
+  target.root.visible = false;
+  assert.equal(resolve(0, 1), null);
+  target.root.visible = true;
+  striker.root.position.x += 1;
+  assert.equal(resolve(0, 1), null);
+  target.root.position.x += 1;
+  assert.ok(must(resolve(0, 1), 'moved contact').distanceTo(mid.add(new Vector3(1, 0, 0))) < 1e-6);
+  striker.setGear([]);
+  assert.equal(resolve(0, 1), null);
+});
 
 function acting(skill: SkillDef): ActionState {
   return { skill, phase: 'windup', timeLeft: 1, windup: 1, recovery: 0, direction: { x: 0, z: 1 }, target: null, travelSpeed: 0, travelLeft: 0, slot: 0, elapsed: 0, goal: null, turned: 0, steeredAt: 0 };
@@ -177,6 +207,25 @@ void test('once the strike is over the light stays where the blade cut, though t
   rig.root.position.x = 4;
   shown.play(0.54, 0.56);
   assert.deepEqual(shown.places(), [1]);
+});
+
+void test('a turning fighter leaves the first part of the swing where it passed', (): void => {
+  const rig = armed(2.4);
+  const shown = fighting(rig);
+  shown.swing.begin('attack');
+  shown.swing.aim(HERO, acting(cleave));
+  rig.root.position.x = 3;
+  shown.play(0.28, 0.44);
+  assert.deepEqual(shown.places(), [3]);
+  rig.root.position.x = 3.15;
+  rig.root.rotation.y = 0.3;
+  shown.play(0.45, 0.47);
+  assert.deepEqual(shown.places(), [3]);
+  rig.setGear([]);
+  shown.play(0.48, 0.48);
+  assert.equal(shown.swings.drew(HERO), false);
+  shown.play(0.49, 0.72);
+  assert.equal(shown.seen(), 0);
 });
 
 void test('two quick swings overlap, each with its own trail', (): void => {

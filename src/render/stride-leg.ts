@@ -17,7 +17,7 @@ function helpers(start: Object3D, end: Object3D): Object3D[] {
   return links.toReversed();
 }
 
-export function strideLeg(thigh: Object3D, knee: Object3D, foot: Object3D): StrideLeg {
+export function strideLeg(thigh: Object3D, knee: Object3D, foot: Object3D, aim: 'fallback' | 'steer' = 'fallback'): StrideLeg {
   const thighTwists: Object3D[] = helpers(thigh, knee);
   const shinTwists: Object3D[] = helpers(knee, foot);
   const upper: Vector3 = new Vector3();
@@ -60,12 +60,17 @@ export function strideLeg(thigh: Object3D, knee: Object3D, foot: Object3D): Stri
       if (Math.min(a, b, distance, limb.length()) < LEG.minimum) return false;
       limb.normalize();
       bend.copy(upper).addScaledVector(limb, -limb.dot(upper));
-      if (pole !== undefined) {
+      if (pole !== undefined && aim === 'steer') {
         joint.copy(pole).applyMatrix3(inverse);
         joint.addScaledVector(limb, -limb.dot(joint)).normalize();
         bend.normalize().lerp(joint, weight).multiplyScalar(a);
       }
-      if (bend.length() < a * LEG.poleLimit) return false;
+      if (bend.length() < a * LEG.poleLimit) {
+        if (pole === undefined || aim === 'steer') return false;
+        bend.copy(pole).applyMatrix3(inverse);
+        bend.addScaledVector(limb, -bend.dot(limb));
+        if (bend.lengthSq() < LEG.minimum ** 2) return false;
+      }
       target.divideScalar(distance);
       turn.setFromUnitVectors(limb, target);
       bend.normalize().applyQuaternion(turn);

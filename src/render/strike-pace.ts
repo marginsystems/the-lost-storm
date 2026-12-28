@@ -51,15 +51,15 @@ function followThrough(frames: readonly BladeFrame[]): StrikeArc[] {
   return path;
 }
 
-function strikeArc(rig: RigInstance, blade: Blade, entry: ActionClip): StrikePath {
+function strikeArc(rig: RigInstance, blade: Blade, entry: ActionClip, windupOnly: boolean): StrikePath {
   const held = arcs.get(blade.holder) ?? new WeakMap<AnimationClip, StrikePath>();
   const known: StrikePath | undefined = held.get(entry.clip);
-  if (known !== undefined && known.attack.at(-1)?.time === entry.impactTime) return known;
+  if (known !== undefined && known.attack.at(-1)?.time === entry.impactTime && (windupOnly || known.follow.length > 0)) return known;
   const samples: number[] = Array.from({ length: SAMPLE.intervals + 1 }, (_: unknown, i: number): number => entry.impactTime * (i / SAMPLE.intervals));
   const tail: number = entry.clip.duration - entry.impactTime;
-  for (let i: number = 1; i <= SAMPLE.tailIntervals; i++) samples.push(entry.impactTime + tail * (i / SAMPLE.tailIntervals));
+  if (!windupOnly) for (let i: number = 1; i <= SAMPLE.tailIntervals; i++) samples.push(entry.impactTime + tail * (i / SAMPLE.tailIntervals));
   const frames: BladeFrame[] = bladeSamples(rig, blade, entry.clip, samples);
-  const arc: StrikePath = { attack: distances(frames.slice(0, SAMPLE.intervals + 1)), follow: followThrough(frames.slice(SAMPLE.intervals)) };
+  const arc: StrikePath = { attack: distances(frames.slice(0, SAMPLE.intervals + 1)), follow: windupOnly ? [] : followThrough(frames.slice(SAMPLE.intervals)) };
   held.set(entry.clip, arc);
   arcs.set(blade.holder, held);
   return arc;
@@ -89,21 +89,22 @@ function clockTime(arc: readonly StrikeArc[], from: number, to: number, start: n
   return to;
 }
 
-export function strikeClock(rig: RigInstance, entry: ActionClip, from: number, linked: boolean = false): StrikeClock | undefined {
+export function strikeClock(rig: RigInstance, entry: ActionClip, from: number, linked: boolean = false, windupOnly: boolean = false): StrikeClock | undefined {
   const to: number = entry.impactTime;
   if (from >= to) return undefined;
   const blade: Blade | null = heldBlade(rig);
   if (blade === null) return undefined;
-  const { attack, follow } = strikeArc(rig, blade, entry);
+  const { attack, follow } = strikeArc(rig, blade, entry, windupOnly);
   const start: number = distanceAt(attack, from, to);
   if ((attack.at(-1)?.distance ?? start) - start < SAMPLE.shortest) return undefined;
   return {
-    tail: entry.clip.duration - to,
+    tail: windupOnly ? 0 : entry.clip.duration - to,
     approach(progress: number): number {
       const lead: number = linked ? SAMPLE.linkedLead * easeInOut(progress / SAMPLE.entry) : 0;
       return clockTime(attack, from, to, start, lead + (1 - lead) * progress, SAMPLE.pathWeight);
     },
     recover(progress: number): number {
+      if (windupOnly) return to;
       const phase: number = progress + SETTLE.brake * progress * (1 - progress * progress);
       return clockTime(follow, to, follow.at(-1)?.time ?? entry.clip.duration, 0, phase, SAMPLE.followWeight);
     },

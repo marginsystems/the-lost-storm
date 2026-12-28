@@ -20,8 +20,8 @@ function joint(parent: Object3D, name: string, x: number, y: number): Bone {
   return bone;
 }
 
-function soldier(id: string, kind: 'hostile' | 'echo' | 'friendly' = 'hostile'): RigInstance {
-  const enemy: MonsterDef = must(content.monsters.get(id), id);
+function soldier(source: string | MonsterDef, kind: 'hostile' | 'echo' | 'friendly' = 'hostile'): RigInstance {
+  const enemy: MonsterDef = typeof source === 'string' ? must(content.monsters.get(source), source) : source;
   const def: RigDef = must(content.rigs.get(enemy.rig), enemy.rig);
   const template = new Group();
   const torso: Bone = joint(template, 'spine_03', 0, 1.2);
@@ -88,6 +88,46 @@ void test('the first pack and its boss have distinct cuts with intact facets, cl
     else assert.ok(bounds.max.y < 0.5);
     rig.dispose();
   }
+});
+
+void test('the Reckoner wears a single pierced dial with an open centre and an intact silhouette', (): void => {
+  const boss = must(content.monsters.get('timekeeper_gatekeeper'), 'Reckoner');
+  assert.equal(boss.mantle, 'dial');
+  const rig: RigInstance = soldier(boss);
+  const mesh: Mesh = mantle(rig);
+  const normal = mesh.geometry.getAttribute('normal');
+  const position = mesh.geometry.getAttribute('position');
+  assert.equal(normal.count, position.count);
+  assert.ok(normal.count / 3 < 1300);
+  const colour = mesh.geometry.getAttribute('color');
+  const plate = new Color('#2a4550');
+  const tint = new Color();
+  const caps: Set<number> = new Set();
+  let rim: number = 0;
+  for (let i: number = 0; i < normal.count; i++) {
+    tint.fromBufferAttribute(colour, i);
+    if (Math.abs(tint.g - plate.g) < 1e-6 && Math.abs(tint.b - plate.b) < 1e-6 && Math.abs(position.getX(i)) > 0.38) {
+      caps.add(Math.sign(position.getX(i)));
+    }
+    assert.ok(new Vector3().fromBufferAttribute(normal, i).length() > 0.99);
+    if (position.getY(i) > 0.4) {
+      assert.ok(position.getZ(i) < 0);
+      rim++;
+    }
+  }
+  assert.ok(rim > 100);
+  assert.deepEqual(caps, new Set([-1, 1]));
+  const other: RigInstance = soldier({ ...boss, id: 'another_wearer' });
+  const changed: RigInstance = soldier({ ...boss, mantle: 'sovereign' });
+  assert.deepEqual(mantle(other).geometry.getAttribute('position').array, position.array);
+  const comparison: Mesh = mantle(changed);
+  assert.notEqual(comparison.geometry.getAttribute('position').count, position.count);
+  assert.ok(mesh.material instanceof MeshStandardMaterial && comparison.material instanceof MeshStandardMaterial);
+  assert.ok(mesh.material.roughness > comparison.material.roughness);
+  assert.ok(mesh.material.color.g < comparison.material.color.g);
+  other.dispose();
+  changed.dispose();
+  rig.dispose();
 });
 
 void test('soldiers share a casting at rest, take hits independently and release it with the last wearer', (): void => {

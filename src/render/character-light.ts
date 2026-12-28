@@ -6,6 +6,7 @@ export const CHARACTER = {
   hoverBoost: 0.5,
   hoverPower: 3,
   glowBoost: 2.4,
+  strikeTint: 0.53,
   metalFrom: 0.5,
   matteRoughness: 0.86,
   heroAnisotropy: 16,

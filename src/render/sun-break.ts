@@ -37,7 +37,7 @@ function addShaft(cloud: Veil, site: SunShaft, floor: number): void {
     const base: number = cloud.positions.length / 3;
     for (const height of [0, 1]) {
       const y: number = height * SUN.height;
-      const light: number = site.gain * (1 - Math.abs(offset));
+      const light: number = site.gain * (site.mist ?? 1) * (1 - Math.abs(offset));
       const width: number = site.radius * (height === 0 ? 1 : SUN.topWidth) * Math.sqrt(1 - offset * offset);
       for (const side of [-1, 1]) {
         cloud.positions.push(site.x + SHAFT.leanX * y + Math.SQRT1_2 * (shift + side * width), floor + y, site.z + SHAFT.leanZ * y + Math.SQRT1_2 * (shift - side * width));
@@ -53,7 +53,7 @@ function addMotes(dust: Veil, site: SunShaft, floor: number): void {
     const turn: number = placeHash(site.z, i, SUN.seed) * Math.PI * 2;
     const radius: number = site.radius * Math.sqrt(placeHash(site.x, i, SUN.seed)) * SUN.speckReach;
     dust.positions.push(site.x + Math.cos(turn) * radius, floor, site.z + Math.sin(turn) * radius);
-    dust.weights.push(placeHash(i, site.x, SUN.seed), placeHash(i, site.z, SUN.seed), site.x, site.gain);
+    dust.weights.push(placeHash(i, site.x, SUN.seed), placeHash(i, site.z, SUN.seed), site.x, site.gain * (site.mist ?? 1));
   }
 }
 

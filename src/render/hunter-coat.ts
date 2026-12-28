@@ -1,12 +1,13 @@
-import { Color } from 'three';
+import { Color, Float32BufferAttribute } from 'three';
 import type { BufferGeometry } from 'three';
 import { mix, Pattern, smooth, type Cut, type Hand, type Mount, type Panel, type Stitch } from './mantle-pattern.ts';
 
 const CLOTH = {
   seams: 24, rows: 24, falls: 4, gap: 0.043, length: 1.15, split: 0.35,
   lining: new Color('#6e2630'), braid: new Color('#c49b63'), shadow: new Color('#101824'),
-  velvet: new Color('#344151'), fray: new Color('#5b5662'), shroud: new Color('#204746'),
+  velvet: new Color('#c72d35'), oxblood: new Color('#521422'), thread: new Color('#ffd693'), fray: new Color('#5b5662'), shroud: new Color('#204746'),
   wine: new Color('#532738'), lapel: new Color('#2b3040'), hem: new Color('#8e633c'),
+  gather: { hip: 0.896, reach: 0.587, lift: 0.26, fan: 0.24, wrap: 0.071 },
   collar: 0.099, nape: 0.123, spread: 0.115, sweep: 0.27,
 } as const;
 
@@ -29,7 +30,8 @@ function panelOf(cut: Cut, side: Hand): Panel {
     const stand: number = spine + t * t * c.sweep;
     const z: number = cut.centre + cut.scale * (-stand + edge * (0.064 + free * 0.043) + (0.009 + free * 0.023) * fold);
     const joint: Mount = [cut.ribs, cut.hips, smooth((t - 0.095) / 0.34)];
-    const tone: Color = c.shadow.clone().lerp(cloth, 0.58 - 0.29 * fold).lerp(c.fray, 0.23 * fall);
+    const pale: boolean = cut.wight || cut.mage;
+    const tone: Color = (pale ? c.shadow : c.oxblood).clone().lerp(cloth, 0.58 - 0.29 * fold).lerp(c.fray, (pale ? 0.23 : 0.13) * fall);
     return { x, y, z, tone, joint, free };
   };
 }
@@ -47,7 +49,20 @@ function tails(coat: Pattern, cut: Cut, side: Hand): void {
   }
   coat.panel(c.seams, 3, (u: number, v: number): Stitch => edge(u, 1 - v * 0.028, v === 1 ? c.braid : c.lining, 0.005));
   coat.panel(c.seams, 1, (u: number, v: number): Stitch => edge(u, 0.959 - v * 0.005, c.hem, 0.005));
-  coat.panel(1, c.rows, (u: number, t: number): Stitch => edge(0.33 + u * 0.017, t, c.hem, 0.004));
+  if (cut.wight || cut.mage) {
+    coat.panel(1, c.rows, (u: number, t: number): Stitch => edge(0.33 + u * 0.017, t, c.hem, 0.004));
+    return;
+  }
+  const bolt = (a: number, b: number, y: number, h: number, start: number, end: number): void => {
+    coat.panel(2, 16, (u: number, v: number): Stitch => {
+      const width: number = mix(start, end, v);
+      const x: number = mix(a, b, v) + (u - 0.5) * width;
+      return edge(x, y + v * h, u === 0.5 ? c.thread : c.hem, 0.006);
+    });
+  };
+  bolt(0.74, 0.31, 0.39, 0.235, 0.028, 0.19);
+  bolt(0.31, 0.63, 0.625, -0.057, 0.19, 0.16);
+  bolt(0.63, 0.26, 0.568, 0.28, 0.16, 0.014);
 }
 
 function collar(coat: Pattern, cut: Cut): void {
@@ -82,10 +97,27 @@ function collar(coat: Pattern, cut: Cut): void {
   }
 }
 
+function gatherTails(geometry: BufferGeometry, split: number): void {
+  const hem = CLOTH.gather;
+  const pos = geometry.getAttribute('position');
+  const tucked = new Float32BufferAttribute(new Float32Array(pos.count * 3), 3);
+  for (let i: number = 0; i < pos.count; i++) {
+    const fold: number = smooth((hem.hip - pos.getY(i)) / hem.reach);
+    if (fold === 0) continue;
+    const side: Hand = i < split ? 1 : -1;
+    tucked.setXYZ(i, side * fold * hem.fan, fold * hem.lift, fold * hem.wrap);
+  }
+  geometry.morphAttributes.position?.push(tucked);
+  geometry.computeBoundingSphere();
+}
+
 export function hunterCoat(cut: Cut): BufferGeometry {
   const coat: Pattern = new Pattern();
   tails(coat, cut, 1);
+  const split: number = coat.vertexCount;
   tails(coat, cut, -1);
   collar(coat, cut);
-  return coat.finish(true);
+  const geometry: BufferGeometry = coat.finish(true);
+  if (cut.mage) gatherTails(geometry, split);
+  return geometry;
 }

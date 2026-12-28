@@ -1,10 +1,13 @@
 import { awaitedPeople } from '../../sim/world/awaited.ts';
 import { findHero } from '../../sim/world/heroes.ts';
+import { bladeImpact, type BladeImpact } from './blade-impact.ts';
 import type { BladeSwings } from './blade-swings.ts';
 import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
+import { rollThreat } from './roll-turn.ts';
+import { swordRange } from './sword-reach.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
-import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
+import { Color, type AnimationClip, type Box3, type Object3D, type Scene, Vector3 } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
 import { HERO, heroRig } from '../../sim/hero.ts';
@@ -12,7 +15,7 @@ import { heroBase } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
-import { blowOn, impactFlash, type Blow } from './body-recoil.ts';
+import { blowOn, heroImpact, impactFlash, type Blow } from './body-recoil.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
@@ -76,6 +79,8 @@ export interface Actors {
   refreshWear(world: World): void;
   takeWorn(world: World): readonly WornPiece[];
   lightBody(color: Color, strength: number): void;
+  readonly bladeImpact: BladeImpact;
+  castPalm(this: void, actorId: number): Vector3 | null;
   heightOf(actorId: number): number;
   headRiseOf(actorId: number, dt: number): number;
   boundsOf(actorId: number, out: Box3): boolean;
@@ -89,9 +94,16 @@ export interface Actors {
   raise(world: World, characters?: Promise<unknown>): Promise<void>;
 }
 
-const HIT_WHITE: Color = new Color(0xffffff);
+const HIT_STEEL: Color = new Color(0xa7998a);
 const HIT_BURN: Color = new Color(0xff8a3a);
 const HIT_RED: Color = new Color(0xff6040);
+
+function castingPalm(rig: RigInstance | undefined): Vector3 | null {
+  const socket = rig?.def.sockets['hand_l'];
+  if (rig === undefined || socket === undefined || !rig.root.visible) return null;
+  const palm: Object3D | undefined = rig.model.getObjectByName(socket.bone);
+  return palm?.localToWorld(new Vector3(...socket.position)) ?? null;
+}
 
 function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
@@ -150,14 +162,11 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const kneelers: Kneelers = createKneelers();
   const heroReturn: HeroReturn = createHeroReturn();
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather, bodyShadows);
-  let shownZone: World['zone'] | null = null;
-
   const minionViews: MinionViews = createMinionViews(scene, library, content, feather, pacer, warmBodies, bodyShadows);
-
+  let shownZone: World['zone'] | null = null;
   let raiseRound: number = 0;
 
   const guard: ActorGuard = createActorGuard(warnInConsole);
-
   const roster: MonsterRoster = createMonsterRoster(scene, library, content, feather, pacer, {
     heroRigId: (): string => playerView.rig.def.id,
     unloaded: (def: MonsterDef, rig: LoadedRig): string[] => unloadedPieces(content, library, def, rig),
@@ -221,6 +230,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       view.bounds(out);
       return !out.isEmpty();
     },
+    bladeImpact: bladeImpact((id: number): RigInstance | undefined => viewOf(id)?.rig),
+    castPalm: (actorId: number): Vector3 | null => castingPalm(viewOf(actorId)?.rig),
     heightOf(actorId: number): number {
       return viewOf(actorId)?.height ?? ACTORS.defaultHeight;
     },
@@ -258,14 +269,14 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       holdEquipped(content, playerView.rig, gearOf(current.player));
       playerView.wake(current.wake === null ? heroReturn.poseOf(current.player, dt) : wakePose(wakeStage(current.wake.plan, current.wake.elapsed), current.wake.elapsed));
       playerView.combat(dt, current.time, current.player);
-      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null, reducePhysiqueMotion: motion.reduced });
+      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, look: rollThreat(current.player, current.monsters, current.heroes), swordRange: swordRange(current, current.player), runningLean: !motion.reduced && current.player.action === null, reducePhysiqueMotion: motion.reduced });
       rivals.each(current, (hero: PlayerState, view: HeroCombatView): void => {
         holdEquipped(content, view.rig, hero.equipped);
         const floor: number = floorAt(hero.pos.x, hero.pos.z);
         draw(view, hero.pos.x, floor, hero.pos.z);
         view.setHover(hero.id === hoveredId);
         view.combat(dt, current.time, hero);
-        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z), runningLean: !motion.reduced && hero.action === null, reducePhysiqueMotion: motion.reduced });
+        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z), look: rollThreat(hero, current.monsters, current.heroes), swordRange: swordRange(current, hero), runningLean: !motion.reduced && hero.action === null, reducePhysiqueMotion: motion.reduced });
       });
       rivals.sweep(current);
       for (const monster of current.monsters) {
@@ -356,11 +367,13 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             const stagger: boolean = hero !== null ? hero.action === null && (!hero.moving || (pushed !== null && pushed.reaction !== 'none')) : event.staggered === true;
             const struck: HeroPush | null = stagger ? pushed : null;
             const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (view.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || view.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
-            const blow: Blow | null = event.burn || struckMonster === undefined || motion.reduced || guarded.has(event.targetId) ? null : blowOn(current, struckMonster, event);
+            const blow: Blow | null = event.burn || motion.reduced || guarded.has(event.targetId) ? null
+              : hero !== null ? heroImpact(event, hero.maxLife, reeled || hero.action !== null || event.shoveGraced)
+              : struckMonster === undefined ? null : blowOn(current, struckMonster, event);
             const flash: number = struckMonster === undefined ? ACTORS.monsterFlash : impactFlash(event, struckMonster.maxLife, guarded.has(event.targetId));
             for (const body of [view, roster.get(event.targetId)?.swap?.old]) {
               if (event.burn) body?.hit(HIT_BURN, ACTORS.burnFlash, false);
-              else body?.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : flash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), blow);
+              else body?.hit(isPlayer ? HIT_RED : HIT_STEEL, isPlayer ? ACTORS.playerFlash : flash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), blow);
             }
             break;
           }

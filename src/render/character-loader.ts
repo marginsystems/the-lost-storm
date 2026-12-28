@@ -2,7 +2,9 @@ import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
 import { isBareSkin } from './bare-skin.ts';
 import { finishEnemy, ironDye, type BodySkin } from './enemy-finish.ts';
+import { fitCloak, type TravelCloak } from './travel-cloak.ts';
 import { dressRegalia } from './enemy-regalia.ts';
+import { dressDialArmour } from './dial-armour.ts';
 import { finishArmour } from './armour-finish.ts';
 import type { BodyLook } from './body-build.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
@@ -23,15 +25,15 @@ import { CHARACTER_INSIDE } from './character-inside.ts';
 import { CHARACTER, CHARACTER_FEATHER, CHARACTER_SHADE, EMISSIVE_MAP } from './character-light.ts';
 import { MOON_EDGE, MOON_EDGE_HEAD } from './moon-edge.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
-import { applyHiddenParts, collectBodyMeshes, fitToSkeleton, maskHidden, skinnedMeshes, type BodyMesh } from './wearables.ts';
+import { applyHiddenParts, collectBodyMeshes, maskHidden, skinnedMeshes, type BodyMesh } from './wearables.ts';
+import { fittedPieces, type FittedWearable } from './wear-fit.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
 import { bodyLayer, wornLayer } from './ghost-layers.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
 import { cutCloth } from './cut-cloth.ts';
-import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-spring.ts';
-import type { Springy } from './wear-spring.ts';
+import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE, type Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import type { HeldPiece } from './held-piece.ts';
 import { createHeldPiece, heldIn, heldStance, inHands, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
@@ -118,11 +120,6 @@ interface WornPiece {
   readonly def: WearableDef;
   readonly meshes: SkinnedMesh[];
   readonly materials: MeshStandardMaterial[];
-}
-
-interface FittedWearable {
-  readonly wearable: LoadedWearable;
-  readonly geometry: readonly BufferGeometry[];
 }
 
 export const RIM_LIGHT: IUniform<Color> = { value: new Color(0x000000) };
@@ -212,6 +209,7 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
 }
 
 interface WornSurface {
+  readonly dial: boolean;
   readonly wearable: LoadedWearable;
   readonly geometry: BufferGeometry;
   readonly index: number;
@@ -227,13 +225,14 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
+      if (surface?.dial === true) dressDialArmour(result, surface.wearable);
       if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds, surface === undefined ? look : {});
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
     appearance?.add(material, wearable?.region);
     if (rests !== null && look.ghost === null) {
-      const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
+      const piece: string = surface === undefined ? '' : `${surface.dial}|${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
       const key: string = `flash|${skinned ? 'skin' : 'rigid'}|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${look.wear?.grain ?? 1}|${piece}`;
       rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
     }
@@ -255,14 +254,6 @@ function dress(object: Object3D, look: RigLook, glow: RigGlow, sink: MeshStandar
   sink.push(...cloned);
   const first: MeshStandardMaterial | undefined = cloned[0];
   if (first !== undefined) object.material = cloned.length === 1 ? first : cloned;
-}
-
-function fittedPieces(rig: LoadedRig, worn: LoadedWearable, anchor: SkinnedMesh): readonly BufferGeometry[] {
-  const cached: readonly BufferGeometry[] | undefined = rig.fitted.get(worn.def.id);
-  if (cached !== undefined) return cached;
-  const made: BufferGeometry[] = worn.drawn.map((piece: SkinnedMesh): BufferGeometry => fitToSkeleton(piece, anchor.skeleton, `Wearable "${worn.def.id}" on rig "${rig.def.id}"`));
-  rig.fitted.set(worn.def.id, made);
-  return made;
 }
 
 export function findNode(model: Object3D, name: string): Object3D | undefined {
@@ -287,6 +278,14 @@ function fitMantle(mantle: HeroMantle, worn: Iterable<WornPiece>, frame: string,
   const chest: WornPiece | undefined = [...worn].find((piece: WornPiece): boolean => piece.region === 'chest');
   const layer: LoadedWearable | undefined = chest === undefined ? undefined : library.wearables.get(wearKey(frame, chest.def.id));
   mantle.equip(layer?.finish?.material ?? 'cloth', chest?.def);
+}
+
+function actorCloak(rig: LoadedRig, look: RigLook, root: Object3D, model: Object3D, glow: RigGlow, materials: MeshStandardMaterial[], zoneLit: boolean): TravelCloak | null {
+  return fitCloak(rig, look, root, model, materials, (source: MeshStandardMaterial): MeshStandardMaterial => {
+    const made: MeshStandardMaterial = flashOne(source, { ...look, tint: WHITE }, glow, 0, WHITE);
+    if (zoneLit) patchZoneLightMaterial(made);
+    return made;
+  });
 }
 
 export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: RigLook, shadows: RigShadows = 'pieces', share: boolean = false): RigInstance {
@@ -373,6 +372,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const coveredHair: CoveredHair = createCoveredHair(def.id === MAGE_RIG ? model : null);
   const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => coveredHair.cover() !== 'none');
   const mantle: HeroMantle | null = heroMantle(rig, anchor, look, shadows, glow, materials, physique);
+  const cloak: TravelCloak | null = mantle === null ? actorCloak(rig, look, root, model, glow, materials, zoneLit) : null;
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
@@ -451,7 +451,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;
-      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: enemy === undefined ? wearable.def.tint : ironDye(wearable.def.tint), glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, true, { wearable, geometry, index }, appearance);
+      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: enemy === undefined ? wearable.def.tint : ironDye(wearable.def.tint), glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, true, { wearable, geometry, index, dial: enemy?.mantle === 'dial' }, appearance);
       if (mantle !== null) for (const material of cloned) {
         darkenFieldGear(material, wearable.def);
         if (material.name === 'riding_hose') appearance?.remove(material);
@@ -609,6 +609,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       }
       if (mantle !== null) fitMantle(mantle, worn.values(), def.frame, library);
       coveredHair.wear([...worn.values()].map((piece: WornPiece): WearableDef => piece.def));
+      cloak?.equip([...worn.values()].some(({ def: piece }: WornPiece): boolean => piece.region === 'chest' && piece.overlay?.frame === def.frame));
       hide([...hiddenParts]);
       if (rests !== null) looks.settle(false);
       refreshDynamics();
@@ -628,6 +629,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       casting?.step();
       stepWearing(dt);
       stepPlanting(dt);
+      cloak?.step(dt);
       if (rests !== null) looks.settle(glowAtRest(glow) && faded === 1 && !shadeSees && !wearMoving);
     },
     sharedLook(): boolean {
@@ -635,8 +637,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     setFlash(color: Color, amount: number, from: ReadonlyVec2 | null = null): void {
       aimFlash(glow.from.value, from);
-      glow.flash.value.copy(color).multiplyScalar(amount * FLASH.boost);
-      glow.lift.value = flashLift(amount);
+      const reflected: number = from === null ? amount : amount * CHARACTER.strikeTint;
+      glow.flash.value.copy(color).multiplyScalar(reflected * FLASH.boost);
+      glow.lift.value = flashLift(reflected);
     },
     setHover(color: Color, amount: number): void {
       glow.hover.value.copy(color).multiplyScalar(amount * CHARACTER.hoverBoost);
@@ -669,6 +672,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     dispose(): void {
       removePendant();
       releaseRegalia?.();
+      cloak?.dispose();
       mantle?.dispose();
       secondary?.dispose();
       dynamics?.restore();

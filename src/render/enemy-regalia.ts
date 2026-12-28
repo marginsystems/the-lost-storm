@@ -1,6 +1,9 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { Object3D } from 'three';
+import type { MantleCut } from '../../sim/content/regalia.ts';
 import type { MonsterDef, RigDef } from '../../sim/content/types.ts';
+import { finishDialCasting } from './dial-armour.ts';
+import { forgeDialShoulder, forgeGateDial } from './gate-aureole.ts';
 import { bodyJoints } from './body-joints.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import type { LoadedRig } from './character-library.ts';
@@ -55,6 +58,10 @@ const SOVEREIGN: Mantle = {
   tails: [0.64, 0.49, 0.77, 0.56, 0.38],
 };
 
+const DIAL: Mantle = {
+  width: 1.22, layers: 0, left: [], right: [], tails: [],
+};
+
 const RIME: Mantle = {
   ...SOVEREIGN, width: 1.16,
   left: [[0.12, 0.43, 0.29], [0.29, 0.66, 0.43], [0.36, 0.46, 0.51], [0.45, 0.5, 0.31], [0.48, 0.24, 0.47], [0.63, 0.3, 0.23], [0.53, 0.12, 0.14]],
@@ -77,20 +84,31 @@ const FIT = {
 
 const MANTLE_SOURCE: MeshStandardMaterial = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, metalness: FIT.metal, roughness: FIT.rough });
 
-function cutFor(enemy: MonsterDef): Mantle {
-  if (enemy.boss !== null) return SOVEREIGN;
-  if (enemy.support !== null) return CHANTER;
-  if (enemy.behaviour.type === 'ranged') return ARCHER;
-  if (enemy.behaviour.type === 'stalker') return STALKER;
-  if (enemy.scale >= FIT.brute || enemy.bodyMaterial === 'armour') return BREAKER;
-  return REAVER;
+const DIAL_METAL = {
+  mantle: new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, color: new Color().setScalar(0.59), metalness: 0.56, roughness: 0.49 }),
+  crest: new MeshStandardMaterial({ vertexColors: true, color: new Color().setScalar(0.46), metalness: 0.49, roughness: 0.56 }),
+} as const;
+
+const CUTS: Readonly<Record<MantleCut, Mantle>> = {
+  stalker: STALKER, archer: ARCHER, chanter: CHANTER, reaver: REAVER,
+  breaker: BREAKER, sovereign: SOVEREIGN, rime: RIME, dial: DIAL,
+};
+
+function defaultCut(enemy: MonsterDef): MantleCut {
+  if (enemy.boss !== null) return 'sovereign';
+  if (enemy.support !== null) return 'chanter';
+  if (enemy.behaviour.type === 'ranged') return 'archer';
+  if (enemy.behaviour.type === 'stalker') return 'stalker';
+  if (enemy.scale >= FIT.brute || enemy.bodyMaterial === 'armour') return 'breaker';
+  return 'reaver';
 }
 
 function forgeMantle(enemy: MonsterDef): BufferGeometry {
   const f = FIT;
   const crest = crestFor(enemy);
-  const cut: Mantle = crest?.form === 'rime' ? RIME : cutFor(enemy);
-  const ice = cut === RIME ? { colour: new Color(ICE.body), joint: new Color(ICE.fracture), dark: new Color(ICE.blue) } : null;
+  const style: MantleCut = enemy.mantle ?? (crest?.form === 'rime' ? 'rime' : defaultCut(enemy));
+  const cut: Mantle = CUTS[style];
+  const ice = style === 'rime' ? { colour: new Color(ICE.body), joint: new Color(ICE.fracture), dark: new Color(ICE.blue) } : null;
   const iron = new Color(f.iron);
   const steel = new Color(f.steel);
   const blade: Color = crest === undefined ? steel : new Color(f.frost);
@@ -113,8 +131,13 @@ function forgeMantle(enemy: MonsterDef): BufferGeometry {
     face(a, b, c, colour, heat);
     face(c, d, a, colour, heat);
   };
+  if (style === 'dial') forgeGateDial(panel, face);
   for (const sign of [-1, 1]) {
     const at = (x: number, y: number, z: number): Vector3 => new Vector3(sign * x * cut.width, y, z);
+    if (style === 'dial') {
+      forgeDialShoulder(panel, face, sign * cut.width);
+      continue;
+    }
     const blades: readonly Lance[] = sign < 0 ? cut.left : cut.right;
     const layers: number = blades.length === 0 ? 0 : cut.layers;
     for (let layer: number = 0; layer < layers; layer++) {
@@ -259,10 +282,12 @@ function mountMantle(model: Object3D, rig: Pick<RigDef, 'bodyParts'>, enemy: Mon
 }
 
 export function dressRegalia(model: Object3D, rig: LoadedRig, enemy: MonsterDef, glow: RigGlow, sink: MeshStandardMaterial[], rests: RestLooks | null, shade: (source: MeshStandardMaterial, light: RigGlow) => MeshStandardMaterial): () => void {
+  const dial: boolean = enemy.mantle === 'dial';
   const metal = (source: MeshStandardMaterial): MeshStandardMaterial => {
     const make = (light: RigGlow): MeshStandardMaterial => {
       const material: MeshStandardMaterial = shade(source, light);
       finishCrest(material, light.inner);
+      if (dial) finishDialCasting(material);
       return material;
     };
     const material: MeshStandardMaterial = make(glow);
@@ -271,9 +296,9 @@ export function dressRegalia(model: Object3D, rig: LoadedRig, enemy: MonsterDef,
     return material;
   };
   const mantle = mountMantle(model, rig.def, enemy);
-  if (mantle !== null) mantle.mesh.material = metal(MANTLE_SOURCE);
+  if (mantle !== null) mantle.mesh.material = metal(dial ? DIAL_METAL.mantle : MANTLE_SOURCE);
   const crest = crestFor(enemy);
-  const ornament: BufferGeometry | null = crest === undefined ? null : mountCrest(model, enemy, crest, metal(CREST_SOURCE), rig.privateBody);
+  const ornament: BufferGeometry | null = crest === undefined ? null : mountCrest(model, enemy, crest, metal(dial ? DIAL_METAL.crest : CREST_SOURCE), rig.privateBody);
   return (): void => {
     mantle?.dispose();
     ornament?.dispose();

@@ -25,7 +25,7 @@ export const TELEGRAPHS = {
   hazardFloor: 0.25,
   flare: 0.12,
   flareTime: 0.1,
-  grainFrom: 0.45,
+  grainFrom: 0.56,
   grainTo: 0.85,
   breathe: 0.1,
   breatheRate: 6,
@@ -40,10 +40,12 @@ export const TELEGRAPHS = {
   fieldBreatheRate: 1.4,
   fieldSettle: 0.5,
   order: 11,
-  outlinedEdge: { uBand: 1.85, uWidth: 0.17, uWobble: 0.11, uFill: 1.32, uHollow: 0.28 },
-  heavyEdge: { uBand: 2.6, uWidth: 0.2, uFill: 0.86, uHollow: 0.45 },
-  outlinedLane: { uBand: 1.35, uWidth: 0.105, uWobble: 0.07, uFill: 1.45, uHollow: 0.18 },
-  countdown: { fill: 0, band: 1.5, width: 0.1, wobble: 0.035 },
+  outlinedEdge: { uBand: 1.19, uWidth: 0.084, uWobble: 0.081, uFill: 0.37, uHollow: 0.83 },
+  heavyEdge: { uBand: 1.87, uWidth: 0.112, uFill: 0.44, uHollow: 0.81 },
+  outlinedLane: { uBand: 1.1, uWidth: 0.078, uWobble: 0.056, uFill: 0.41, uHollow: 0.18 },
+  countdown: { fill: 0, band: 0.88, width: 0.067, wobble: 0.049, fine: true },
+  clockEdge: { uFill: 0.135, uWobble: 0.038 },
+  clockNotches: { strike: 1, echo: 2 },
   slowField: { fill: 1, band: 1.25, width: 0.14, wobble: 0.12, hollow: 0.5 },
   seamThread: { fill: 0, band: 2.7, width: 0.14, wobble: 0.08 },
 } as const;
@@ -192,6 +194,7 @@ function castShape(skill: SkillDef, fallback: Color, path: number, owner: number
       const lane: boolean = uniforms['uLane']?.value === 1;
       if (lane && skill.delivery.type === 'mark') continue;
       setLook(light, lane ? TELEGRAPHS.outlinedLane : TELEGRAPHS.outlinedEdge);
+      if (lane && delivery.type === 'projectile' && finish?.clockHand === true) setLook(light, { uClock: 0 });
     }
   }
   if (heavy) for (const light of shape.lights) setLook(light, TELEGRAPHS.heavyEdge);
@@ -200,6 +203,13 @@ function castShape(skill: SkillDef, fallback: Color, path: number, owner: number
     const arc: number = delivery.type === 'nova' ? Math.PI * 2 : delivery.arcDegrees * Math.PI / 180;
     const countdown: GroundLight = createGroundLight(new Color(finish.echo), { kind: 'round', radius, inner: 0, arc }, TELEGRAPHS.countdown);
     if (SKILL_FINISHES.get(skill.id)?.hourMarks === true) markHours(countdown);
+    else if (finish.clockHand && !heavy) {
+      const uNotches: number = echo ? TELEGRAPHS.clockNotches.echo : TELEGRAPHS.clockNotches.strike;
+      for (const light of shape.lights) {
+        if (light.mesh.material.uniforms['uLane']?.value === 0) setLook(light, { ...TELEGRAPHS.clockEdge, uNotches });
+      }
+      setLook(countdown, { uNotches });
+    }
     countdown.mesh.rotation.z = Math.PI;
     overOwnEffects(countdown);
     shape.object.add(countdown.mesh);
@@ -235,9 +245,12 @@ function overOwnEffects(light: GroundLight): void {
   light.mesh.renderOrder = TELEGRAPHS.order;
 }
 
-function setGrain(light: GroundLight, grain: number): void {
-  const uniform = light.mesh.material.uniforms['uGrain'];
-  if (uniform !== undefined) uniform.value = grain;
+function poseGrain(light: GroundLight, progress: number): void {
+  const uniforms = light.mesh.material.uniforms;
+  const grain = uniforms['uGrain'];
+  if (grain !== undefined) grain.value = telegraphGrain(progress);
+  const clock = uniforms['uClock'];
+  if (clock !== undefined && typeof clock.value === 'number' && clock.value >= 0) clock.value = progress;
 }
 
 export function createTelegraphs(parent: Object3D, echoColor: Color | null = null, still: () => boolean = (): boolean => false): Telegraphs {
@@ -308,7 +321,7 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
         entry.shape.countdown?.pose(level * glow, entry.age);
         for (const light of entry.shape.lights) {
           light.pose((entry.source === 'hazard' ? hazardGlow(glow) : glow) * level, entry.age);
-          setGrain(light, telegraphGrain(entry.progress));
+          poseGrain(light, entry.progress);
         }
         if (entry.settling >= TELEGRAPHS.settle) {
           disposeObject(entry.shape.object);

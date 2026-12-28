@@ -51,6 +51,18 @@ for (const hero of [true, false]) {
   });
 }
 
+void test('hit stop on a braced foe leaves the telegraphed strike on time and still holds its recovery', (): void => {
+  const view: ActorView = fighter(false);
+  assert.ok(view.startAction('attack', 0.5, 0.2, true));
+  const clip = must(view.rig.mixer.existingAction(strike), 'swing');
+  const options: SyncOptions = { ...SYNC, wallDt: 0.125, monsterTurn: true };
+  for (const dt of [0.125, 0.003, 0.015, 0.125]) view.sync(dt, WINDUP, options);
+  assert.ok(Math.abs(clip.time - IMPACT) < 1e-6);
+  view.sync(0.003, WINDUP, options);
+  assert.ok(clip.time > IMPACT && clip.time < IMPACT + 0.01);
+  view.dispose();
+});
+
 void test('the hero brakes into a strike without jumping the lag distance and reaches the target on time', (): void => {
   for (const fps of [30, 60, 120]) {
     const view: ActorView = fighter(true);

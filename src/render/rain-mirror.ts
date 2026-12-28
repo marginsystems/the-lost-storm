@@ -24,6 +24,7 @@ interface ReflectedFloor {
   readonly receivers: readonly Object3D[];
   readonly height: number;
   readonly rain: number;
+  readonly clouds?: Object3D | undefined;
 }
 
 const floors: WeakMap<Scene, ReflectedFloor> = new WeakMap<Scene, ReflectedFloor>();
@@ -129,6 +130,7 @@ export function createRainMirror(samples: number): RainMirror {
         hidden.push(object);
         object.visible = false;
       }
+      if (floor.clouds !== undefined) floor.clouds.visible = true;
       scene.background = null;
       renderer.setClearColor(empty, 0);
       target.setSize(into.width, into.height);
@@ -137,6 +139,7 @@ export function createRainMirror(samples: number): RainMirror {
     } finally {
       for (const object of hidden) object.visible = true;
       hidden.length = 0;
+      if (floor.clouds !== undefined) floor.clouds.visible = false;
       scene.background = background;
       renderer.setClearColor(held, alpha);
       renderer.setRenderTarget(into);

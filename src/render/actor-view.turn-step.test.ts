@@ -18,6 +18,7 @@ const RUN: ActorPose = { pos: { x: 0, z: 0 }, facing: 0, motion: 'stride', gait:
 interface Runner {
   readonly view: ActorView;
   readonly running: () => number;
+  readonly rate: () => number;
 }
 
 function runner(): Runner {
@@ -28,7 +29,7 @@ function runner(): Runner {
   const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), wearables: new Map(), attachments: new Map() };
   const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false }), 1, 0);
   for (let frame: number = 0; frame < 30; frame += 1) view.sync(DT, RUN, SYNC);
-  return { view, running: (): number => view.rig.mixer.existingAction(run)?.getEffectiveWeight() ?? 0 };
+  return { view, rate: (): number => view.rig.mixer.existingAction(run)?.getEffectiveTimeScale() ?? 0, running: (): number => view.rig.mixer.existingAction(run)?.getEffectiveWeight() ?? 0 };
 }
 
 void test('turning back steps round on her feet and banks, and ends in the same upright stand', (): void => {
@@ -39,6 +40,22 @@ void test('turning back steps round on her feet and banks, and ends in the same 
   for (let frame: number = 0; frame < 60; frame += 1) view.sync(DT, { ...RUN, motion: 'still', gait: 0, facing: -15 * PIVOT * DT }, SYNC);
   assert.equal(running(), 0);
   assert.equal(Math.abs(view.rig.root.rotation.z), 0);
+  view.dispose();
+});
+
+void test('a sharp grounded turn quickens the stride slightly without stalling the run', (): void => {
+  const { view, rate }: Runner = runner();
+  let x: number = 0;
+  let z: number = 0;
+  const stride = (facing: number): void => {
+    x += RUN.gait * Math.sin(facing) * DT;
+    z += RUN.gait * Math.cos(facing) * DT;
+    view.sync(DT, { ...RUN, pos: { x, z }, facing }, SYNC);
+  };
+  for (let frame: number = 1; frame <= 30; frame += 1) stride(0);
+  const forward: number = rate();
+  for (let frame: number = 1; frame <= 25; frame += 1) stride(frame * PIVOT * DT);
+  assert.ok(Math.abs(forward - 1) < 0.01 && rate() > forward && rate() <= forward * 1.13, [forward, rate()].join(' '));
   view.dispose();
 });
 

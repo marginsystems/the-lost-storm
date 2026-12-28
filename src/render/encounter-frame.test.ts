@@ -60,6 +60,18 @@ void test('the adventure camera preserves the wide sightline for long zooms and 
   }
 });
 
+void test('entering combat builds up camera speed and an interrupted pan brakes before it turns', (): void => {
+  const target: EncounterFrame = encounterFrame(ORIGIN, [CHIEF]);
+  const dt: number = 1 / 60;
+  const start: EncounterFrame = settleFrame(CENTRED, target, dt);
+  assert.ok(start.z > 0 && start.z < 0.04);
+  const chase: EncounterFrame = settleFrame(start, target, dt);
+  assert.ok(chase.z - start.z > start.z);
+  const brake: EncounterFrame = settleFrame(chase, CENTRED, dt);
+  assert.ok(brake.z > chase.z);
+  assert.ok(settleFrame(brake, CENTRED, 1).z < 0.01);
+});
+
 void test('reduced motion keeps boss framing stable', (): void => {
   const view: PerspectiveCamera = new PerspectiveCamera();
   const camera: IsoCamera = createIsoCamera(view, { width: 1280, height: 720 }, (): boolean => true, 'adventure');

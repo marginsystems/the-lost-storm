@@ -65,6 +65,56 @@ function angle(blade: Blade, origin?: Vector3): number {
   return Math.atan2(tip.x, tip.z);
 }
 
+function rollIntoSpin(fps: number, windup: number, sweep: string, tap: boolean): number[] {
+  const hero = must(content.player.heroes[0], 'hero');
+  const def = must(content.rigs.get(hero.rig), 'rig');
+  const view = armed({ ...def, bodyParts: { ...def.bodyParts, arms: ['forearm'] } });
+  const blade = must(heldBlade(view.rig), 'blade');
+  const action = must(view.rig.clips.actions.get('sweep'), 'sweep');
+  action.clip.name = sweep;
+  const busy: ActorPose = { ...STILL, busy: true };
+  assert.ok(view.startAction('roll', 0.2, 0.2));
+  view.sync(0.2, busy, OPTIONS);
+  const path: number[] = [angle(blade)];
+  assert.ok(view.startAction('sweep', windup, 0.16));
+  const hit: number = Math.ceil(windup * fps);
+  for (let i: number = 0; i <= hit + fps; i++) {
+    const released: boolean = i >= (tap ? hit : hit + Math.ceil(fps / 3));
+    view.spin({ animation: released ? null : 'sweep', turn: i / fps, bearing: 0, lean: 0, leanAt: 0, cycle: null, clips: style.clips });
+    view.sync(i === 0 ? 0 : 1 / fps, released ? STILL : busy, OPTIONS);
+    path.push(angle(blade));
+    if (i === 1) {
+      view.sync(0, busy, OPTIONS);
+      assert.ok(Math.abs(angleBetween(must(path.at(-1), 'blade'), angle(blade))) < 1e-6);
+    }
+  }
+  assert.equal(view.rig.mixer.existingAction(action.clip)?.isScheduled(), false);
+  view.dispose();
+  return path;
+}
+
+function firstTurn(path: readonly number[]): number {
+  return Math.abs(angleBetween(must(path[1], 'handoff'), must(path[2], 'first step')));
+}
+
+void test('a hasted sweep eases out of the roll without changing the spin impact, release or ordinary tempo', (): void => {
+  for (const fps of [24, 30, 60, 120]) {
+    for (const tap of [true, false]) {
+      for (const windup of [0.09, 0.18]) {
+        const baseline: number[] = rollIntoSpin(fps, windup, 'sweep', tap);
+        const sword: number[] = rollIntoSpin(fps, windup, 'Sword_Sweep', tap);
+        assert.ok(Math.abs(angleBetween(must(sword[0], 'roll'), must(sword[1], 'handoff'))) < 1e-6);
+        if (windup === 0.18) assert.deepEqual(sword, baseline);
+        else {
+          assert.ok(firstTurn(sword) > 0 && firstTurn(sword) < firstTurn(baseline), String(fps));
+          const hit: number = Math.ceil(windup * fps) + 1;
+          assert.deepEqual(sword.slice(hit), baseline.slice(hit));
+        }
+      }
+    }
+  }
+});
+
 for (const hero of content.player.heroes) {
   const def: RigDef = must(content.rigs.get(hero.rig), 'hero');
   void test(`${hero.id} carries the actual blade forwards when released during the gather, loop blend or held turn, even into a stride`, (): void => {

@@ -121,7 +121,7 @@ export function createMantle(fitting: Fitting): HeroMantle | null {
       if (reduced || fallen) {
         lift.value = lift.velocity = sway.value = sway.velocity = pulse = 0;
         started = acting;
-        weights[0] = weights[1] = 0;
+        weights.fill(0);
         return;
       }
       if (dt <= 0) return;

@@ -36,17 +36,31 @@ export function bodyClip(rig: RigInstance, state: BodyState, chance: Chance): An
 
 type Acting = Pick<RigInstance, 'clips' | 'stance'>;
 
-const turns: WeakMap<Acting, number> = new WeakMap<Acting, number>();
+const turns: WeakMap<Acting, WeakMap<ActionClip, number>> = new WeakMap<Acting, WeakMap<ActionClip, number>>();
+
+function pick(entry: ActionClip, turn: number): StrikeClip {
+  const others: readonly StrikeClip[] | undefined = entry.others;
+  if (others === undefined) return entry;
+  const index: number = turn % (others.length + 1);
+  return others[index - 1] ?? entry;
+}
 
 export function actionClip(rig: Acting, animation: string): StrikeClip | undefined {
   const entry: ActionClip | undefined = rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
   if (entry?.others === undefined) return entry;
-  const strikes: readonly StrikeClip[] = [entry, ...entry.others];
-  return strikes[(turns.get(rig) ?? 0) % strikes.length];
+  return pick(entry, turns.get(rig)?.get(entry) ?? 0);
 }
 
 export function nextActionClip(rig: Acting, animation: string, chance: Chance = Math.random): StrikeClip | undefined {
-  const last: number | undefined = turns.get(rig);
-  turns.set(rig, last === undefined ? Math.floor(chance() * ACTOR_CLIPS.firstTurns) : last + 1);
-  return actionClip(rig, animation);
+  const entry: ActionClip | undefined = rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
+  if (entry?.others === undefined) return entry;
+  let choices: WeakMap<ActionClip, number> | undefined = turns.get(rig);
+  if (choices === undefined) {
+    choices = new WeakMap<ActionClip, number>();
+    turns.set(rig, choices);
+  }
+  const last: number | undefined = choices.get(entry);
+  const turn: number = last === undefined ? Math.floor(chance() * ACTOR_CLIPS.firstTurns) : last + 1;
+  choices.set(entry, turn);
+  return pick(entry, turn);
 }

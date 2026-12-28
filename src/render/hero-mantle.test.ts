@@ -76,7 +76,7 @@ for (const hero of CONTENT.player.heroes) {
     for (let i: number = 0; i < 6; i++) mantle.step(1 / 60, 5, 0.01, false, true);
     assert.ok((motion[0] ?? 0) > 0 && (motion[1] ?? 0) > 0);
     mantle.step(0, 0, null, true);
-    assert.deepEqual(motion, [0, 0]);
+    assert.deepEqual(motion, def.frame === 'mage' ? [0, 0, 0] : [0, 0]);
     mantle.equip('cloth', chest);
     assert.equal(physique?.source(plates) ?? plates.geometry, light);
     mantle.dispose();

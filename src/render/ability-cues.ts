@@ -2,8 +2,8 @@ import type { Group, Mesh } from 'three';
 import { Color } from 'three';
 import type { SkillDef, VfxCue, VfxStyle } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
-import type { CastGather } from './cast-gather.ts';
-import { CAST_GATHER, createCastGather, gatherScale } from './cast-gather.ts';
+import type { CastGather, GatherLook } from './cast-gather.ts';
+import { CAST_GATHER, createCastGather, gatherScale, WAVE_GATHER } from './cast-gather.ts';
 import type { GatherRing } from './gather-sparks.ts';
 import { gatherSparks } from './gather-sparks.ts';
 import type { GroundLight, GroundLightForm } from './ground-light.ts';
@@ -150,22 +150,25 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     kit.gather(pos.x + direction.x * CUES.handLightReach, CUES.handHeight, pos.z + direction.z * CUES.handLightReach, color, CUES.handLight, duration);
   };
 
-  const ground = (owner: number, pos: Vec2, duration: number, color: Color): void => {
-    const gathered: CastGather = createCastGather(color, Math.random() * Math.PI * 2);
+  const ground = (owner: number, pos: Vec2, duration: number, color: Color, toward: Vec2 | null): void => {
+    const look: GatherLook = toward === null ? CAST_GATHER : WAVE_GATHER;
+    const turn: number = Math.random() * Math.PI * 2;
+    const gathered: CastGather = createCastGather(color, toward === null ? turn : Math.atan2(-toward.x, -toward.z), look);
     gathered.place(pos.x, floorUp(pos.x, CUES.shadeHeight + 0.02, pos.z), pos.z);
-    const under: GroundLight = createGroundLight(SHADE, round(CAST_GATHER.from * CUES.groundUnder), { fill: 1, band: 0, width: CAST_GATHER.from * CUES.shadeSoft, wobble: CUES.groundUnderWobble }, 'shade');
+    const under: GroundLight = createGroundLight(SHADE, round(look.from * CUES.groundUnder), { fill: 1, band: 0, width: look.from * CUES.shadeSoft, wobble: CUES.groundUnderWobble }, 'shade');
     under.mesh.position.set(pos.x, floorUp(pos.x, CUES.shadeHeight, pos.z), pos.z);
+    if (toward !== null) under.mesh.rotation.z = turn;
     for (const mesh of gathered.meshes) kit.add(mesh, duration, (t: number): void => gathered.pose(t, duration), owner);
     kit.add(
       under.mesh,
       duration,
       (t: number): void => {
-        under.front(gatherScale(t) / CAST_GATHER.from);
+        under.front(gatherScale(t, look) / look.from);
         under.pose(CUES.shadeDepth * 0.6 * t, t * duration);
       },
       owner,
     );
-    gatherIn({ x: pos.x, y: CUES.groundMoteHeight, z: pos.z, count: CUES.groundMotes, from: CAST_GATHER.from, to: CAST_GATHER.to, above: CUES.groundAbove, size: CUES.groundMoteSize }, duration, color);
+    gatherIn({ x: pos.x, y: CUES.groundMoteHeight, z: pos.z, count: CUES.groundMotes, from: look.from, to: look.to, above: CUES.groundAbove, size: CUES.groundMoteSize }, duration, color);
   };
 
   return {
@@ -173,7 +176,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       if (duration <= 0) return;
       const cue: VfxCue = skill.vfx.cue;
       if (cue === 'hand') hand(pos, direction, duration, color);
-      else if (cue === 'ground') ground(owner, pos, duration, color);
+      else if (cue === 'ground') ground(owner, pos, duration, color, skill.vfx.wave === null ? null : direction);
     },
     shade,
     whirl(x: number, z: number, radius: number, color: Color): void {

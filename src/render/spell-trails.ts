@@ -8,7 +8,7 @@ import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { isSolid } from './shot-bodies.ts';
 import { floorUp } from './terrain-lift.ts';
 
-type Shape = 'cut' | 'cinder' | 'fork' | 'spire' | 'coil' | 'gust' | 'lance' | 'weave' | 'fall' | 'dial' | 'tide';
+type Shape = 'steel' | 'cut' | 'cinder' | 'fork' | 'spire' | 'coil' | 'gust' | 'lance' | 'weave' | 'fall' | 'dial' | 'tide';
 interface Volley {
   readonly shape: Shape;
   readonly x: number;
@@ -35,7 +35,7 @@ const STEPS = 12;
 const LIMIT = 144;
 const TRAILS = {
   mobile: 44, volleys: 20, count: { common: 3, boss: 16 }, dial: 24,
-  brief: 0.24, duration: 0.43, bossLife: 1.42, echoDelay: 0.2,
+  steel: 0.15, brief: 0.24, duration: 0.43, bossLife: 1.42, echoDelay: 0.2,
   projectile: 1.1, chain: 0.94, beam: 0.92, blink: 1.13, self: 0.65, launch: 1.45, cast: 1.2,
 } as const;
 const BLOWS: ReadonlySet<VfxStyle> = new Set<VfxStyle>(['claw', 'slash', 'heave', 'gap']);
@@ -132,7 +132,9 @@ export function createSpellTrails(scene: Scene): SpellTrails {
 
   const emit = (skill: SkillDef, pos: Vec2, rank: Rank | null, radius: number, direction?: Vec2, arc?: number): void => {
     if (radius <= 0 || rank === null || (rank === 'common' && !throwsLight(skill))) return;
-    const shape: Shape = arc !== undefined ? 'cut' : direction !== undefined ? 'lance' : shapeOf(skill);
+    const shape: Shape = arc === undefined
+      ? direction === undefined ? shapeOf(skill) : 'lance'
+      : throwsLight(skill) ? 'cut' : 'steel';
     const slot: number = active.findIndex((v: Volley): boolean => v.rank === 'common' && rank === 'boss');
     if (active.length >= TRAILS.volleys && slot < 0) return;
     const volley: Volley = {
@@ -141,7 +143,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
       seed: Array.from(skill.form).reduce((hash: number, c: string): number => (hash * 31 + c.charCodeAt(0)) % 997, 0),
       angle: direction === undefined ? 0 : Math.atan2(direction.z, direction.x),
       spread: (arc ?? 0) * Math.PI / 180,
-      life: (shape === 'cut' || shape === 'lance' ? TRAILS.brief : TRAILS.duration) * (rank === 'boss' ? TRAILS.bossLife : 1),
+      life: shape === 'steel' ? TRAILS.steel : (shape === 'cut' || shape === 'lance' ? TRAILS.brief : TRAILS.duration) * (rank === 'boss' ? TRAILS.bossLife : 1),
     };
     active.splice(slot < 0 ? active.length : slot, 0, volley);
     if (active.length > TRAILS.volleys) active.pop();
@@ -158,7 +160,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
     if (t <= 0 || t >= 1) return;
     const head: number = 1 - (1 - t) ** 3;
     const tail: number = t * t;
-    const energy: number = (boss ? 1.15 : 0.48) * Math.min(1, t * 12) * (1 - t ** 2);
+    const energy: number = (v.shape === 'steel' ? 0.56 : boss ? 1.15 : 0.48) * Math.min(1, t * 12) * (1 - t ** 2);
     const scale: number = (boss ? Math.min(1.65, 0.44 + v.radius * 0.32) : 1) * (echo ? 0.56 : 1) * (1 + noise * 0.24);
     const height: number = Math.min(2.1, v.radius * 0.65) * scale;
     let px = 0, py = 0, pz = 0;
@@ -196,6 +198,12 @@ export function createSpellTrails(scene: Scene): SpellTrails {
           r = v.radius * (echo ? 0.86 - 0.44 * u : 0.9 * u);
           y = 0.36 + height * arch * u;
           width = 0.23;
+          break;
+        case 'steel':
+          a = v.angle + v.spread * (u - 0.5);
+          r = v.radius * 0.92;
+          y = 0.56 + u * 0.36;
+          width = 0.14;
           break;
         case 'cut':
           a = v.angle + v.spread * (u - 0.5) * (echo ? -1 : 1);
@@ -310,7 +318,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
           active.splice(i, 1);
           continue;
         }
-        const n: number = v.rank === 'boss' && v.shape === 'dial' ? TRAILS.dial : TRAILS.count[v.rank];
+        const n: number = v.shape === 'steel' ? 1 : v.rank === 'boss' && v.shape === 'dial' ? TRAILS.dial : TRAILS.count[v.rank];
         for (let j = 0; j < n; j++) {
           if (count >= budget) break;
           strand(v, j, n);

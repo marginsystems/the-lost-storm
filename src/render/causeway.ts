@@ -45,7 +45,7 @@ export const SHAFT_UNIFORMS: ShaftUniforms = {
 };
 
 export function shaftPower(site: SunShaft, time: number): number {
-  return site.gain * (1 - SHAFT.depth * (1 + Math.sin(time * SHAFT.rate + site.x)));
+  return (site.intensity ?? 1) * site.gain * (1 - SHAFT.depth * (1 + Math.sin(time * SHAFT.rate + site.x)));
 }
 
 let active: Causeway | undefined;

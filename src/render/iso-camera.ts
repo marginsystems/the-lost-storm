@@ -29,7 +29,7 @@ export const CAMERA = {
   turnNoise: 1e-9,
 } as const;
 
-export const ADVENTURE = { distance: 17.5, pitchDegrees: 41.5, lookHeight: -0.32 } as const;
+export const ADVENTURE = { distance: 17.5, pitchDegrees: 41.5, lookHeight: 0.25 } as const;
 
 export interface ShotPose {
   readonly distance: number;

@@ -8,8 +8,10 @@ import { must } from '../../test/support.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import { groundBatches } from './ground.ts';
 import { glowingGround, patchPaving } from './surface-glow.ts';
-import { COURSE_FINISH, MOVING_SHAFT_LIGHT, SHAFT_LIGHT } from './causeway-shader.ts';
+import { COURSE_FINISH, MOVING_SHAFT_LIGHT, SHAFT_HEAD, SHAFT_LIGHT, shadowShafts } from './causeway-shader.ts';
 import { CAUSEWAYS, COURSE_UNIFORMS, SHAFT_UNIFORMS, shaftPower } from './causeway.ts';
+import { FACE_LIGHT } from './face-light.ts';
+import { HERO_GLINT } from './hero-glint.ts';
 import { requestLandscape, patchLandscape } from './landscape.ts';
 import { patchPropShader, type ShaderSource } from './prop-surface.ts';
 import { createSunBreak } from './sun-break.ts';
@@ -82,6 +84,33 @@ void test('light and local bounce follow the moving cloud without relighting a l
   sun.dispose();
 });
 
+void test('a break in the clouds can light the floor without washing out the air', (): void => {
+  const road = must(CAUSEWAYS.get('keepers_gate'), 'gate');
+  const plain: SunShaft = { x: 2, z: 3, radius: 4, gain: 0.8 };
+  const read = (site: SunShaft): SunShaft => {
+    const map = readCauseways([{ ...road, shafts: [site] }]);
+    return must(must(map.get(road.id), 'gate').shafts[0], 'shaft');
+  };
+  const beam = read({ ...plain, intensity: 3, mist: 0 });
+  assert.equal(beam.mist, 0);
+  assert.equal(read(plain).mist, 1);
+  assert.equal(shaftPower(read(plain), 2), shaftPower(plain, 2));
+  assert.ok(Math.abs(shaftPower(beam, 2) - 3 * shaftPower(plain, 2)) < 1e-6);
+  assert.equal(shaftPower({ ...beam, gain: 0 }, 2), 0);
+  assert.equal(read({ ...plain, intensity: CAUSEWAY_LIMIT.maxIntensity }).intensity, CAUSEWAY_LIMIT.maxIntensity);
+  for (const intensity of [-1, 0, CAUSEWAY_LIMIT.maxIntensity + 0.01, 50]) {
+    assert.throws((): SunShaft => read({ ...plain, intensity }), /intensity/);
+  }
+  assert.throws((): SunShaft => read({ ...plain, mist: 1.1 }), /mist/);
+});
+
+void test('the shaft shadow only reuses the sun sample in a full directional loop', (): void => {
+  const bare: string = ShaderLib.standard.fragmentShader;
+  assert.equal(shadowShafts(bare), bare);
+  const partial: string = SHAFT_HEAD + FACE_LIGHT.read + '#pragma unroll_loop_end' + HERO_GLINT.lit;
+  assert.equal(shadowShafts(partial), partial);
+});
+
 void test('sun shafts light both surfaces while brass seams stay on paving', (): void => {
   const floor = physical();
   patchGroundShader(floor, 0.5);
@@ -96,6 +125,14 @@ void test('sun shafts light both surfaces while brass seams stay on paving', ():
     assert.equal(shader.uniforms['uShaftPool'], SHAFT_UNIFORMS.uShaftPool);
     assert.match(shader.fragmentShader, /indirectDiffuse \+= gapLight/);
     assert.match(shader.fragmentShader, /directDiffuse \+= gapLight/);
+    const source: string = shader.fragmentShader;
+    const sun: number = source.indexOf(FACE_LIGHT.read);
+    const shadow: number = source.indexOf('getShadow(', sun);
+    const sample: number = source.indexOf('shaftVisibility = clamp(');
+    assert.ok(sun >= 0 && shadow > sun && sample > shadow);
+    assert.ok(sample < source.indexOf(HERO_GLINT.lit, sun));
+    assert.equal(shadowShafts(source), source);
+    assert.match(source, /0\.935 \* shaftVisibility/);
   }
   assert.match(floor.fragmentShader, /metalnessFactor = mix\(metalnessFactor, 0.68, metal\)/);
   assert.doesNotMatch(prop.fragmentShader, /uRoadCount/);

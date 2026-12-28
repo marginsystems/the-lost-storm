@@ -43,6 +43,7 @@ export const CUTAWAY = {
   ghostShade: 0.8,
   cleared: 0.6,
   sightSlack: 0.01,
+  roll: { lifts: [0.09, 0.38], lower: 0.56, openRate: 48, closeRate: 11 },
 } as const;
 
 export interface CutawayUniforms {
@@ -62,6 +63,17 @@ export const CUTAWAY_UNIFORMS: CutawayUniforms = {
   uCutWorld: { value: new Matrix4() },
   uCutFloor: { value: 0 },
 };
+
+const propWindow: CutawayUniforms = {
+  ...CUTAWAY_UNIFORMS,
+  uCutDepth: { value: 0 },
+  uCutLevel: { value: 0 },
+  uCutFloor: { value: 0 },
+};
+
+export function cutawayForWidth(width: number): CutawayUniforms {
+  return Number.isFinite(width) ? propWindow : CUTAWAY_UNIFORMS;
+}
 
 export interface CutSpring {
   readonly level: number;
@@ -173,9 +185,9 @@ function blocksProbe(object: Object3D): boolean {
   return hits.length > 0;
 }
 
-function behindSeen(hero: CutHero, eye: Vector3, seen: readonly Object3D[]): boolean {
+function behindSeen(hero: CutHero, eye: Vector3, seen: readonly Object3D[], lifts: readonly number[] = BODY_LIFTS): boolean {
   if (seen.length === 0) return false;
-  for (const lift of BODY_LIFTS) {
+  for (const lift of lifts) {
     probeFrom.set(hero.x, hero.floor + lift, hero.z);
     probeTo.copy(eye).sub(probeFrom);
     const far: number = probeTo.length();
@@ -236,14 +248,9 @@ export function cutawayChunk(): string {
 
 const patched: WeakSet<Material> = new WeakSet<Material>();
 
-export function patchCutawayShader(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>, keep: IUniform<number> = { value: 0 }): void {
+export function patchCutawayShader(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>, keep: IUniform<number> = { value: 0 }, width: number = Infinity): void {
   shader.uniforms['uCutKeep'] = keep;
-  shader.uniforms['uCutCentre'] = CUTAWAY_UNIFORMS.uCutCentre;
-  shader.uniforms['uCutRadius'] = CUTAWAY_UNIFORMS.uCutRadius;
-  shader.uniforms['uCutDepth'] = CUTAWAY_UNIFORMS.uCutDepth;
-  shader.uniforms['uCutLevel'] = CUTAWAY_UNIFORMS.uCutLevel;
-  shader.uniforms['uCutWorld'] = CUTAWAY_UNIFORMS.uCutWorld;
-  shader.uniforms['uCutFloor'] = CUTAWAY_UNIFORMS.uCutFloor;
+  Object.assign(shader.uniforms, cutawayForWidth(width));
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${cutawayPreamble()}\nvoid main() {`)
     .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${cutawayChunk()}`);
@@ -273,7 +280,7 @@ export function withCutaway(material: Material, width: number = Infinity): Mater
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     before(shader, renderer);
-    patchCutawayShader(shader, keep);
+    patchCutawayShader(shader, keep, width);
   };
   material.customProgramCacheKey = (): string => `${key}|cutaway`;
   return material;
@@ -354,11 +361,23 @@ let lastAspect: number = 1;
 let spring: CutSpring = { level: 0, velocity: 0 };
 let reach: CutSpring = { level: 0, velocity: 0 };
 let company: readonly CutHero[] = [];
+let rolling: boolean = false;
+let rollLevel: number = 0;
 let radius: number = CUTAWAY.radius;
 const otherPoint: Vector3 = new Vector3();
 
-export function setCutawayCompany(list: readonly CutHero[]): void {
+export function setCutawayCompany(list: readonly CutHero[], localRoll: boolean = false): void {
   company = list;
+  rolling = localRoll;
+}
+
+function followRoll(hero: CutHero, behind: boolean, dt: number): void {
+  if (!rolling && rollLevel === 0) return;
+  const roll = CUTAWAY.roll;
+  const low: boolean = rolling && !behind && behindSeen(hero, eye, shownOccluders, roll.lifts);
+  const rate: number = low ? roll.openRate : roll.closeRate;
+  rollLevel += ((low ? 1 : 0) - rollLevel) * -Math.expm1(-rate * Math.min(CUTAWAY.longestStep, Math.max(0, dt)));
+  if (!low && rollLevel < CUTAWAY.rest) rollLevel = 0;
 }
 
 function hidden(hero: CutHero): boolean {
@@ -385,6 +404,8 @@ export function claimCutaway(list: readonly Object3D[], sight: TerrainSight | nu
   prepareTrees(list);
   occluders = list;
   terrain = sight;
+  rolling = false;
+  rollLevel = 0;
   owner = Symbol('cutaway');
   return owner;
 }
@@ -395,7 +416,8 @@ export function resetCutaway(claim: symbol | null = null): void {
   occluders = [];
   shownOccluders.length = 0;
   terrain = null;
-  company = [];
+  setCutawayCompany([]);
+  rollLevel = 0;
   ghosts = [];
 }
 
@@ -407,6 +429,7 @@ export function aimCutaway(camera: PerspectiveCamera, hero: CutHero, width: numb
   for (const occluder of occluders) if (shown(occluder)) shownOccluders.push(occluder);
   const behind: boolean = hidden(hero);
   spring = springCut(spring, behind ? 1 : 0, dt);
+  followRoll(hero, behind, dt);
   CUTAWAY_UNIFORMS.uCutLevel.value = spring.level;
   CUTAWAY_UNIFORMS.uCutFloor.value = hero.floor;
   heroPoint.set(hero.x, hero.floor + CUTAWAY.heroHeight, hero.z);
@@ -421,6 +444,10 @@ export function aimCutaway(camera: PerspectiveCamera, hero: CutHero, width: numb
   CUTAWAY_UNIFORMS.uCutCentre.value.set((heroPoint.x * 0.5 + 0.5) * width, (heroPoint.y * 0.5 + 0.5) * height);
   CUTAWAY_UNIFORMS.uCutRadius.value = radius * height;
   CUTAWAY_UNIFORMS.uCutDepth.value = -viewPoint.z;
+  const lower: number = rollLevel * CUTAWAY.roll.lower;
+  propWindow.uCutDepth.value = -viewPoint.z + lower;
+  propWindow.uCutFloor.value = hero.floor - lower;
+  propWindow.uCutLevel.value = Math.max(spring.level, rollLevel);
   const across: number = windowMetres(camera, -viewPoint.z, radius);
   for (const ghost of ghosts) ghost.keep.value = ghostKeep(ghost.width, across);
 }

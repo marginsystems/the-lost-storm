@@ -113,3 +113,24 @@ void test('the warm-up keeper shares the shader of a real trail', (): void => {
   assert.equal(keeper.material.customProgramCacheKey(), real.material.customProgramCacheKey());
   assert.equal(keeper.material.type, real.material.type);
 });
+
+void test('a sharp change of grip softens in the wake while both rows at the blade stay exact', (): void => {
+  const trail = started(0);
+  const corner: number = Math.round(BLADE_PATH.segments / 4);
+  const cut: number = corner * 2;
+  const frames = PATH.frames.map((frame: BladeFrame, index: number): BladeFrame => {
+    const lift: number = index === corner || index === cut ? 1 : 0;
+    return { time: frame.time, hilt: { ...frame.hilt, y: lift }, tip: { ...frame.tip, y: lift } };
+  });
+  const height = (segment: number): number => trail.mesh.geometry.getAttribute('position').getY(segment * BLADE_TRAIL.rows);
+  const progress: number = (cut + 0.5) / BLADE_PATH.segments;
+  trail.trace(frames, progress);
+  const first: number = height(corner);
+  assert.ok(first > 0 && first < 1);
+  assert.ok(height(corner - 1) > 0 && height(corner + 1) > 0);
+  assert.equal(height(cut), 1);
+  assert.equal(height(cut + 1), 0);
+  trail.trace(frames, progress);
+  assert.equal(height(corner), first);
+  trail.dispose();
+});

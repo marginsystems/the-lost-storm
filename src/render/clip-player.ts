@@ -2,9 +2,9 @@ import type { AnimationAction, AnimationClip } from 'three';
 import { LoopOnce, LoopRepeat } from 'three';
 import type { AnimationBank } from './animation-bank.ts';
 import { animationBank, closeRate } from './animation-bank.ts';
-import type { RigInstance } from './character-loader.ts';
+import type { GaitClip, RigInstance } from './character-loader.ts';
 import { updateRigAnimation } from './character-loader.ts';
-import { impactScale, motionBlend, type MotionBlend } from './motion-blend.ts';
+import { easeInOut, impactScale, motionBlend, type MotionBlend } from './motion-blend.ts';
 import type { StrikeClock } from './strike-pace.ts';
 
 export interface FollowThrough {
@@ -13,6 +13,7 @@ export interface FollowThrough {
   left: number;
   readonly speed: number;
   readonly bias?: number;
+  readonly lead?: number;
   readonly clock?: StrikeClock;
   recovered?: number;
 }
@@ -27,13 +28,14 @@ export interface Resume {
 export interface ClipPlayer {
   current(): AnimationAction;
   stride(stand: AnimationClip, weight: number): void;
+  recover(stand: AnimationClip, from: number, share: number): void;
   play(clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase?: boolean): void;
   resume(back: Resume, fade: number): void;
   followWith(through: FollowThrough): void;
   following(): FollowThrough | null;
   onBeat(beat: number): void;
   advance(step: number | null): void;
-  take(dt: number, seen: boolean): number | null;
+  take(dt: number, seen: boolean, arcLeft?: number): number | null;
   drop(): void;
   freeze(on: boolean): void;
 }
@@ -44,6 +46,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   const blend: MotionBlend = motionBlend(current);
   const bank: AnimationBank = animationBank();
   const strides: Set<AnimationAction> = new Set<AnimationAction>();
+  let support: AnimationAction | null = null;
   let frozen: boolean = false;
   current.timeScale = rig.def.idleRate;
   current.play();
@@ -53,10 +56,10 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     const { clock, duration, speed } = swing;
     const interval: number = Math.min(step, swing.left);
     if (interval > 0) {
-      if (clock === undefined) current.timeScale = swing.rate * impactScale(swing.left, duration, interval, swing.bias);
+      if (clock === undefined) current.timeScale = swing.rate * impactScale(swing.left, duration, interval, swing.bias, swing.lead);
       else {
         const phase: number = 1 - (swing.left - interval) / duration;
-        const amount: number = phase * impactScale(duration, duration, phase * duration, swing.bias);
+        const amount: number = phase * impactScale(duration, duration, phase * duration, swing.bias, swing.lead);
         current.timeScale = Math.max(0, clock.approach(amount) - current.time) / interval;
       }
       updateRigAnimation(rig, interval);
@@ -116,7 +119,15 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
     if (keepPhase) strides.add(previous);
     else strides.clear();
     const ownTime: number = clip === first || (!once && !restart) ? stood * clip.duration : 0;
-    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : ownTime;
+    let strideTime: number = ownTime;
+    if (!restart && !keepPhase) {
+      if (next.isRunning()) strideTime = next.time;
+      else if (!once && support !== null && support.getClip().duration > 0
+        && (rig.clips.gaits.some((gait: GaitClip): boolean => gait.clip === clip) || rig.stance()?.run === clip)) {
+        strideTime = support.time / support.getClip().duration * clip.duration;
+      }
+    }
+    if (!once) support = null;
     blend.enter(next, fade, restart);
     next.reset();
     next.time = strideTime;
@@ -132,7 +143,14 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
 
   return {
     current: (): AnimationAction => current,
+    recover(stand: AnimationClip, from: number, share: number): void {
+      const length: number = current.getClip().duration;
+      if (follow !== null || length <= 0 || current.time <= length * from || from >= 1) return;
+      const weight: number = share * easeInOut((current.time / length - from) / (1 - from));
+      blend.stride(rig.mixer.clipAction(stand), 1 - weight);
+    },
     stride(stand: AnimationClip, weight: number): void {
+      support = current;
       blend.stride(rig.mixer.clipAction(stand), weight);
     },
     play,
@@ -159,8 +177,14 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
       if (length > 0) current.time = ((beat % length) + length) % length;
     },
     advance: advancePose,
-    take: (dt: number, seen: boolean): number | null => bank.take(dt, seen),
+    take(dt: number, seen: boolean, arcLeft?: number): number | null {
+      if (arcLeft === undefined || follow === null) return bank.take(dt, seen);
+      const pending: number = bank.owe();
+      const elapsed: number = pending >= follow.left ? pending + dt : Math.max(pending, follow.left - arcLeft);
+      return bank.take(elapsed, seen);
+    },
     drop(): void {
+      support = null;
       bank.drop();
     },
     freeze(on: boolean): void {

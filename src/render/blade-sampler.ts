@@ -53,7 +53,7 @@ function placeWithin(object: Object3D, holder: Object3D): Matrix4 {
   return place;
 }
 
-function extent(holder: Object3D): Box3 {
+export function heldExtent(holder: Object3D): Box3 {
   const box: Box3 = new Box3();
   const part: Box3 = new Box3();
   holder.traverse((object: Object3D): void => {
@@ -69,7 +69,7 @@ function extent(holder: Object3D): Box3 {
 export function heldBlade(rig: BladeRig): Blade | null {
   const held: HeldWeapon | null = heldWeapon(rig);
   if (held === null) return null;
-  const box: Box3 = extent(held.holder);
+  const box: Box3 = heldExtent(held.holder);
   if (box.isEmpty()) return null;
   const size: Vector3 = box.getSize(new Vector3());
   const axis: 'x' | 'y' | 'z' = size.y >= size.x && size.y >= size.z ? 'y' : size.x >= size.z ? 'x' : 'z';

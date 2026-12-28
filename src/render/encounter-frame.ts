@@ -12,17 +12,18 @@ interface Threat {
 
 export interface EncounterFrame extends Point {
   readonly widen: number;
+  readonly velocity?: Point & { readonly widen: number };
 }
 
 export const FRAMING = {
   edge: 15,
   full: 10,
-  bias: 0.27,
-  limit: 1.85,
+  bias: 0.415,
+  limit: 3.35,
   start: 2.5,
   end: 8,
   widen: 0.12,
-  rate: 3.7,
+  rate: 8.4,
 } as const;
 
 export const CENTRED: EncounterFrame = { x: 0, z: 0, widen: 0 };
@@ -50,6 +51,20 @@ export function encounterFrame(hero: Point, foes: readonly Threat[]): EncounterF
 
 export function settleFrame(current: EncounterFrame, target: EncounterFrame, dt: number): EncounterFrame {
   if (current === target) return current;
-  const t: number = -Math.expm1(-FRAMING.rate * dt);
-  return { x: current.x + (target.x - current.x) * t, z: current.z + (target.z - current.z) * t, widen: current.widen + (target.widen - current.widen) * t };
+  const { rate } = FRAMING;
+  const decay: number = Math.exp(-rate * dt);
+  const velocity = current.velocity ?? CENTRED;
+  const dx: number = (current.x - target.x) * rate + velocity.x;
+  const dz: number = (current.z - target.z) * rate + velocity.z;
+  const pull: number = (current.widen - target.widen) * rate + velocity.widen;
+  return {
+    x: target.x + (current.x - target.x + dx * dt) * decay,
+    z: target.z + (current.z - target.z + dz * dt) * decay,
+    widen: target.widen + (current.widen - target.widen + pull * dt) * decay,
+    velocity: {
+      x: (velocity.x - dx * rate * dt) * decay,
+      z: (velocity.z - dz * rate * dt) * decay,
+      widen: (velocity.widen - pull * rate * dt) * decay,
+    },
+  };
 }

@@ -26,6 +26,8 @@ export const GROUND_LIGHT = {
   bandBreakSpeed: 0.15,
   bandBreakDepth: 0.8,
   laneBreakScale: 0.45,
+  clock: { spacing: 0.74, tick: 0.052, minor: 0.38, slope: 0.34, width: 0.62, dash: 0.12, ember: 1.76, warm: 0.21, wire: 0.074, drift: 0.11 },
+  notches: { count: 30, split: 0.125, depth: 0.38, width: 0.032, chipScale: 6.4, feather: 0.045 },
   cover: 0.45,
   laneSoftening: 0.6,
   peak: 0.95,
@@ -107,6 +109,8 @@ interface GroundUniforms extends GroundDecalUniforms {
   readonly uLane: IUniform<number>;
   readonly uLaneSpan: IUniform<number>;
   readonly uLaneStart: IUniform<number>;
+  readonly uClock: IUniform<number>;
+  readonly uNotches: IUniform<number>;
   readonly uFill: IUniform<number>;
   readonly uBand: IUniform<number>;
   readonly uWidth: IUniform<number>;
@@ -164,6 +168,38 @@ export const GROUND_LIGHT_VERTEX: string = groundDecalVertex(LIT_BOX);
 
 const DECAL_BOX: BoxGeometry = sharedGeometry(groundDecalBox(0.5));
 
+const NOTCHED_BAND: readonly string[] = [
+  '  float groove = 0.0;',
+  '  if (uNotches > 0.0) {',
+  '#ifdef STUDIO_FLOOR',
+  '    vec2 stone = vSpot;',
+  '#else',
+  '    vec2 stone = vDecalCentre + vDecalAxes.xy * local.x + vDecalAxes.zw * local.y;',
+  '#endif',
+  `    float grain = groundNoise(stone * ${glsl(GROUND_LIGHT.notches.chipScale)});`,
+  `    float feather = min(${glsl(GROUND_LIGHT.notches.feather)}, fwidth(r) * 0.6) + w * 0.19;`,
+  '    float chip = (grain - 0.5) * w * 0.72;',
+  '    float seam = soft(w * 0.34, feather, abs(off + chip));',
+  '    float wear = smoothstep(0.16, 0.76, mix(grain, broken, 0.55));',
+  '    if (uFill > 0.0) {',
+  `      float spacing = ${glsl(Math.PI * 2 / GROUND_LIGHT.notches.count)};`,
+  '      float hand = around / spacing;',
+  '      float offset = abs(hand - floor(hand + 0.5));',
+  `      float split = (uNotches - 1.0) * ${glsl(GROUND_LIGHT.notches.split)};`,
+  `      float depth = ${glsl(GROUND_LIGHT.notches.depth)} * mix(0.46, 1.0, broken) / sqrt(uNotches);`,
+  '      float inset = -off - chip;',
+  '      float cut = abs((offset - split) * spacing * r + chip + wobble);',
+  `      float tooth = soft(${glsl(GROUND_LIGHT.notches.width)}, feather, cut) * soft(depth, w, inset) * smoothstep(-w, w, inset);`,
+  '      float side = uArc < 6.28 ? soft(w * 0.44, feather, abs((uArc * 0.5 - angle) * r - chip)) * roundFill : 0.0;',
+  '      side *= smoothstep(0.12, 0.6, r / max(reach, w));',
+  '      groove = sector * roundBand * (1.0 - seam) * (0.64 + 0.44 * wear) * uStrength * floorShare;',
+  '      band = sector * (roundBand * 0.34 + (seam * 1.23 + tooth * 1.42 + side * 0.74) * mix(0.42, 1.34, wear));',
+  '    } else {',
+  '      band = sector * (roundBand * 0.18 + seam * mix(0.47, 1.55, wear));',
+  '    }',
+  '  }',
+];
+
 export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform vec3 uColor;',
   'uniform float uTime;',
@@ -176,6 +212,8 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform float uArms;',
   'uniform float uPoint;',
   'uniform float uFractures;',
+  'uniform float uClock;',
+  'uniform float uNotches;',
   ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -225,6 +263,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   `  vec2 breakAt = mix(scaled * ${glsl(GROUND_LIGHT.bandBreakScale)}, vec2(vSpot.y * ${glsl(GROUND_LIGHT.laneBreakScale)}, uSeed), uLane);`,
   `  float broken = uBand > 0.0 ? smoothstep(0.2, 0.8, groundFbm(breakAt + vec2(uSeed * 0.3, uTime * ${glsl(GROUND_LIGHT.bandBreakSpeed)}))) : 0.0;`,
   `  float band = mix(roundBand * sector, laneBand, uLane) * mix(1.0, broken * 1.5, ${glsl(GROUND_LIGHT.bandBreakDepth)});`,
+  ...NOTCHED_BAND,
   '#ifdef HOUR_MARKS',
   `  float hours = ${glsl(GROUND_LIGHT.hourMarks.count)};`,
   `  float spacing = ${glsl(Math.PI * 2)} / hours;`,
@@ -244,6 +283,24 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '  float glow = max((fill * uFill + band * uBand) * life * uStrength * floorShare, 0.0);',
   '  if (glow <= 0.001 && uFractures <= 0.0) discard;',
   '  vec3 lit = uColor * glow;',
+  '  if (uClock >= 0.0) {',
+  '    float laneDepth = clamp((along - uLaneStart) / max(uLaneSpan, w), 0.0, 1.0);',
+  `    float teeth = (along - uLaneStart + abs(vSpot.x) * ${glsl(GROUND_LIGHT.clock.slope)}) / ${glsl(GROUND_LIGHT.clock.spacing)};`,
+  '    float cut = abs(fract(teeth) - 0.5);',
+  '    float major = 1.0 - step(0.5, mod(floor(teeth), 3.0));',
+  `    float stroke = ${glsl(GROUND_LIGHT.clock.tick)} + min(0.05, fwidth(teeth) * 0.5);`,
+  `    float reachIn = uRadius * (${glsl(GROUND_LIGHT.clock.width)} - 0.27 * major);`,
+  '    float graduation = soft(stroke, stroke, cut) * smoothstep(reachIn - w, reachIn + w, across);',
+  `    graduation *= mix(${glsl(GROUND_LIGHT.clock.minor)}, 1.0, major);`,
+  `    float pulse = 1.0 - smoothstep(0.0, ${glsl(GROUND_LIGHT.clock.dash)}, abs(laneDepth - uClock));`,
+  `    float wire = soft(0.0, ${glsl(GROUND_LIGHT.clock.wire)}, abs(vSpot.x + meander * ${glsl(GROUND_LIGHT.clock.drift)}));`,
+  '    float temper = mix(0.47, 1.0, smoothstep(0.04, 0.44, cut));',
+  '    float body = mix(0.73, 1.0, smoothstep(0.26, 0.86, across / max(uRadius, w)));',
+  '    glow *= mix(body, temper, smoothstep(uRadius - w, uRadius + w, across));',
+  `    float bright = (graduation + wire * (0.42 + pulse)) * laneFill * (0.58 + 0.42 * life) * uStrength * floorShare * ${glsl(GROUND_LIGHT.clock.ember)};`,
+  `    lit = uColor * glow + mix(uColor, vec3(1.0, 0.59, 0.13), ${glsl(GROUND_LIGHT.clock.warm)} + pulse * 0.38) * bright;`,
+  '    glow += bright;',
+  '  }',
   '  if (uFractures > 0.0) {',
   '    float fracture;',
   '    if (uLane > 0.5) {',
@@ -270,7 +327,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '    glow += heat;',
   '  }',
   `  lit /= max(1.0, max(lit.r, max(lit.g, lit.b)) / ${glsl(GROUND_LIGHT.peak)});`,
-  `  gl_FragColor = uShade > 0.5 ? vec4(uColor, clamp(glow, 0.0, 1.0)) : vec4(lit, clamp(glow * ${glsl(GROUND_LIGHT.cover)}, 0.0, 1.0));`,
+  `  gl_FragColor = uShade > 0.5 ? vec4(uColor, clamp(glow, 0.0, 1.0)) : vec4(lit, clamp(glow * ${glsl(GROUND_LIGHT.cover)} + groove, 0.0, 1.0));`,
   '}',
 ].join('\n');
 
@@ -299,6 +356,8 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uLane: { value: lane ? 1 : 0 },
     uLaneSpan: { value: form.kind === 'lane' ? form.length : 0 },
     uLaneStart: { value: form.kind === 'lane' ? form.start : 0 },
+    uClock: { value: -1 },
+    uNotches: { value: 0 },
     uFill: { value: look.fill },
     uBand: { value: look.band },
     uWidth: { value: widthOf(look) },

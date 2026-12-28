@@ -6,20 +6,24 @@ import { isDashing } from '../../sim/world/dash.ts';
 import type { Actor, World } from '../../sim/world/types.ts';
 import type { Mote, Shed, Source } from './hit-matter.ts';
 import { shed } from './hit-matter.ts';
+import { rollDrops } from './impact-spray.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
 import type { Scatter } from './spark-spray.ts';
+import { disturbWater, WAKE } from './rain-steps.ts';
+import { GLOW_CLOCK } from './surface-glow.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const DASH_TRAIL = {
   samples: 24,
-  fade: 0.22,
+  fade: 0.16,
   low: 0.25,
   high: 1.25,
-  opacity: 0.32,
+  opacity: 0.19,
   puffCount: 9,
   puffLift: 0.15,
   kickEvery: 0.6,
   kickCount: 3,
+  sprayCount: 8,
   dustShade: 0.42,
   dustGrey: 0.55,
   footFade: 0.4,
@@ -44,7 +48,7 @@ export const DASH_DUST: Shed = { kind: 'puff', count: DASH_TRAIL.puffCount, colo
 
 export const DASH_MIST: Shed = { ...DASH_DUST, colors: [0x434e5b, 0x37414d], life: { from: 0.25, to: 0.5 }, size: { from: 0.16, to: 0.38 }, glow: 0.4, cover: 0.16 };
 
-export const DASH_DROPS: Shed = { kind: 'streak', count: DASH_TRAIL.puffCount, colors: [0x8fa3b8, 0x6f8296, 0xb4c4d4], speed: { from: 1.2, to: 3.8 }, lift: { from: 0.9, to: 2.8 }, life: { from: 0.18, to: 0.36 }, size: { from: 0.007, to: 0.014 }, spread: Math.PI * 0.45, stretch: 0.03, gravity: 14, drag: 0.8, glow: 0.8, cover: 0.3 };
+export { DASH_DROPS } from './impact-spray.ts';
 
 interface Underfoot {
   readonly dust: Color;
@@ -52,12 +56,9 @@ interface Underfoot {
   readonly wet: boolean;
 }
 
-function dashSheds({ dust, wet }: Underfoot, count: number, spread: number): readonly Shed[] {
-  if (!wet) return [{ ...DASH_DUST, count, spread, colors: [dustTone(dust)] }];
-  return [
-    { ...DASH_MIST, count: Math.max(1, Math.round(count * DASH_TRAIL.mistShare)), spread },
-    { ...DASH_DROPS, count: Math.round(count * DASH_TRAIL.dropShare), spread },
-  ];
+function dashShed({ dust, wet }: Underfoot, count: number, spread: number): Shed {
+  if (!wet) return { ...DASH_DUST, count, spread, colors: [dustTone(dust)] };
+  return { ...DASH_MIST, count: Math.max(1, Math.round(count * DASH_TRAIL.mistShare)), spread };
 }
 
 export function dustTone(dust: Color): number {
@@ -176,7 +177,9 @@ export function createDashTrails(scene: Scene, particles: ParticleSystem, scatte
     const { foam } = underfoot;
     if (foam === null) {
       const from: Source = { x, y: DASH_TRAIL.puffLift, z, dirX: toward.x, dirZ: toward.z, weight: 0, crit: false };
-      scatter(x, z, dashSheds(underfoot, count, spread / 2).flatMap((look: Shed): Mote[] => shed(look, from, 1, random)));
+      const motes: Mote[] = shed(dashShed(underfoot, count, spread / 2), from, 1, random);
+      if (underfoot.wet) motes.push(...rollDrops(from, Math.round(count * DASH_TRAIL.dropShare), random));
+      scatter(x, z, motes);
       return;
     }
     const splash: BurstOptions = { x, y: DASH_TRAIL.puffLift, z, count, color: foam, dirX: toward.x, dirZ: toward.z, ...DASH_TRAIL.splash, spread };
@@ -214,8 +217,10 @@ export function createDashTrails(scene: Scene, particles: ParticleSystem, scatte
           trail.samples.unshift({ x: actor.pos.x, z: actor.pos.z, age: 0 });
           trail.travelled += step;
           if (trail.travelled >= DASH_TRAIL.kickEvery) {
-            trail.travelled = 0;
-            kick(actor.pos.x, actor.pos.z, trail.underfoot, DASH_TRAIL.kickCount, { x: -trail.direction.x, z: -trail.direction.z }, DASH_TRAIL.kickSpread);
+            trail.travelled %= DASH_TRAIL.kickEvery;
+            const spray: boolean = disturbWater(world.zone, actor.pos.x, actor.pos.z, trail.direction.x, trail.direction.z, GLOW_CLOCK.value, WAKE.heavy);
+            const bed: Underfoot = spray ? { ...trail.underfoot, wet: true } : trail.underfoot;
+            kick(actor.pos.x, actor.pos.z, bed, spray ? DASH_TRAIL.sprayCount : DASH_TRAIL.kickCount, { x: -trail.direction.x, z: -trail.direction.z }, DASH_TRAIL.kickSpread);
           }
         }
         if (trail.samples.length > DASH_TRAIL.samples) trail.samples.length = DASH_TRAIL.samples;

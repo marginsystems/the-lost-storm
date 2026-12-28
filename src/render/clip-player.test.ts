@@ -25,6 +25,33 @@ function player(first: AnimationClip): { readonly clips: ClipPlayer; readonly sw
   return { clips, switches: (): number => switches };
 }
 
+void test('a sweep yields gradually to guard and passes both weights into the next attack', (): void => {
+  for (const hz of [30, 60, 120]) {
+    const idle = clip('idle', 2);
+    const { clips } = player(idle);
+    const guard = clips.current();
+    clips.play(clip('Sword_Sweep', 1), 0, 1, true, true);
+    const sweep = clips.current();
+    let previous: number = 0;
+    for (let frame: number = 0; frame <= hz; frame++) {
+      clips.recover(idle, 0.7, 0.65);
+      clips.advance(1 / hz);
+      const fraction: number = guard.getEffectiveWeight();
+      if (frame <= 0.7 * hz) assert.ok(fraction < 1e-6);
+      assert.ok(fraction >= previous && fraction - previous < 0.12);
+      assert.ok(Math.abs(sweep.getEffectiveWeight() + fraction - 1) < 1e-6);
+      previous = fraction;
+    }
+    assert.ok(Math.abs(previous - 0.65) < 1e-6);
+    clips.play(clip('cast', 1.4), 0.2, 1, true, true);
+    clips.advance(0.1);
+    assert.ok(Math.abs(guard.getEffectiveWeight() - 0.325) < 1e-6);
+    assert.ok(Math.abs(sweep.getEffectiveWeight() - 0.175) < 1e-6);
+    clips.advance(0.1);
+    assert.ok(!guard.enabled && !sweep.enabled);
+  }
+});
+
 void test('asking for the clip that already plays at that speed changes nothing', () => {
   const idle: AnimationClip = clip('idle', 2);
   const { clips, switches } = player(idle);
