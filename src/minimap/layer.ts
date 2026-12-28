@@ -250,7 +250,7 @@ interface LayerCanvas extends EventTarget {
   getContext(type: '2d'): LayerContext | null;
 }
 
-type LayerUpload = (image: ImageData, rect: LayerRect | null) => void;
+type LayerUpload = (image: ImageData, rect: LayerRect | null) => boolean;
 
 interface PageRestores {
   count: number;
@@ -279,18 +279,19 @@ export function createLayerUpload(canvas: LayerCanvas, page: EventTarget): Layer
   canvas.addEventListener('contextrestored', (): void => {
     stale = true;
   });
-  return (image: ImageData, rect: LayerRect | null): void => {
+  return (image: ImageData, rect: LayerRect | null): boolean => {
     if (last !== events.count) stale = true;
-    if (!stale && (rect === null || rect.columns === 0 || rect.rows === 0)) return;
+    if (!stale && (rect === null || rect.columns === 0 || rect.rows === 0)) return false;
     const context: LayerContext | null = canvas.getContext('2d');
     if (context === null || context.isContextLost?.() === true) {
       stale = true;
-      return;
+      return false;
     }
     if (stale || rect === null) context.putImageData(image, 0, 0);
     else context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
     last = events.count;
     stale = false;
+    return true;
   };
 }
 
@@ -319,8 +320,8 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
     },
     refresh(world: World): boolean {
       const rect: LayerRect | null = pixels.update(world);
-      if (image !== null) upload(image, rect);
-      if (rect === null) return false;
+      const uploaded: boolean = image !== null && upload(image, rect);
+      if (rect === null) return uploaded;
       width = world.grid.columns * world.grid.cellSize;
       height = world.grid.rows * world.grid.cellSize;
       if (rect.columns === 0 || rect.rows === 0) return true;

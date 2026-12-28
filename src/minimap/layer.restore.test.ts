@@ -100,7 +100,8 @@ void test('Safari can return different views of the same image buffer without er
   };
   let resets: number = 0;
   const surface = new EventTarget();
-  const canvas = Object.assign(surface, { getContext: (): typeof pen => pen });
+  let missing: boolean = false;
+  const canvas = Object.assign(surface, { getContext: (): typeof pen | null => (missing ? null : pen) });
   Object.defineProperty(canvas, 'width', { set(_width: number): void { resets += 1; } });
   class SafariImage {
     readonly storage: Uint8ClampedArray<ArrayBuffer>;
@@ -122,6 +123,14 @@ void test('Safari can return different views of the same image buffer without er
     }
     assert.equal(writes.length, 3);
     assert.equal(writes[0], writes[2]);
+    missing = true;
+    surface.dispatchEvent(new Event('contextrestored'));
+    assert.equal(layer.refresh(world), false);
+    missing = false;
+    assert.equal(layer.refresh(world), true);
+    assert.equal(layer.refresh(world), false);
+    assert.equal(writes.length, 4);
+    assert.equal(writes[0], writes[3]);
     assert.equal(resets, 1);
   } finally {
     for (const { key, descriptor } of previous) {

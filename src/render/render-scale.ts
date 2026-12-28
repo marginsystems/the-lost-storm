@@ -3,6 +3,7 @@ export const RENDER_SCALE = {
   missedAfter: 1.5,
   pacedMissedAfter: 1.3,
   presentationWindows: 3,
+  paceTolerance: 1.03,
   gpuWorkShare: 0.6,
   gpuBacklog: 2,
   deepQueue: 4,
@@ -143,7 +144,9 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         if (clearWindows >= RENDER_SCALE.sharpRecoveryWindows && level === raisedTo && frame - raisedAt > RENDER_SCALE.undoneWithin) {
           retryHeld = true;
         }
-        slowWindows = frequent && !gpuLimited ? slowWindows + 1 : 0;
+        const onPace: boolean = paced && meanMs <= budgetMs * RENDER_SCALE.paceTolerance;
+        if (onPace && level <= sharp && clear) calmMisses -= latePresentations;
+        slowWindows = frequent && !gpuLimited && !onPace ? slowWindows + 1 : 0;
         const dropping: boolean = (slowWindows >= RENDER_SCALE.presentationWindows || gpuLimited) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
