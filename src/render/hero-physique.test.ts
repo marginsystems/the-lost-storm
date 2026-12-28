@@ -65,7 +65,7 @@ void test('the arm slider keeps its range and never changes a different wearer o
   other.dispose();
 });
 
-void test('the Traveller gains more at the thighs than the calves and keeps clearance at the knees and inseam', (): void => {
+void test('the Traveller has athletic thighs and tapered calves with clearance at the knees and inseam', (): void => {
   const source: BufferGeometry = new BufferGeometry();
   source.setAttribute('position', new BufferAttribute(new Float32Array([
     0.17, 0.74, 0.04, -0.17, 0.74, 0.04,
@@ -81,9 +81,9 @@ void test('the Traveller gains more at the thighs than the calves and keeps clea
   const thigh: number = shaped.getX(0) - rest.getX(0);
   const calf: number = shaped.getX(2) - rest.getX(2);
   assert.ok(thigh > 0.005 && thigh < 0.008);
-  assert.ok(calf > 0.002 && calf < thigh * 0.6);
+  assert.ok(calf < -0.002 && calf > -0.004);
   assert.ok(shaped.getZ(0) > rest.getZ(0));
-  assert.ok(shaped.getZ(2) < rest.getZ(2));
+  assert.ok(shaped.getZ(2) > rest.getZ(2));
   for (const i of [0, 2]) {
     assert.equal(shaped.getX(i), -shaped.getX(i + 1));
     assert.equal(shaped.getZ(i), shaped.getZ(i + 1));
@@ -105,8 +105,12 @@ void test('the Traveller gains more at the thighs than the calves and keeps clea
     hero.set({ ...DEFAULT_PROPORTIONS, legs });
     man.set({ ...DEFAULT_PROPORTIONS, legs });
     assert.ok(shaped.getX(0) > lastThigh && shaped.getX(2) > lastCalf);
-    if (legs === 0) assert.deepEqual(shaped.array, plain.array);
-    if (legs === 100) assert.equal(shaped.getX(0), plain.getX(0));
+    if (legs === 0 || legs === 100) {
+      for (const i of [0, 1, 4, 5, 6, 7]) {
+        assert.equal(shaped.getX(i), plain.getX(i));
+        assert.equal(shaped.getZ(i), plain.getZ(i));
+      }
+    }
     lastThigh = shaped.getX(0);
     lastCalf = shaped.getX(2);
   }
