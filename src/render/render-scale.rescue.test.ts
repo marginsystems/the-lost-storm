@@ -76,3 +76,78 @@ void test('a raise that brings a stall back steps down once instead of starting 
   assert.ok(untilChange(scale, LATE, RENDER_SCALE.window * 2) > 0);
   assert.equal(scale.scale, 0.6875);
 });
+
+void test('after the shore backlog clears the Hall recovers native detail before the ordinary supersampling delay', (): void => {
+  const scale: RenderScale = createRenderScale(1);
+  feed(scale, STUCK, RENDER_SCALE.window);
+  const wait: number = RENDER_SCALE.settle + RENDER_SCALE.window * RENDER_SCALE.sharpRecoveryWindows;
+  assert.equal(untilChange(scale, SMOOTH, wait), wait);
+  assert.equal(scale.scale, 0.6875);
+  assert.equal(feed(scale, SMOOTH, wait * 3), 3);
+  assert.equal(scale.scale, 1);
+  assert.equal(feed(scale, SMOOTH, wait), 0);
+});
+
+void test('a phone rebuilds only to the sharp floor after clean windows and retains the supersampling delay', (): void => {
+  const scale: RenderScale = createRenderScale(1.25, 30);
+  const held: FrameSample = { intervalMs: 80, workMs: 9, gpuQueued: 2 };
+  const clear: FrameSample = { intervalMs: 33.3, workMs: 9, gpuQueued: 0 };
+  feed(scale, held, RENDER_SCALE.window);
+  assert.ok(scale.scale < 0.875);
+  const wait: number = RENDER_SCALE.settle + RENDER_SCALE.window * RENDER_SCALE.sharpRecoveryWindows;
+  while (scale.scale < 0.875) assert.equal(untilChange(scale, clear, wait), wait);
+  assert.equal(scale.scale, 0.875);
+  assert.equal(untilChange(scale, clear, RENDER_SCALE.settle + RENDER_SCALE.raiseAfter), RENDER_SCALE.settle + RENDER_SCALE.raiseAfter);
+});
+
+void test('queue pressure and slow presentation interrupt early recovery, and a failed raise restores backoff', (): void => {
+  const scale: RenderScale = createRenderScale(1);
+  const window: number = RENDER_SCALE.window;
+  feed(scale, STUCK, window);
+  const reduced: number = scale.scale;
+  feed(scale, SMOOTH, RENDER_SCALE.settle + window);
+  feed(scale, { ...SMOOTH, gpuQueued: RENDER_SCALE.deepQueue }, window);
+  feed(scale, SMOOTH, window);
+  feed(scale, { ...STUCK, gpuQueued: 0 }, window);
+  assert.equal(scale.scale, reduced);
+  assert.equal(untilChange(scale, SMOOTH, window * 2), window * 2);
+  assert.equal(untilChange(scale, STUCK, RENDER_SCALE.settle + window), RENDER_SCALE.settle + window);
+  assert.equal(scale.scale, reduced);
+  assert.equal(feed(scale, SMOOTH, RENDER_SCALE.settle + RENDER_SCALE.raiseAfter), 0);
+  assert.equal(feed(scale, SMOOTH, RENDER_SCALE.raiseAfter), 1);
+});
+
+void test('a held retry resumes sharpness recovery without erasing backoff for the next failed raise', (): void => {
+  const scale: RenderScale = createRenderScale(1);
+  const wait: number = RENDER_SCALE.settle + RENDER_SCALE.window * RENDER_SCALE.sharpRecoveryWindows;
+  const drop: number = RENDER_SCALE.settle + RENDER_SCALE.window;
+  const retry: number = RENDER_SCALE.raiseAfter * RENDER_SCALE.backoff;
+  const held: number = RENDER_SCALE.settle + RENDER_SCALE.undoneWithin;
+  feed(scale, STUCK, RENDER_SCALE.window);
+  assert.equal(untilChange(scale, SMOOTH, wait), wait);
+  assert.equal(untilChange(scale, STUCK, drop), drop);
+  assert.equal(untilChange(scale, SMOOTH, RENDER_SCALE.settle + retry), RENDER_SCALE.settle + retry);
+  assert.equal(untilChange(scale, SMOOTH, held), held);
+  assert.equal(scale.scale, 0.75);
+  assert.equal(untilChange(scale, STUCK, drop), drop);
+  const longer: number = RENDER_SCALE.settle + retry * RENDER_SCALE.backoff;
+  assert.equal(untilChange(scale, SMOOTH, longer), longer);
+  assert.equal(scale.scale, 0.75);
+});
+
+void test('a successful retry restores early recovery only after the higher resolution holds', (): void => {
+  const scale: RenderScale = createRenderScale(1);
+  const wait: number = RENDER_SCALE.settle + RENDER_SCALE.window * RENDER_SCALE.sharpRecoveryWindows;
+  feed(scale, STUCK, RENDER_SCALE.window);
+  assert.equal(untilChange(scale, SMOOTH, wait), wait);
+  feed(scale, STUCK, RENDER_SCALE.settle + RENDER_SCALE.window);
+  assert.equal(scale.scale, 0.6);
+  const retry: number = RENDER_SCALE.settle + RENDER_SCALE.raiseAfter * RENDER_SCALE.backoff;
+  assert.equal(untilChange(scale, SMOOTH, retry), retry);
+  assert.equal(scale.scale, 0.6875);
+  assert.equal(feed(scale, SMOOTH, RENDER_SCALE.undoneWithin), 0);
+  assert.ok(untilChange(scale, SMOOTH, RENDER_SCALE.window) > 0);
+  assert.equal(scale.scale, 0.75);
+  assert.equal(feed(scale, SMOOTH, wait * 2), 2);
+  assert.equal(scale.scale, 1);
+});

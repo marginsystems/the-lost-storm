@@ -13,6 +13,7 @@ export const RENDER_SCALE = {
   dropShare: 0.12,
   raiseShare: 0.03,
   raiseAfter: 240,
+  sharpRecoveryWindows: 2,
   raiseMost: 3600,
   backoff: 2,
   undoneWithin: 180,
@@ -67,6 +68,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let windowMisses: number = 0;
   let latePresentations: number = 0;
   let slowWindows: number = 0;
+  let clearWindows: number = 0;
   let windowMs: number = 0;
   let deepFrames: number = 0;
   let deepDelays: number = 0;
@@ -74,6 +76,8 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let calmMisses: number = 0;
   let raiseNeed: number = RENDER_SCALE.raiseAfter;
   let raisedAt: number = Number.NEGATIVE_INFINITY;
+  let raisedTo: number = -1;
+  let retryHeld: boolean = false;
 
   const restart = (): void => {
     settle = RENDER_SCALE.settle;
@@ -81,6 +85,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     windowMisses = 0;
     latePresentations = 0;
     slowWindows = 0;
+    clearWindows = 0;
     windowMs = 0;
     deepFrames = 0;
     deepDelays = 0;
@@ -100,6 +105,9 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       sharp = sharpLevel(base);
       level = 0;
       raiseNeed = RENDER_SCALE.raiseAfter;
+      raisedAt = Number.NEGATIVE_INFINITY;
+      raisedTo = -1;
+      retryHeld = false;
       restart();
       return before !== 1;
     },
@@ -130,6 +138,11 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         const gpuLimited: boolean = windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested;
         const struggling: boolean = frequent && gpuLimited && meanMs > budgetMs * RENDER_SCALE.rescueOver;
         const lowest: number = struggling ? steps.length - 1 : sharp;
+        const clear: boolean = windowMisses === 0 && deepFrames === 0 && meanMs <= budgetMs * RENDER_SCALE.pacedMissedAfter;
+        clearWindows = level > sharp && clear ? clearWindows + 1 : 0;
+        if (clearWindows >= RENDER_SCALE.sharpRecoveryWindows && level === raisedTo && frame - raisedAt > RENDER_SCALE.undoneWithin) {
+          retryHeld = true;
+        }
         slowWindows = frequent && !gpuLimited ? slowWindows + 1 : 0;
         const dropping: boolean = (slowWindows >= RENDER_SCALE.presentationWindows || gpuLimited) && level < lowest;
         deepFrames = 0;
@@ -139,6 +152,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         latePresentations = 0;
         windowMs = 0;
         if (dropping) {
+          retryHeld = false;
           const undone: boolean = frame - raisedAt <= RENDER_SCALE.undoneWithin;
           if (undone) raiseNeed = Math.min(RENDER_SCALE.raiseMost, raiseNeed * RENDER_SCALE.backoff);
           level = struggling && !undone ? rescueLevel(steps, level, meanMs, budgetMs) : level + 1;
@@ -146,13 +160,15 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
           return true;
         }
       }
-      if (calmFrames >= raiseNeed) {
-        const raising: boolean = calmMisses / calmFrames <= RENDER_SCALE.raiseShare && level > 0;
+      const recovering: boolean = clearWindows >= RENDER_SCALE.sharpRecoveryWindows && (raiseNeed === RENDER_SCALE.raiseAfter || retryHeld);
+      if (recovering || calmFrames >= raiseNeed) {
+        const raising: boolean = recovering || (calmMisses / calmFrames <= RENDER_SCALE.raiseShare && level > 0);
         calmFrames = 0;
         calmMisses = 0;
         if (raising) {
           level -= 1;
           raisedAt = frame;
+          raisedTo = level;
           restart();
           return true;
         }
