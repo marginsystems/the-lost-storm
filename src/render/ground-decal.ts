@@ -1,5 +1,5 @@
 import type { BufferGeometry, Camera, IUniform, Object3D, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
-import { BoxGeometry, Mesh, PerspectiveCamera, Scene, ShaderMaterial } from 'three';
+import { BoxGeometry, Frustum, Matrix4, Mesh, PerspectiveCamera, Scene, ShaderMaterial } from 'three';
 import { TERRAIN } from '../../sim/nav/terrain.ts';
 import type { LiftUniforms } from './terrain-lift.ts';
 import { LIFT_SAMPLER, LIFT_UNIFORMS, liftHere } from './terrain-lift.ts';
@@ -8,6 +8,7 @@ export const GROUND_DECAL = {
   layer: 31,
   walkSlope: TERRAIN.slope,
   headroom: 0.6,
+  cullMargin: 0.04,
   hugAbove: 0.07,
   hugBelow: 0.1,
   stairSlack: 0.4,
@@ -265,29 +266,51 @@ function proxyOf(geometry: BufferGeometry): Mesh {
   return proxy;
 }
 
-function quietDecal(anchor: Mesh): boolean {
-  if (!drawn.has(anchor)) return false;
+function decalInView(anchor: Mesh, view: Frustum): boolean {
   const material: unknown = anchor.material;
-  if (!(material instanceof ShaderMaterial)) return false;
+  if (!(material instanceof ShaderMaterial)) return true;
+  const warm: boolean = drawn.has(anchor);
   const strength: unknown = material.uniforms['uStrength']?.value;
-  return typeof strength === 'number' && strength <= 0;
+  if (warm && typeof strength === 'number' && strength <= 0) return false;
+  setLevel(anchor);
+  if (!warm) return true;
+  const half: unknown = material.uniforms['uDecalHalf']?.value;
+  const level: unknown = material.uniforms['uDecalLevel']?.value;
+  const lift: unknown = material.uniforms['uLiftOn']?.value;
+  if (typeof half !== 'number' || half < 0 || typeof level !== 'number') return true;
+  const m = anchor.matrixWorld.elements;
+  const flat: boolean = level === 0 && typeof lift === 'number' && lift <= 0.5;
+  const tall: number = GROUND_DECAL.headroom + (flat ? 0 : half * GROUND_DECAL.walkSlope * Math.max(Math.hypot(m[0], m[2]), Math.hypot(m[4], m[6])));
+  for (const plane of view.planes) {
+    const { x, y, z } = plane.normal;
+    const distance: number = x * m[12] + y * level + z * m[14] + plane.constant;
+    const across: number = x * m[0] + z * m[2];
+    const along: number = x * m[4] + z * m[6];
+    const reach: number = half * (Math.abs(across) + Math.abs(along)) + Math.abs(y) * tall;
+    if (distance + reach < -GROUND_DECAL.cullMargin) return false;
+  }
+  return true;
 }
 
 export function groundDecalPass(): GroundDecalPass {
   const stage: Scene = new Scene();
   stage.matrixWorldAutoUpdate = false;
   const proxies: Mesh[] = [];
+  const view: Frustum = new Frustum();
+  const lens: Matrix4 = new Matrix4();
   return {
     draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture): number {
       const shown: readonly Mesh[] = camera instanceof PerspectiveCamera ? groundDecalsIn(scene) : [];
-      const active: readonly Mesh[] = shown.filter((anchor: Mesh): boolean => !quietDecal(anchor));
+      if (shown.length > 0 && camera instanceof PerspectiveCamera) {
+        view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+      }
+      const active: readonly Mesh[] = shown.filter((anchor: Mesh): boolean => decalInView(anchor, view));
       active.forEach((anchor: Mesh, index: number): void => {
         const proxy: Mesh = proxies[index] ?? proxyOf(anchor.geometry);
         if (proxies[index] === undefined) {
           proxies.push(proxy);
           stage.add(proxy);
         }
-        setLevel(anchor);
         proxy.geometry = anchor.geometry;
         proxy.material = anchor.material;
         proxy.renderOrder = anchor.renderOrder;

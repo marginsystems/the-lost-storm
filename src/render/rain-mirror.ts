@@ -3,6 +3,7 @@ import { Color, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, Plane, Vecto
 import { isDryRun } from '../three-kit/dry-draw.ts';
 import { drawReflectedProps } from './prop-instances.ts';
 import { clearRainSteps, PUDDLES } from './rain-steps.ts';
+import { drawReflectedCells } from './still-cells.ts';
 
 export const RAIN_MIRROR = {
   clip: 0.012,
@@ -137,7 +138,7 @@ export function createRainMirror(samples: number): RainMirror {
       renderer.setClearColor(empty, 0);
       target.setSize(into.width, into.height);
       renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
+      drawReflectedCells(scene, camera, (): void => renderer.render(scene, camera));
     } finally {
       for (const object of hidden) object.visible = true;
       hidden.length = 0;

@@ -1,8 +1,9 @@
-import type { BufferGeometry, Camera, DirectionalLight, Object3D, Plane } from 'three';
+import type { BufferGeometry, Camera, DirectionalLight, Object3D, Plane, Scene } from 'three';
 import { Frustum, Group, InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from 'three';
 import { shadowReaches } from '../three-kit/seen-shadows.ts';
 import { StillGroup } from '../three-kit/still-group.ts';
 import { propCell } from './prop-cells.ts';
+import { sceneOf } from './scene-hooks.ts';
 
 export const STILL_CELLS = { widest: 30 } as const;
 
@@ -16,6 +17,11 @@ const UNMOVED: Vector3 = new Vector3();
 
 class StillCell extends Group {
   readonly reach: Sphere = new Sphere();
+}
+
+interface MirrorChanges {
+  readonly shown: Group[];
+  readonly hidden: Group[];
 }
 
 const built: Set<StillCells> = new Set<StillCells>();
@@ -50,6 +56,7 @@ function reachOf(object: Object3D): Sphere | null {
 export class StillCells extends StillGroup {
   private readonly cells: Map<string, StillCell> = new Map<string, StillCell>();
   private readonly held: InstancedMesh[] = [];
+  private scope: 'all' | 'view' | 'shadows' = 'all';
 
   constructor() {
     super();
@@ -70,10 +77,23 @@ export class StillCells extends StillGroup {
   }
 
   narrow({ view, shade, along }: CellSight): void {
+    this.scope = shade === null ? 'view' : 'shadows';
     for (const cell of this.cells.values()) cell.visible = shadowReaches(cell.reach, UNMOVED, view) || (shade !== null && shadowReaches(cell.reach, along, shade));
   }
 
+  reflect(scene: Scene, mirror: Frustum, changed: MirrorChanges): void {
+    if (this.scope === 'all' || sceneOf(this) !== scene) return;
+    for (const cell of this.cells.values()) {
+      if (this.scope === 'shadows' && cell.visible) continue;
+      const visible: boolean = mirror.intersectsSphere(cell.reach);
+      if (visible === cell.visible) continue;
+      (visible ? changed.shown : changed.hidden).push(cell);
+      cell.visible = visible;
+    }
+  }
+
   widen(): void {
+    this.scope = 'all';
     for (const cell of this.cells.values()) cell.visible = true;
   }
 
@@ -102,6 +122,19 @@ export function stillCellsIn(parent: Group): StillCells {
 const lens: Matrix4 = new Matrix4();
 const view: Frustum = new Frustum();
 const along: Vector3 = new Vector3();
+const reflected: Frustum = new Frustum();
+
+export function drawReflectedCells(scene: Scene, camera: Camera, draw: () => void): void {
+  reflected.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+  const changed: MirrorChanges = { shown: [], hidden: [] };
+  try {
+    for (const cells of built) cells.reflect(scene, reflected, changed);
+    draw();
+  } finally {
+    for (const cell of changed.shown) cell.visible = false;
+    for (const cell of changed.hidden) cell.visible = true;
+  }
+}
 
 function sightOf(viewer: Camera, light: DirectionalLight): CellSight {
   viewer.updateMatrixWorld();
