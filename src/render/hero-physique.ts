@@ -57,6 +57,7 @@ const FOREARM = {
 const LEGS = {
   thigh: [0.56, 0.7, 0.775, 0.92], thighGain: 0.44,
   calf: [0.195, 0.378, 0.505], calfGain: 0.4, calfTaper: 0.32, calfZ: -0.045,
+  rearStart: 0.235, rearDepth: 0.095, rearInset: 0.0055,
 } as const;
 const TRAVELLER_FRAME: FrameShape = { ...FRAME.man, forearm: FOREARM };
 
@@ -139,6 +140,7 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
   const legPreset: number = 1 - Math.abs(w.legs);
   const thighGain: number = LEGS.thighGain * legPreset;
   const calfGain: number = LEGS.calfGain * w.legs - LEGS.calfTaper * legPreset;
+  const rearInset: number = LEGS.rearInset * (1 - Math.max(0, w.legs));
   for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
     const x: number = rest.getX(vertex);
     const y: number = rest.getY(vertex);
@@ -166,9 +168,15 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
     const side: number = smooth(legSideLo, legSideHi, across);
     let leg: number = w.legs * strength * (mage ? plateau(0.18, 0.43, 0.715, 0.858, y) : plateau(legLo, legStart, legEnd, legHi, y)) * side;
     let calf: number = 0;
+    let rear: number = 0;
     if (frame === TRAVELLER_FRAME) {
       if (y > LEGS.thigh[0] && y < LEGS.thigh[3]) leg += thighGain * plateau(...LEGS.thigh, y) * side;
-      if (y > LEGS.calf[0] && y < LEGS.calf[2]) calf = calfGain * band(...LEGS.calf, y) * side;
+      if (y > LEGS.calf[0] && y < LEGS.calf[2]) {
+        calf = calfGain * band(...LEGS.calf, y) * side;
+        if (y > LEGS.rearStart && z < LEGS.calfZ) {
+          rear = rearInset * band(LEGS.rearStart, LEGS.calf[1], LEGS.calf[2], y) * smooth(0, LEGS.rearDepth, LEGS.calfZ - z) * side;
+        }
+      }
     }
     position.setXYZ(
       vertex,
@@ -176,7 +184,7 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
         + (x - sign * frame.legX) * SHAPE.legWidth * (leg + calf),
       y + armY,
       z + depth * (SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
-        + armZ + (z - LEGS.calfZ) * SHAPE.legDepth * calf,
+        + armZ + (z - LEGS.calfZ) * SHAPE.legDepth * calf + rear,
     );
   }
   position.needsUpdate = true;
