@@ -52,6 +52,7 @@ function placeSlot(slot: ContactShadowSlot, root: Object3D, y: number, scale: nu
 export function createBodyShadow(root: Object3D, pool?: ContactShadowPool): BodyShadow {
   if (pool === undefined) {
     const shadow: Mesh = contactShadow();
+    skipRainMirror(shadow);
     let ownShadow: MeshBasicMaterial | null = null;
     return {
       shade(amount: number): void {

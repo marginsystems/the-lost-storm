@@ -176,7 +176,7 @@ export function freshMeshes(root: Object3D, worn: Object3D): Mesh[] {
   const known: Set<string> = looksOf(worn);
   const fresh: Mesh[] = [];
   root.traverse((object: Object3D): void => {
-    if (isMesh(object) && !known.has(programLook(object))) fresh.push(object);
+    if (isMesh(object) && (known.size === 0 || !known.has(programLook(object)))) fresh.push(object);
   });
   return fresh;
 }

@@ -61,7 +61,8 @@ vec3 rainLight(vec3 point, vec3 toEye) {
     if (torch.w <= 0.0) continue;
     vec3 toward = torch.xyz - point;
     float reach = length(toward) / uTorchReach;
-    float fall = max(0.0, 1.0 - reach);
+    if (reach >= 1.0) continue;
+    float fall = 1.0 - reach;
     float glint = 0.35 + 0.65 * pow(max(0.0, dot(normalize(toward), -toEye)), 3.0);
     light += uTorchColor * torch.w * fall * fall * glint;
   }
@@ -295,6 +296,8 @@ void main() {
 }
 `;
 
+const MIST_MIN_ALPHA: number = 0.002;
+
 export const MIST_FRAGMENT: string = `
 uniform float uTime;
 uniform float uStrength;
@@ -318,11 +321,13 @@ float mistNoise(vec2 p) {
 }
 
 void main() {
+  float round_ = 1.0 - smoothstep(0.35, 1.0, length(vCorner));
+  float coverage = uStrength * vFade * round_;
+  if (coverage < ${MIST_MIN_ALPHA}) discard;
   vec2 flow = vWorld.xz * 0.22 - uWind * uDrift * uTime * 0.35 + vSeed * 19.0;
   float cloud = mistNoise(flow) * 0.65 + mistNoise(flow * 2.3 + 7.0) * 0.35;
-  float round_ = 1.0 - smoothstep(0.35, 1.0, length(vCorner));
-  float alpha = uStrength * vFade * round_ * smoothstep(0.3, 0.8, cloud);
-  if (alpha < 0.002) discard;
+  float alpha = coverage * smoothstep(0.3, 0.8, cloud);
+  if (alpha < ${MIST_MIN_ALPHA}) discard;
   gl_FragColor = vec4(vColor, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

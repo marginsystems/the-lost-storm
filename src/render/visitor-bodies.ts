@@ -11,6 +11,7 @@ import type { AheadStage } from './shaders-ahead.ts';
 
 export const VISITOR_BODIES = {
   linksAtOnce: 2,
+  stepsPerFrame: 6,
 } as const;
 
 export type BodyPreparer = (root: Object3D, wanted: () => boolean) => Promise<void>;
@@ -62,8 +63,37 @@ export interface BodyStage extends AheadStage {
   readonly gpu: GpuWork;
 }
 
+function visitorPacer(frames: FramePacer, gpu: GpuWork): FramePacer {
+  let upcoming: Promise<void> | null = null;
+  let steps: number = 0;
+  const now = (): number => frames.now();
+  const advance = (): Promise<void> => {
+    upcoming ??= frames.next().finally((): void => {
+      upcoming = null;
+      steps = 0;
+    });
+    return upcoming;
+  };
+  const paced: FramePacer = gpuPaced({ now, next: advance }, gpu);
+  const take = async (): Promise<void> => {
+    if (steps < VISITOR_BODIES.stepsPerFrame) {
+      steps += 1;
+      return;
+    }
+    await advance();
+    await take();
+  };
+  return {
+    now,
+    async next(): Promise<void> {
+      await paced.next();
+      await take();
+    },
+  };
+}
+
 export function bodyPreparer(stage: BodyStage, frames: FramePacer = browserPacer()): BodyPreparer {
-  const pacer: FramePacer = gpuPaced(frames, stage.gpu);
+  const pacer: FramePacer = visitorPacer(frames, stage.gpu);
   const compile: GearCompiler = gearCompiler(stage, stage.camera, stage.scene, { build: pacer, draw: pacer, links: VISITOR_BODIES.linksAtOnce });
   const nothingKnown: Object3D = new Object3D();
   return (root: Object3D, wanted: () => boolean): Promise<void> => compile(root, nothingKnown, wanted);
