@@ -50,21 +50,22 @@ const SHOWERS: WaterMotion = {
 };
 
 const BASINS: string = `
-float rainHash( vec2 p ) {
-  uvec2 cell = uvec2( ivec2( p ) );
-  uint seed = ( cell.x * ${PUDDLES.hashX}u ) ^ ( cell.y * ${PUDDLES.hashZ}u );
+const uvec2 rainStride = uvec2( ${PUDDLES.hashX}u, ${PUDDLES.hashZ}u );
+float rainHash( uint seed ) {
   uint bits = ( seed ^ ( seed >> 16u ) ) * ${PUDDLES.scramble}u;
   return float( ( bits ^ ( bits >> 13u ) ) & ${PUDDLES.mask}u ) / ${glsl(PUDDLES.mask)};
 }
 float rainDripHash( vec2 p ) {
-  return rainHash( floor( p * 2.0 ) );
+  uvec2 cell = uvec2( ivec2( floor( p * 2.0 ) ) ) * rainStride;
+  return rainHash( cell.x ^ cell.y );
 }
 float rainHollow( vec2 p ) {
-  vec2 cell = floor( p );
+  uvec2 cell = uvec2( ivec2( floor( p ) ) ) * rainStride;
+  uvec2 nextCell = cell + rainStride;
   vec2 f = fract( p );
   vec2 u = f * f * ( 3.0 - 2.0 * f );
-  float low = mix( rainHash( cell ), rainHash( cell + vec2( 1.0, 0.0 ) ), u.x );
-  float high = mix( rainHash( cell + vec2( 0.0, 1.0 ) ), rainHash( cell + vec2( 1.0 ) ), u.x );
+  float low = mix( rainHash( cell.x ^ cell.y ), rainHash( nextCell.x ^ cell.y ), u.x );
+  float high = mix( rainHash( cell.x ^ nextCell.y ), rainHash( nextCell.x ^ nextCell.y ), u.x );
   return mix( low, high, u.y );
 }
 float rainDepth( vec2 p, float wet ) {
@@ -124,13 +125,17 @@ function rainBed(kind: RainBed, wet: number): string {
   if (kind === 'film') return 'float rainPool = patchCover; float rainStone = 0.0;';
   const natural: string = kind === 'lake' ? 'max( stillCover, floorWater.x )' : kind === 'layers' ? 'floorWater.x' : 'uRainSheet';
   const crack: string = kind === 'tile' ? 'groundCrack' : 'floorWater.y';
+  const contour: string = kind === 'tile' ? `rainBasin + ${glsl(s.grit)} * ( 1.0 - rainRimRough )` : 'rainBasin';
   return `
 float rainWet = ${glsl(wet)};
 ${kind === 'tile' ? `#if defined( USE_AOMAP ) && ! defined( USE_ROUGHNESSMAP )
-roughnessFactor *= mix( 1.0, texture2D( aoMap, vAoMapUv ).g, ${glsl(s.textureRough)} * rainWet );
+float rainTextureRough = mix( 1.0, texture2D( aoMap, vAoMapUv ).g, ${glsl(s.textureRough)} * rainWet );
+rainRimRough *= rainTextureRough;
+roughnessFactor *= rainTextureRough;
 #endif` : ''}
-float rainDepthHere = rainDepth( rainPoint.xz, rainWet ) + ${glsl(s.grit)} * ( 1.0 - roughnessFactor );
-float rainRim = ${glsl(p.edge)} + fwidth( rainDepthHere );
+float rainBasin = rainDepth( rainPoint.xz, rainWet );
+float rainRim = ${glsl(p.edge)} + fwidth( ${contour} );
+float rainDepthHere = rainBasin + ${glsl(s.grit)} * ( 1.0 - roughnessFactor );
 rainDepthHere += ${glsl(s.crack)} * ${crack};
 float rainDamp = smoothstep( -${glsl(p.bank)}, rainRim, rainDepthHere );
 float rainDepthMask = smoothstep( -rainRim, rainRim, rainDepthHere );
@@ -157,10 +162,12 @@ function rainNormal(kind: RainBed, wet: number): string {
     'float rainUp = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;',
     `float rainLevel = uRainOn * smoothstep( ${glsl(s.dryTilt)}, ${glsl(s.flatTilt)}, rainUp ) * ( 1.0 - smoothstep( ${glsl(PUDDLES.bed)}, ${glsl(PUDDLES.rise)}, abs( rainPoint.y - uRainLevel ) ) );`,
     rainBed(kind, wet),
-    'float rainSpan = max( length( dFdx( rainPoint.xz ) ), length( dFdy( rainPoint.xz ) ) );',
+    'vec2 rainAcross = dFdx( rainPoint.xz );',
+    'vec2 rainDown = dFdy( rainPoint.xz );',
     'float rainCover = rainLevel * rainPool;',
     'float rainCrest = 0.0;',
     'if ( rainCover > 0.0 ) {',
+    '  float rainSpan = sqrt( max( dot( rainAcross, rainAcross ), dot( rainDown, rainDown ) ) );',
     '  vec2 rainSlope = rainWakes( rainPoint.xz, rainSpan );',
     ...(kind === 'film' ? [] : [
       `  float rainFine = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, rainSpan * ${glsl(SHOWERS.dripWave)} );`,
@@ -209,6 +216,10 @@ export function patchRainShader(shader: RainShader, kind: RainBed, wet: number, 
   Object.assign(shader.uniforms, RAIN_MIRROR_UNIFORMS, { uRainWaves: waves, uRainStepCount, uRainTime: clock, uRainSheet: { value: sheet ? 1 : 0 } });
   const normal: string = '#include <lights_physical_fragment>';
   const shine: string = '#include <opaque_fragment>';
+  if (kind === 'tile') {
+    const surface: string = '#include <normal_fragment_begin>';
+    shader.fragmentShader = shader.fragmentShader.replace(surface, `float rainRimRough = roughnessFactor;\n${surface}`);
+  }
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${HEADER}\nvoid main() {`)
     .replace(normal, `${rainNormal(kind, wet)}\n${normal}`)

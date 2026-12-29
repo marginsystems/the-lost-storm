@@ -17,7 +17,7 @@ import { coverTile, tileFloorStack } from './tile-floor.ts';
 import type { ShareAt, TilePoint } from './tile-floor.ts';
 import { buildCliffs } from './ground-cliffs.ts';
 import type { GroundCells, GroundInCells } from './ground-runs.ts';
-import { GROUND_RUNS, entirelyBelow, groundCellsWork, groundInView, groundWhenSeen, orderedGroundWork } from './ground-runs.ts';
+import { GROUND_RUNS, entirelyBelow, groundCellsWork, groundInView, groundWhenSeen, orderedGroundWork, trimOverlayWork } from './ground-runs.ts';
 import { terrainGroundWork } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
 import { wetGround } from './wet-ground.ts';
@@ -128,16 +128,20 @@ function* shapedBatchesWork(batches: ReadonlyMap<string, Batch>): Work<ReadonlyM
   return shaped;
 }
 
-function* seenBatchesWork(batches: ReadonlyMap<string, Batch>, order: 'cells' | 'kept'): Work<ReadonlyMap<string, SeenBatch>> {
+function* seenBatchesWork(batches: ReadonlyMap<string, Batch>, layer: GroundLayer): Work<ReadonlyMap<string, SeenBatch>> {
   const seen: Map<string, SeenBatch> = new Map<string, SeenBatch>();
   for (const [surface, batch] of yield* shapedBatchesWork(batches)) {
-    if (batch.indices.length < GROUND_RUNS.least * 3) {
-      seen.set(surface, { ...batch, cells: null });
-      continue;
+    let shaped: SeenBatch = { ...batch, cells: null };
+    if (batch.indices.length >= GROUND_RUNS.least * 3) {
+      const shape = layer === 'solid' ? groundCellsWork : orderedGroundWork;
+      const { indices, cells }: GroundInCells = yield* shape(batch.positions, batch.indices);
+      shaped = { ...batch, indices, cells };
     }
-    const shape = order === 'cells' ? groundCellsWork : orderedGroundWork;
-    const { indices, cells }: GroundInCells = yield* shape(batch.positions, batch.indices);
-    seen.set(surface, { ...batch, indices, cells });
+    if (layer === 'fringe' || layer === 'overlay') {
+      const indices = yield* trimOverlayWork(shaped.indices, shaped.colors, shaped.cells);
+      if (indices !== shaped.indices) shaped = { ...shaped, indices };
+    }
+    seen.set(surface, shaped);
   }
   return seen;
 }
@@ -470,10 +474,10 @@ function* shapeGroundWork(content: Content, zone: ZoneDef): Work<GroundBatches> 
   const drifts: Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>> = new Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>>();
   const batches: Omit<GroundBatches, 'drifting'> = {
     floor: shaped,
-    solid: yield* seenBatchesWork(solid, 'cells'),
-    fringe: yield* seenBatchesWork(fringe, 'kept'),
-    overlay: yield* seenBatchesWork(overlay, 'kept'),
-    bed: yield* seenBatchesWork(bed, 'kept'),
+    solid: yield* seenBatchesWork(solid, 'solid'),
+    fringe: yield* seenBatchesWork(fringe, 'fringe'),
+    overlay: yield* seenBatchesWork(overlay, 'overlay'),
+    bed: yield* seenBatchesWork(bed, 'bed'),
   };
   for (const [drift, own] of drifting) drifts.set(drift, yield* shapedBatchesWork(own));
   return { ...batches, drifting: drifts };

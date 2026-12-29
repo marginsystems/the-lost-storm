@@ -128,7 +128,7 @@ function compactable(batch: Batch, def: PropDef | undefined, fades: FadeSet | nu
   return def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined;
 }
 
-function fixedTownProp(batch: Batch, def: PropDef | undefined): boolean {
+function fixedProp(batch: Batch, def: PropDef | undefined): boolean {
   return def?.float !== true && def?.groundPatch !== true && batch.awning === undefined;
 }
 
@@ -446,7 +446,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       const cuts: boolean = batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder));
       if (cuts) occluders.push(instanced);
       if ((quality === 'mobile' || (zone.kind === 'town' && !cuts)) && compactable(batch, def, fades)) cullStaticProps(instanced, shadowsEnabled);
-      if (zone.kind === 'town' && quality === 'desktop' && fixedTownProp(batch, def)) cullFixedProps(instanced);
+      if ((quality === 'mobile' || zone.kind === 'town') && fixedProp(batch, def)) cullFixedProps(instanced);
       still.hold(instanced);
     });
   };

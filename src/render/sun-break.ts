@@ -38,10 +38,11 @@ function addShaft(cloud: Veil, site: SunShaft, floor: number): void {
     for (const height of [0, 1]) {
       const y: number = height * SUN.height;
       const light: number = site.gain * (site.mist ?? 1) * (1 - Math.abs(offset));
-      const width: number = site.radius * (height === 0 ? 1 : SUN.topWidth) * Math.sqrt(1 - offset * offset);
+      const taper: number = height === 0 ? 1 : SUN.topWidth;
+      const width: number = site.radius * taper * Math.sqrt(1 - offset * offset);
       for (const side of [-1, 1]) {
         cloud.positions.push(site.x + SHAFT.leanX * y + Math.SQRT1_2 * (shift + side * width), floor + y, site.z + SHAFT.leanZ * y + Math.SQRT1_2 * (shift - side * width));
-        cloud.weights.push(side, height, site.x, light);
+        cloud.weights.push(side * taper, height, site.x, light);
       }
     }
     cloud.indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
@@ -89,8 +90,8 @@ uniform float uTime;
 varying float vGain;
 varying vec3 vVeil;
 void main() {
-  float x = vVeil.x;
   float y = vVeil.y;
+  float x = vVeil.x / mix(1., ${glsl(SUN.topWidth)}, y);
   float slide = x + 0.055 * sin(0.37 * uTime + vVeil.z) + 0.007 * sin(y * 14. + uTime);
   float sweep = 0.54 + 0.2 * sin(slide * 14. + vVeil.z) + 0.16 * sin(slide * 37. - uTime * 0.12) + 0.1 * sin(slide * 58.);
   float feather = (1. - smoothstep(0.05, 1., abs(x))) * smoothstep(0., 0.085, y) * (1. - smoothstep(0.42, 1., y));

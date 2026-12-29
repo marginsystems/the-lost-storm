@@ -60,6 +60,32 @@ function includeCorner(bounds: Float64Array, cell: number, positions: Float32Arr
   widen(bounds, cell, 2, alongView(x, z));
 }
 
+export function* trimOverlayWork(indices: Uint32Array, colors: Float32Array, cells: GroundCells | null): Work<Uint32Array> {
+  const stride: number = GROUND_RUNS.trianglesPerStep * CORNERS;
+  let next: number = 0;
+  let band: number = 0;
+  for (let at: number = 0; at < indices.length; at += CORNERS) {
+    if (at > 0 && at % stride === 0) yield;
+    if (cells !== null && cells.starts[band] === at) {
+      cells.starts[band] = next;
+      band += 1;
+    }
+    const a = indices[at];
+    const b = indices[at + 1];
+    const c = indices[at + 2];
+    if (a === undefined || b === undefined || c === undefined) throw new Error('incomplete ground triangle');
+    if (colors[a * 4 + 3] === 0 && colors[b * 4 + 3] === 0 && colors[c * 4 + 3] === 0) continue;
+    if (next !== at) {
+      indices[next] = a;
+      indices[next + 1] = b;
+      indices[next + 2] = c;
+    }
+    next += CORNERS;
+  }
+  if (cells !== null) cells.starts[band] = next;
+  return next === indices.length ? indices : indices.subarray(0, next);
+}
+
 export function* orderedGroundWork(positions: Float32Array, indices: Uint32Array): Work<GroundInCells> {
   const offsets: number[] = [];
   let left: number = Infinity;
