@@ -12,6 +12,8 @@ const AIR = {
   near: 0.28,
   far: 1.36,
   core: 4.8,
+  coreScale: 16,
+  zeroExponent: 160,
   falloff: 0.69,
   smoke: 0.34,
 } as const;
@@ -62,6 +64,7 @@ uniform vec4 mistPoints[${ZONE_LAMPS.most}];
 uniform vec3 mistTints[${ZONE_LAMPS.most}];
 uniform int mistCount;
 vec3 lampScatter(vec3 eye, vec3 surface, float mist) {
+  if (mistCount == 0) return vec3(0.0);
   vec3 path = surface - eye;
   float depth = max(length(path), 0.001);
   vec3 ray = path / depth;
@@ -70,12 +73,14 @@ vec3 lampScatter(vec3 eye, vec3 surface, float mist) {
     if (i >= mistCount) break;
     vec3 delta = mistPoints[i].xyz - eye;
     float along = dot(delta, ray);
+    if (depth - along <= -${glsl(AIR.near)}) continue;
     float radius = mistPoints[i].w;
     vec3 offset = delta - along * ray;
     float d2 = dot(offset, offset) / (radius * radius);
+    if (d2 > ${glsl(Math.max(1, AIR.zeroExponent / (AIR.core * AIR.coreScale)))}) continue;
     float through = smoothstep(-${glsl(AIR.near)}, ${glsl(AIR.far)}, depth - along);
     float haze = (1.0 - smoothstep(0.0, 1.0, d2)) / (1.0 + d2 * 12.0);
-    float glow = exp2(-${glsl(AIR.core)} * d2 * 16.0);
+    float glow = exp2(-${glsl(AIR.core)} * d2 * ${glsl(AIR.coreScale)});
     energy += mistTints[i] * through * mix(haze, glow, ${glsl(AIR.falloff)});
   }
   return energy * mix(1.0, mist, ${glsl(AIR.smoke)});

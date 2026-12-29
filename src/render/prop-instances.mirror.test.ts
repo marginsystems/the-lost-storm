@@ -115,7 +115,7 @@ void test('wet floors see separate cells from the main camera and leave its cull
   }
 });
 
-void test('different mobile mirror and main crags share a stable matrix prefix even across mirror reuse', (): void => {
+void test('desktop and mobile share stable crag matrices while only mobile reuses a reflection', (): void => {
   const wet: WetScene = wetScene();
   const mesh: InstancedMesh = crags(wet.root);
   const frame = (step: number): number[][] => {
@@ -135,16 +135,16 @@ void test('different mobile mirror and main crags share a stable matrix prefix e
     wet.eye.lookAt(0, 0, 0);
     assert.deepEqual(frame(1 / 30), [[-5, 5], [-5]]);
     assert.equal(mesh.instanceMatrix.version, start + 2);
-    assert.deepEqual(frame(0), [[5], [-5]]);
-    assert.equal(mesh.instanceMatrix.version, start + 4);
-    assert.deepEqual(frame(0), [[5], [-5]]);
-    assert.equal(mesh.instanceMatrix.version, start + 6);
+    assert.deepEqual(frame(0), [[-5, 5], [-5]]);
+    assert.equal(mesh.instanceMatrix.version, start + 2);
+    assert.deepEqual(frame(0), [[-5, 5], [-5]]);
+    assert.equal(mesh.instanceMatrix.version, start + 2);
   } finally {
     wet.dispose();
   }
 });
 
-void test('a failed mobile mirror leaves standalone culling independent and shadow order recoverable', (): void => {
+void test('a failed desktop mirror leaves standalone culling independent and shadow order recoverable', (): void => {
   const wet: WetScene = wetScene();
   let shadows: boolean = false;
   const caster: InstancedMesh = crags(wet.root, (): boolean => shadows);
@@ -152,7 +152,7 @@ void test('a failed mobile mirror leaves standalone culling independent and shad
   const glass: InstancedMesh = crags(wet.root, (): boolean => false, true);
   const elsewhere: InstancedMesh = crags(new Scene());
   try {
-    assert.throws((): void => wet.draw(0.2, (camera: Camera): void => {
+    assert.throws((): void => wet.draw(0, (camera: Camera): void => {
       assert.equal(camera, wet.mirror.camera);
       assert.deepEqual(submitted(caster, camera), [5, -5]);
       assert.deepEqual(submitted(prop, camera), [5, -5]);

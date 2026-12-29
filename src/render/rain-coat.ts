@@ -1,7 +1,7 @@
 import type { IUniform } from 'three';
 import { glsl } from './glsl.ts';
 import { RAIN_MIRROR_UNIFORMS } from './rain-mirror.ts';
-import { PUDDLES, RAIN_STEPS, WAKE } from './rain-steps.ts';
+import { PUDDLES, RAIN_STEPS, rainStepCount, WAKE } from './rain-steps.ts';
 import { waterSlope, type WaterMotion } from './water-surface.ts';
 
 export const RAIN_COAT = {
@@ -76,11 +76,13 @@ float rainDepth( vec2 p, float wet ) {
 
 const CONTACTS: string = `
 uniform vec4 uRainSteps[ ${RAIN_STEPS.length} ];
+uniform int uRainStepCount;
 vec2 rainWakes( vec2 p, float span ) {
+  if ( uRainStepCount == 0 ) return vec2( 0.0 );
   float resolved = 1.0 - smoothstep( ${glsl(WAKE.fadeFrom)}, ${glsl(WAKE.fadeTo)}, span * ${glsl(WAKE.frequency)} );
   if ( resolved <= 0.0 ) return vec2( 0.0 );
   vec2 slope = vec2( 0.0 );
-  for ( int i = 0; i < ${RAIN_STEPS.length}; i++ ) {
+  for ( int i = 0; i < uRainStepCount; i++ ) {
     vec4 foot = uRainSteps[ i ];
     float age = uRainTime - foot.z;
     if ( foot.w <= 0.0 || age < 0.0 || age >= ${glsl(WAKE.life)} ) continue;
@@ -207,7 +209,8 @@ interface RainShader {
 
 export function patchRainShader(shader: RainShader, kind: RainBed, wet: number, clock: IUniform<number>, sheet: boolean = false): void {
   if (wet <= PUDDLES.wetFrom) return;
-  Object.assign(shader.uniforms, RAIN_MIRROR_UNIFORMS, { uRainSteps: { value: RAIN_STEPS }, uRainTime: clock, uRainSheet: { value: sheet ? 1 : 0 } });
+  const uRainStepCount: IUniform<number> = { get value(): number { return rainStepCount(clock.value); } };
+  Object.assign(shader.uniforms, RAIN_MIRROR_UNIFORMS, { uRainSteps: { value: RAIN_STEPS }, uRainStepCount, uRainTime: clock, uRainSheet: { value: sheet ? 1 : 0 } });
   const normal: string = '#include <lights_physical_fragment>';
   const shine: string = '#include <opaque_fragment>';
   shader.fragmentShader = shader.fragmentShader

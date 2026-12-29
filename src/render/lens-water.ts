@@ -147,6 +147,7 @@ const LENS_FRAGMENT: string = `
 uniform sampler2D tDiffuse;
 uniform vec4 uDrops[DROPS];
 uniform float uStretch[DROPS];
+uniform int uDropCount;
 uniform float uAspect;
 uniform float uRefract;
 uniform float uGlint;
@@ -158,9 +159,8 @@ void main() {
   float glint = 0.0;
   float wet = 0.0;
   vec3 light = normalize(vec3(-0.45, 0.55, 0.7));
-  for (int index = 0; index < DROPS; index++) {
+  for (int index = 0; index < uDropCount; index++) {
     vec4 drop = uDrops[index];
-    if (drop.w <= 0.0) continue;
     vec2 p = (vUv - drop.xy) * vec2(uAspect, 1.0);
     if (p.y > 0.0) p.y /= uStretch[index];
     float q = length(p) / drop.z;
@@ -187,6 +187,7 @@ export interface LensPass {
 export function createLensPass(): LensPass {
   const drops: Vector4[] = Array.from({ length: LENS.drops }, (): Vector4 => new Vector4());
   const stretch: number[] = Array.from({ length: LENS.drops }, (): number => 1);
+  const count: IUniform<number> = { value: 0 };
   const aspect: IUniform<number> = { value: 1 };
   const glint: IUniform<number> = { value: LENS.glint };
   const material: ShaderMaterial = new ShaderMaterial({
@@ -194,6 +195,7 @@ export function createLensPass(): LensPass {
       tDiffuse: { value: null },
       uDrops: { value: drops },
       uStretch: { value: stretch },
+      uDropCount: count,
       uAspect: aspect,
       uRefract: { value: LENS.refract },
       uGlint: glint,
@@ -208,11 +210,14 @@ export function createLensPass(): LensPass {
     update(state: LensState, ratio: number, flash: number): void {
       aspect.value = ratio;
       glint.value = LENS.glint + LENS.flashGlint * Math.min(1, Math.max(0, flash));
-      for (let index: number = 0; index < state.drops.length; index += 1) {
-        const drop: LensDrop | undefined = state.drops[index];
-        if (drop === undefined) continue;
-        drops[index]?.set(drop.x, drop.y, lensSize(drop), lensAlpha(drop));
-        stretch[index] = lensStretch(drop);
+      count.value = 0;
+      for (const drop of state.drops) {
+        const alpha: number = lensAlpha(drop);
+        if (alpha <= 0) continue;
+        if (count.value === LENS.drops) break;
+        drops[count.value]?.set(drop.x, drop.y, lensSize(drop), alpha);
+        stretch[count.value] = lensStretch(drop);
+        count.value += 1;
       }
     },
     dispose(): void {

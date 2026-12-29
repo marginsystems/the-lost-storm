@@ -77,6 +77,15 @@ export const RAIN_STEPS: readonly Vector4[] = Array.from({ length: WAKE.pairs * 
 
 let cursor: number = 0;
 
+export function rainStepCount(time: number): number {
+  const now: number = Math.fround(time);
+  for (let i: number = RAIN_STEPS.length - 1; i >= 0; i -= 1) {
+    const step: Vector4 | undefined = RAIN_STEPS[i];
+    if (step !== undefined && step.w > 0 && Math.fround(now - Math.fround(step.z)) < Math.fround(WAKE.life)) return i + 1;
+  }
+  return 0;
+}
+
 export function clearRainSteps(): void {
   cursor = 0;
   for (const step of RAIN_STEPS) step.set(0, 0, 0, 0);
