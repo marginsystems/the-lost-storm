@@ -1,5 +1,5 @@
-import type { Frustum, FrustumArray, InstancedMesh, Intersection, Raycaster, Scene } from 'three';
-import { InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, Matrix4, Sphere } from 'three';
+import type { FrustumArray, InstancedMesh, Intersection, Raycaster, Scene } from 'three';
+import { Box3, Frustum, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, Matrix4, Sphere } from 'three';
 import { sceneOf } from './scene-hooks.ts';
 
 export interface PropPlacements {
@@ -9,6 +9,34 @@ export interface PropPlacements {
 }
 
 const placements: WeakMap<InstancedMesh, PropPlacements> = new WeakMap();
+const FIXED_BOUNDS = { padding: 0.02 } as const;
+const IDENTITY: Matrix4 = new Matrix4();
+
+export function cullFixedProps(mesh: InstancedMesh): void {
+  if (placements.has(mesh) || mesh.count === 0 || mesh.morphTexture !== null || mesh.geometry.morphAttributes.position !== undefined) return;
+  const { geometry, instanceMatrix, count } = mesh;
+  if (geometry.boundingBox === null) geometry.computeBoundingBox();
+  const source: Box3 | null = geometry.boundingBox;
+  if (source === null || source.isEmpty()) return;
+  const version: number = instanceMatrix.version;
+  const matrix: Matrix4 = new Matrix4();
+  const boxes: Box3[] = [];
+  for (let index: number = 0; index < count; index += 1) {
+    mesh.getMatrixAt(index, matrix);
+    boxes.push(source.clone().applyMatrix4(matrix).expandByScalar(FIXED_BOUNDS.padding));
+  }
+  const world: Box3 = new Box3();
+  mesh.intersectsFrustum = (view: Frustum | FrustumArray): boolean => {
+    if (mesh.geometry !== geometry || mesh.count !== count || mesh.instanceMatrix !== instanceMatrix || instanceMatrix.version !== version) return true;
+    if (!view.intersectsObject(mesh)) return false;
+    if (!(view instanceof Frustum)) return true;
+    const aligned: boolean = mesh.matrixWorld.equals(IDENTITY);
+    for (const box of boxes) {
+      if (view.intersectsBox(aligned ? box : world.copy(box).applyMatrix4(mesh.matrixWorld))) return true;
+    }
+    return false;
+  };
+}
 
 interface ReflectedProps {
   readonly scene: Scene;

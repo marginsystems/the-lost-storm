@@ -21,7 +21,7 @@ import { buildCaveWalls } from './cave-walls.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import { propCell } from './prop-cells.ts';
-import { cullStaticProps } from './prop-instances.ts';
+import { cullFixedProps, cullStaticProps } from './prop-instances.ts';
 import { addStanding } from '../three-kit/still-group.ts';
 import type { StillCells } from './still-cells.ts';
 import { stillCellsIn } from './still-cells.ts';
@@ -122,6 +122,14 @@ interface Batch {
   readonly awning?: AwningPlacement;
   readonly castShadow: boolean;
   readonly list: Placement[];
+}
+
+function compactable(batch: Batch, def: PropDef | undefined, fades: FadeSet | null): boolean {
+  return def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined;
+}
+
+function fixedTownProp(batch: Batch, def: PropDef | undefined): boolean {
+  return def?.float !== true && def?.groundPatch !== true && batch.awning === undefined;
 }
 
 interface PlacedWind {
@@ -437,7 +445,8 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       }
       const cuts: boolean = batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder));
       if (cuts) occluders.push(instanced);
-      if ((quality === 'mobile' || (zone.id === 'hideout' && !cuts)) && def !== undefined && !def.occluder && def.float !== true && def.light === null && fades === null && batch.awning === undefined && batch.horizon === undefined) cullStaticProps(instanced, shadowsEnabled);
+      if ((quality === 'mobile' || (zone.kind === 'town' && !cuts)) && compactable(batch, def, fades)) cullStaticProps(instanced, shadowsEnabled);
+      if (zone.kind === 'town' && quality === 'desktop' && fixedTownProp(batch, def)) cullFixedProps(instanced);
       still.hold(instanced);
     });
   };

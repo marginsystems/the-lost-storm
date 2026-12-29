@@ -48,4 +48,8 @@ void test('neededRadius skips terrain occlusion checks for companions whose scre
   } finally {
     resetCutaway(claim);
   }
+  assert.equal(CUTAWAY_UNIFORMS.uCutLevel.value, 0);
+  aimCutaway(camera, { x: 0, z: 0, floor: 0 }, 1600, 800, 1 / 60);
+  assert.equal(CUTAWAY_UNIFORMS.uCutRadius.value, CUTAWAY.radius * 800);
+  assert.equal(CUTAWAY_UNIFORMS.uCutLevel.value, 0);
 });

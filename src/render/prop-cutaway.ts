@@ -419,6 +419,11 @@ export function resetCutaway(claim: symbol | null = null): void {
   shownOccluders.length = 0;
   terrain = null;
   setCutawayCompany([]);
+  spring = { level: 0, velocity: 0 };
+  reach = { level: 0, velocity: 0 };
+  radius = CUTAWAY.radius;
+  CUTAWAY_UNIFORMS.uCutLevel.value = 0;
+  propWindow.uCutLevel.value = 0;
   rollLevel = 0;
   ghosts = [];
 }

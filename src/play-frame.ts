@@ -30,7 +30,7 @@ import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { Actors } from './render/actors.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
-import type { GpuBacklog } from './render/gpu-fence.ts';
+import { framePressure, type FramePressure } from './frame-pressure.ts';
 import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
 import { watchSize } from './render/element-size.ts';
@@ -105,8 +105,7 @@ interface FrameTime {
   readonly interval: number;
   readonly dt: number;
   readonly worldDt: number;
-  readonly gpuQueued: number;
-  readonly drawBacklog: number;
+  gpuQueued: number;
 }
 
 function stopState({ session, travel, touch, play, replaced }: PlayFrameParts): BreakState {
@@ -277,7 +276,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   drawSurroundings(parts, time);
 }
 
-function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, presenting: boolean): void {
+function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, presenting: boolean, pressure: FramePressure): void {
   const { boot, sound, session, scene, play, extras, travel, world, portal, tracker } = parts;
   const { dt, worldDt, now, seconds } = time;
   const { transition } = travel;
@@ -286,7 +285,7 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   sound.updateAudio(dt);
   scene.particles.update(worldDt);
   play.hud.update(dt, transition.blocking ? 'veiled' : 'shown');
-  if (sparesFrame(gate, transition, time.gpuQueued) && !portal.paused()) play.pictures.primeShaders();
+  if (transition.blocking && sparesFrame(gate, transition, pressure.read()) && !portal.paused()) play.pictures.primeShaders();
   parts.touch.update();
   play.ladder?.noteLevel(world.player.level);
   if (parts.watching === null) boot.launch.update(world, dt, gate.queue);
@@ -297,13 +296,15 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   if (transition.blocking && transition.presenting) play.hud.rehearse();
 }
 
-function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw): void {
+function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw, pressure: FramePressure): void {
   const { firstFallback } = time;
   const { services, session, scene, play, extras, travel, stage, portal } = parts;
   const { renderScale } = scene;
   const covered: boolean = portal.paused() || session.lobby?.render(time.dt) === true || !gate.draw || play.hud.coversScene();
   const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
-  const deferred: boolean = !covered && !travel.transition.blocking && !draw(time.now, time.drawBacklog, firstFallback, adaptive);
+  time.gpuQueued = pressure.read();
+  const depth: number = pressure.drawDepth(parts.world.zone.id === LIVE_ZONE && !travel.transition.blocking);
+  const deferred: boolean = !covered && !travel.transition.blocking && !draw(time.now, depth, firstFallback, adaptive);
   if (!deferred) play.hud.measureFrame(travel.transition.blocking ? 'veiled' : 'shown');
   extras.perf.frame(time, deferred);
   if (covered) return;
@@ -325,7 +326,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
-  const backlog: GpuBacklog = { batches: 0 };
+  const pressure: FramePressure = framePressure(stage);
   const overlays: HTMLDivElement = element('overlays', HTMLDivElement);
   const standing = (x: number, z: number): number => standLift(parts.world.zone, parts.world.content.props, x, z);
   const road: RoadLead = createRoadLead({
@@ -349,9 +350,8 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     if (last > 0) travel.transition.frame(now - last);
     last = now;
     const inSquare: boolean = parts.world.zone.id === LIVE_ZONE && !travel.transition.blocking;
-    const gpuQueued: number = stage.gpuQueued(backlog);
-    const drawBacklog: number = inSquare ? backlog.batches : gpuQueued;
-    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued, drawBacklog, firstFallback };
+    const gpuQueued: number = pressure.begin(inSquare);
+    return { now, began, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued, firstFallback };
   };
   return {
     frame(now: number, firstFallback: boolean): void {
@@ -381,8 +381,8 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
         if (chart === 'closed') hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
       } else sound.lifePlayback.stopGate();
       watch?.show(chart, parts.world, happened, parts.camera, play.glitchSettings.get().reduceFlashes);
-      updateAround(parts, paused ? { ...time, worldDt: 0 } : time, paused ? { ...gate, queue: false } : gate, presenting);
-      renderFrame(parts, time, gate, draw);
+      updateAround(parts, paused ? { ...time, worldDt: 0 } : time, paused ? { ...gate, queue: false } : gate, presenting, pressure);
+      renderFrame(parts, time, gate, draw, pressure);
       parts.saves.frame(time.dt);
       if (gate.step) parts.stepped();
       parts.extras.perf.worked(performance.now() - began, time.gpuQueued);
