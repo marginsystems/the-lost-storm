@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Bone, Color, Skeleton } from 'three';
 
 export type Hand = -1 | 1;
@@ -112,7 +112,7 @@ export class Pattern {
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
     geometry.setAttribute('uv', new Float32BufferAttribute(this.uv, 2));
-    geometry.setAttribute('skinIndex', new Uint16BufferAttribute(this.joints, 4));
+    geometry.setAttribute('skinIndex', new Float32BufferAttribute(this.joints, 4));
     geometry.setAttribute('skinWeight', new Float32BufferAttribute(this.weights, 4));
     geometry.setIndex(this.indices);
     if (moving) {

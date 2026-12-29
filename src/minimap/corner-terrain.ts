@@ -13,25 +13,36 @@ interface Anchor extends TerrainSize {
   readonly matrix: MapMatrix;
 }
 
+interface Drawing extends Anchor {
+  readonly pen: number;
+}
+
+interface Destination extends Pick<CanvasRenderingContext2D, 'setTransform' | 'drawImage' | 'imageSmoothingEnabled' | 'imageSmoothingQuality' | 'globalCompositeOperation'> {
+  readonly canvas: Pick<HTMLCanvasElement, 'width' | 'height'>;
+}
+
 function lost(context: { isContextLost?(): boolean }): boolean {
   return context.isContextLost?.() === true;
 }
 
 export interface CornerTerrain {
   invalidate(): void;
-  paint(context: CanvasRenderingContext2D, matrix: MapMatrix, size: TerrainSize, pen: number): boolean;
+  paint(context: Destination, matrix: MapMatrix, size: TerrainSize, pen: number): boolean;
 }
 
 export function terrainAnchor(matrix: MapMatrix, ratio: number): MapMatrix {
   return { ...matrix, e: Math.round(matrix.e * ratio) / ratio, f: Math.round(matrix.f * ratio) / ratio };
 }
 
-export function terrainFits(anchor: Anchor, matrix: MapMatrix, size: TerrainSize): boolean {
+function sameScale(anchor: Anchor, matrix: MapMatrix, size: TerrainSize): boolean {
   const old: MapMatrix = anchor.matrix;
-  const room: number = CORNER_TERRAIN.margin - CORNER_TERRAIN.guard;
   return anchor.width === size.width && anchor.height === size.height && anchor.ratio === size.ratio
-    && old.a === matrix.a && old.b === matrix.b && old.c === matrix.c && old.d === matrix.d
-    && Math.abs(matrix.e - old.e) <= room && Math.abs(matrix.f - old.f) <= room;
+    && old.a === matrix.a && old.b === matrix.b && old.c === matrix.c && old.d === matrix.d;
+}
+
+export function terrainFits(anchor: Anchor, matrix: MapMatrix, size: TerrainSize): boolean {
+  const room: number = CORNER_TERRAIN.margin - CORNER_TERRAIN.guard;
+  return sameScale(anchor, matrix, size) && Math.abs(matrix.e - anchor.matrix.e) <= room && Math.abs(matrix.f - anchor.matrix.f) <= room;
 }
 
 export function paintTerrain(context: CanvasRenderingContext2D, layer: MapLayer, matrix: MapMatrix, width: number, height: number, pen: number, ratio: number): void {
@@ -45,11 +56,12 @@ export function paintTerrain(context: CanvasRenderingContext2D, layer: MapLayer,
   layer.trace(context, matrix, width, height, pen);
 }
 
-export function createCornerTerrain(layer: MapLayer): CornerTerrain {
+export function createCornerTerrain(layer: MapLayer, touch: boolean): CornerTerrain {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   const terrain: CanvasRenderingContext2D | null = canvas.getContext('2d');
   const margin: number = CORNER_TERRAIN.margin;
-  let anchor: Anchor | null = null;
+  let anchor: Drawing | null = null;
+  let captured: boolean = false;
   const invalidate = (): void => { anchor = null; };
   canvas.addEventListener('contextrestored', invalidate);
   layer.canvas.addEventListener('contextrestored', invalidate);
@@ -58,14 +70,26 @@ export function createCornerTerrain(layer: MapLayer): CornerTerrain {
   window.addEventListener('webglcontextrestored', invalidate, true);
   return {
     invalidate,
-    paint(context: CanvasRenderingContext2D, matrix: MapMatrix, size: TerrainSize, pen: number): boolean {
+    paint(context: Destination, matrix: MapMatrix, size: TerrainSize, pen: number): boolean {
       if (terrain === null || lost(terrain) || size.width <= 0 || size.height <= 0) {
         invalidate();
         return false;
       }
-      const ratio: number = Math.max(size.ratio, Math.min(CORNER_TERRAIN.maxRatio, window.devicePixelRatio));
       const { width, height } = size;
-      if (anchor === null || !terrainFits(anchor, matrix, { width, height, ratio })) {
+      const ratio: number = touch ? Math.max(size.ratio, Math.min(CORNER_TERRAIN.maxRatio, window.devicePixelRatio)) : size.ratio;
+      if (!touch) {
+        if (anchor === null || anchor.pen !== pen || !sameScale(anchor, matrix, size) || anchor.matrix.e !== matrix.e || anchor.matrix.f !== matrix.f) {
+          anchor = { matrix, width, height, ratio, pen };
+          captured = false;
+          return false;
+        }
+        if (!captured || canvas.width !== context.canvas.width || canvas.height !== context.canvas.height) {
+          if (canvas.width !== context.canvas.width) canvas.width = context.canvas.width;
+          if (canvas.height !== context.canvas.height) canvas.height = context.canvas.height;
+          paintTerrain(terrain, layer, matrix, width, height, pen, ratio);
+          captured = true;
+        }
+      } else if (anchor === null || anchor.pen !== pen || !terrainFits(anchor, matrix, { width, height, ratio })) {
         const across: number = width + 2 * margin;
         const down: number = height + 2 * margin;
         const cols: number = Math.ceil(across * ratio);
@@ -75,16 +99,18 @@ export function createCornerTerrain(layer: MapLayer): CornerTerrain {
         const snapped: MapMatrix = terrainAnchor(matrix, ratio);
         const centred: MapMatrix = { ...snapped, e: snapped.e + margin, f: snapped.f + margin };
         paintTerrain(terrain, layer, centred, across, down, pen, ratio);
-        anchor = { matrix: snapped, width, height, ratio };
+        anchor = { matrix: snapped, width, height, ratio, pen };
       }
-      const left: number = (margin + anchor.matrix.e - matrix.e) * ratio;
-      const top: number = (margin + anchor.matrix.f - matrix.f) * ratio;
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
       context.globalCompositeOperation = 'copy';
       try {
-        context.drawImage(canvas, left, top, width * ratio, height * ratio, 0, 0, width * size.ratio, height * size.ratio);
+        if (touch) {
+          const left: number = (margin + anchor.matrix.e - matrix.e) * ratio;
+          const top: number = (margin + anchor.matrix.f - matrix.f) * ratio;
+          context.drawImage(canvas, left, top, width * ratio, height * ratio, 0, 0, width * size.ratio, height * size.ratio);
+        } else context.drawImage(canvas, 0, 0);
       } finally {
         context.globalCompositeOperation = 'source-over';
       }

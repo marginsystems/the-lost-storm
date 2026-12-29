@@ -39,6 +39,11 @@ for (const hero of CONTENT.player.heroes) {
     const coat = template.getObjectByName('mantle_leather');
     const plates = template.getObjectByName('mantle_dark_steel');
     assert.ok(isSkin(coat) && isSkin(plates));
+    for (const piece of [coat, plates]) {
+      const indices = piece.geometry.getAttribute('skinIndex');
+      assert.ok(indices.array instanceof Float32Array);
+      assert.ok(indices.array.every((index: number): boolean => Number.isInteger(index) && index >= 0 && index < skeleton.bones.length));
+    }
     const light: BufferGeometry = physique?.source(plates) ?? plates.geometry;
     const pattern: BufferGeometry = physique?.source(coat) ?? coat.geometry;
     if (physique !== null) {

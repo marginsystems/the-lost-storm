@@ -123,7 +123,9 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
   const layer: MapLayer = createMapLayer();
-  const terrain = hooks.touch ? createCornerTerrain(layer) : null;
+  const terrain = createCornerTerrain(layer, hooks.touch);
+  cornerSurface.canvas.addEventListener('contextrestored', (): void => terrain.invalidate());
+  let terrainZone: World['zone'] | null = null;
   const nameGlide: NameGlide = createNameGlide();
   const settleName = (name: string, offset: NameOffset): NameOffset => nameGlide.settle(name, offset);
   let seenDirty: boolean = true;
@@ -224,7 +226,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   const paint = (target: Surface, matrix: MapMatrix, unit: number, edgeArrows: boolean, pen: number): void => {
     fit(target);
     const context: CanvasRenderingContext2D = target.context;
-    if (!edgeArrows || terrain === null || !terrain.paint(context, matrix, target, pen)) {
+    if (!edgeArrows || !terrain.paint(context, matrix, target, pen)) {
       paintTerrain(context, layer, matrix, target.width, target.height, pen, target.ratio);
     }
     context.setTransform(target.ratio, 0, 0, target.ratio, 0, 0);
@@ -276,8 +278,9 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
         dragging = null;
         return;
       }
-      if (layer.refresh(world)) {
-        terrain?.invalidate();
+      if (layer.refresh(world) || terrainZone !== world.zone) {
+        terrainZone = world.zone;
+        terrain.invalidate();
         seenDirty = true;
       }
       setText(zoneName, world.zone.name, true);
