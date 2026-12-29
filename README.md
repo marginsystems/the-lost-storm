@@ -47,7 +47,7 @@ Tell your coding agent "remix this game, but make the zombies cats" and point it
 
 ### Check a running stop
 
-Open the [<img src="docs/game-dev-kits.svg" width="16" height="16" alt=""> live 3D hero on Game Dev Kits](https://gamedevkits.com/animations?via=github). Choose **Side**, **Run**, then **½×** and **Idle**. Watch where the first boot lands and how the other foot catches up. Try **Run** again and switch to **Sword**. The hand should close on the grip without restarting the stride.
+Open the [<img src="docs/game-dev-kits.svg" width="16" height="16" alt=""> live 3D hero on Game Dev Kits](https://gamedevkits.com/animations?via=github). Choose **Side**, **Run**, then **½×** and **Stop**. Watch where the first boot lands and how the other foot catches up. Choose **Resume** and switch to **Sword**. The hand should close on the grip without restarting the stride.
 
 The preview is free. Mergestorm’s optional $29 bundle includes the offline Hero Lab with two fitted characters, editable motion and a separate Hall of Time example for up to four players. You can play, fork and change this game for free.
 
