@@ -203,6 +203,18 @@ float dialSpoke( float turn, float count, float r ) {
   float arc = ${glsl(TURN)} / count;
   return abs( sin( ( fract( turn / arc ) - 0.5 ) * arc ) ) * r;
 }
+struct DialProfile { float inlay; float empty; float edge; float height; };
+DialProfile dialProfile( vec3 field, float pixel ) {
+  float cut = 1.0 - smoothstep( -pixel * 0.5, pixel * 0.5 + ${glsl(DIAL.cutSoft)}, field.x );
+  float seam = 1.0 - smoothstep( ${glsl(DIAL.joint * DIAL.jointFrom)}, ${glsl(DIAL.joint)} + pixel, field.y );
+  float rim = ( 1.0 - smoothstep( 0.0, ${glsl(DIAL.groove)} + pixel, abs( field.x ) ) ) * ${glsl(DIAL.rimShade)};
+  float empty = cut * field.z;
+  float edge = max( seam, rim );
+  return DialProfile( cut * ( 1.0 - field.z ), empty, edge, -max( edge, empty ) );
+}
+float dialRise( vec3 field, vec3 span, float pixel ) {
+  return dialProfile( field + 0.5 * span, pixel ).height - dialProfile( field - 0.5 * span, pixel ).height;
+}
 `;
 }
 
@@ -244,20 +256,18 @@ float dialGone = dialCourse > 0.5 ? step( dialHash, uDialLost * mix( ${glsl(DIAL
 float dialEdge = min( ( 1.0 - dialR ) * uDialPlace.z, ${glsl(FAR)} ) - ${glsl(DIAL.chip * DIAL.edgeBreak)} * dialGrain;
 float dialHold = smoothstep( 0.0, ${glsl(DIAL.edgeSoft)} + dialPixel, dialEdge ) * ( 1.0 - dialGone * smoothstep( ${glsl(DIAL.chip * DIAL.goneFrom)}, ${glsl(DIAL.chip * DIAL.goneTo)}, dialJoint + ( dialGrain - 0.5 ) * ${glsl(DIAL.chip * DIAL.goneBreak)} ) );
 float dialWear = smoothstep( ${glsl(DIAL.wearFrom)}, ${glsl(DIAL.wearTo)}, groundFbm( vGroundXZ * ${glsl(DIAL.wearScale)} + 23.7 ) );
-float dialCut = 1.0 - smoothstep( -dialPixel * 0.5, dialPixel * 0.5 + ${glsl(DIAL.cutSoft)}, dialMetal );
-float dialSeam = 1.0 - smoothstep( ${glsl(DIAL.joint * DIAL.jointFrom)}, ${glsl(DIAL.joint)} + dialPixel, dialJoint );
-float dialRim = ( 1.0 - smoothstep( 0.0, ${glsl(DIAL.groove)} + dialPixel, abs( dialMetal ) ) ) * ${glsl(DIAL.rimShade)};
-float dialInlay = dialCut * ( 1.0 - dialWear );
-float dialEmpty = dialCut * dialWear;
+vec3 dialField = vec3( dialMetal, dialJoint, dialWear );
+DialProfile dialSurface = dialProfile( dialField, dialPixel );
+float dialInlay = dialSurface.inlay;
+float dialEmpty = dialSurface.empty;
 float dialGreen = smoothstep( ${glsl(DIAL.patinaFrom)}, ${glsl(DIAL.patinaTo)}, groundFbm( vGroundXZ * ${glsl(DIAL.patinaScale)} + 61.0 ) );
 diffuseColor.rgb *= 1.0 + ( groundHash( dialSeed + 11.0 ) - 0.5 ) * ${glsl(DIAL.slabShade * 2)};
-diffuseColor.rgb *= 1.0 - ${glsl(DIAL.seamDark)} * max( dialSeam, dialRim );
+diffuseColor.rgb *= 1.0 - ${glsl(DIAL.seamDark)} * dialSurface.edge;
 diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ${glsl(DIAL.emptyShade)}, dialEmpty );
 diffuseColor.rgb = mix( diffuseColor.rgb, mix( uDialMetal, uDialPatina, dialGreen * ${glsl(DIAL.patina)} ) * ( ${glsl(DIAL.metalLow)} + ${glsl(DIAL.metalGrain)} * dialGrain ), dialInlay );
 diffuseColor.a *= dialHold;
 roughnessFactor = mix( roughnessFactor, ${glsl(DIAL.metalRough)} + ${glsl(DIAL.patinaRough)} * dialGreen, dialInlay );
 roughnessFactor = mix( roughnessFactor, ${glsl(DIAL.emptyRough)}, dialEmpty );
-float dialHigh = - max( dialSeam, max( dialRim, dialEmpty ) );
 `;
 }
 
@@ -266,7 +276,9 @@ export function dialNormal(): string {
 vec2 dialAcross = dFdx( vGroundXZ );
 vec2 dialDown = dFdy( vGroundXZ );
 float dialArea = dialAcross.x * dialDown.y - dialAcross.y * dialDown.x;
-vec2 dialSlope = vec2( dialDown.y * dFdx( dialHigh ) - dialAcross.y * dFdy( dialHigh ), dialAcross.x * dFdy( dialHigh ) - dialDown.x * dFdx( dialHigh ) ) / ( abs( dialArea ) < 1e-7 ? 1e-7 : dialArea );
+float dialRiseX = dialRise( dialField, dFdx( dialField ), dialPixel );
+float dialRiseY = dialRise( dialField, dFdy( dialField ), dialPixel );
+vec2 dialSlope = vec2( dialDown.y * dialRiseX - dialAcross.y * dialRiseY, dialAcross.x * dialRiseY - dialDown.x * dialRiseX ) / ( abs( dialArea ) < 1e-7 ? 1e-7 : dialArea );
 dialSlope = clamp( dialSlope * ${glsl(DIAL.relief)}, ${glsl(-DIAL.reliefMost)}, ${glsl(DIAL.reliefMost)} ) * ( 1.0 - smoothstep( ${glsl(DIAL.detailFrom)}, ${glsl(DIAL.detailTo)}, dialPixel ) );
 dialSlope += ( vec2( groundHash( dialSeed + 23.0 ), groundHash( dialSeed + 37.0 ) ) - 0.5 ) * ${glsl(DIAL.slabTilt * 2)};
 normal = normalize( mix( normal, nonPerturbedNormal, dialInlay * ${glsl(DIAL.metalFlat)} ) - ( viewMatrix * vec4( dialSlope.x, 0.0, dialSlope.y, 0.0 ) ).xyz );

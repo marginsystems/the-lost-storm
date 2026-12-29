@@ -1,9 +1,9 @@
-import type { BufferGeometry, Frustum, FrustumArray, Object3D } from 'three';
-import { Box3, InterleavedBufferAttribute, Matrix4, SkinnedMesh, Sphere, Vector3 } from 'three';
+import type { BufferGeometry, FrustumArray, Object3D } from 'three';
+import { Box3, Frustum, InterleavedBufferAttribute, Matrix4, SkinnedMesh, Sphere, Vector3 } from 'three';
 import type { Vertices } from './vertex-layout.ts';
 import { renderBudget } from '../mobile/quality.ts';
 
-export const SKIN_SIGHT = { verticesPerFrame: 4096, influences: 4, margin: 0.04 } as const;
+export const SKIN_SIGHT = { verticesPerFrame: 4096, influences: 4, margin: 0.04, denseVertices: 2048, edge: 1.5, screenPlanes: 4 } as const;
 
 interface JointBox {
   readonly index: number;
@@ -73,12 +73,23 @@ function measure(skin: SkinBoxes, end: number): boolean {
   return true;
 }
 
+function keepPivot(view: Frustum | FrustumArray, geometry: BufferGeometry): boolean {
+  if (!(view instanceof Frustum) || (geometry.attributes['position']?.count ?? 0) < SKIN_SIGHT.denseVertices) return view.intersectsSphere(pivot);
+  let index: number = 0;
+  for (const plane of view.planes) {
+    const clearance: number = index < SKIN_SIGHT.screenPlanes ? SKIN_SIGHT.edge : -pivot.radius;
+    if (plane.distanceToPoint(pivot.center) < clearance) return false;
+    index += 1;
+  }
+  return true;
+}
+
 function inView(this: SkinnedMesh, view: Frustum | FrustumArray): boolean {
   if (remaining === null) return true;
   pivot.center.setFromMatrixPosition(this.matrixWorld);
-  if (view.intersectsSphere(pivot)) return true;
-  if (this.morphTargetInfluences !== undefined) for (const amount of this.morphTargetInfluences) if (amount !== 0) return true;
   const geometry: BufferGeometry = this.geometry;
+  if (keepPivot(view, geometry)) return true;
+  if (this.morphTargetInfluences !== undefined) for (const amount of this.morphTargetInfluences) if (amount !== 0) return true;
   let skin: SkinBoxes | null | undefined = cached.get(geometry);
   if (skin === undefined) {
     skin = begin(geometry);

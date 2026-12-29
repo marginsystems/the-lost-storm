@@ -63,7 +63,7 @@ export const LAMP_SCATTER: string = `
 uniform vec4 mistPoints[${ZONE_LAMPS.most}];
 uniform vec3 mistTints[${ZONE_LAMPS.most}];
 uniform int mistCount;
-vec3 lampScatter(vec3 eye, vec3 surface, float mist) {
+vec3 lampEnergy(vec3 eye, vec3 surface) {
   if (mistCount == 0) return vec3(0.0);
   vec3 path = surface - eye;
   float depth = max(length(path), 0.001);
@@ -83,6 +83,9 @@ vec3 lampScatter(vec3 eye, vec3 surface, float mist) {
     float glow = exp2(-${glsl(AIR.core)} * d2 * ${glsl(AIR.coreScale)});
     energy += mistTints[i] * through * mix(haze, glow, ${glsl(AIR.falloff)});
   }
+  return energy;
+}
+vec3 lampScatter(vec3 energy, float mist) {
   return energy * mix(1.0, mist, ${glsl(AIR.smoke)});
 }
 `;

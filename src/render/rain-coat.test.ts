@@ -5,7 +5,7 @@ import { ShaderLib } from 'three';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import { patchRainShader, type RainBed } from './rain-coat.ts';
 import { RAIN_MIRROR_UNIFORMS } from './rain-mirror.ts';
-import { RAIN_STEPS } from './rain-steps.ts';
+import { rainWaves } from './rain-steps.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
 
 interface Shader {
@@ -27,7 +27,7 @@ void test('rain disturbs the normal before lighting and reads the live scene onl
     assert.ok(order.every((at: number): boolean => at > 0));
     assert.deepEqual(order, order.toSorted((a: number, b: number): number => a - b));
     assert.deepEqual(unsafeGlsl(source), []);
-    assert.equal(shader.uniforms['uRainSteps']?.value, RAIN_STEPS);
+    assert.equal(shader.uniforms['uRainWaves']?.value, rainWaves(GLOW_CLOCK.value));
     assert.equal(shader.uniforms['uRainTime'], GLOW_CLOCK);
     assert.equal(shader.uniforms['uRainMirror'], RAIN_MIRROR_UNIFORMS.uRainMirror);
   }

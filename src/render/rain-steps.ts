@@ -76,6 +76,33 @@ export function puddleDepth(x: number, z: number, wet: number): number {
 export const RAIN_STEPS: readonly Vector4[] = Array.from({ length: WAKE.pairs * 2 }, (): Vector4 => new Vector4(0, 0, 0, 0));
 
 let cursor: number = 0;
+let revision: number = 0;
+const waves: readonly Vector4[] = RAIN_STEPS.map((): Vector4 => new Vector4(0, 0, 0, 0));
+let packedRevision: number = -1;
+let packedTime: number = 0;
+
+export function rainWaves(time: number): readonly Vector4[] {
+  if (packedRevision === revision && time === packedTime) return waves;
+  let count: number = 0;
+  const end: number = rainStepCount(time);
+  for (let i: number = 0; i < end; i += 1) {
+    const foot: Vector4 | undefined = RAIN_STEPS[i];
+    const heel: Vector4 | undefined = RAIN_STEPS[i - i % 2];
+    if (foot === undefined || heel === undefined || foot.w <= 0) continue;
+    const age: number = Math.fround(Math.fround(time) - Math.fround(foot.z));
+    if (age <= 0 || age >= Math.fround(WAKE.life)) continue;
+    const travel: number = age * WAKE.carry;
+    const speed: number = WAKE.speed + WAKE.shift * (foot.w - i % 2);
+    const life: number = 1 - age / WAKE.life;
+    const energy: number = foot.w * cubic(Math.min(1, age / WAKE.ease)) * life * life;
+    waves[count]?.set(foot.x + (foot.x - heel.x) * travel, foot.y + (foot.y - heel.y) * travel, speed * age, energy);
+    count += 1;
+  }
+  waves[count]?.set(0, 0, 0, 0);
+  packedRevision = revision;
+  packedTime = time;
+  return waves;
+}
 
 export function rainStepCount(time: number): number {
   const now: number = Math.fround(time);
@@ -87,11 +114,13 @@ export function rainStepCount(time: number): number {
 }
 
 export function clearRainSteps(): void {
+  revision += 1;
   cursor = 0;
   for (const step of RAIN_STEPS) step.set(0, 0, 0, 0);
 }
 
 export function pressRain(x: number, z: number, dirX: number, dirZ: number, time: number, strength: number): void {
+  revision += 1;
   const length: number = Math.hypot(dirX, dirZ);
   const dx: number = length > 0 ? dirX / length * WAKE.apart : 0;
   const dz: number = length > 0 ? dirZ / length * WAKE.apart : WAKE.apart;

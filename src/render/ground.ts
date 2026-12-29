@@ -428,8 +428,8 @@ function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: Sha
 
 export interface GroundBatches {
   readonly solid: ReadonlyMap<string, SeenBatch>;
-  readonly fringe: ReadonlyMap<string, ShapedBatch>;
-  readonly overlay: ReadonlyMap<string, ShapedBatch>;
+  readonly fringe: ReadonlyMap<string, SeenBatch>;
+  readonly overlay: ReadonlyMap<string, SeenBatch>;
   readonly bed: ReadonlyMap<string, SeenBatch>;
   readonly drifting: ReadonlyMap<ZoneDrift, ReadonlyMap<string, ShapedBatch>>;
   readonly floor: ShapedFloor | null;
@@ -471,8 +471,8 @@ function* shapeGroundWork(content: Content, zone: ZoneDef): Work<GroundBatches> 
   const batches: Omit<GroundBatches, 'drifting'> = {
     floor: shaped,
     solid: yield* seenBatchesWork(solid, 'cells'),
-    fringe: yield* shapedBatchesWork(fringe),
-    overlay: yield* shapedBatchesWork(overlay),
+    fringe: yield* seenBatchesWork(fringe, 'kept'),
+    overlay: yield* seenBatchesWork(overlay, 'kept'),
     bed: yield* seenBatchesWork(bed, 'kept'),
   };
   for (const [drift, own] of drifting) drifts.set(drift, yield* shapedBatchesWork(own));
@@ -642,16 +642,16 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
   }
   const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
   for (const [index, surfaceId] of edges.entries()) {
-    const batch: ShapedBatch | undefined = fringe.get(surfaceId);
+    const batch: SeenBatch | undefined = fringe.get(surfaceId);
     if (batch === undefined) continue;
     const order: number = GROUND_ORDER.fringe + (GROUND_ORDER.overlay - GROUND_ORDER.fringe) * (index / edges.length);
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order, plainBody, paved);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order, seenBody(batch, groundWhenSeen), paved);
     if (mesh === null) continue;
     mesh.position.y = fringeOffset(zone);
     meshes.push(mesh);
   }
   for (const [surfaceId, batch] of overlay) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, GROUND_ORDER.overlay, plainBody, paved);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, GROUND_ORDER.overlay, seenBody(batch, groundWhenSeen), paved);
     if (mesh !== null) meshes.push(mesh);
   }
   const shelfUse: SurfaceUse = zone.terrain !== null && zone.terrain.rough !== null ? 'feather' : weatheredBank(zone) ? 'overlay' : 'bed';

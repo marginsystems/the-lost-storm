@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ShaderLib } from 'three';
 import { patchRainShader, RAIN_COAT, type RainBed } from './rain-coat.ts';
-import { WAKE } from './rain-steps.ts';
+import { clearRainSteps, pressRain, rainWaves, WAKE } from './rain-steps.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
 
 function receiver(kind: RainBed): string {
@@ -26,7 +26,12 @@ void test('shallow pools retain the underlying stone while deep sheets and trans
 
 void test('only the toe wave carries the stride forward and its back edge still travels away from the foot', (): void => {
   const source: string = receiver('tile');
-  assert.match(source, /travel = foot\.xy - uRainSteps\[ i - i % 2 \]\.xy/);
-  assert.match(source, /radial = p - foot\.xy - travel \* \( age \*/);
+  assert.match(source, /radial = p - wake\.xy/);
+  clearRainSteps();
+  pressRain(0, 0, 1, 0, 0, WAKE.step);
+  const [heel, toe] = rainWaves(1 + WAKE.delay);
+  assert.equal(heel?.x, -WAKE.apart);
+  assert.ok(toe !== undefined && Math.abs(toe.x - (WAKE.apart + WAKE.apart * 2 * WAKE.carry)) < 1e-6);
+  clearRainSteps();
   assert.ok(WAKE.apart * 2 * WAKE.carry < WAKE.speed - WAKE.shift);
 });
