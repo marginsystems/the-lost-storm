@@ -74,6 +74,8 @@ The Lost Storm team recorded both gameplay clips in `public/landing`. The `echo`
 
 The Discord, GitHub and X marks in the footers of the title screen (`play/index.html`) and the landing page (`index.html`) are the SVG paths from [Simple Icons](https://simpleicons.org) 13.21.0, CC0 1.0, licence text in [licenses/Simple-Icons-CC0.txt](licenses/Simple-Icons-CC0.txt). The marks are the trademarks of their owners and are used only to link to this game's pages on those services. The feedback speech bubble was drawn for this project.
 
+The [Game Dev Kits mark](docs/game-dev-kits.svg) in the README identifies [Mergestorm, Inc.’s 3D character viewer](https://gamedevkits.com/animations). It uses the [original path](https://gamedevkits.com/marks/kit.svg) on a dark tile for contrast. The mark is a brand identifier and is separate from the game's MIT code and in-game art.
+
 ## Credit required by CC BY 4.0
 
 "Free Pack - Human Skeleton" by PolyOne Studio, https://sketchfab.com/3d-models/free-pack-human-skeleton-950d0a46531f492ab8715777e312a5bf, licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: posed onto the Quaternius rig, decimated and repainted; lower-detail copies removed. The same credit is shown on the game's title screen.

@@ -45,6 +45,12 @@ Open [the local game](http://localhost:5193/play/). The public client runs the s
 
 Tell your coding agent "remix this game, but make the zombies cats" and point it at [REMIX.md](REMIX.md): how the game is built, where the speeds, enemies, weapons, colours and levels live, and a complete example. [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm/remix) hosts remixes as games of their own.
 
+### Check a running stop
+
+Open the [<img src="docs/game-dev-kits.svg" width="16" height="16" alt=""> live 3D hero on Game Dev Kits](https://gamedevkits.com/animations?via=github). Choose **Side**, **Run**, then **½×** and **Idle**. Watch where the first boot lands and how the other foot catches up. Try **Run** again and switch to **Sword**. The hand should close on the grip without restarting the stride.
+
+The preview is free. Mergestorm’s optional $29 bundle includes the offline Hero Lab with two fitted characters, editable motion and a separate Hall of Time example for up to four players. You can play, fork and change this game for free.
+
 ## Distribute a fork
 
 After installing the dependencies, run `npm run build:portal`. Upload `the-lost-storm-portal.zip` to a compatible HTML5 portal such as itch.io, or serve the contents of `dist-portal/` from a static web host. The entry page is `index.html` and the packaged assets use relative URLs. The ZIP runs the offline solo campaign and saves progress in the browser.
