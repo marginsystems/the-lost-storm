@@ -1,8 +1,11 @@
 import { finishOf } from './armour-finish.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { GROUND_FILM } from './ground-film.ts';
+import { GHOST_LAYERS } from './ghost-layers.ts';
+import type { VisitorFade } from './ghost-material.ts';
 import type { Material } from 'three';
-import { AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, MeshStandardMaterial, Skeleton, SkinnedMesh } from 'three';
+import { AnimationClip, Bone, BufferAttribute, BufferGeometry, Color, Group, MeshStandardMaterial, Skeleton, SkinnedMesh } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { heroBase, lookOf, wearKey, wornBasesOf } from '../../sim/wear.ts';
@@ -110,6 +113,42 @@ void test('both heroes keep a complete opaque outfit through delayed, repeated a
       assert.notEqual(finished()[0], active[0]);
       shared.dispose();
     }
+    const visitor = (): { fade: VisitorFade; rig: ReturnType<typeof instantiateRig>; garment: SkinnedMesh } => {
+      const fade: VisitorFade = { visitor: true, dissolve: { value: 1 } };
+      const rig = instantiateRig(loaded, library, { ...HEADLESS_LOOK, ghost: fade });
+      rig.setWear(equipped.wearables, []);
+      const garment = must(skinnedMeshes(rig.root).find((mesh: SkinnedMesh): boolean => mesh.renderOrder === GHOST_LAYERS.clothes), hero);
+      return { fade, rig, garment };
+    };
+    const crowd = Array.from({ length: 10 }, visitor);
+    const first = must(crowd[0], hero);
+    const own = first.garment.material;
+    for (const { rig, fade } of crowd) {
+      fade.dissolve.value = 0;
+      rig.stepWear(FRAME_TIME);
+    }
+    const shared = first.garment.material;
+    assert.notEqual(shared, own);
+    assert.equal(new Set(crowd.map(({ garment }) => garment.material)).size, 1);
+    assert.equal(new Set(crowd.map(({ garment }) => garment.skeleton)).size, 10);
+    assert.ok(first.garment.renderOrder > GROUND_FILM.order && first.garment.renderOrder < GHOST_LAYERS.clothes);
+    first.rig.setHover(new Color(0xffffff), 1);
+    first.rig.stepWear(FRAME_TIME);
+    assert.equal(first.garment.material, own);
+    first.rig.setHover(new Color(0xffffff), 0);
+    first.rig.stepWear(FRAME_TIME);
+    assert.equal(first.garment.material, shared);
+    first.fade.dissolve.value = 0.25;
+    first.rig.stepWear(FRAME_TIME);
+    assert.equal(first.garment.renderOrder, GHOST_LAYERS.clothes);
+    assert.equal(first.garment.material, own);
+    const neighbour = must(crowd[1], hero);
+    assert.ok(neighbour.garment.renderOrder < first.garment.renderOrder);
+    assert.equal(neighbour.garment.material, shared);
+    first.rig.setWear(alternate.wearables, []);
+    first.rig.stepWear(FRAME_TIME);
+    assert.equal(neighbour.garment.material, shared);
+    for (const member of crowd) member.rig.dispose();
     actor.dispose();
   }
 });

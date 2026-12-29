@@ -23,6 +23,12 @@ export function isMesh(object: Object3D): object is Mesh {
   return object instanceof Mesh;
 }
 
+export function trackMeshes(branch: Object3D, track: (mesh: Mesh) => void): void {
+  branch.traverse((object: Object3D): void => {
+    if (isMesh(object)) track(object);
+  });
+}
+
 export function restLook(source: Material, key: string, make: () => MeshStandardMaterial): MeshStandardMaterial {
   const byKey: Map<string, MeshStandardMaterial> = shared.get(source) ?? new Map<string, MeshStandardMaterial>();
   shared.set(source, byKey);

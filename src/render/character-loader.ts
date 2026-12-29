@@ -1,4 +1,5 @@
 import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
+import { createVisitorCloth, SETTLED_VISITOR, type VisitorCloth } from './visitor-cloth.ts';
 import { mageCharm } from './mage-charm.ts';
 import { isBareSkin } from './bare-skin.ts';
 import { finishEnemy, ironDye, type BodySkin } from './enemy-finish.ts';
@@ -29,7 +30,7 @@ import { applyHiddenParts, collectBodyMeshes, maskHidden, skinnedMeshes, type Bo
 import { fittedPieces, type FittedWearable } from './wear-fit.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
 import { bodyLayer, wornLayer } from './ghost-layers.ts';
-import type { GhostUniforms, RigGlow } from './ghost-material.ts';
+import type { GhostUniforms, RigGlow, VisitorFade } from './ghost-material.ts';
 import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
 import { cutCloth } from './cut-cloth.ts';
@@ -41,7 +42,7 @@ import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_LIGHT, SHADOW_UNIF
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { MeshLooks, RestLooks } from './rest-looks.ts';
-import { createMeshLooks, glowAtRest, isMesh, REST_GLOW, restLook } from './rest-looks.ts';
+import { createMeshLooks, glowAtRest, isMesh, REST_GLOW, restLook, trackMeshes } from './rest-looks.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
@@ -74,7 +75,7 @@ export interface RigLook extends BodySkin {
   readonly wear?: BodyLook;
   readonly tint: string;
   readonly glow: string;
-  readonly ghost: GhostUniforms | null;
+  readonly ghost: GhostUniforms | VisitorFade | null;
   readonly feather: boolean;
   readonly appearance?: HeroAppearance;
   readonly secondaryMotion?: boolean;
@@ -215,6 +216,16 @@ interface WornSurface {
   readonly index: number;
 }
 
+function visitorPiece(cloth: VisitorCloth, source: SkinnedMesh, mesh: SkinnedMesh, wearable: LoadedWearable, feather: boolean, skinTint: string, dark: boolean): void {
+  const { def } = wearable;
+  cloth.keep(mesh, source.material, `${def.id}|${def.tint}|${skinTint}|${feather}|${dark}`, (entry: MeshStandardMaterial): MeshStandardMaterial => {
+    const material = flashOne(entry, { tint: def.tint, glow: WHITE, ghost: SETTLED_VISITOR, feather }, REST_GLOW, def.wakeLamps, skinTint);
+    finishArmour(material, mesh.geometry, wearable);
+    if (dark) darkenFieldGear(material, def);
+    return material;
+  });
+}
+
 function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, skinned: boolean, surface?: WornSurface, appearance?: AppearanceMaterials): MeshStandardMaterial[] {
   const wearable: WearableDef | undefined = surface?.wearable.def;
   const list: readonly unknown[] = Array.isArray(source) ? source : [source];
@@ -314,16 +325,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.enemy !== undefined && MONSTER_FINISHES.get(look.enemy.id)?.zoneLight === true)) && look.ghost === null;
   const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
-  const keepMeshes = (branch: Object3D): void => {
-    branch.traverse((object: Object3D): void => {
-      if (isMesh(object)) looks.keep(object);
-    });
-  };
-  const forgetMeshes = (branch: Object3D): void => {
-    branch.traverse((object: Object3D): void => {
-      if (isMesh(object)) looks.forget(object);
-    });
-  };
+  const clothLooks = look.ghost !== null && 'visitor' in look.ghost ? createVisitorCloth(look.ghost, glow) : null;
+  const keepMeshes = (branch: Object3D): void => trackMeshes(branch, (mesh: Mesh): void => looks.keep(mesh));
+  const forgetMeshes = (branch: Object3D): void => trackMeshes(branch, (mesh: Mesh): void => looks.forget(mesh));
   const shadeSharing = (copy: Object3D, sink: MeshStandardMaterial[]): void => {
     const sources: Map<Mesh, MeshStandardMaterial> = new Map<Mesh, MeshStandardMaterial>();
     copy.traverse((object: Object3D): void => {
@@ -436,6 +440,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const drop = (piece: WornPiece): void => {
     for (const mesh of piece.meshes) {
       looks.forget(mesh);
+      clothLooks?.forget(mesh);
       secondary?.detach(mesh);
       physique?.detach(mesh);
       mesh.removeFromParent();
@@ -461,6 +466,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       const mesh: SkinnedMesh = new SkinnedMesh(lean ? leanShape(geometry) : geometry, cloned.length === 1 ? first : cloned);
       mesh.castShadow = true;
       if (look.ghost !== null) mesh.renderOrder = wornLayer(wearable.def.region);
+      if (clothLooks !== null) visitorPiece(clothLooks, source, mesh, wearable, look.feather, skinTint, mantle !== null);
       setSkinCulling(mesh, look.enemy !== undefined);
       mesh.position.copy(skinAnchor.position);
       mesh.quaternion.copy(skinAnchor.quaternion);
@@ -630,6 +636,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       stepWearing(dt);
       stepPlanting(dt);
       cloak?.step(dt);
+      clothLooks?.step(faded);
       if (rests !== null) looks.settle(glowAtRest(glow) && faded === 1 && !shadeSees && !wearMoving);
     },
     sharedLook(): boolean {
@@ -648,6 +655,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       if (look.ghost === null) return;
       faded = opacity;
       for (const material of dressed()) material.opacity = opacity;
+      clothLooks?.step(faded);
     },
     setFade(amount: number): void {
       if (look.ghost !== null) return;

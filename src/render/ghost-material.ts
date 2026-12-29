@@ -9,6 +9,7 @@ import { forgeSteel, registerSteel } from './wheelsteel.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
+  visitorKey: 'storm-visitor',
   eyes: 'MI_Eyes',
   rimPower: 2.2,
   rimBoost: 1.8,
@@ -72,6 +73,11 @@ export function aimFlash(out: Vector3, from: ReadonlyVec2 | null): Vector3 {
 
 export function flashLift(amount: number): number {
   return amount * amount * amount * FLASH.lift;
+}
+
+export interface VisitorFade {
+  readonly visitor: true;
+  readonly dissolve: IUniform<number>;
 }
 
 export interface GhostUniforms {
@@ -143,11 +149,24 @@ export const GHOST_SHADE: string = [
   `if (diffuseColor.a < ${GHOST.vanish.toFixed(3)}) discard;`,
 ].join('\n');
 
-export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: GhostUniforms): void {
+const VISITOR_DECLARE: string = [FLASH_UNIFORMS, 'uniform vec3 uHover;', 'uniform float uGhostDissolve;', 'void main() {'].join('\n');
+
+export const VISITOR_SHADE: string = [
+  '#include <emissivemap_fragment>',
+  'diffuseColor.a *= clamp( 1.0 - uGhostDissolve, 0.0, 1.0 );',
+  `if (diffuseColor.a < ${GHOST.vanish.toFixed(3)}) discard;`,
+  'if (uHover != vec3(0.0) || uFlash != vec3(0.0) || uFlashLift != 0.0) {',
+  '  float ghostFacing = clamp(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);',
+  `  totalEmissiveRadiance += ${flashEdge('ghostFacing', 'vec3(1.0)')} + uHover * pow(ghostFacing, ${GHOST.hoverPower.toFixed(2)});`,
+  '}',
+].join('\n');
+
+export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: GhostUniforms | VisitorFade): void {
   material.transparent = true;
   material.forceSinglePass = true;
   material.depthWrite = true;
-  if (ghost.mix.value > 0 && isBareSkin(material.name)) material.side = FrontSide;
+  const visitor = 'visitor' in ghost;
+  if (!visitor && ghost.mix.value > 0 && isBareSkin(material.name)) material.side = FrontSide;
   const temperature = registerSteel(material);
   const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {
@@ -155,10 +174,15 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.uniforms['uFlashFrom'] = glow.from;
     shader.uniforms['uFlashLift'] = glow.lift;
     shader.uniforms['uHover'] = glow.hover;
+    shader.uniforms['uGhostDissolve'] = ghost.dissolve;
+    if (visitor) {
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', VISITOR_DECLARE).replace('#include <emissivemap_fragment>', VISITOR_SHADE);
+      if (temperature !== null) forgeSteel(shader, temperature);
+      return;
+    }
     shader.uniforms['uGhostTint'] = ghost.tint;
     shader.uniforms['uGhostMix'] = ghost.mix;
     shader.uniforms['uGhostRim'] = ghost.rim;
-    shader.uniforms['uGhostDissolve'] = ghost.dissolve;
     shader.uniforms['uGhostBound'] = ghost.bound;
     shader.uniforms['uGhostPhases'] = ghost.phases;
     shader.uniforms['uGhostStorm'] = ghost.storm.state;
@@ -168,5 +192,6 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <emissivemap_fragment>', GHOST_SHADE);
     if (temperature !== null) forgeSteel(shader, temperature);
   };
-  material.customProgramCacheKey = (): string => temperature === null ? GHOST.programKey : GHOST.programKey + '-wheelsteel';
+  const key: string = visitor ? GHOST.visitorKey : GHOST.programKey;
+  material.customProgramCacheKey = (): string => temperature === null ? key : key + '-wheelsteel';
 }

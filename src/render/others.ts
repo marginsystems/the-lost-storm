@@ -10,8 +10,8 @@ import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
-import type { GhostUniforms } from './ghost-material.ts';
-import { createGhostUniforms } from './ghost-material.ts';
+import type { VisitorFade } from './ghost-material.ts';
+import { createContactShadowPool, type ContactShadowPool } from './contact-shadow.ts';
 import { createWayfarerBlink } from './wayfarer-blink.ts';
 import type { Blink } from './wayfarer-blink.ts';
 import type { IsoCamera } from './iso-camera.ts';
@@ -146,7 +146,7 @@ interface Figure {
   blade?: SpinBlade;
   readonly blink: Blink | null;
   readonly view: ActorView;
-  readonly ghost: GhostUniforms;
+  readonly ghost: VisitorFade;
   readonly key: string;
   readonly presence: Fade;
   readonly loaded: LoadedRig;
@@ -186,7 +186,6 @@ interface Other {
   readonly tag: OtherTag;
 }
 
-const WHITE: Color = new Color(0xffffff);
 const NO_SPIN: SpinPose = { animation: null, turn: 0, lean: 0, leanAt: 0, cycle: null, clips: null };
 
 function stopSpin(other: Other): void {
@@ -249,11 +248,11 @@ export function createOthers(options: OthersOptions): Others {
     return measured;
   };
 
+  let shadows: ContactShadowPool | null = null;
   const makeFigure = (other: Other, dressed: Dressed, loaded: LoadedRig): Figure => {
-    const ghost: GhostUniforms = createGhostUniforms(WHITE, 0);
-    ghost.rim.value = 0;
-    ghost.dissolve.value = 1;
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident);
+    const ghost: VisitorFade = { visitor: true, dissolve: { value: 1 } };
+    shadows ??= createContactShadowPool(scene);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident, 0, shadows);
     view.rig.setGear(dressed.look.held);
     view.rig.setWear(dressed.look.wearables, dressed.look.hidden);
     cullCrowdSkins(view.rig.root);
@@ -367,6 +366,10 @@ export function createOthers(options: OthersOptions): Others {
     for (const figure of other.old.splice(0, other.old.length)) disposeFigure(figure);
     other.label.remove();
     others.delete(other.id);
+    if (others.size === 0) {
+      shadows?.dispose();
+      shadows = null;
+    }
   };
 
   return {
