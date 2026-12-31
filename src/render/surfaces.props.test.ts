@@ -21,7 +21,7 @@ function worn(source: MeshStandardMaterial, dressing: PropDressing): MeshStandar
 void test('a prop with no gain and no sink wears the dressing of its zone as it is', (): void => {
   assert.equal(dressingFor(ZONE, undefined), ZONE);
   assert.equal(dressingFor(ZONE, {}), ZONE);
-  assert.equal(dressingFor(ZONE, must(content.props.get('cave_stalagmite'), 'cave_stalagmite')), ZONE);
+  assert.equal(dressingFor(ZONE, must(content.props.get('cave_rock_chunk_a'), 'cave_rock_chunk_a')), ZONE);
 });
 
 void test('the gain of a prop comes on top of the gain of its place, and its sink reaches the shader look', (): void => {
