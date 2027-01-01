@@ -1,6 +1,7 @@
 import type { BoxGeometry, BufferGeometry, Color, IUniform } from 'three';
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry as Geometry, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, Points, ShaderMaterial } from 'three';
 import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, layOnGround, liftOffGround } from './ground-decal.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const LIGHT_POOL = {
   extent: 1.25,
@@ -189,6 +190,7 @@ export function createLightPool(color: Color, column: boolean): LightPool {
   }
   if (motes !== null) {
     motes.frustumCulled = false;
+    skipRainMirror(motes);
     group.add(motes);
   }
   let shownRadius: number = -1;

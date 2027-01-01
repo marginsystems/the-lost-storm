@@ -36,7 +36,7 @@ function compiled(plan: FloorLayout): string {
 void test('salt and rime lie under the water: the lake takes back its colour, its gloss and its level after the landscape and before the light', (): void => {
   const source: string = compiled(layout([DRY, LAKE]));
   const order: readonly number[] = [
-    'vec3 stillBed = diffuseColor.rgb;', 'float landCoat =', 'float landLight =', 'float landRim =', 'diffuseColor.rgb = mix( diffuseColor.rgb, stillBed, stillCover );', STILL_LAY, 'float landBounce =', 'outgoingLight += stillMirror * stillCover;',
+    'vec3 stillBed = diffuseColor.rgb;', 'float landCoat =', 'float landLight =', 'float landRim =', 'diffuseColor.rgb = mix( diffuseColor.rgb, stillBed, stillCover );', STILL_LAY, 'float landBounce =', 'outgoingLight += stillMirror * stillCover * rainClear;',
   ].map((part: string): number => source.indexOf(part));
   assert.ok(order.every((at: number): boolean => at >= 0), order.join(' '));
   assert.deepEqual(order.toSorted((a: number, b: number): number => a - b), order);

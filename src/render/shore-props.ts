@@ -11,8 +11,10 @@ import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp, dressingFor } from './surfaces.ts';
-import { setRockFine, weatheredRock } from './rock-weather.ts';
+import { weatheredRock } from './rock-weather.ts';
 import type { SeaRuins } from './ruin-tide.ts';
+import type { ShoreDetail } from './shore-detail.ts';
+import { createShoreDetail } from './shore-detail.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
@@ -34,10 +36,6 @@ import type { PropDressing } from './surfaces.ts';
 export const SHORE_PROPS: { readonly dressing: PropDressing } = {
   dressing: { wet: 0.6, ground: 0, gain: 1.35 },
 };
-
-export const SHORE_DETAIL = {
-  fineFrom: 1,
-} as const;
 
 export const SHORE_PHONE = {
   clutterBelow: 0.9,
@@ -150,6 +148,7 @@ export interface ShoreProps {
   readonly ruins: SeaRuins | null;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
+  readonly withDetail: <T>(density: number, work: () => T) => T;
   follow(world: World, dt: number): ShorePlace | null;
   risen(): number;
   dispose(): void;
@@ -258,7 +257,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: (content.props.get(stone.prop)?.height ?? 0) * stone.scale * SHORE_RUBBLE.sunk, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
-  let fine: boolean = !phone;
+  const detail: ShoreDetail = createShoreDetail(phone, ground, (): readonly MeshStandardMaterial[] => batches.flatMap((batch: ShoreBatch): readonly MeshStandardMaterial[] => batch.rocks));
   let gone: boolean = false;
   let unhook: (() => void) | null = null;
   const shadeBeforeScene = (): void => {
@@ -276,7 +275,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (def === undefined || (phone && isClutter(def))) return;
       const gltf: LoadedModel | null = await loadModel(loader, def.model).catch((): null => null);
       if (gltf === null || gone) return;
-      const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list, ground === null ? null : { noise: ground.noise, fine });
+      const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list, ground === null ? null : { noise: ground.noise, fine: detail.fine() });
       batches.push(batch);
       ground?.shade.cast(batch.meshes);
       ground?.mirror.cast(batch.meshes);
@@ -298,11 +297,10 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     ruins: ground?.ruins ?? null,
     ready,
     setGraphics(preset: GraphicsPreset): void {
-      fine = !phone && preset.effectsDensity >= SHORE_DETAIL.fineFrom;
-      ground?.setFine(fine);
-      for (const batch of batches) for (const rock of batch.rocks) setRockFine(rock, fine);
+      detail.show(preset.effectsDensity);
       grass?.thin(preset.effectsDensity);
     },
+    withDetail: detail.lend,
     follow(world: World, dt: number): ShorePlace | null {
       shadeBeforeScene();
       const risen: number = stepShoreRise(rise, wantedPlace(world), dt);

@@ -22,7 +22,7 @@ const FAMILIES: Readonly<Record<string, Enamel>> = {
   uncounted: { metal: '#ffdd67', stone: '#fff1ad' },
 };
 
-const CRAFT = {
+export const CRAFT = {
   anisotropy: 16,
   fieldWash: 0.78,
   gambeson: '#58606b',
@@ -127,6 +127,11 @@ export function finishOf(content: Content, def: WearableDef): ArmourFinish | und
   return index.get(def.id);
 }
 
+export const ARMOUR_LINE: string = `float armourLine(float d, float w) {
+  float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
+  return clamp((w - abs(d)) / pixel + 0.5, 0.0, 1.0) * min(1.0, 2.0*w/pixel);
+}`;
+
 const DECLARE: string = `
 varying vec3 vArmour;
 uniform vec3 uEdging;
@@ -135,10 +140,7 @@ uniform vec4 uPanel;
 uniform vec4 uCraft;
 varying float vPlainPanel;
 uniform bool uFineWeave;
-float armourLine(float d, float w) {
-  float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
-  return clamp((w - abs(d)) / pixel + 0.5, 0.0, 1.0) * min(1.0, 2.0*w/pixel);
-}
+${ARMOUR_LINE}
 void main() {`;
 
 const INLAY: string = `
@@ -195,64 +197,106 @@ export function armourPanel(material: string, region: string, geometry: BufferGe
   return geometry.hasAttribute('plainPanel') ? 'plainPanel' : '0.0';
 }
 
-export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): void {
+export interface ArmourTrim {
+  readonly panel: Vector4;
+  readonly craft: Vector4;
+  readonly edging: Color;
+  readonly stone: Color;
+  readonly royal: boolean;
+  readonly fine: boolean;
+  readonly plain: ArmourPanel;
+}
+
+type Dressed = Pick<LoadedWearable, 'def' | 'finish' | 'frame'>;
+
+function tailoredTo({ def, frame }: Dressed): boolean {
+  return def.overlay?.frame === frame;
+}
+
+export function armourTrim(material: string, geometry: BufferGeometry, worn: Dressed): ArmourTrim | null {
   const finish: ArmourFinish | undefined = worn.finish;
-  const tailored: boolean = worn.def.overlay?.frame === worn.frame;
+  const region: string = worn.def.region;
+  const tailored: boolean = tailoredTo(worn);
+  const plain: ArmourPanel | null = armourPanel(material, region, geometry, tailored);
+  if (finish === undefined || plain === null) return null;
+  if (geometry.boundingBox === null) geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox;
+  if (bounds === null || bounds.isEmpty()) return null;
+  const hands: boolean = region === 'hands';
+  const leg: boolean = region === 'feet' || region === 'legs';
+  const offset: number = worn.frame === 'mage' ? WIDTH.mage : WIDTH.man;
+  const span: number = Math.max(WIDTH.smallest, bounds.max.y - bounds.min.y);
+  const enamel: Enamel | undefined = finish.family === undefined ? undefined : FAMILIES[finish.family];
+  const hard: boolean = finish.material === 'plate' || finish.material === 'mail';
+  return {
+    panel: new Vector4(bounds.min.y, hands ? span * CRAFT.handSpan : span, leg ? offset : 0, BANDS[region] ?? CRAFT.middle),
+    craft: new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard && !tailored ? CRAFT.armourMetal : 0),
+    edging: new Color(enamel?.metal ?? EDGING[finish.material]),
+    stone: new Color(enamel?.stone ?? '#000000'),
+    royal: enamel !== undefined,
+    fine: finish.material === 'cloth',
+    plain,
+  };
+}
+
+export function armourSeam({ panel, craft }: Pick<ArmourTrim, 'panel' | 'craft'>, x: number, y: number): number {
+  const hand: boolean = craft.y > 0;
+  const upright: number = (y - panel.x) / panel.y;
+  const across: number = hand ? Math.abs(upright - CRAFT.wristCenter) * CRAFT.wristWidth : Math.abs(Math.abs(x) - panel.z) / panel.y;
+  const height: number = hand ? (craft.y - Math.abs(x)) / panel.y : upright;
+  return height - panel.w - Math.min(across, CRAFT.peak) * craft.z;
+}
+
+function dyeForged(material: MeshStandardMaterial, pigment: string | undefined): void {
+  if (pigment !== undefined) {
+    material.color.set(pigment);
+  } else {
+    const dye: number = material.metalness > 0 ? CRAFT.metalDye : CRAFT.hideDye;
+    material.color.lerp(new Color('#ffffff'), 1 - dye);
+  }
+}
+
+export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): ArmourTrim | null {
+  const tailored: boolean = tailoredTo(worn);
   const pigment: string | undefined = tailored ? worn.def.overlay?.dyes?.[material.name] : undefined;
   if (material.userData['fieldCloth'] === true) {
     material.color.lerp(new Color('#ffffff'), CRAFT.fieldWash);
-    if (tailored && finish?.material === 'plate') material.color.multiply(new Color(worn.def.region === 'chest' ? CRAFT.gambeson : CRAFT.lining));
-    return;
+    if (tailored && worn.finish?.material === 'plate') material.color.multiply(new Color(worn.def.region === 'chest' ? CRAFT.gambeson : CRAFT.lining));
+    return null;
   }
   if (material.name.startsWith('forge_')) {
-    if (pigment !== undefined) {
-      material.color.set(pigment);
-    } else {
-      const dye: number = material.metalness > 0 ? CRAFT.metalDye : CRAFT.hideDye;
-      material.color.lerp(new Color('#ffffff'), 1 - dye);
-    }
-    return;
+    dyeForged(material, pigment);
+    return null;
   }
   if (pigment !== undefined) {
     material.color.multiply(new Color(pigment));
   }
-  const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry, tailored);
-  if (finish === undefined || panelInput === null) return;
-  if (geometry.boundingBox === null) geometry.computeBoundingBox();
-  const bounds = geometry.boundingBox;
-  if (bounds === null || bounds.isEmpty()) return;
+  const trim: ArmourTrim | null = armourTrim(material.name, geometry, worn);
+  if (trim === null) return null;
   for (const map of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) {
     if (map !== null && map.anisotropy < CRAFT.anisotropy) {
       map.anisotropy = CRAFT.anisotropy;
       map.needsUpdate = true;
     }
   }
-  const region: string = worn.def.region;
-  const hands: boolean = region === 'hands';
-  const leg: boolean = region === 'feet' || region === 'legs';
-  const offset: number = worn.frame === 'mage' ? WIDTH.mage : WIDTH.man;
-  const span: number = Math.max(WIDTH.smallest, bounds.max.y - bounds.min.y);
-  const panel: Vector4 = new Vector4(bounds.min.y, hands ? span * CRAFT.handSpan : span, leg ? offset : 0, BANDS[region] ?? CRAFT.middle);
-  const enamel: Enamel | undefined = finish.family === undefined ? undefined : FAMILIES[finish.family];
-  const hard: boolean = finish.material === 'plate' || finish.material === 'mail';
-  const craft: Vector4 = new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard && !tailored ? CRAFT.armourMetal : 0);
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
-    shader.uniforms['uPanel'] = { value: panel };
-    shader.uniforms['uFineWeave'] = { value: finish.material === 'cloth' };
-    shader.uniforms['uCraft'] = { value: craft };
-    shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
-    shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
-    const attribute: string = panelInput === 'plainPanel' ? 'attribute float plainPanel;' : '';
+    shader.uniforms['uPanel'] = { value: trim.panel };
+    shader.uniforms['uFineWeave'] = { value: trim.fine };
+    shader.uniforms['uCraft'] = { value: trim.craft };
+    shader.uniforms['uEdging'] = { value: trim.edging };
+    shader.uniforms['uStone'] = { value: trim.stone };
+    const attribute: string = trim.plain === 'plainPanel' ? 'attribute float plainPanel;' : '';
     shader.vertexShader = shader.vertexShader.replace('void main() {', `${attribute}
 varying float vPlainPanel;
 varying vec3 vArmour;
 void main() {
-vPlainPanel = ${panelInput};
+vPlainPanel = ${trim.plain};
 vArmour = position;`);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <metalnessmap_fragment>', INLAY);
   };
-  material.customProgramCacheKey = (): string => key + '-armour-inlay-' + panelInput;
+  material.customProgramCacheKey = (): string => key + '-armour-inlay-' + trim.plain;
+  return trim;
 }

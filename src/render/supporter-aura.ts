@@ -4,6 +4,7 @@ import { disposeObject, lightningLine } from './effect-shapes.ts';
 import { glsl } from './glsl.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const SUPPORTER_AURA = {
   color: 0x86dcff,
@@ -111,6 +112,7 @@ export function createSupporterAuras(parent: Object3D, random: () => number = Ma
     const material: ShaderMaterial = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uTime: time, uCentre: centre, uScale: { value: SUPPORTER_AURA.pointScale }, uStrength: strength, uColor: { value: color } }, transparent: true, depthWrite: false, blending: AdditiveBlending });
     const points: Points<BufferGeometry, ShaderMaterial> = new Points(geometry, material);
     points.frustumCulled = false;
+    skipRainMirror(points);
     points.renderOrder = 9;
     const light: GroundLight = createGroundLight(color.clone(), { kind: 'round', radius: SUPPORTER_AURA.floorRadius, inner: 0, arc: Math.PI * 2 }, { fill: SUPPORTER_AURA.floorFill, band: 0, width: SUPPORTER_AURA.floorWidth, wobble: SUPPORTER_AURA.floorWobble });
     parent.add(points, light.mesh);

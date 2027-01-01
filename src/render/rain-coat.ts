@@ -2,7 +2,7 @@ import type { IUniform, Vector4 } from 'three';
 import { glsl } from './glsl.ts';
 import { RAIN_MIRROR_UNIFORMS } from './rain-mirror.ts';
 import { PUDDLES, RAIN_STEPS, rainStepCount, rainWaves, WAKE } from './rain-steps.ts';
-import { waterSlope, type WaterMotion } from './water-surface.ts';
+import { STILL_LAID, waterSlope, type WaterMotion } from './water-surface.ts';
 
 export const RAIN_COAT = {
   dryTilt: 0.93,
@@ -11,6 +11,7 @@ export const RAIN_COAT = {
   poolRough: 0.128,
   bankDarken: 0.74,
   poolDarken: 0.42,
+  clearDarken: 0.82,
   poolCool: [0.004, 0.009, 0.012],
   grit: 0.035,
   crack: 0.062,
@@ -109,6 +110,7 @@ const HEADER: string = [
   'uniform mat4 uRainLens;',
   'uniform float uRainLevel;',
   'uniform float uRainOn;',
+  'uniform float uRainShow;',
   'uniform float uRainFall;',
   'uniform float uRainTime;',
   'uniform float uRainSheet;',
@@ -148,7 +150,8 @@ float rainPool = max( rainSolid, rainDepthMask * rainFill );
 float rainFilm = max( rainPool, rainDamp * rainWet ) * rainLevel;
 float rainDeep = rainPool * rainLevel * ( 1.0 - rainSolid );
 diffuseColor.rgb *= mix( 1.0, ${glsl(s.bankDarken)}, rainFilm );
-diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( ${glsl(s.poolDarken)}, 1.0, rainStone ) + vec3( ${s.poolCool.map(glsl).join(', ')} ), rainDeep );
+float rainShade = mix( ${glsl(s.clearDarken)}, ${glsl(s.poolDarken)}, uRainShow );
+diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( rainShade, 1.0, rainStone ) + vec3( ${s.poolCool.map(glsl).join(', ')} ), rainDeep );
 roughnessFactor *= mix( 1.0, ${glsl(s.bankRough)}, rainFilm );
 roughnessFactor = mix( roughnessFactor, ${glsl(s.poolRough)}, rainPool * rainLevel );
 normal = normalize( mix( normal, mat3( viewMatrix )[ 1 ], rainLevel * rainPool * ( 1.0 - ${glsl(s.grain)} ) * ${kind === 'lake' ? '( 1.0 - stillCover )' : '1.0'} ) );
@@ -159,7 +162,7 @@ function rainNormal(kind: RainBed, wet: number): string {
   const s = RAIN_COAT;
   return [
     'vec3 rainPoint = cameraPosition - vViewPosition * mat3( viewMatrix );',
-    'float rainUp = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;',
+    'float rainUp = dot( nonPerturbedNormal.zyx, mat3( viewMatrix )[ 1 ].zyx );',
     `float rainLevel = uRainOn * smoothstep( ${glsl(s.dryTilt)}, ${glsl(s.flatTilt)}, rainUp ) * ( 1.0 - smoothstep( ${glsl(PUDDLES.bed)}, ${glsl(PUDDLES.rise)}, abs( rainPoint.y - uRainLevel ) ) );`,
     rainBed(kind, wet),
     'vec2 rainAcross = dFdx( rainPoint.xz );',
@@ -179,8 +182,7 @@ function rainNormal(kind: RainBed, wet: number): string {
   ].join('\n');
 }
 
-const SHINE: string = `
-if ( rainCover > 0.0 ) {
+const MIRRORED: string = `
   vec3 rainFacing = inverseTransformDirection( normal, viewMatrix );
   vec4 rainAt = uRainLens * vec4( rainPoint, 1.0 );
   vec2 rainUv = rainAt.xy / max( rainAt.w, ${glsl(RAIN_COAT.least)} ) * 0.5 + 0.5;
@@ -199,10 +201,37 @@ if ( rainCover > 0.0 ) {
   rainShare *= 1.0 - rainStone * ( 1.0 - rainAngle * rainAngle ) * ( 1.0 - smoothstep( 0.3, 1.2, rainBright ) );
   vec3 rainLight = max( rainImage.rgb, vec3( 0.0 ) ) / ( 1.0 + rainBright / ${glsl(RAIN_COAT.most)} );
   rainLight *= 1.0 + ${glsl(RAIN_COAT.glint)} * rainCrest;
-  vec3 rainBase = max( vec3( 0.0 ), outgoingLight - totalSpecular - totalEmissiveRadiance );
-  outgoingLight += ( rainLight - rainBase * clamp( rainImage.a, 0.0, 1.0 ) ) * rainShare;
+  rainShare *= uRainShow;
+  float rainHide = clamp( rainImage.a, 0.0, 1.0 ) * rainShare;
+`;
+
+const LAID_BEFORE_LAMPS: string = `
+float rainClear = 1.0;
+if ( rainCover * uRainShow > 0.0 ) {
+${MIRRORED}
+  rainClear -= rainHide;
+  material.diffuseColor *= rainClear;
+  material.diffuseContribution *= rainClear;
+  reflectedLight.directDiffuse *= rainClear;
+  reflectedLight.directSpecular += rainLight * rainShare;
 }
 `;
+
+const LAID_OVER_FILM: string = `
+if ( rainCover * uRainShow > 0.0 ) {
+${MIRRORED}
+  vec3 rainBase = max( vec3( 0.0 ), outgoingLight - totalSpecular - totalEmissiveRadiance );
+  outgoingLight += rainLight * rainShare - rainBase * rainHide;
+}
+`;
+
+const LAMPS: readonly string[] = ['#include <lights_fragment_begin>', 'vec3 geometryPosition = - vViewPosition;'];
+
+function layBeforeLamps(source: string): string {
+  const lamps: string | undefined = LAMPS.find((start: string): boolean => source.includes(start));
+  if (lamps === undefined) throw new Error('The floor has no lamps to lay its reflection before');
+  return source.replace(lamps, `${LAID_BEFORE_LAMPS}\n${lamps}`).replace(STILL_LAID, STILL_LAID.replace(';', ' * rainClear;'));
+}
 
 interface RainShader {
   fragmentShader: string;
@@ -215,13 +244,13 @@ export function patchRainShader(shader: RainShader, kind: RainBed, wet: number, 
   const uRainStepCount: IUniform<number> = { get value(): number { return rainStepCount(clock.value); } };
   Object.assign(shader.uniforms, RAIN_MIRROR_UNIFORMS, { uRainWaves: waves, uRainStepCount, uRainTime: clock, uRainSheet: { value: sheet ? 1 : 0 } });
   const normal: string = '#include <lights_physical_fragment>';
-  const shine: string = '#include <opaque_fragment>';
+  const film: string = '#include <opaque_fragment>';
   if (kind === 'tile') {
     const surface: string = '#include <normal_fragment_begin>';
     shader.fragmentShader = shader.fragmentShader.replace(surface, `float rainRimRough = roughnessFactor;\n${surface}`);
   }
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${HEADER}\nvoid main() {`)
-    .replace(normal, `${rainNormal(kind, wet)}\n${normal}`)
-    .replace(shine, `${SHINE}\n${shine}`);
+    .replace(normal, `${rainNormal(kind, wet)}\n${normal}`);
+  shader.fragmentShader = kind === 'film' ? shader.fragmentShader.replace(film, `${LAID_OVER_FILM}\n${film}`) : layBeforeLamps(shader.fragmentShader);
 }

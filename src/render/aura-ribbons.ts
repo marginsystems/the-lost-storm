@@ -9,6 +9,7 @@ import { AURA_FRONT, createAuraFront } from './aura-front.ts';
 import type { EffectKit } from './effect-kit.ts';
 import type { AddTransient } from './effects-transients.ts';
 import { EMBER_FLIGHT } from './fire-embers.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import type { Spray } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
@@ -298,6 +299,7 @@ function createGlints(color: Color, random: () => number, climbing: number = AUR
   });
   const points: Points<BufferGeometry, ShaderMaterial> = new Points(geometry, material);
   points.frustumCulled = false;
+  skipRainMirror(points);
   points.renderOrder = 9;
   return { points, uniforms };
 }

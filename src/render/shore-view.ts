@@ -62,6 +62,7 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
       shoreLife.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     withLamps: <T>(lamps: number, work: () => T): T => empty.withLamps(lamps, work),
+    withDetail: rocks.withDetail,
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       const place: ShorePlace | null = rocks.follow(world, dt);
       empty.update(time, dt, world, focus);

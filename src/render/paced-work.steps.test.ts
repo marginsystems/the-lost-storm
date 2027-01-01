@@ -42,6 +42,21 @@ void test('a job runs a few steps a frame within its budget until it is done', a
   assert.ok(clock.frames() >= 3 && clock.frames() <= 4, `${clock.frames()} frames`);
 });
 
+void test('a job gets one step a frame done even when every frame is already over its budget', async (): Promise<void> => {
+  const clock: StepClock = stepClock();
+  const late: FramePacer = {
+    now: (): number => {
+      clock.spend(5);
+      return clock.now();
+    },
+    next: (): Promise<void> => clock.next(),
+  };
+  const seen: number[] = [];
+  await stepPaced(costly(clock, 4, 1, seen), late, 3, (): boolean => true);
+  assert.equal(seen.length, 4);
+  assert.equal(clock.frames(), 4);
+});
+
 void test('a job no longer wanted stops at the next frame and leaves the rest undone', async (): Promise<void> => {
   const clock: StepClock = stepClock();
   const seen: number[] = [];

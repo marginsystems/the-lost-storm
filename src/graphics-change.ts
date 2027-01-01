@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import { warnInConsole } from './backend/console-log.ts';
+import { bodiesAhead } from './render/joined-body.ts';
 import type { FramePacer } from './render/paced-work.ts';
 import { browserPacer, gpuPaced, heldWhile, PACED_WORK } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
@@ -108,10 +109,16 @@ export function restWaits({ live, busy, menuOpen, buildsHoldFrames }: RestSigns)
   return live() && (busy() || (buildsHoldFrames && !menuOpen()));
 }
 
+export function lendLook(stage: Pick<Stage, 'inLook'>, view: Pick<ZoneView, 'withLamps' | 'withDetail'>, { preset, display }: GraphicsWish): <T>(work: () => T) => T {
+  const detailed = <T>(work: () => T): T => (view.withDetail === undefined ? work() : view.withDetail(preset.effectsDensity, work));
+  return <T>(work: () => T): T => view.withLamps(preset.lights, (): T => detailed((): T => stage.inLook(preset, display, work)));
+}
+
 export async function prepareLook(stage: Stage, view: ZoneView, { preset, display }: GraphicsWish, pacer: FramePacer, live: () => boolean): Promise<void> {
-  const within = <T>(work: () => T): T => view.withLamps(preset.lights, (): T => stage.inLook(preset, display, work));
+  const within: <T>(work: () => T) => T = lendLook(stage, view, { preset, display });
   const passes: Promise<void> = stage.compileLook(preset, display);
-  await warmNextLook(stage, stage.scene, stage.camera, [], pacer, { within, live, shownOnly: true });
+  const bodies: readonly Object3D[] = within((): readonly Object3D[] => bodiesAhead(stage.scene));
+  await warmNextLook(stage, stage.scene, stage.camera, bodies, pacer, { within, live, shownOnly: true });
   await passes;
   await primePaced(stage, pacer, live, (): number => PACED_WORK.frameBudgetMs);
 }

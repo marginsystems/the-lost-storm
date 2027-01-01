@@ -8,7 +8,8 @@ import type { MonsterRoster } from './monster-roster.ts';
 import { unloadedPieces } from './unloaded-pieces.ts';
 import { nearArrival } from './monster-range.ts';
 import type { FramePacer } from './paced-work.ts';
-import { workPaced } from './paced-work.ts';
+import { PACED_WORK, stepPaced, workPaced } from './paced-work.ts';
+import { joinWaiting } from './joined-body.ts';
 
 export const BODY_RAISE = {
   budgetMs: 12,
@@ -34,7 +35,7 @@ export function raiseOrder(monsters: readonly MonsterState[], from: RaiseFrom): 
   return monsters.filter((monster: MonsterState): boolean => monster.alive).toSorted((a: MonsterState, b: MonsterState): number => distance(a, from) - distance(b, from));
 }
 
-export function raiseRoster(world: World, library: CharacterLibrary, roster: Pick<MonsterRoster, 'entryFor' | 'get'>, pacer: FramePacer, live: () => boolean, shown: () => boolean, characters?: Promise<unknown>): Promise<void> {
+export async function raiseRoster(world: World, library: CharacterLibrary, roster: Pick<MonsterRoster, 'entryFor' | 'get'>, pacer: FramePacer, live: () => boolean, shown: () => boolean, characters?: Promise<unknown>): Promise<void> {
   const zone = world.zone;
   const loaded = (monster: MonsterState): boolean => {
     const rig: LoadedRig | undefined = library.rigs.get(monster.def.rig);
@@ -44,7 +45,8 @@ export function raiseRoster(world: World, library: CharacterLibrary, roster: Pic
     if (shown() && roster.get(monster.id) !== undefined) return null;
     return roster.entryFor(world, monster, true)?.view.rig.root ?? null;
   };
-  return raiseBodies(world, { body, pacer, live: (): boolean => live() && zone === world.zone, ...(characters === undefined ? {} : { preparing: { ready: characters, loaded } }) });
+  await raiseBodies(world, { body, pacer, live: (): boolean => live() && zone === world.zone, ...(characters === undefined ? {} : { preparing: { ready: characters, loaded } }) });
+  await stepPaced(joinWaiting(), pacer, PACED_WORK.frameBudgetMs, live);
 }
 
 export function raiseBodies(world: World, deps: RaiseDeps): Promise<void> {

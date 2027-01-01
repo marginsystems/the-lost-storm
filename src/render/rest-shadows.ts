@@ -1,6 +1,7 @@
 import type { Mesh, Object3D } from 'three';
 import { MeshBasicMaterial, Vector3 } from 'three';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 
 export const REST_SHADOW = {
   reach: 0.3,
@@ -59,6 +60,7 @@ function patchesFor(joints: readonly RestJoint[]): Patch[] {
     material.opacity = 0;
     mesh.material = material;
     mesh.visible = false;
+    skipRainMirror(mesh);
     patches.push({ joint, mesh, material });
   }
   return patches;

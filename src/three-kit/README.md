@@ -62,6 +62,25 @@ Leaves a caster out of the shadow map when its shadow cannot reach the picture. 
 
 It works only inside `during(camera, draw)`, which the stage wraps around the draw of a frame. A warm-up draw still draws every caster, so the first use of a program stays off the frames in play. The mean number of draws in the shadow pass, props only, before and after: `lava_depths` 61 to 34, `ledger_hall` 29 to 15, `under_hall` 83 to 46.
 
+### seen-instances.ts
+
+Draws every standing copy of one prop in one call, and only the copies in view. The zone used to keep one instanced batch per kind of prop and 20 m square of the map, so a rock whose copies stood in five squares was five draws, each with every copy in its square. `SeenInstances` gathers all batches that share a shape, a material and their shadow flags. Each frame it writes the copies that can be seen, or whose shadow can reach the view, into one buffer. Copies are kept nearest first (farthest first for a see-through material), so near rocks hide the ground behind them early. A copy's place in that order never changes, and only the part of the buffer that changed is sent.
+
+While a wet floor mirrors the scene, a copy that can only be seen in the mirror counts as in view: its bounding sphere is flipped over the floor and tried again. A prop whose copies in view all end less than `SEEN_INSTANCES.leastMirrored` above the water moves, for that frame, to the layer the mirror's camera does not see (`MirrorSight.unseen`, `RAIN_MIRROR.unreflectedLayer` in the game), because its reflection would cover no more than that much floor right in front of it. While the light casts shadows a prop that throws one stays in the mirror: three draws the shadow map once a frame, in the first drawing of the scene, which is the mirror's, and asks there which layers that camera sees.
+
+`StillCells` (`src/render/still-cells.ts`) joins what it holds. A batch with moving copies, with colours or values of its own per copy, or that is never culled keeps its own draw (`joinsAlike`). The gathered batches leave the scene but stay the data the cut-away asks.
+
+Measured standing at the same spots on the low level at 1152x546, mean of seven spots in the Hall of Time and seven in the Hideout, and at every fourth cell each way of the generated levels:
+
+| | Prop draws before | after | Prop triangles before | after |
+|---|---|---|---|---|
+| Hall of Time | 76 | 29 | 373,000 | 171,000 |
+| Hideout | 86 | 46 | 367,000 | 213,000 |
+| Lava depths, three levels | 38 | 20 | | |
+| Ledger halls, three levels | 12 | 4 | | |
+
+Compared with drawing every copy in the zone, at 86 spots on low and high: 77 are the same picture in every pixel, and at nine between 4 and 28 single pixels of 629,000 differ. The anchor test checks that three uploads an instance buffer by range, frees it when the mesh is disposed and skips a draw of no copies.
+
 ### resting-group.ts
 
 A `Group` whose `updateMatrixWorld` does nothing while it rests and is hidden. A monster's rig root is one: every rig is in the scene from the zone's load, and three updates the matrices of hidden objects too, which in the first cave was 11,837 of 14,019 scene objects and 1.84 ms a frame.
@@ -84,7 +103,11 @@ Keeps built-in shader programs with stable keys for the rest of the session. Cus
 
 ### program-prime.ts
 
-Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. `programsLeft(renderer)` counts the programs that are still compiling and the ones not used yet, which is what the loading cover shows as progress. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+Moves the first use of each new shader program off the frames that draw. With three's check for shader errors on (see `shader-checks.ts`), the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of waiting for the GPU process in Chrome, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. `programsLeft(renderer)` counts the programs that are still compiling and the ones not used yet, which is what the loading cover shows as progress. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+
+### shader-checks.ts
+
+Turns three's check for shader errors off in the released game. three has it on by default (`renderer.debug.checkShaderErrors`), and then reads the program's log and the logs of both its shaders when a program is used for the first time. Chrome keeps the program's answers on the page's side, but not the two shader logs: each of those reads stops the page until the graphics process has worked through everything it was given before. In a recording of the first 35 seconds in play, drawn in software, 222 of the page's 253 waits were these reads, and they took 98% of the time of all first uses. `checkShaders(renderer, wanted)` sets the switch. The stage and the item studio want the check only in a development build, so a broken shader is still named there with its log. The programs, the draws and the picture are unchanged.
 
 ### compile-ready.ts
 
@@ -133,6 +156,44 @@ Frame time on an M2, the two versions taking turns in one scene, before and afte
 Stops three sending the place of a lamp that is off. The scene keeps a fixed set of point lights so that no program is linked in play (18 on low, 20 on medium), and in play 11 to 13 of them are dark. three still works out where each stands as the camera sees it, so every camera move changed all of them, and every lit shader (about 41) was sent every one again. `quietLamps(renderer, scene)` runs after the draw. It finds the list of lamps the renderer keeps for the scene, and gives each lamp's place its own `applyMatrix4`: a lamp with no colour always stands at the same point, so three finds nothing new to send, and a lit lamp is placed exactly as before. No shader reads the place of a lamp with no colour (`point-light-loop.ts` passes it over), so the picture does not change. Nothing is switched off through `visible`, which would change the number of lamps every program is built for.
 
 Commands per frame sent to the graphics card, before and after, with `shadow-only.ts`, the empty pools hidden and the camera's rounding noise held: hero running in the Hideout on low 3,216 to 2,474 and on medium 4,145 to 3,283, for the same number of draws. The anchor test fails when three places lamps another way or stops keeping one list for the scene.
+
+### lit-lamps-first.ts
+
+Ends the lamp loop of `point-light-loop.ts` at the first lamp that is off. The scene keeps a fixed set of point lights so that no program is linked in play (18 on low, 20 on medium), and 11 to 13 of them are dark at any moment. The loop passed over a dark lamp quickly, but every lit pixel still read the colour of each one. `installLitLampsFirst()` makes three put the lit lamps in front, so the loop can stop at the first dark one instead. three already sorts the lights of a scene and puts those that carry a `map` first; only a spot light has one, so `PointLight` gets a `map` that answers with the lamp itself while it is lit. The number of lamps stays what it was, so no program is built when one lights up or goes out, and a lamp that casts a shadow still comes before all others. For that reason no `PointLight` may cast one: while it is dark it would stand in front of the lit lamps and end the loop. None in the game does; the shadows come from the directional light.
+
+A lamp counts as off at or below `LIT_LAMPS.faintest`. The light of a flash loses a share of itself every frame and never quite reaches zero, so it used to keep its place in the loop for about ten seconds after anybody could see it. The loop reads a lamp once and tests what it has read, because some graphics chips wait again for every read of a list by a changing index.
+
+Frame time on an M4 Max on low at 2560x1330, the two versions taking turns inside one frozen frame, middle of the pairs: Hideout 6.00 ms, 0.43 ms less; Hall of Time 3.97 ms, 0.23 ms less. The anchor test runs three's own `WebGLLights` and fails when three sorts lights another way or starts reading a point light's `map`.
+
+### packed-lamps.ts
+
+Sends the lit lamps to a shader as one short list of numbers. three keeps a lamp as a struct of four values: the shader waits for each of them, and three sends each changed one with a command of its own, to every lit shader. `withPackedLamps(material)`, or `packLamps(shader)` inside a material's own `onBeforeCompile`, gives the shader a list of two rows a lamp: colour and falloff, then place and reach. The list is made from three's own at the moment three sends it, holds only the lamps that are lit, and ends with a row that stops the loop. The loop reads both rows of a lamp before it asks whether the list has ended, so the chip waits once for them and not twice; the row after the last one is inside the list and is not used. A material that does not ask reads three's list as before, and the light is the same. The colour stands first in the list because three only passes a flat list on as it is when its first number is a real one.
+
+One lamp can be told from the others. `markLamp(lamp)` has its reach sent with the sign turned round, and a shader asks `PACKED_LAMPS.marked` inside the loop; the reach itself is read without the sign, so the light does not change. The game marks the lamp that follows the hero, whose glint is dulled. Without the mark every surface had to hold the place of that lamp through the whole loop only to compare it with each lamp in turn. three's list does not say which light a row came from, so the marked lamp is found by its own colour, strength, reach and falloff at the moment the list is sent.
+
+### no-metal.ts
+
+Tells the shader of a surface without metal that it has none. `withoutMetal(material)` turns the `metalness` uniform into a constant 0 for a material whose metalness is 0 and that has no metalness picture, so the compiler drops the sums that only metal needs. It runs once the paint of the material has settled. A material with metal is left alone.
+
+An older graphics chip in an Intel processor works out 8 or 16 pixels of a shader at a time, and it only takes 16 when the shader keeps few enough numbers at once. The floors were too big for that. With both of these, with the reflection in a puddle worked out before the lamps instead of after them (`src/render/rain-coat.ts`), with the place of a pixel read back from the view after the lamps instead of carried through them (`src/render/lit-place.ts`), and with no lamp asked whether it is a far one in the areas that have none (`src/render/far-light.ts`), most of them fit. Estimated by the open Intel shader compiler from the shaders two versions of the running game built on low, in clock steps for each pixel; every loop is counted ten times, so only the two columns of a chip compare:
+
+| | UHD 620 before | after | Iris Xe before | after |
+|---|---|---|---|---|
+| Hall of Time ground, lower layer | 7,207, 8 at a time | 3,705, 16 at a time | 3,215, 8 at a time | 2,199, 16 at a time |
+| Hall of Time paved ground | 6,686, 8 at a time | 4,908, 8 at a time | 5,322, 8 at a time | 5,103, 8 at a time |
+| Hall of Time low stones | 4,545, 8 at a time | 1,960, 16 at a time | 3,138, 8 at a time | 2,110, 16 at a time |
+| Hall of Time tall stones | 4,554, 8 at a time | 2,022, 16 at a time | 3,161, 8 at a time | 2,149, 16 at a time |
+| Planks and hall stone | 4,668, 8 at a time | 2,349, 16 at a time | 3,365, 8 at a time | 2,536, 16 at a time |
+| Hideout wet ground | 6,171, 8 at a time | 3,246, 16 at a time | 4,866, 8 at a time | 3,641, 16 at a time |
+| Hideout floor of many layers | 10,870, 8 at a time | 8,123, 8 at a time | 8,134, 8 at a time | 7,798, 8 at a time |
+
+The anchor test of `packed-lamps.ts` runs three's own `WebGLLights` and fails when three keeps other values for a lamp or stops passing a flat list on as it is; that of `no-metal.ts` fails when three's shader names the metalness another way.
+
+### without-depth.ts
+
+Lets a shader read the depth of a picture while it draws onto that same picture. Light that lies on the ground (`src/render/ground-decal.ts`) finds the floor from the depth of the world that was just drawn. WebGL refuses to draw onto a picture whose own depth texture is being read, so the whole frame used to be copied into a second picture first, and the light went onto the copy. `drawWithoutDepth(renderer, target, draw)` takes the depth texture off the target, draws, and puts it back, so the light goes straight onto the world. It uses the texture handle three keeps for the depth texture and leaves three's own record of the target alone, so three finds its framebuffer as it left it. A target with several samples per pixel, or one three has not made yet, is drawn onto as it is.
+
+On low, after the world is drawn, a frame takes two full-screen steps instead of three. With the picture the edge smoothing reads kept at 8 bits a channel instead of 16 (`src/render/smoothed-output.ts`), a pixel moves 20 bytes of colour instead of 44, counting one read of each picture. An M4 Max shows no difference in time at 7.7 and 13.7 megapixels; its memory is many times faster than that of a laptop whose graphics share the processor's. The anchor test fails when three attaches a depth texture another way, keeps its handle elsewhere or starts attaching it again on every bind.
 
 ### shadow-only.ts
 

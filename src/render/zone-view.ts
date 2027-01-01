@@ -335,7 +335,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
   }
   if (renderer !== null) await prepareGround(content, zone, pacer);
   const ground: Ground = buildGround(content, zone);
-  const receivers: Mesh[] = [...ground.meshes];
+  const receivers: Object3D[] = [...ground.meshes];
   addStanding(still, group, ground.meshes, ground.moving);
   if (renderer !== null) {
     await ground.prepare(renderer);
@@ -433,10 +433,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.instanceMatrix.needsUpdate = true;
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
-      if (def?.groundPatch === true) {
-        receivers.push(instanced);
-        if (look.transparent) instanced.renderOrder = GROUND_FILM.order;
-      }
+      if (def?.groundPatch === true && look.transparent) instanced.renderOrder = GROUND_FILM.order;
       instanced.computeBoundingSphere();
       if (def?.float === true) {
         const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
@@ -445,9 +442,12 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
       }
       const cuts: boolean = batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder));
       if (cuts) occluders.push(instanced);
-      if ((quality === 'mobile' || (zone.kind === 'town' && !cuts)) && compactable(batch, def, fades)) cullStaticProps(instanced, shadowsEnabled);
-      if ((quality === 'mobile' || zone.kind === 'town') && fixedProp(batch, def)) cullFixedProps(instanced);
-      still.hold(instanced);
+      const drawn: Object3D = still.hold(instanced);
+      if (drawn === instanced && (quality === 'mobile' || zone.kind === 'town')) {
+        if ((quality === 'mobile' || !cuts) && compactable(batch, def, fades)) cullStaticProps(instanced, shadowsEnabled);
+        if (fixedProp(batch, def)) cullFixedProps(instanced);
+      }
+      if (def?.groundPatch === true && !receivers.includes(drawn)) receivers.push(drawn);
     });
   };
   const addLoaded = ([batch, gltf]: [Batch, LoadedModel]): void => addBatch(batch, gltf);
@@ -467,7 +467,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     await workPaced(models, ([batch, gltf]: [Batch, LoadedModel]): void => (live ? addBatch(batch, gltf) : undefined), pacer, pace?.budget ?? PACED_WORK.frameBudgetMs);
   };
 
-  await Promise.all(conditionals.map((conditional: Conditional): Promise<void> => raiseConditional(conditional, { loader, content, zone, dressing, occluders, hold: (object: Object3D): void => still.hold(object) })));
+  await Promise.all(conditionals.map((conditional: Conditional): Promise<void> => raiseConditional(conditional, { loader, content, zone, dressing, occluders, hold: (object: Object3D): void => void still.hold(object) })));
 
   const lids: LiddedProps = createLiddedProps(loader, lidded, (def: PropDef, material: MeshStandardMaterial): Material => cutFor(def, finish(def, dressedProp(content, def.surfaces, material, dressingFor(dressing, def)))));
   await lids.ready;
@@ -545,7 +545,7 @@ export async function raiseZoneView(loader: GLTFLoader, content: Content, zone: 
     const cutaway: symbol = claimCutaway(occluders, terrainSight);
     const fadeClaim: symbol = claimFade(fadeSets);
     const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
-    const stopMirror = reflectFloor(scene, { root: group, receivers, height: zone.floorHeight, rain: zone.weather.rain, clouds: clouds?.plane }, zone.weather.wet);
+    const stopMirror = reflectFloor(scene, { root: group, receivers, height: zone.floorHeight, rain: zone.weather.rain, clouds: clouds?.plane, cover: clouds?.cover }, zone.weather.wet);
     const endLandscape = commitLandscape();
     const zoneLight: ZoneLightBake = createZoneLightBake(authored ? zone.id : 'descent');
     const fights: Vec2[] = [];

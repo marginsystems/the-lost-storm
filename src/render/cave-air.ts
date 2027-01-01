@@ -5,6 +5,7 @@ import type { CaveAirLook } from '../../sim/content/cave-air.ts';
 import { readCaveAir } from '../../sim/content/cave-air.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 import { ZONE_LIGHT_UNIFORMS } from './zone-light-bake.ts';
 
@@ -252,6 +253,7 @@ export function createCaveAir(zone: ZoneDef, mobile: boolean): CaveAir | null {
   });
   const points: Points = new Points(geometry, material);
   points.frustumCulled = false;
+  skipRainMirror(points);
   return {
     points,
     update(now: number, x: number, z: number): void {

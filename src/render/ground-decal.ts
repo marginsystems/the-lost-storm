@@ -254,8 +254,15 @@ export function setLevel(mesh: Mesh): void {
   if (level !== undefined) level.value = liftHere(mesh.matrixWorld.elements[12], mesh.matrixWorld.elements[14]);
 }
 
+export type DecalSurface = (renderer: WebGLRenderer, target: WebGLRenderTarget, paint: () => void) => void;
+
+const straightOnto: DecalSurface = (renderer: WebGLRenderer, target: WebGLRenderTarget, paint: () => void): void => {
+  renderer.setRenderTarget(target);
+  paint();
+};
+
 export interface GroundDecalPass {
-  draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture): number;
+  draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture, onto?: DecalSurface): number;
 }
 
 function proxyOf(geometry: BufferGeometry): Mesh {
@@ -299,7 +306,7 @@ export function groundDecalPass(): GroundDecalPass {
   const view: Frustum = new Frustum();
   const lens: Matrix4 = new Matrix4();
   return {
-    draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture): number {
+    draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget, depth: Texture, onto: DecalSurface = straightOnto): number {
       const shown: readonly Mesh[] = camera instanceof PerspectiveCamera ? groundDecalsIn(scene) : [];
       if (shown.length > 0 && camera instanceof PerspectiveCamera) {
         view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
@@ -330,8 +337,7 @@ export function groundDecalPass(): GroundDecalPass {
       const resets: boolean = renderer.info.autoReset;
       renderer.autoClear = false;
       renderer.info.autoReset = false;
-      renderer.setRenderTarget(target);
-      renderer.render(stage, camera);
+      onto(renderer, target, (): void => renderer.render(stage, camera));
       renderer.autoClear = clears;
       renderer.info.autoReset = resets;
       return active.length;

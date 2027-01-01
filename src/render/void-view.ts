@@ -33,6 +33,8 @@ import type { LampGlow, MistLamps } from './mist-lamps.ts';
 import { lampGlow } from './mist-lamps.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
+import type { MistDetail, MistSheet } from './mist-detail.ts';
+import { MIST_DETAIL, sheetOpacities } from './mist-detail.ts';
 import type { WakeWisps } from './wake-wisps.ts';
 import type { VoidGlimpses } from './void-glimpse.ts';
 import { glimpseOrder, glimpseTurn, VOID_GLIMPSE } from './void-glimpse.ts';
@@ -133,12 +135,20 @@ interface MistLayer {
   readonly shadeMaterial: ShaderMaterial;
   readonly material: ShaderMaterial;
   readonly target: WebGLRenderTarget;
+  readonly which: number;
+  readonly opacity: IUniform<number>;
 }
 
 function unhooked(): void {}
 
-export function shadeSize(full: number): number {
-  return Math.max(1, Math.round(full * VOID_VIEW.shadeScale));
+function showSheet(layer: MistLayer | undefined, opacity: number | null): void {
+  if (layer === undefined) return;
+  layer.mesh.visible = opacity !== null;
+  if (opacity !== null) layer.opacity.value = opacity;
+}
+
+export function shadeSize(full: number, scale: number = VOID_VIEW.shadeScale): number {
+  return Math.max(1, Math.round(full * scale));
 }
 
 interface Lightning {
@@ -313,9 +323,10 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
   const layers: MistLayer[] = tier.layers.map((which: number, index: number): MistLayer => {
     const layer = VOID_VIEW.layers[which] ?? VOID_VIEW.layers[0];
     const height: IUniform<number> = { value: layer.height };
+    const opacity: IUniform<number> = { value: layer.opacity };
     const seed: IUniform<number> = { value: which * VOID_VIEW.seedStep };
     const shadeMaterial: ShaderMaterial = new ShaderMaterial({
-      uniforms: { uMist: mistColor, uStorm: stormColor, uDeep: deepColor, uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: { value: layer.opacity }, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
+      uniforms: { uMist: mistColor, uStorm: stormColor, uDeep: deepColor, uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: opacity, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
       defines,
       vertexShader: MIST_VERTEX,
       fragmentShader: MIST_FRAGMENT,
@@ -342,23 +353,26 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     const shade: Mesh = new Mesh(mistGeometry, shadeMaterial);
     shade.rotation.x = -Math.PI / 2;
     shade.frustumCulled = false;
-    return { mesh, shade, shadeMaterial, material, target };
+    return { mesh, shade, shadeMaterial, material, target, which, opacity };
   });
 
+  const sheets: readonly MistSheet[] = layers.map((layer: MistLayer): MistSheet => ({ which: layer.which, opacity: layer.opacity.value }));
+  let shadeScale: number = VOID_VIEW.shadeScale;
   const clearColor: Color = new Color();
   const shadeLayers = (renderer: WebGLRenderer, camera: Camera): void => {
     if (!group.visible || layers.length === 0) return;
     const outer: WebGLRenderTarget | null = renderer.getRenderTarget();
     if (outer === null) renderer.getDrawingBufferSize(screen.value);
     else screen.value.set(outer.width, outer.height);
-    const width: number = shadeSize(screen.value.x);
-    const height: number = shadeSize(screen.value.y);
+    const width: number = shadeSize(screen.value.x, shadeScale);
+    const height: number = shadeSize(screen.value.y, shadeScale);
     const autoClear: boolean = renderer.autoClear;
     renderer.getClearColor(clearColor);
     const clearAlpha: number = renderer.getClearAlpha();
     renderer.autoClear = false;
     renderer.setClearColor(0x000000, 0);
     for (const layer of layers) {
+      if (!layer.mesh.visible) continue;
       if (layer.target.width !== width || layer.target.height !== height) layer.target.setSize(width, height);
       layer.shade.position.copy(layer.mesh.position);
       layer.shade.updateMatrixWorld();
@@ -542,7 +556,12 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     },
     wayLight: (world: World): WayLight | null => light.way(world),
     ready: Promise.all([glimpse?.ready, wakeBake.prepare(), wakeGround.ready]).then((): void => undefined),
-    setGraphics: (preset: GraphicsPreset): void => lamps.show(preset.lights),
+    setGraphics(preset: GraphicsPreset): void {
+      lamps.show(preset.lights);
+      const detail: MistDetail = MIST_DETAIL[preset.mist];
+      shadeScale = detail.shadeScale;
+      sheetOpacities(sheets, detail).forEach((opacity: number | null, index: number): void => showSheet(layers[index], opacity));
+    },
     withLamps: lamps.withLamps,
     update(now: number, dt: number, world: World, focus: ViewFocus): void {
       time.value = now;

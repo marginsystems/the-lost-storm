@@ -26,6 +26,7 @@ import type { PlaceVeil } from './place-veil.ts';
 import { CARVED_GLOW, layCarving } from './place-carving.ts';
 import { SOCKETED_CRYSTAL } from './waypoint-crystal.ts';
 import { createPlaceVeil, fitVeil } from './place-veil.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { propDressing, dressedProp } from './surfaces.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -287,6 +288,7 @@ export function placeView(place: Place, state: PlaceState, group: Group): Marker
   if (place.kind.shadow > 0) {
     const shadow: Mesh = contactShadow();
     shadow.scale.setScalar(place.kind.shadow / CONTACT_SHADOW.radius);
+    skipRainMirror(shadow);
     root.add(shadow);
   }
   const light: PointLight = new PointLight(new Color(place.kind.color), 0, place.kind.light.distance, PLACE_MARKERS.lightDecay);

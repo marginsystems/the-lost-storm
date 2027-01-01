@@ -18,5 +18,5 @@ void test('standing water reflects the sky as level water, whatever stone lies u
 });
 
 void test('the edge of a pool is never thinner than the grain it crosses', (): void => {
-  assert.match(shoreGroundParts().surface, /float pool = smoothstep\( 0\.0, max\( 0\.1, fwidth\( level \) \* 3\.5 \), level \);/);
+  assert.match(shoreGroundParts().surface, /float poolSoft = max\( 0\.1, fwidth\( level \) \* 3\.5 \);[\s\S]*\n  pool = smoothstep\( 0\.0, poolSoft, level \);/);
 });

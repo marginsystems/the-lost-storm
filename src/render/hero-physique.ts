@@ -91,7 +91,7 @@ interface ShapedMesh {
 export interface HeroPhysique {
   attach(mesh: SkinnedMesh): void;
   detach(mesh: SkinnedMesh): void;
-  source(mesh: SkinnedMesh): BufferGeometry;
+  source(mesh: SkinnedMesh, base?: BufferGeometry): BufferGeometry;
   set(value: BodyProportions): void;
   dispose(): void;
 }
@@ -277,8 +277,8 @@ export function createHeroPhysique(frame: string, value: BodyProportions | undef
       if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius += SHAPE.bounds;
     },
     detach,
-    source(mesh: SkinnedMesh): BufferGeometry {
-      return meshes.get(mesh)?.source ?? mesh.geometry;
+    source(mesh: SkinnedMesh, base: BufferGeometry = mesh.geometry): BufferGeometry {
+      return meshes.get(mesh)?.source ?? base;
     },
     set(values: BodyProportions): void {
       if (shared) return;

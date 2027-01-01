@@ -66,6 +66,7 @@ export function contactShadows(count: number): InstancedMesh {
   shadows.renderOrder = 1;
   shadows.castShadow = false;
   shadows.receiveShadow = false;
+  skipRainMirror(shadows);
   return shadows;
 }
 

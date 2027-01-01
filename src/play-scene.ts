@@ -18,6 +18,7 @@ import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
 import type { Rainfall } from './render/rainfall.ts';
 import { createRainfall } from './render/rainfall.ts';
+import { REFLECTION_RELIEF } from './render/rain-mirror.ts';
 import type { RenderScale } from './render/render-scale.ts';
 import { createRenderScale } from './render/render-scale.ts';
 import { cameraSight } from './render/sight.ts';
@@ -75,6 +76,7 @@ function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: S
     dresser: parts.propDresser,
     tier: boot.mobile.quality.tier,
     particles,
+    sight: cameraSight(stage.camera),
     flash: (power: number): void => weather.strike(power),
     trauma: (amount: number): void => camera.addTrauma(amount),
   };
@@ -94,7 +96,7 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
     rain.setWeather(zone.weather);
   };
   applyWeather(world.zone);
-  const renderScale: RenderScale = createRenderScale(stage.pixelRatio, quality.tier.frameRate);
+  const renderScale: RenderScale = createRenderScale(stage.pixelRatio, quality.tier.frameRate, REFLECTION_RELIEF);
   const blades: BladeSwings = createBladeSwings(stage.scene);
   const effects: MomentEffects = effectsFor(parts, particles, weather, blades, (): Actors => actors);
   const ward: Ward = createWard(stage.scene);

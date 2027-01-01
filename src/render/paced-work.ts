@@ -159,7 +159,7 @@ export function stepPaced(work: Work, pacer: FramePacer, budgetMs: number, live:
   const run = async (): Promise<void> => {
     if (!live()) return;
     const started: number = pacer.now();
-    let done: boolean = false;
+    let done: boolean = work.next().done === true;
     while (!done && pacer.now() - started < budgetMs) done = work.next().done === true;
     if (done) return;
     await pacer.next();

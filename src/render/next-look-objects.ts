@@ -11,6 +11,12 @@ export function hiddenDecals(scene: Scene): readonly Object3D[] {
   return found;
 }
 
+function standsIn(scene: Scene, object: Object3D): boolean {
+  let top: Object3D = object;
+  while (top.parent !== null) top = top.parent;
+  return top === scene;
+}
+
 export function safeToRebuild(scene: Scene, drawables: readonly Object3D[], shownOnly: boolean): readonly Object3D[] {
   const onScreen: Set<Material> = new Set<Material>();
   scene.traverseVisible((object: Object3D): void => {
@@ -18,7 +24,7 @@ export function safeToRebuild(scene: Scene, drawables: readonly Object3D[], show
   });
   return drawables.filter((object: Object3D): boolean => {
     const shown: boolean = shownIn(object, scene);
-    if (allLit(object)) return shown || !shownOnly;
+    if (allLit(object)) return shown || !shownOnly || !standsIn(scene, object);
     return !shown && !materialsOf(object).some((material: Material): boolean => onScreen.has(material));
   });
 }

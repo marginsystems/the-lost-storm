@@ -15,6 +15,7 @@ import type { CharacterLibrary, Dresser } from './character-loader.ts';
 import { loadKeptModel } from './character-loader.ts';
 import type { ChestView } from './moment-chest.ts';
 import { buildChest, disposeChest, stepChest } from './moment-chest.ts';
+import { setOffView } from './actor-guard.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms, createRigGlow, makeGhost, RIM_EDGE, rimEdge } from './ghost-material.ts';
 import type { RigGlow } from './ghost-material.ts';
@@ -24,14 +25,16 @@ import { MEMBRANE, pressAngle, pressTarget, SLACK, stepPress } from './membrane.
 import type { PropLook } from './prop-surface.ts';
 import { beneathLook, lookOf } from './prop-surface.ts';
 import { surfaceMaterial } from './surfaces.ts';
+import type { Sight } from './sight.ts';
+import { SEES_ALL } from './sight.ts';
 import type { FramePacer } from './paced-work.ts';
-import { browserPacer, PACED_WORK, workPaced } from './paced-work.ts';
+import { browserPacer, PACED_WORK, stepPaced, workPaced } from './paced-work.ts';
+import { joinWaiting } from './joined-body.ts';
 import { createMomentFigures, MOMENT_FIGURES, STILL, strideFigure } from './moment-figures.ts';
 import type { FigureView, MomentFigures } from './moment-figures.ts';
 import type { MomentCompiler, WarmTarget } from './moment-warm.ts';
 import { figureTextures, warmRootsInTurn } from './moment-warm.ts';
 import { uploadPaced } from './warm-up.ts';
-import { setOffView } from './actor-guard.ts';
 
 export const MOMENT_VIEW = {
   domeSegments: 40,
@@ -76,6 +79,8 @@ export const MOMENT_VIEW = {
   flashPower: 0.55,
   brightFlash: 0.8,
   strikeTrauma: 0.22,
+  arrived: 0.99,
+  sightHeight: 1,
   markAlpha: 0.2,
   markPulse: 9,
 } as const;
@@ -158,6 +163,7 @@ export interface MomentViewDeps {
   readonly dresser: Dresser;
   readonly tier: QualityTier;
   readonly particles: ParticleSystem;
+  readonly sight?: Sight;
   readonly flash: (power: number) => void;
   readonly trauma: (amount: number) => void;
 }
@@ -246,6 +252,7 @@ function groundMaterial(def: SurfaceDef): MeshStandardMaterial {
 
 export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = browserPacer()): MomentView {
   const { scene, content, library } = deps;
+  const sight: Sight = deps.sight ?? SEES_ALL;
   const phone: boolean = deps.tier.name === 'mobile';
   const domeGeometry: SphereGeometry = new SphereGeometry(1, phone ? MOMENT_VIEW.phoneDomeSegments : MOMENT_VIEW.domeSegments, phone ? MOMENT_VIEW.phoneDomeRings : MOMENT_VIEW.domeRings, 0, Math.PI * 2, 0, Math.PI / 2);
   const floorGeometry: CircleGeometry = new CircleGeometry(1, MOMENT_VIEW.floorSegments);
@@ -455,6 +462,8 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       entry.light.distance = moment.def.radius * MOMENT_VIEW.lightReach;
       entry.light.intensity = (MOMENT_VIEW.dormantLight + (MOMENT_VIEW.awakeLight - MOMENT_VIEW.dormantLight) * entry.awake) * strength;
     }
+    const inView: boolean = entry.shown < MOMENT_VIEW.arrived || sight.sees(moment.pos.x, MOMENT_VIEW.sightHeight, moment.pos.z, moment.def.radius);
+    entry.group.visible = inView;
     for (const view of entry.figures) {
       const indexed: MomentFigure | undefined = moment.figures[view.echo];
       const figure: MomentFigure | undefined = indexed?.echo === view.echo ? indexed : moment.figures.find((candidate: MomentFigure): boolean => candidate.echo === view.echo);
@@ -476,9 +485,9 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       view.ghost.mix.value = MOMENT_VIEW.echoMix + MOMENT_VIEW.stillMix * (1 - entry.awake);
       view.ghost.rim.value = MOMENT_VIEW.echoRim + entry.awake * MOMENT_VIEW.echoRimAwake;
       view.ghost.bound.value.set(moment.pos.x, moment.pos.z, moment.def.radius);
-      const shown: boolean = view.shown > 0 && (walker === null || walker.walking);
-      if (phone) setOffView(view.rig.root, !shown);
-      else view.rig.root.visible = shown;
+      const seen: boolean = inView && view.shown > 0 && (walker === null || walker.walking);
+      setOffView(view.rig.root, !seen);
+      if (seen) view.rig.stepWear(dt);
       if (walker !== null) {
         view.rig.root.position.set(walker.pos.x, 0, walker.pos.z);
         view.rig.root.rotation.y = walker.heading;
@@ -493,6 +502,8 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     entries.clear();
   };
 
+  const joinFigures = (): Promise<void> => stepPaced(joinWaiting(), pacer, PACED_WORK.frameBudgetMs, (): boolean => true);
+
   const dressKept = async (renderer: MomentCompiler, camera: Camera, builds: boolean): Promise<void> => {
     const added: Object3D[] = [];
     const missing: readonly KeptFigure[] = kept.flatMap(({ entry, moment }: KeptMoment): KeptFigure[] => undressed(entry, moment).map((figure: MomentFigure): KeptFigure => ({ entry, moment, figure })));
@@ -504,6 +515,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     };
     await workPaced(missing, dressNew, pacer, PACED_WORK.frameBudgetMs);
     if (added.length === 0) return;
+    await joinFigures();
     if (builds) await warmRootsInTurn(renderer, added, camera, scene, uploaded, pacer);
     else await uploadPaced(renderer, figureTextures(added), uploaded, pacer);
   };
@@ -533,6 +545,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         else void view.warm(warmed.renderer, warmed.camera);
       }
       clock += dt;
+      if (world.moments.length > 0) sight.refresh();
       const live: Set<number> = new Set<number>();
       for (const moment of world.moments) {
         live.add(moment.id);
@@ -574,6 +587,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         pacer,
         PACED_WORK.frameBudgetMs,
       );
+      await joinFigures();
       await warmRootsInTurn(renderer, [holder], camera, scene, uploaded, pacer);
       for (const { entry } of warm) entry.group.visible = false;
       kept = warm;

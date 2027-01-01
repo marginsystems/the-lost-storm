@@ -30,10 +30,12 @@ export function shadowShafts(source: string): string {
   return lit.slice(0, at) + SHADOW + lit.slice(at);
 }
 
-function shaftLight(actor: boolean): string {
+function shaftSight(actor: boolean): string {
   return `
+float gapRay = 0.;
+float gapSoft = 0.;${actor ? '\nfloat gapHold = 0.;' : ''}
 if (uShaftCount > 0) {
-  vec3 gapPoint = ${actor ? 'vZoneLightWorld' : 'landPoint'};
+  vec3 gapPoint = ${actor ? 'zoneLightWorld' : 'landPoint'};
   vec3 gapSurface = ${actor ? 'inverseTransformDirection(normal, viewMatrix)' : 'landNormal'};
   vec2 gapAt = gapPoint.xz - gapPoint.y * vec2(${glsl(SHAFT.leanX)}, ${glsl(SHAFT.leanZ)});
   float gapOpen = 0.;
@@ -49,17 +51,27 @@ if (uShaftCount > 0) {
   }
   vec3 gapNormal = normalize(vec3(${glsl(SHAFT.leanX)}, 1., ${glsl(SHAFT.leanZ)}));
   float gapFacing = max(0., dot(gapSurface, gapNormal));
-  float gapRay = gapOpen * gapFacing * (0.065 + 0.935 * shaftVisibility)${actor ? '' : ' * (0.84 + 0.32 * landGrain)'};
-  vec3 gapLight = uShaft * uRelief${actor ? ' * (0.55 * inversesqrt(max(1., gapOpen)))' : ''};
+  gapRay = gapOpen * gapFacing${actor ? '' : ' * (0.84 + 0.32 * landGrain)'};
+  gapSoft = 0.23 * gapDiffuse * (0.55 + 0.45 * max(0., gapSurface.y));${actor ? '\n  gapHold = 0.55 * inversesqrt(max(1., gapOpen));' : ''}
+}
+`;
+}
+
+function shaftLight(actor: boolean): string {
+  return `
+if (uShaftCount > 0) {
+  gapRay *= 0.065 + 0.935 * shaftVisibility;
+  vec3 gapLight = uShaft * uRelief${actor ? ' * gapHold' : ''};
   reflectedLight.directDiffuse += gapLight * (material.diffuseContribution + vec3(0.016)) * gapRay * 1.4;
-  reflectedLight.indirectDiffuse += gapLight * material.diffuseContribution * (0.23 * gapDiffuse * (0.85 + 0.15 * shaftVisibility) * (0.55 + 0.45 * max(0., gapSurface.y)));
+  reflectedLight.indirectDiffuse += gapLight * material.diffuseContribution * gapSoft * (0.85 + 0.15 * shaftVisibility);
   reflectedLight.indirectSpecular *= 1. + gapLight * min(1., gapRay) * 0.95;
 }
 `;
 }
 
+export const SHAFT_SIGHT: string = shaftSight(false);
 export const SHAFT_LIGHT: string = shaftLight(false);
-export const MOVING_SHAFT_LIGHT: string = shaftLight(true);
+export const MOVING_SHAFT_LIGHT: string = shaftSight(true) + shaftLight(true);
 
 export const COURSE_HEAD: string = `
 uniform int uRoadCount;

@@ -35,7 +35,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
   const bodyOf = (def: NpcDef, facing: number): ActorView | null => {
     const rig: LoadedRig | undefined = library.rigs.get(def.rig);
     if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, def.rig, def.wear, null), def.gear)) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather, bystander: true }, 'together', true), def.scale, facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
     view.rig.setGear(def.gear);
     dressRig(content, view.rig, def.wear, null);
     cullCrowdSkins(view.rig.root);

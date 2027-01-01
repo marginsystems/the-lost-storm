@@ -5,6 +5,8 @@ import { FRAME_GUARD_FRAGMENT } from './frame-guard.ts';
 import { postBufferTarget, scenePass } from './scene-pass.ts';
 import type { ScenePass } from './scene-pass.ts';
 
+const KEEP = (): void => undefined;
+
 void test('the post buffers are single-sample half float, with depth only when the scene draws straight into them', (): void => {
   assert.equal(postBufferTarget(true).depthBuffer, true);
   const target = postBufferTarget(false);
@@ -17,7 +19,7 @@ void test('the post buffers are single-sample half float, with depth only when t
 });
 
 void test('only the scene pass owns a multisampled target, and it follows the composer size', (): void => {
-  const made: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, true);
+  const made: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, true, KEEP);
   assert.equal(made.target.samples, 4);
   assert.equal(made.target.depthBuffer, true);
   assert.equal(made.target.texture.type, HalfFloatType);
@@ -30,8 +32,8 @@ void test('only the scene pass owns a multisampled target, and it follows the co
 });
 
 void test('the scene is guarded before bloom and only copied without it', (): void => {
-  const guarded: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, true);
-  const plain: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, false);
+  const guarded: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, true, KEEP);
+  const plain: ScenePass = scenePass(new Scene(), new PerspectiveCamera(), 4, false, KEEP);
   assert.equal(guarded.pass.material.fragmentShader, FRAME_GUARD_FRAGMENT);
   assert.notEqual(plain.pass.material.fragmentShader, FRAME_GUARD_FRAGMENT);
   guarded.pass.dispose();

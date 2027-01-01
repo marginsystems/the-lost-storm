@@ -1,10 +1,12 @@
 import { faceLitLights } from './face-light.ts';
+import { nearLampsOnly } from './far-light.ts';
 import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { softNearFires } from './near-fire.ts';
 import { patchLandscape } from './landscape.ts';
 import { patchGem } from './prop-gem.ts';
 import type { SurfaceGem } from '../../sim/content/prop-types.ts';
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { ShaderChunk } from 'three';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
 
@@ -70,7 +72,7 @@ function clamp01(value: number): number {
 }
 
 export function propLookKey(look: PropLook): string {
-  return `${look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar'}${look.sink === undefined ? '' : '-sink'}${look.gem === undefined ? '' : '-gem'}`;
+  return `${look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar'}${look.lift === true ? '-near' : ''}${look.sink === undefined ? '' : '-sink'}${look.gem === undefined ? '' : '-gem'}`;
 }
 
 export function propUniforms(look: PropLook): PropUniforms {
@@ -140,10 +142,11 @@ const WET_TERMS: string = [
 
 function mapChunk(triplanar: boolean): string {
   const sampled: string = triplanar ? [triplanarSample('map', 'vec4 propTexel'), `propRough = clamp( dot( propTexel.rgb, vec3( 0.333 ) ) * ${glsl(PROP_SURFACE.lumaRoughness)}, 0.0, 1.0 );`, 'diffuseColor *= propTexel;'].join('\n') : '#include <map_fragment>';
-  const orm: string = triplanar ? ['#ifdef USE_AOMAP', triplanarSample('aoMap', 'propOrm'), '  propRough = propOrm.g;', '#endif'].join('\n') : '';
+  const orm: string = triplanar ? ['#ifdef USE_AOMAP', triplanarSample('aoMap', 'propOrm'), '  propRough = propOrm.g;', '  propShade = ( propOrm.r - 1.0 ) * aoMapIntensity + 1.0;', '#endif'].join('\n') : '';
   return [
     'vec3 propW = propBlend();',
     'float propRough = 1.0;',
+    'float propShade = 1.0;',
     'vec4 propOrm = vec4( 1.0 );',
     WET_TERMS,
     '#ifdef USE_MAP',
@@ -181,7 +184,7 @@ const TRIPLANAR_NORMAL: string = [
 
 const FLATTEN: string = `normal = normalize( mix( normal, nonPerturbedNormal, propPuddle * ${glsl(PROP_SURFACE.puddleFlatten)} ) );`;
 
-const TRIPLANAR_AO: string = ['#ifdef USE_AOMAP', '  reflectedLight.indirectDiffuse *= ( propOrm.r - 1.0 ) * aoMapIntensity + 1.0;', '#endif'].join('\n');
+const TRIPLANAR_AO: string = ['#ifdef USE_AOMAP', '  reflectedLight.indirectDiffuse *= propShade;', '#endif'].join('\n');
 
 const SINK_VERTEX: string = [
   'vec4 propFoot = vec4( 0.0, 0.0, 0.0, 1.0 );',
@@ -208,6 +211,11 @@ export interface ShaderSource {
   readonly uniforms: Record<string, IUniform>;
 }
 
+function propLights(near: boolean): string {
+  const lit: string = softNearFires(calmGlints(faceLitLights(ShaderChunk.lights_fragment_begin, !near)));
+  return near ? nearLampsOnly(lit) : lit;
+}
+
 export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: PropUniforms = propUniforms(look)): void {
   const triplanar: boolean = look.tileMetres !== null;
   Object.assign(shader.uniforms, LIFT_UNIFORMS, HERO_GLINT_UNIFORMS);
@@ -217,7 +225,7 @@ export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: 
     .replace('void main() {', `${HERO_GLINT_HEAD}\n${FRAGMENT_HEAD}\nvoid main() {`)
     .replace('#include <map_fragment>', mapChunk(triplanar))
     .replace('#include <roughnessmap_fragment>', ROUGHNESS_CHUNK)
-    .replace('#include <lights_fragment_begin>', softNearFires(calmGlints(faceLitLights())));
+    .replace('#include <lights_fragment_begin>', propLights(look.lift === true));
   fragment = triplanar ? fragment.replace('#include <normal_fragment_maps>', `${TRIPLANAR_NORMAL}\n${FLATTEN}`).replace('#include <aomap_fragment>', TRIPLANAR_AO) : fragment.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FLATTEN}`);
   shader.fragmentShader = fragment;
   if (look.sink !== undefined) patchSink(shader);

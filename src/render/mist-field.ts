@@ -33,6 +33,7 @@ export const MIST = {
   gustAbove: 0.3,
   gustReach: 21,
   gustWidth: 1.5,
+  gustSpread: [0.7, 1.6],
   gustRise: 0.45,
   gustHold: 1.3,
   gustAim: 70,
@@ -246,6 +247,7 @@ interface ClearingBasis {
   readonly widthScale: number;
   readonly channelScale: number;
   readonly gust: Gust | null;
+  readonly furthest: number;
 }
 
 function clearingBasis(drive: ClearingDrive): ClearingBasis {
@@ -254,7 +256,11 @@ function clearingBasis(drive: ClearingDrive): ClearingBasis {
   const softness: number = drive.wake === null ? MIST.pocketSoftness : mix(MIST.wake.softness, MIST.pocketSoftness, smooth(MIST.wake.swell, 1, drive.wake));
   const reach: number = mix(MIST.reachMin, MIST.reachMax, m);
   const gust: Gust | null = drive.gust !== null && drive.gust.strength > 0 ? drive.gust : null;
-  return { dir: drive.dir, pocket, softness, reach, widthScale: mix(0.55, 1, m), channelScale: Math.min(1, m * MIST.channelShare), gust };
+  const widthScale: number = mix(0.55, 1, m);
+  const channelScale: number = Math.min(1, m * MIST.channelShare);
+  const channelEnd: number = channelScale > 0 ? Math.hypot(reach, MIST.widthFar * widthScale) : 0;
+  const gustEnd: number = gust === null ? 0 : Math.hypot(MIST.gustReach, MIST.gustWidth * MIST.gustSpread[1]);
+  return { dir: drive.dir, pocket, softness, reach, widthScale, channelScale, gust, furthest: Math.max(pocket, channelEnd, gustEnd) };
 }
 
 function clearingFrom(basis: ClearingBasis, dx: number, dz: number): number {
@@ -270,7 +276,7 @@ function clearingFrom(basis: ClearingBasis, dx: number, dz: number): number {
   if (gust !== null) {
     const g: number = dx * gust.dir.x + dz * gust.dir.z;
     const off: number = Math.abs(dz * gust.dir.x - dx * gust.dir.z);
-    const w: number = MIST.gustWidth * mix(0.7, 1.6, Math.min(1, Math.max(0, g / MIST.gustReach)));
+    const w: number = MIST.gustWidth * mix(...MIST.gustSpread, Math.min(1, Math.max(0, g / MIST.gustReach)));
     glimpse = gust.strength * smooth(0, 2, g) * (1 - smooth(MIST.gustReach * 0.75, MIST.gustReach, g)) * (1 - smooth(w * 0.4, w, off));
   }
   return Math.max(around, channel, glimpse);
@@ -297,8 +303,10 @@ function relax(field: MistField, index: number, goal: number, dt: number): void 
   field.bytes[index] = Math.round(next * 255);
 }
 
-export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number): void {
+export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number): number {
   const basis: ClearingBasis = clearingBasis(drive);
+  const reached: number = basis.furthest * basis.furthest;
+  let worked: number = 0;
   const half: number = MIST.span / 2;
   const steps: number = Math.max(1, Math.ceil(dt / MIST.springStep));
   const step: number = dt / steps;
@@ -315,8 +323,11 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
         field.bytes[index] = 0;
         continue;
       }
-      const stamp: number = clearingFrom(basis, dx, dz) * (1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge));
+      const beyond: boolean = dx * dx + dz * dz > reached;
       const held: number = field.held[index] ?? 0;
+      if (beyond && held === 0 && field.value[index] === 0) continue;
+      worked += 1;
+      const stamp: number = beyond ? 0 : clearingFrom(basis, dx, dz) * (1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge));
       const age: number = field.age[index] ?? 0;
       if (stamp >= held) {
         field.held[index] = stamp;
@@ -329,6 +340,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
       for (let sub: number = 0; sub < steps; sub += 1) relax(field, index, goal, step);
     }
   }
+  return worked;
 }
 
 export function sampleField(field: MistField, at: Vec2): number {

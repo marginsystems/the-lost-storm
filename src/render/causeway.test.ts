@@ -137,7 +137,7 @@ void test('sun shafts light both surfaces while brass seams stay on paving', ():
   assert.match(floor.fragmentShader, /metalnessFactor = mix\(metalnessFactor, 0.68, metal\)/);
   assert.doesNotMatch(prop.fragmentShader, /uRoadCount/);
   assert.doesNotMatch(hero.fragmentShader, /uRoadCount|landNormal/);
-  assert.match(hero.fragmentShader, /vec3 gapPoint = vZoneLightWorld/);
+  assert.match(hero.fragmentShader, /vec3 gapPoint = zoneLightWorld/);
   for (const source of [COURSE_FINISH, MOVING_SHAFT_LIGHT, SHAFT_LIGHT]) assert.deepEqual(unsafeGlsl(source), []);
 });
 

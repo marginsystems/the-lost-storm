@@ -1,17 +1,26 @@
 import type { Camera, IUniform, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import { Color, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, Plane, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import type { Spring } from '../hud/character-spring.ts';
+import { stepSpring } from '../hud/character-spring.ts';
+import type { Reflections } from '../settings/settings.ts';
 import { isDryRun } from '../three-kit/dry-draw.ts';
+import type { MirrorSight } from '../three-kit/seen-instances.ts';
 import { drawReflectedProps } from './prop-instances.ts';
 import { clearRainSteps, PUDDLES } from './rain-steps.ts';
+import type { SceneRelief } from './render-scale.ts';
 import { drawReflectedCells } from './still-cells.ts';
 
 export const RAIN_MIRROR = {
+  sizes: [1, 0.5],
+  cloudSize: 0.25,
   clip: 0.012,
   near: 0.05,
   parallel: 0.00001,
   reuseSeconds: 0.1,
   reuseDistance: 0.5,
   reuseTurn: 0.99995,
+  faintest: 0.004,
+  retries: 2,
   unreflectedLayer: 1,
 } as const;
 
@@ -21,18 +30,83 @@ export function skipRainMirror(object: Object3D): void {
   });
 }
 
+export interface CloudCover {
+  lay(share: number): void;
+}
+
 interface ReflectedFloor {
   readonly root: Object3D;
   readonly receivers: readonly Object3D[];
   readonly height: number;
   readonly rain: number;
   readonly clouds?: Object3D | undefined;
+  readonly cover?: CloudCover | undefined;
+}
+
+interface Showing {
+  kind: Reflections;
+  wet: boolean;
+  given: number;
+  retries: number;
+  readonly share: Spring;
 }
 
 const floors: WeakMap<Scene, ReflectedFloor> = new WeakMap<Scene, ReflectedFloor>();
+const showing: Showing = { kind: 'world', wet: false, given: 0, retries: 0, share: { value: 1, velocity: 0, target: 1 } };
+
+function giveAll(): void {
+  showing.given = 0;
+  showing.retries = 0;
+}
+
+function tryAgain(): boolean {
+  if (showing.given === 0 || showing.retries >= RAIN_MIRROR.retries) return false;
+  showing.given -= 1;
+  showing.retries += 1;
+  return true;
+}
+
+export function drawReflections(kind: Reflections): void {
+  if (kind === showing.kind) return;
+  showing.kind = kind;
+  giveAll();
+}
+
+export const REFLECTION_RELIEF: SceneRelief = {
+  give(): boolean {
+    if (!showing.wet || showing.kind === 'clouds' || showing.given >= RAIN_MIRROR.sizes.length) return false;
+    showing.given += 1;
+    return true;
+  },
+  takeBack: tryAgain,
+  restore: giveAll,
+};
+
+export function easeReflections(dt: number): void {
+  const { share, wet } = showing;
+  share.target = showing.given >= RAIN_MIRROR.sizes.length || showing.kind === 'clouds' ? 0 : 1;
+  if (wet) stepSpring(share, dt);
+  if (wet && (share.target > 0 || share.value > RAIN_MIRROR.faintest)) return;
+  share.value = share.target;
+  share.velocity = 0;
+}
+
+function standsIn(scene: Scene, floor: ReflectedFloor | undefined): floor is ReflectedFloor {
+  return floor !== undefined && floor.root.visible && floor.root.parent === scene;
+}
+
+function hasClouds(floor: ReflectedFloor | undefined): boolean {
+  return floor?.clouds !== undefined && floor.clouds.parent !== null;
+}
+
+export function mirrorSight(scene: Scene): MirrorSight | undefined {
+  const floor: ReflectedFloor | undefined = floors.get(scene);
+  return standsIn(scene, floor) && showing.share.value > RAIN_MIRROR.faintest ? { level: floor.height, unseen: RAIN_MIRROR.unreflectedLayer } : undefined;
+}
 
 export function reflectFloor(scene: Scene, floor: ReflectedFloor, wet: number): () => void {
   clearRainSteps();
+  tryAgain();
   if (wet <= PUDDLES.wetFrom) floors.delete(scene);
   else floors.set(scene, floor);
   return (): void => {
@@ -45,6 +119,7 @@ interface RainMirrorUniforms {
   readonly uRainLens: IUniform<Matrix4>;
   readonly uRainLevel: IUniform<number>;
   readonly uRainOn: IUniform<number>;
+  readonly uRainShow: IUniform<number>;
   readonly uRainFall: IUniform<number>;
 }
 
@@ -53,6 +128,7 @@ export const RAIN_MIRROR_UNIFORMS: RainMirrorUniforms = {
   uRainLens: { value: new Matrix4() },
   uRainLevel: { value: 0 },
   uRainOn: { value: 0 },
+  uRainShow: { value: 0 },
   uRainFall: { value: 0 },
 };
 
@@ -70,7 +146,12 @@ export interface MirrorRenderer {
   getClearAlpha(): number;
   setClearColor(color: Color, alpha: number): void;
   setRenderTarget(target: WebGLRenderTarget): void;
-  render(scene: Scene, camera: Camera): void;
+  render(scene: Object3D, camera: Camera): void;
+}
+
+function mirrored(pixels: number, whole: boolean): number {
+  const size: number = whole ? RAIN_MIRROR.sizes[Math.min(showing.given, RAIN_MIRROR.sizes.length - 1)] ?? 1 : RAIN_MIRROR.cloudSize;
+  return Math.max(1, Math.round(pixels * size));
 }
 
 export function createRainMirror(samples: number): RainMirror {
@@ -123,7 +204,19 @@ export function createRainMirror(samples: number): RainMirror {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     return true;
   };
-  const reflect = (renderer: MirrorRenderer, scene: Scene, floor: ReflectedFloor, into: WebGLRenderTarget): void => {
+  const reflectClouds = (renderer: MirrorRenderer, { clouds }: ReflectedFloor, into: WebGLRenderTarget): void => {
+    if (clouds === undefined) return;
+    try {
+      clouds.visible = true;
+      target.setSize(mirrored(into.width, false), mirrored(into.height, false));
+      renderer.setRenderTarget(target);
+      renderer.render(clouds, camera);
+    } finally {
+      clouds.visible = false;
+      renderer.setRenderTarget(into);
+    }
+  };
+  const reflect = (renderer: MirrorRenderer, scene: Scene, floor: ReflectedFloor, into: WebGLRenderTarget, show: number): void => {
     const background: Scene['background'] = scene.background;
     const alpha: number = renderer.getClearAlpha();
     renderer.getClearColor(held);
@@ -134,15 +227,17 @@ export function createRainMirror(samples: number): RainMirror {
         object.visible = false;
       }
       if (floor.clouds !== undefined) floor.clouds.visible = true;
+      floor.cover?.lay(1 - show);
       scene.background = null;
       renderer.setClearColor(empty, 0);
-      target.setSize(into.width, into.height);
+      target.setSize(mirrored(into.width, true), mirrored(into.height, true));
       renderer.setRenderTarget(target);
       drawReflectedCells(scene, camera, (): void => renderer.render(scene, camera));
     } finally {
       for (const object of hidden) object.visible = true;
       hidden.length = 0;
       if (floor.clouds !== undefined) floor.clouds.visible = false;
+      floor.cover?.lay(0);
       scene.background = background;
       renderer.setClearColor(held, alpha);
       renderer.setRenderTarget(into);
@@ -150,8 +245,22 @@ export function createRainMirror(samples: number): RainMirror {
   };
   const reset = (): void => {
     uniforms.uRainOn.value = 0;
+    uniforms.uRainShow.value = 0;
     uniforms.uRainMirror.value = null;
     uniforms.uRainFall.value = 0;
+  };
+  const soak = (floor: ReflectedFloor): void => {
+    uniforms.uRainLevel.value = floor.height;
+    uniforms.uRainFall.value = floor.rain;
+    uniforms.uRainOn.value = 1;
+  };
+  const drawPlain = (renderer: MirrorRenderer, scene: Scene, viewer: Camera): void => {
+    reuseFor = null;
+    try {
+      renderer.render(scene, viewer);
+    } finally {
+      reset();
+    }
   };
   return {
     camera,
@@ -160,19 +269,32 @@ export function createRainMirror(samples: number): RainMirror {
     draw(renderer: MirrorRenderer, scene: Scene, viewer: Camera, into: WebGLRenderTarget, mobileStep: number = 0): void {
       reset();
       const floor: ReflectedFloor | undefined = floors.get(scene);
-      if (floor === undefined) target.setSize(1, 1);
-      if (floor === undefined || !floor.root.visible || floor.root.parent !== scene || !(viewer instanceof PerspectiveCamera) || isDryRun(renderer) || !aim(viewer, floor.height)) {
-        reuseFor = null;
-        renderer.render(scene, viewer);
+      const show: number = Math.min(1, showing.share.value);
+      const whole: boolean = show > RAIN_MIRROR.faintest;
+      const clouded: boolean = hasClouds(floor);
+      if (floor === undefined || !(whole || clouded)) target.setSize(1, 1);
+      if (isDryRun(renderer)) {
+        drawPlain(renderer, scene, viewer);
+        return;
+      }
+      showing.wet = standsIn(scene, floor);
+      if (!standsIn(scene, floor)) {
+        drawPlain(renderer, scene, viewer);
+        return;
+      }
+      if (!(whole || clouded) || !(viewer instanceof PerspectiveCamera) || !aim(viewer, floor.height)) {
+        soak(floor);
+        drawPlain(renderer, scene, viewer);
         return;
       }
       const reuse: boolean = mobileStep > 0 && mobileStep < RAIN_MIRROR.reuseSeconds && reuseFor === floor.root.id && reflectedHeight === floor.height
-        && target.width === into.width && target.height === into.height && mask === camera.layers.mask
+        && target.width === mirrored(into.width, whole) && target.height === mirrored(into.height, whole) && mask === camera.layers.mask
         && from.distanceToSquared(camera.position) <= RAIN_MIRROR.reuseDistance ** 2 && Math.abs(turn.dot(camera.quaternion)) >= RAIN_MIRROR.reuseTurn;
       reuseFor = null;
       if (!reuse) {
         main.setFromProjectionMatrix(lens.multiplyMatrices(viewer.projectionMatrix, viewer.matrixWorldInverse), viewer.coordinateSystem, viewer.reversedDepth);
-        drawReflectedProps(scene, main, (): void => reflect(renderer, scene, floor, into));
+        if (whole) drawReflectedProps(scene, main, (): void => reflect(renderer, scene, floor, into, show));
+        else reflectClouds(renderer, floor, into);
         lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         from.copy(camera.position);
         turn.copy(camera.quaternion);
@@ -180,17 +302,18 @@ export function createRainMirror(samples: number): RainMirror {
         reflectedHeight = floor.height;
         if (mobileStep > 0) reuseFor = floor.root.id;
       }
+      soak(floor);
       uniforms.uRainLens.value.copy(lens);
-      uniforms.uRainLevel.value = floor.height;
-      uniforms.uRainFall.value = floor.rain;
       uniforms.uRainMirror.value = target.texture;
-      uniforms.uRainOn.value = 1;
+      uniforms.uRainShow.value = clouded ? 1 : show;
       const { autoUpdate, needsUpdate } = renderer.shadowMap;
       const { matrixWorldAutoUpdate } = scene;
       try {
-        if (!reuse) scene.matrixWorldAutoUpdate = false;
-        renderer.shadowMap.autoUpdate = false;
-        renderer.shadowMap.needsUpdate = false;
+        if (whole) {
+          if (!reuse) scene.matrixWorldAutoUpdate = false;
+          renderer.shadowMap.autoUpdate = false;
+          renderer.shadowMap.needsUpdate = false;
+        }
         renderer.render(scene, viewer);
       } finally {
         scene.matrixWorldAutoUpdate = matrixWorldAutoUpdate;

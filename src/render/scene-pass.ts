@@ -4,10 +4,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { renderBudget } from '../mobile/quality.ts';
+import { isDryRun } from '../three-kit/dry-draw.ts';
+import { drawWithoutDepth } from '../three-kit/without-depth.ts';
 import { frameGuardPass } from './frame-guard.ts';
 import type { GroundDecalPass } from './ground-decal.ts';
-import { groundDecalPass } from './ground-decal.ts';
-import { createRainMirror, type RainMirror } from './rain-mirror.ts';
+import { groundDecalPass, groundDecalsIn } from './ground-decal.ts';
+import { createRainMirror, easeReflections, type RainMirror } from './rain-mirror.ts';
 import { drawPosedSkins } from './skin-sight.ts';
 
 export interface ScenePass {
@@ -29,7 +31,7 @@ export function singleSampleAntialias(): ShaderPass {
   return pass;
 }
 
-export function scenePass(scene: Scene, camera: Camera, samples: number, guarded: boolean): ScenePass {
+export function scenePass(scene: Scene, camera: Camera, samples: number, guarded: boolean, handOn: (picture: WebGLRenderTarget) => void): ScenePass {
   const target: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples, depthTexture: new DepthTexture(1, 1) });
   const decals: GroundDecalPass = groundDecalPass();
   const mirror: RainMirror = createRainMirror(samples);
@@ -43,11 +45,14 @@ export function scenePass(scene: Scene, camera: Camera, samples: number, guarded
   };
   pass.render = (renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, _readBuffer: WebGLRenderTarget, deltaTime: number, maskActive: boolean): void => {
     renderer.setRenderTarget(target);
+    if (!isDryRun(renderer)) easeReflections(deltaTime);
     const pace: boolean = renderBudget().name === 'mobile' && !renderer.shadowMap.enabled;
     if (pace) drawPosedSkins((): void => mirror.draw(renderer, scene, camera, target, deltaTime));
     else mirror.draw(renderer, scene, camera, target);
-    resolve(renderer, writeBuffer, target, deltaTime, maskActive);
-    if (target.depthTexture !== null) decals.draw(renderer, scene, camera, writeBuffer, target.depthTexture);
+    pass.needsSwap = guarded || (samples > 0 && (isDryRun(renderer) || groundDecalsIn(scene).length > 0));
+    if (pass.needsSwap) resolve(renderer, writeBuffer, target, deltaTime, maskActive);
+    else handOn(target);
+    if (target.depthTexture !== null) decals.draw(renderer, scene, camera, pass.needsSwap ? writeBuffer : target, target.depthTexture, pass.needsSwap ? undefined : drawWithoutDepth);
   };
   pass.dispose = (): void => {
     release();

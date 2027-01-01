@@ -3,6 +3,8 @@ import { BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, Li
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ShoreGroundDef, ShorePath, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import { withoutMetal } from '../three-kit/no-metal.ts';
+import { packLamps } from '../three-kit/packed-lamps.ts';
 import type { SeaRuins } from './ruin-tide.ts';
 import { createSeaRuins } from './ruin-tide.ts';
 import type { FindLight } from './shore-find.ts';
@@ -13,6 +15,8 @@ import { createShoreShade } from './shore-shade.ts';
 import type { ShoreShade } from './shore-shade.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
 import type { ShoreGroundParts } from './shore-ground-shader.ts';
+import type { LaidPicture, ShoreLevels } from './shore-levels.ts';
+import { createShoreLevels } from './shore-levels.ts';
 import { SHORE_SOLID_FROM } from './shore-sea-shader.ts';
 import { surfaceMaterial } from './surfaces.ts';
 
@@ -285,6 +289,11 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   const shade: ShoreShade = createShoreShade(phone);
   const mirror: ShoreMirror = createShoreMirror(phone);
   const length: number = path?.length ?? 0;
+  const laid: readonly GroundMaps[] = [sand, pebbles, shelf, road];
+  const levels: ShoreLevels = createShoreLevels(
+    laid.map(({ def, colour }: GroundMaps): LaidPicture => ({ texture: colour, metres: def.metres })),
+    laid.map(({ def, normal }: GroundMaps): LaidPicture => ({ texture: normal, metres: def.metres })),
+  );
   const uniforms: Record<string, IUniform> = {
     uShoreNoise: { value: noise },
     uSandColor: { value: sand.colour },
@@ -296,6 +305,8 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uRoadColor: { value: road.colour },
     uRoadNormal: { value: road.normal },
     uShoreTile: { value: new Vector4(1 / sand.def.metres, 1 / pebbles.def.metres, 1 / shelf.def.metres, 1 / road.def.metres) },
+    uColourLevel: levels.colour,
+    uBumpLevel: levels.bump,
     uSandTint: { value: new Color(sand.def.tint) },
     uPebbleTint: { value: new Color(pebbles.def.tint) },
     uShelfTint: { value: new Color(shelf.def.tint) },
@@ -325,8 +336,10 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchShoreGround(shader, parts);
+    packLamps(shader);
   };
   material.customProgramCacheKey = (): string => SHORE_GROUND.name;
+  withoutMetal(material);
   const { land, edge: rim }: GroundParts = splitGround(shoreGroundGeometry(room), SHORE_SOLID_FROM);
   const mesh: Mesh = new Mesh(land, material);
   const edge: Mesh = new Mesh(rim, material);
@@ -356,6 +369,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     },
     update(now: number): void {
       time.value = now;
+      levels.refresh();
     },
     dispose(): void {
       mesh.removeFromParent();

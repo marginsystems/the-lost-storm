@@ -161,12 +161,16 @@ export const VISITOR_SHADE: string = [
   '}',
 ].join('\n');
 
+export function frontSkinOnly(ghost: GhostUniforms | VisitorFade | null): boolean {
+  return ghost !== null && !('visitor' in ghost) && ghost.mix.value > 0;
+}
+
 export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: GhostUniforms | VisitorFade): void {
   material.transparent = true;
   material.forceSinglePass = true;
   material.depthWrite = true;
   const visitor = 'visitor' in ghost;
-  if (!visitor && ghost.mix.value > 0 && isBareSkin(material.name)) material.side = FrontSide;
+  if (frontSkinOnly(ghost) && isBareSkin(material.name)) material.side = FrontSide;
   const temperature = registerSteel(material);
   const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {

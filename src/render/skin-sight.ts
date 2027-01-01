@@ -175,6 +175,10 @@ export function cullCrowdSkins(root: Object3D): void {
   });
 }
 
+export function cullAlike(part: Object3D, known: Object3D): void {
+  if (crowd.has(known)) cullCrowdSkins(part);
+}
+
 export function drawPosedSkins(draw: () => void): void {
   if (remaining !== null) {
     draw();

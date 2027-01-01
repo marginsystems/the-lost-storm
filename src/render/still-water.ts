@@ -5,7 +5,7 @@ import { glsl } from './glsl.ts';
 import { GROUND_FILM } from './ground-film.ts';
 import { HERO_GLINT } from './hero-glint.ts';
 import type { WaterMirror, WaterMotion } from './water-surface.ts';
-import { waterMirror, waterSlope } from './water-surface.ts';
+import { STILL_LAID, waterMirror, waterSlope } from './water-surface.ts';
 import { groundEdgeReach } from './wet-ground.ts';
 
 type Rgb = readonly [number, number, number];
@@ -224,7 +224,7 @@ export function stillShine(): string {
     'if ( stillCover > 0.0 ) {',
     ...waterMirror({ water: 'still', noise: 'groundFbm', place: 'vGroundXZ', slope: 'stillSlope', inside: 'stillShape' }, STILL_MIRROR),
     `stillMirror *= mix( ${glsl(STILL_GRAZE.least)}, 1.0, smoothstep( ${glsl(STILL_GRAZE.from)}, ${glsl(STILL_GRAZE.to)}, 1.0 - dot( normal, normalize( vViewPosition ) ) ) );`,
-    'outgoingLight += stillMirror * stillCover;',
+    STILL_LAID,
     '}',
     STILL_ANCHOR,
   ].join('\n');

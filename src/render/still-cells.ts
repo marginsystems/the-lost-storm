@@ -1,17 +1,12 @@
-import type { BufferGeometry, Camera, DirectionalLight, Object3D, Plane, Scene } from 'three';
+import type { BufferGeometry, Camera, DirectionalLight, Object3D, Scene } from 'three';
 import { Frustum, Group, InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from 'three';
-import { shadowReaches } from '../three-kit/seen-shadows.ts';
+import type { InstanceSight, MirrorSight } from '../three-kit/seen-instances.ts';
+import { joinsAlike, lookKey, SeenInstances, sightReaches } from '../three-kit/seen-instances.ts';
 import { StillGroup } from '../three-kit/still-group.ts';
 import { propCell } from './prop-cells.ts';
 import { sceneOf } from './scene-hooks.ts';
 
 export const STILL_CELLS = { widest: 30 } as const;
-
-export interface CellSight {
-  readonly view: readonly Plane[];
-  readonly shade: readonly Plane[] | null;
-  readonly along: Vector3;
-}
 
 const UNMOVED: Vector3 = new Vector3();
 
@@ -55,6 +50,7 @@ function reachOf(object: Object3D): Sphere | null {
 
 export class StillCells extends StillGroup {
   private readonly cells: Map<string, StillCell> = new Map<string, StillCell>();
+  private readonly alike: Map<string, SeenInstances> = new Map<string, SeenInstances>();
   private readonly held: InstancedMesh[] = [];
   private scope: 'all' | 'view' | 'shadows' = 'all';
 
@@ -63,22 +59,28 @@ export class StillCells extends StillGroup {
     built.add(this);
   }
 
-  hold(object: Object3D): void {
-    if (isBatch(object)) this.held.push(object);
+  hold(object: Object3D): Object3D {
+    if (isBatch(object)) {
+      this.held.push(object);
+      if (joinsAlike(object)) return this.join(object);
+    }
     const reach: Sphere | null = reachOf(object);
     if (reach === null) {
       this.add(object);
-      return;
+      return object;
     }
     const cell: StillCell = this.cellAt(propCell(reach.center.x, reach.center.z));
     cell.reach.union(reach);
     cell.add(object);
     this.loosen();
+    return object;
   }
 
-  narrow({ view, shade, along }: CellSight): void {
-    this.scope = shade === null ? 'view' : 'shadows';
-    for (const cell of this.cells.values()) cell.visible = shadowReaches(cell.reach, UNMOVED, view) || (shade !== null && shadowReaches(cell.reach, along, shade));
+  narrow(sight: InstanceSight): void {
+    const straight: InstanceSight = { ...sight, mirror: undefined };
+    this.scope = sight.shade === null ? 'view' : 'shadows';
+    for (const cell of this.cells.values()) cell.visible = sightReaches(cell.reach, straight);
+    for (const mesh of this.alike.values()) mesh.narrow(sight);
   }
 
   reflect(scene: Scene, mirror: Frustum, changed: MirrorChanges): void {
@@ -95,12 +97,27 @@ export class StillCells extends StillGroup {
   widen(): void {
     this.scope = 'all';
     for (const cell of this.cells.values()) cell.visible = true;
+    for (const mesh of this.alike.values()) mesh.widen();
   }
 
   override dispose(): void {
     built.delete(this);
-    for (const mesh of this.held) mesh.dispose();
+    for (const mesh of [...this.held, ...this.alike.values()]) mesh.dispose();
     super.dispose();
+  }
+
+  private join(mesh: InstancedMesh): SeenInstances {
+    mesh.updateMatrixWorld(true);
+    const key: string = lookKey(mesh);
+    const known: SeenInstances | undefined = this.alike.get(key);
+    if (known !== undefined) {
+      known.gather(mesh);
+      return known;
+    }
+    const fresh: SeenInstances = new SeenInstances(mesh);
+    this.alike.set(key, fresh);
+    this.add(fresh);
+    return fresh;
   }
 
   private cellAt(key: string): StillCell {
@@ -122,6 +139,7 @@ export function stillCellsIn(parent: Group): StillCells {
 const lens: Matrix4 = new Matrix4();
 const view: Frustum = new Frustum();
 const along: Vector3 = new Vector3();
+const ahead: Vector3 = new Vector3();
 const reflected: Frustum = new Frustum();
 
 export function drawReflectedCells(scene: Scene, camera: Camera, draw: () => void): void {
@@ -136,20 +154,21 @@ export function drawReflectedCells(scene: Scene, camera: Camera, draw: () => voi
   }
 }
 
-function sightOf(viewer: Camera, light: DirectionalLight): CellSight {
+function sightOf(viewer: Camera, light: DirectionalLight, mirror: MirrorSight | undefined): InstanceSight {
   viewer.updateMatrixWorld();
+  viewer.getWorldDirection(ahead);
   view.setFromProjectionMatrix(lens.multiplyMatrices(viewer.projectionMatrix, viewer.matrixWorldInverse), viewer.coordinateSystem, viewer.reversedDepth);
-  if (!light.castShadow) return { view: view.planes, shade: null, along: UNMOVED };
+  if (!light.castShadow) return { view: view.planes, shade: null, along: UNMOVED, ahead, mirror };
   light.updateMatrixWorld();
   light.target.updateMatrixWorld();
   light.shadow.updateMatrices(light);
   light.shadow.camera.getWorldDirection(along);
-  return { view: view.planes, shade: [...view.planes, ...light.shadow.getFrustum().planes], along };
+  return { view: view.planes, shade: [...view.planes, ...light.shadow.getFrustum().planes], along, ahead, mirror };
 }
 
-export function drawSeenCells(viewer: Camera, light: DirectionalLight, draw: () => void): void {
-  const sight: CellSight = sightOf(viewer, light);
-  for (const cells of built) cells.narrow(sight);
+export function drawSeenCells(viewer: Camera, light: DirectionalLight, draw: () => void, mirror?: MirrorSight): void {
+  const sight: InstanceSight = sightOf(viewer, light, mirror);
+  for (const cells of built) if (sceneOf(cells) !== null) cells.narrow(sight);
   try {
     draw();
   } finally {

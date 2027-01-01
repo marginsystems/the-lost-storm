@@ -1,6 +1,7 @@
 import bakes from '../../data/light-bakes.json' with { type: 'json' };
 import type { IUniform, MeshStandardMaterial, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, TextureLoader, Vector4 } from 'three';
+import { packLamps } from '../three-kit/packed-lamps.ts';
 import { ZONE_BAKE, zoneBakePath } from './zone-bake-scene.ts';
 import { zoneDirectionPath } from './zone-light-direction.ts';
 import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
@@ -8,6 +9,7 @@ import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
 import { SHAFT_UNIFORMS } from './causeway.ts';
 import { MOVING_SHAFT_LIGHT, SHAFT_HEAD, shadowShafts } from './causeway-shader.ts';
+import { LIT_PLACE } from './lit-place.ts';
 import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_SHADE, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
 
 export const ZONE_LIGHT = {
@@ -20,7 +22,6 @@ export const ZONE_LIGHT = {
   poolCeiling: 0.98,
   leanFloor: 0.3,
   leanCeiling: 2,
-  vertexAnchor: '#include <fog_vertex>',
   fragmentAnchor: 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
 } as const;
 
@@ -53,21 +54,7 @@ export const ZONE_LIGHT_UNIFORMS: ZoneLightUniforms = {
   uZoneLightAimOn: { value: 0 },
 };
 
-const VERTEX_HEAD: string = 'varying vec3 vZoneLightWorld;';
-
-const VERTEX_BODY: string = [
-  'vec4 zoneLightPoint = vec4( transformed, 1.0 );',
-  '#ifdef USE_BATCHING',
-  '  zoneLightPoint = batchingMatrix * zoneLightPoint;',
-  '#endif',
-  '#ifdef USE_INSTANCING',
-  '  zoneLightPoint = instanceMatrix * zoneLightPoint;',
-  '#endif',
-  'vZoneLightWorld = ( modelMatrix * zoneLightPoint ).xyz;',
-].join('\n');
-
 const FRAGMENT_HEAD: string = [
-  'varying vec3 vZoneLightWorld;',
   'uniform sampler2D uZoneLightMap;',
   'uniform vec4 uZoneLightArea;',
   'uniform vec4 uZoneLightGains;',
@@ -76,10 +63,13 @@ const FRAGMENT_HEAD: string = [
   'uniform float uZoneLightAimOn;',
 ].join('\n');
 
+export const ZONE_LIGHT_PLACE: string = `vec3 zoneLightWorld = ${LIT_PLACE};`;
+
 const FRAGMENT_BODY: string = [
+  ZONE_LIGHT_PLACE,
   `float ${SKILL_LIGHT_SHADE} = 1.0;`,
   'if ( uZoneLightOn > 0.0 ) {',
-  '  vec2 zoneLightUv = ( vZoneLightWorld.xz - uZoneLightArea.xy ) * uZoneLightArea.zw;',
+  '  vec2 zoneLightUv = ( zoneLightWorld.xz - uZoneLightArea.xy ) * uZoneLightArea.zw;',
   '  vec2 zoneLightEdge = min( zoneLightUv, 1.0 - zoneLightUv ) / ( uZoneLightArea.zw * float( ' + ZONE_LIGHT.edgeTexels.toFixed(1) + ' ) * ' + ZONE_BAKE.texel.toFixed(2) + ' );',
   '  float zoneLightWeight = clamp( min( zoneLightEdge.x, zoneLightEdge.y ), 0.0, 1.0 ) * uZoneLightOn;',
   '  if ( zoneLightWeight > 0.0 ) {',
@@ -103,11 +93,10 @@ const FRAGMENT_BODY: string = [
   '}',
 ].join('\n');
 
-export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>): void {
+export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>): void {
   Object.assign(shader.uniforms, ZONE_LIGHT_UNIFORMS, SKILL_LIGHT_UNIFORMS);
   const landscape: boolean = shader.uniforms['uShaftCount'] === SHAFT_UNIFORMS.uShaftCount;
   if (!landscape) Object.assign(shader.uniforms, SHAFT_UNIFORMS);
-  shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.vertexAnchor, `${ZONE_LIGHT.vertexAnchor}\n${VERTEX_BODY}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${FRAGMENT_HEAD}\n${landscape ? '' : SHAFT_HEAD}\n${SKILL_LIGHT_FRAGMENT_HEAD}\nvoid main() {`)
     .replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${landscape ? '' : MOVING_SHAFT_LIGHT}\n${SKILL_LIGHT_FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
@@ -124,6 +113,7 @@ export function patchZoneLightMaterial(material: MeshStandardMaterial): MeshStan
   const key: string = baseKey === '' ? ZONE_LIGHT.programKey : `${baseKey}|${ZONE_LIGHT.programKey}`;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
+    packLamps(shader);
     patchZoneLightShader(shader);
   };
   material.customProgramCacheKey = (): string => key;

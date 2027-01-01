@@ -12,6 +12,14 @@ export type Quality = (typeof QUALITIES)[number];
 export const SETTINGS_SECTIONS = ['graphics', 'sound', 'controls', 'loot', 'privacy'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
+export type MistQuality = 'light' | 'full';
+
+export type BodyDetail = 'lean' | 'full';
+
+export type BodyDraws = 'pieces' | 'joined';
+
+export type Reflections = 'clouds' | 'world';
+
 export interface GraphicsPreset {
   readonly pixelRatioCap: number;
   readonly samples: number;
@@ -20,12 +28,16 @@ export interface GraphicsPreset {
   readonly bloom: boolean;
   readonly lights: number;
   readonly effectsDensity: number;
+  readonly mist: MistQuality;
+  readonly bystanders: BodyDetail;
+  readonly bodies: BodyDraws;
+  readonly reflections: Reflections;
 }
 
 export const PRESETS: Readonly<Record<Quality, GraphicsPreset>> = {
-  low: { pixelRatioCap: 1, samples: 0, shadows: false, shadowSize: 1024, bloom: false, lights: 2, effectsDensity: 0.35 },
-  medium: { pixelRatioCap: 1.25, samples: 0, shadows: true, shadowSize: 1024, bloom: true, lights: 4, effectsDensity: 0.7 },
-  high: { pixelRatioCap: 1.5, samples: 4, shadows: true, shadowSize: 2048, bloom: true, lights: 6, effectsDensity: 1 },
+  low: { pixelRatioCap: 1, samples: 0, shadows: false, shadowSize: 1024, bloom: false, lights: 2, effectsDensity: 0.35, mist: 'light', bystanders: 'lean', bodies: 'joined', reflections: 'clouds' },
+  medium: { pixelRatioCap: 1.25, samples: 0, shadows: true, shadowSize: 1024, bloom: true, lights: 4, effectsDensity: 0.7, mist: 'full', bystanders: 'lean', bodies: 'pieces', reflections: 'clouds' },
+  high: { pixelRatioCap: 1.5, samples: 4, shadows: true, shadowSize: 2048, bloom: true, lights: 6, effectsDensity: 1, mist: 'full', bystanders: 'full', bodies: 'pieces', reflections: 'world' },
 };
 
 export interface GraphicsSettings {

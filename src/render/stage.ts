@@ -9,7 +9,7 @@ import { DEFAULT_HERO_LIGHT } from '../../sim/content/parse-weather.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { SkyFlash } from './weather.ts';
-import type { GraphicsPreset } from '../settings/settings.ts';
+import type { BodyDraws, GraphicsPreset } from '../settings/settings.ts';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
@@ -20,16 +20,18 @@ import { RIM_LIGHT } from './character-loader.ts';
 import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
+import { drawBystanders } from './body-detail.ts';
+import { bodiesFor, bodyDraws, drawBodies } from './joined-body.ts';
 import { leanBodyShadows } from './body-shadow.ts';
 import { castBodyShadows } from './caster-fit.ts';
-import { RAIN_MIRROR } from './rain-mirror.ts';
+import { drawReflections, mirrorSight, RAIN_MIRROR } from './rain-mirror.ts';
 import { setLampCamera } from './zone-light-slots.ts';
 import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms } from './grade.ts';
 import type { Haze } from './haze.ts';
 import { createHaze } from './haze.ts';
-import { HERO_LIGHT_AT } from './hero-glint.ts';
+import { dullGlintOf } from './hero-glint.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import type { Timers } from '../backend/backend.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
@@ -38,6 +40,8 @@ import { compileWithShadows } from './shadow-warm.ts';
 import { resetWarmupCaches, unsorted } from './warm-up.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
+import { installLitLampsFirst } from '../three-kit/lit-lamps-first.ts';
+import { installPackedLamps } from '../three-kit/packed-lamps.ts';
 import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
@@ -48,6 +52,7 @@ import type { ProgramsLeft } from '../three-kit/program-prime.ts';
 import type { DrawnPrograms } from '../three-kit/drawn-programs.ts';
 import { createDrawnPrograms } from '../three-kit/drawn-programs.ts';
 import { primeNextProgram, primeReadyPrograms, programsLeft } from '../three-kit/program-prime.ts';
+import { checkShaders } from '../three-kit/shader-checks.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
@@ -128,6 +133,8 @@ export function installTone(): void {
 installTone();
 installDarkLightSkip();
 installPointLightLoop();
+installLitLampsFirst();
+installPackedLamps();
 installSafeNormals();
 
 export function rimFor(ambience: ZoneAmbience): Color {
@@ -190,10 +197,26 @@ function startInto<T>(renderer: WebGLRenderer, target: WebGLRenderTarget | null,
   }
 }
 
+function stormLight(casts: boolean): DirectionalLight {
+  const storm: DirectionalLight = new DirectionalLight(0xffffff, 0);
+  storm.castShadow = casts;
+  storm.shadow.camera.left = -STAGE.shadowExtent;
+  storm.shadow.camera.right = STAGE.shadowExtent;
+  storm.shadow.camera.top = STAGE.shadowExtent;
+  storm.shadow.camera.bottom = -STAGE.shadowExtent;
+  storm.shadow.camera.near = 1;
+  storm.shadow.camera.far = STAGE.shadowFar;
+  storm.shadow.bias = -0.0006;
+  storm.shadow.normalBias = 0.04;
+  storm.shadow.radius = STAGE.shadowSoftness;
+  return storm;
+}
+
 export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, startup: Display = AUTO_DISPLAY): Stage {
   let tier: QualityTier = initial;
   const timers: Timers = createBrowserTimers();
   const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  checkShaders(renderer, import.meta.env.DEV);
   canvas.addEventListener('webglcontextrestored', resetWarmupCaches);
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
@@ -231,7 +254,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   scene.fog = fog;
   steadyShadows.watch(scene, (): boolean => renderer.shadowMap.enabled);
   let pixelRatioCap: number = tier.maxPixelRatio;
-  let preset: GraphicsPreset = { pixelRatioCap: tier.maxPixelRatio, shadows: true, samples: STAGE.samples, shadowSize: STAGE.shadowSize, bloom: true, lights: tier.zoneLights, effectsDensity: 1 };
+  let preset: GraphicsPreset = { pixelRatioCap: tier.maxPixelRatio, shadows: true, samples: STAGE.samples, shadowSize: STAGE.shadowSize, bloom: true, lights: tier.zoneLights, effectsDensity: 1, mist: 'full', bystanders: 'full', bodies: 'pieces', reflections: 'world' };
   let skyIntensity: number = 0;
   let keyIntensity: number = 0;
   let fogNear: number = 1;
@@ -250,17 +273,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   const sky: HemisphereLight = new HemisphereLight(0xffffff, 0x000000, 0);
   scene.add(sky);
 
-  const storm: DirectionalLight = new DirectionalLight(0xffffff, 0);
-  storm.castShadow = tier.shadows;
-  storm.shadow.camera.left = -STAGE.shadowExtent;
-  storm.shadow.camera.right = STAGE.shadowExtent;
-  storm.shadow.camera.top = STAGE.shadowExtent;
-  storm.shadow.camera.bottom = -STAGE.shadowExtent;
-  storm.shadow.camera.near = 1;
-  storm.shadow.camera.far = STAGE.shadowFar;
-  storm.shadow.bias = -0.0006;
-  storm.shadow.normalBias = 0.04;
-  storm.shadow.radius = STAGE.shadowSoftness;
+  const storm: DirectionalLight = stormLight(tier.shadows);
   const seen: SeenShadows = seenShadows(storm);
   const casters: ShadowOnly = shadowOnly(renderer.shadowMap, unseenMaterial());
   scene.add(storm);
@@ -342,6 +355,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     renderer.shadowMap.enabled = shadows;
     storm.castShadow = shadows;
     castBodyShadows(shadows);
+    drawBystanders(preset.bystanders);
+    drawBodies(bodiesFor(preset.bodies, look.samples));
+    drawReflections(preset.reflections);
     leanBodyShadows(shadows ? null : { x: STAGE.stormOffsetX, z: STAGE.stormOffsetZ });
     if (storm.shadow.mapSize.x !== shadowSize) {
       storm.shadow.map?.dispose();
@@ -423,7 +439,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       hero.intensity = Math.max(0, heroStrength.value);
       hero.distance = Math.max(0, heroRadius.value);
       hero.position.set(x + STAGE.heroToward * Math.SQRT1_2, floor + heroHeight.value, z + STAGE.heroToward * Math.SQRT1_2);
-      HERO_LIGHT_AT.value.copy(hero.position);
+      dullGlintOf(hero);
       heroAt.set(x, z);
       heroFloor = floor;
       haze.follow(x, z, floor);
@@ -471,8 +487,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     inLook<T>(next: GraphicsPreset, options: Display, work: () => T): T {
       const mapped: boolean = renderer.shadowMap.enabled;
       const cast: boolean = storm.castShadow;
+      const bodies: BodyDraws = bodyDraws();
       const { shadows, samples }: DrawnLook = lookFor(next, options);
       aheadSamples = samples;
+      drawBodies(bodiesFor(next.bodies, samples));
       renderer.shadowMap.enabled = shadows;
       storm.castShadow = shadows;
       try {
@@ -481,6 +499,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
         aheadSamples = null;
         renderer.shadowMap.enabled = mapped;
         storm.castShadow = cast;
+        drawBodies(bodies);
       }
     },
     compileLook(next: GraphicsPreset, options: Display = AUTO_DISPLAY): Promise<void> {
@@ -542,7 +561,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
             }
           }
         }));
-      });
+      }, mirrorSight(scene));
       quietLamps(renderer, scene);
       if (spareUsed) dropSpare();
       gpu.mark(submit);

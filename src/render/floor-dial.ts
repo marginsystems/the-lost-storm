@@ -7,6 +7,7 @@ import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import type { DialNumeral, DialStroke } from './floor-dial-shader.ts';
 import { DIAL, dialBody, dialHead, dialNormal, dialStrokes } from './floor-dial-shader.ts';
 import { glsl } from './glsl.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { surfaceMaterial } from './surfaces.ts';
 import { wetGround } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -102,6 +103,7 @@ export function createFloorDial(content: Content, zone: ZoneDef): FloorDialView 
   mesh.name = 'floor-dial';
   mesh.receiveShadow = true;
   mesh.renderOrder = FLOOR_DIAL.order;
+  skipRainMirror(mesh);
   return {
     mesh,
     dispose(): void {

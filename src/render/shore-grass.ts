@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, Matr
 import type { ShorePath, ShoreProp, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { PropDef } from '../../sim/content/types.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
+import { packLamps } from '../three-kit/packed-lamps.ts';
 import { glsl } from './glsl.ts';
 import type { ShoreShade } from './shore-shade.ts';
 import { SHORE_GUST_TIME, WIND_GLSL } from './shore-wind.ts';
@@ -235,6 +236,7 @@ export function createShoreGrass(place: GrassPlace, shade: ShoreShade, phone: bo
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchGrass(shader);
+    packLamps(shader);
   };
   material.customProgramCacheKey = (): string => SHORE_GRASS.name;
   const mesh: InstancedMesh = new InstancedMesh(geometry, material, tufts.length);

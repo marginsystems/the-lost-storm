@@ -5,6 +5,7 @@ import { renderBudget, texturePath } from '../mobile/quality.ts';
 import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
 import { browserBitmaps, browserImageLoad, createBitmapTextures } from './bitmap-texture.ts';
+import { withoutMetal } from '../three-kit/no-metal.ts';
 import { assetUrl } from './asset-url.ts';
 import type { SharedImage, SharedImages } from './shared-images.ts';
 import { createSharedImages } from './shared-images.ts';
@@ -152,7 +153,10 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
   });
   if (use !== 'solid') glowingGround(made, wet, def.glow, WATER_SHEETS.has(def.id), paved);
   patchZoneBounceMaterial(made);
-  if (use !== 'solid') patchZoneLightMaterial(made);
+  if (use !== 'solid') {
+    patchZoneLightMaterial(made);
+    withoutMetal(made);
+  }
   if (use === 'feather') made.defines = { ...made.defines, [GROUND_FEATHER.define]: '' };
   if (use === 'overlay' || use === 'bed' || use === 'feather') {
     made.transparent = true;
@@ -212,6 +216,7 @@ export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): Me
   withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing), ...(def.gem === undefined ? {} : { gem: def.gem }) });
   patchZoneBounceMaterial(made);
   if (dressing.patch === true) groundPatchMaterial(made, def);
+  withoutMetal(made);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
   materials.set(key, { surface: def.id, material: made, textures: used });
   return made;
@@ -221,7 +226,7 @@ const ownLooks: WeakMap<MeshStandardMaterial, Map<string, MeshStandardMaterial>>
 
 export function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial): MeshStandardMaterial {
   const look: PropLook | undefined = lookOf(from);
-  return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
+  return withoutMetal(patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look)));
 }
 
 function propFinish(material: MeshStandardMaterial): void {
@@ -254,6 +259,7 @@ export function dressedProp(content: Content, dress: Readonly<Record<string, str
   if (cached !== undefined) return cached;
   const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(material.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) }));
   propFinish(own);
+  withoutMetal(own);
   own.color.multiplyScalar(gainOf(dressing));
   known.set(key, own);
   return own;

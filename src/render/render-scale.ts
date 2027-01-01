@@ -23,6 +23,9 @@ export const RENDER_SCALE = {
   rescueRatio: 0.6,
   rescueOver: 1.4,
   rescueShare: 0.4,
+  tightOver: 1.12,
+  tightShare: 0.5,
+  takeBackAfter: 1800,
   steps: [1, 0.875, 0.75, 0.6875, 0.6, 0.5, 0.4],
 } as const;
 
@@ -32,10 +35,19 @@ export interface FrameSample {
   readonly gpuQueued: number;
 }
 
+export interface SceneRelief {
+  give(): boolean;
+  takeBack(): boolean;
+  restore(): void;
+}
+
+const NOTHING_TO_GIVE: SceneRelief = { give: (): boolean => false, takeBack: (): boolean => false, restore: (): void => undefined };
+
 export interface RenderScale {
   readonly scale: number;
   fit(pixelRatio: number): boolean;
   observe(sample: FrameSample): boolean;
+  hold(): void;
   pace(fps: number | null): void;
 }
 
@@ -57,7 +69,7 @@ export function frameBudgetMs(fps: number | null): number {
   return fps === null || !(fps > 0) ? RENDER_SCALE.budgetMs : Math.max(RENDER_SCALE.budgetMs, 1000 / fps);
 }
 
-export function createRenderScale(pixelRatio: number, fps: number | null = null): RenderScale {
+export function createRenderScale(pixelRatio: number, fps: number | null = null, relief: SceneRelief = NOTHING_TO_GIVE): RenderScale {
   let base: number = pixelRatio;
   let budgetMs: number = frameBudgetMs(fps);
   let steps: readonly number[] = scaleSteps(base);
@@ -73,8 +85,10 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let windowMs: number = 0;
   let deepFrames: number = 0;
   let deepDelays: number = 0;
+  let heavyFrames: number = 0;
   let calmFrames: number = 0;
   let calmMisses: number = 0;
+  let quietFrames: number = 0;
   let raiseNeed: number = RENDER_SCALE.raiseAfter;
   let raisedAt: number = Number.NEGATIVE_INFINITY;
   let raisedTo: number = -1;
@@ -90,8 +104,10 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     windowMs = 0;
     deepFrames = 0;
     deepDelays = 0;
+    heavyFrames = 0;
     calmFrames = 0;
     calmMisses = 0;
+    quietFrames = 0;
   };
 
   return {
@@ -130,6 +146,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       else if (missed && paced && sample.workMs < sample.intervalMs * RENDER_SCALE.gpuWorkShare) latePresentations += 1;
       if (deep) deepFrames += 1;
       if (delayed) deepDelays += 1;
+      if (sample.gpuQueued > 0 || sample.workMs >= budgetMs * RENDER_SCALE.gpuWorkShare) heavyFrames += 1;
       calmFrames += 1;
       if (delayed || (level > sharp ? onGpu : missed)) calmMisses += 1;
       if (windowFrames >= RENDER_SCALE.window) {
@@ -147,13 +164,20 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         const onPace: boolean = paced && meanMs <= budgetMs * RENDER_SCALE.paceTolerance;
         if (onPace && level <= sharp && clear) calmMisses -= latePresentations;
         slowWindows = frequent && !gpuLimited && !onPace ? slowWindows + 1 : 0;
-        const dropping: boolean = (slowWindows >= RENDER_SCALE.presentationWindows || gpuLimited) && level < lowest;
+        const short: boolean = slowWindows >= RENDER_SCALE.presentationWindows || gpuLimited;
+        const tight: boolean = meanMs > budgetMs * RENDER_SCALE.tightOver && heavyFrames / windowFrames >= RENDER_SCALE.tightShare;
+        const dropping: boolean = short && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
+        heavyFrames = 0;
         windowFrames = 0;
         windowMisses = 0;
         latePresentations = 0;
         windowMs = 0;
+        if ((short || tight) && relief.give()) {
+          restart();
+          return false;
+        }
         if (dropping) {
           retryHeld = false;
           const undone: boolean = frame - raisedAt <= RENDER_SCALE.undoneWithin;
@@ -165,7 +189,9 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       }
       const recovering: boolean = clearWindows >= RENDER_SCALE.sharpRecoveryWindows && (raiseNeed === RENDER_SCALE.raiseAfter || retryHeld);
       if (recovering || calmFrames >= raiseNeed) {
-        const raising: boolean = recovering || (calmMisses / calmFrames <= RENDER_SCALE.raiseShare && level > 0);
+        const calm: boolean = calmMisses / calmFrames <= RENDER_SCALE.raiseShare;
+        const raising: boolean = recovering || (calm && level > 0);
+        quietFrames = calm ? quietFrames + calmFrames : 0;
         calmFrames = 0;
         calmMisses = 0;
         if (raising) {
@@ -175,8 +201,12 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
           restart();
           return true;
         }
+        if (quietFrames >= RENDER_SCALE.takeBackAfter && relief.takeBack()) restart();
       }
       return false;
+    },
+    hold(): void {
+      relief.restore();
     },
     pace(next: number | null): void {
       const wanted: number = frameBudgetMs(next);

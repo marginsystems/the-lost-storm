@@ -50,10 +50,11 @@ void test('props without terrain lift default uPropLift to zero so lobby and voi
   assert.equal(LIFT_UNIFORMS.uLiftOn.value, 0);
 });
 
-void test('terrain lift grounding keeps the two-key program cache untouched', (): void => {
-  assert.equal(propLookKey(TRIPLANAR), 'prop-look-triplanar');
+void test('a prop of a lit area shares its program with every other one there, and never with one under a far lamp', (): void => {
+  assert.equal(propLookKey(TRIPLANAR), 'prop-look-triplanar-near');
+  assert.equal(propLookKey({ ...TRIPLANAR, tileMetres: 5, wet: 0, ground: 3 }), propLookKey(TRIPLANAR));
+  assert.equal(propLookKey(OWN_UVS), 'prop-look-near');
   assert.equal(propLookKey(FLAT_STAGE), 'prop-look-triplanar');
-  assert.equal(propLookKey(OWN_UVS), 'prop-look');
 });
 
 void test('a face open to the sky keeps most of its light near the ground, a side keeps the full contact shade', (): void => {

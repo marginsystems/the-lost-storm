@@ -11,6 +11,7 @@ import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { installLinkReady } from '../three-kit/link-ready.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
+import { checkShaders } from '../three-kit/shader-checks.ts';
 import { wearKey } from '../../sim/wear.ts';
 import type { Picture } from '../../sim/pictures.ts';
 import type { PictureView } from '../../sim/content/types.ts';
@@ -375,6 +376,7 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
 
 async function openStudio(pacer: FramePacer): Promise<Studio> {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
+  checkShaders(renderer, import.meta.env.DEV);
   GPU.hold((): void => renderer.forceContextLoss());
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
   if (context instanceof WebGL2RenderingContext) installLinkReady(context);

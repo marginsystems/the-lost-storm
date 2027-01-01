@@ -38,8 +38,7 @@ function fakeLoader(): FakeLoader {
   return loader;
 }
 
-void test('three.js physical shader still has the lines the zone lightmap splices after', (): void => {
-  assert.ok(ShaderLib.physical.vertexShader.includes(ZONE_LIGHT.vertexAnchor));
+void test('three.js physical shader still has the line the zone lightmap splices before', (): void => {
   assert.ok(ShaderLib.physical.fragmentShader.includes(ZONE_LIGHT.fragmentAnchor));
 });
 
@@ -56,7 +55,7 @@ void test('the lightmap splices in once, after the bounce light, so its occlusio
   patchBounceShader(shader, ZONE_BOUNCE_UNIFORMS);
   patchZoneLightShader(shader);
   assert.equal(shader.fragmentShader.split('uniform sampler2D uZoneLightMap;').length, 2);
-  assert.equal(shader.vertexShader.split('vZoneLightWorld = ').length, 2);
+  assert.equal(shader.fragmentShader.split('vec3 zoneLightWorld = ').length, 2);
   assert.ok(shader.fragmentShader.indexOf('uZoneLightGains.x') < shader.fragmentShader.indexOf(ZONE_LIGHT.fragmentAnchor));
   assert.ok(shader.fragmentShader.indexOf('uBounceStrength > ') < shader.fragmentShader.indexOf('uZoneLightGains.x'));
   assert.equal(shader.uniforms['uZoneLightMap'], ZONE_LIGHT_UNIFORMS.uZoneLightMap);

@@ -50,6 +50,8 @@ const FINISH = {
   breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19, insideOut: -0.2,
 } as const;
 
+export const ASH = { share: 'ASH_SHARE', material: 'uPatina.w', skin: FINISH.pallor } as const;
+
 export function ironDye(tint: string): string {
   return `#${new Color(tint).lerp(new Color(FINISH.cinder), FINISH.dye).getHexString()}`;
 }
@@ -69,10 +71,10 @@ if (dot(normal, normalize(vViewPosition)) < ${FINISH.insideOut.toFixed(1)}) norm
   edge *= edge;
 ${INNER_SHADE}
   vec3 paint = max(vec3(0.0), diffuseColor.rgb*${FINISH.contrast} - diffuseColor.rgb*(1.0-diffuseColor.rgb)*${FINISH.taper});
-  if (uPatina.w > 0.0) {
+  if (${ASH.share} > 0.0) {
     float ashValue = dot(paint, vec3(0.30, 0.59, 0.11));
     vec3 ashSkin = vec3(${FINISH.ash.join(', ')}) * mix(ashValue, sqrt(max(ashValue, 0.0)), ${FINISH.relief});
-    paint = mix(paint, ashSkin, uPatina.w);
+    paint = mix(paint, ashSkin, ${ASH.share});
   }
   diffuseColor.rgb = paint * (uPatina.z + uHide.w*detail*(abs(split)-${FINISH.grain})) + uBlood * fissure * uPatina.y;
   roughnessFactor = clamp(roughnessFactor*uHide.y + grain*${FINISH.crease},${FINISH.sheen},1.0);
@@ -91,7 +93,7 @@ const COATED_MARKS: string = marks(`${COAT_SHADE}\n`);
 export function patchEnemyShader(shader: EnemyShader, uniforms: Readonly<Record<string, IUniform>>, coated: boolean = false): void {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 vDread;\n${INNER_VERTEX_DECLARE}\n${coated ? COAT_VERTEX_DECLARE : ''}\nvoid main() {\n${coated ? COAT_VERTEX : 'vDread = position;'}\n${INNER_VERTEX}`);
-  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n${INNER_DECLARE}\n${WOUND_DECLARE}\n${GLOSS_DECLARE}\n${CROWN_DECLARE}\n${coated ? COAT_DECLARE : ''}\nvoid main() {`).replace('#include <normal_fragment_maps>', coated ? COATED_MARKS : MARKS);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n#ifndef ${ASH.share}\n#define ${ASH.share} ${ASH.material}\n#endif\n${INNER_DECLARE}\n${WOUND_DECLARE}\n${GLOSS_DECLARE}\n${CROWN_DECLARE}\n${coated ? COAT_DECLARE : ''}\nvoid main() {`).replace('#include <normal_fragment_maps>', coated ? COATED_MARKS : MARKS);
 }
 
 export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, look: Pick<BodyLook, 'grain' | 'vein'> = PLAIN_LOOK, light?: InnerLight, level: IUniform<number> = { value: INNER_LIGHT.steady }, wounds: IUniform<number> = { value: 0 }, { coat, gloss }: BodySkin = BARE_SKIN): void {

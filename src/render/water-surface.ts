@@ -1,5 +1,7 @@
 import { glsl } from './glsl.ts';
 
+export const STILL_LAID: string = 'outgoingLight += stillMirror * stillCover;';
+
 export interface WaterMotion {
   readonly least: number;
   readonly swellScale: number;

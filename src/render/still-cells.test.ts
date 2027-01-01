@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Object3D } from 'three';
-import { BoxGeometry, DirectionalLight, Frustum, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { BoxGeometry, DirectionalLight, DynamicDrawUsage, Frustum, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { missingLines, threeSource } from '../../test/three-source-support.ts';
 import type { SeenShadows } from '../three-kit/seen-shadows.ts';
 import { SEEN_SHADOWS, seenShadows } from '../three-kit/seen-shadows.ts';
@@ -46,6 +46,12 @@ function batch(places: readonly Vector3[], size: number = 1): InstancedMesh {
   return mesh;
 }
 
+function moving(places: readonly Vector3[], size: number = 1): InstancedMesh {
+  const mesh: InstancedMesh = batch(places, size);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  return mesh;
+}
+
 function lit(light: Vector3, eye: Vector3): Lit {
   const storm: DirectionalLight = new DirectionalLight();
   storm.castShadow = true;
@@ -72,13 +78,13 @@ function viewOf(viewer: PerspectiveCamera): Frustum {
   return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(viewer.projectionMatrix, viewer.matrixWorldInverse));
 }
 
-void test('every batch three would draw for the view or for the shadow map lies in a cell that is shown', (): void => {
+void test('every batch of its own that three would draw for the view or for the shadow map lies in a cell that is shown', (): void => {
   const next: () => number = random(SPREAD.seed);
   const between = (low: number, high: number): number => low + (high - low) * next();
   const { scene, still } = level();
   const batches: readonly InstancedMesh[] = Array.from({ length: SPREAD.batches }, (): InstancedMesh => {
     const at: Vector3 = new Vector3(between(-SPREAD.reach, SPREAD.reach), between(-3, 9), between(-SPREAD.reach, SPREAD.reach));
-    return batch([at, at.clone().add(new Vector3(between(-6, 6), 0, between(-6, 6)))], between(0.3, 5));
+    return moving([at, at.clone().add(new Vector3(between(-6, 6), 0, between(-6, 6)))], between(0.3, 5));
   });
   for (const mesh of batches) still.hold(mesh);
   scene.updateMatrixWorld();
@@ -112,7 +118,7 @@ void test('the margin is wider than half a pixel at the far plane, by which smoo
 void test('without shadows only the view decides', (): void => {
   const { still } = level();
   const { storm, viewer } = above();
-  const upLight: InstancedMesh = batch([new Vector3(STAGE.stormOffsetX, STAGE.stormOffsetY, STAGE.stormOffsetZ)]);
+  const upLight: InstancedMesh = moving([new Vector3(STAGE.stormOffsetX, STAGE.stormOffsetY, STAGE.stormOffsetZ)]);
   still.hold(upLight);
   const seen: boolean[] = [];
   drawSeenCells(viewer, storm, (): void => void seen.push(shown(upLight)));
@@ -125,7 +131,7 @@ void test('without shadows only the view decides', (): void => {
 void test('every cell is visible again after a draw, and after one that failed', (): void => {
   const { still } = level();
   const { storm, viewer } = above();
-  const far: InstancedMesh = batch([new Vector3(300, 0, 300)]);
+  const far: InstancedMesh = moving([new Vector3(300, 0, 300)]);
   still.hold(far);
   drawSeenCells(viewer, storm, (): void => assert.equal(shown(far), false));
   assert.equal(shown(far), true);
@@ -139,8 +145,8 @@ void test('every cell is visible again after a draw, and after one that failed',
 void test('a batch as wide as a level and one that is never culled stay outside the cells', (): void => {
   const { still } = level();
   const { storm, viewer } = above();
-  const wide: InstancedMesh = batch([new Vector3(300, 0, 300), new Vector3(300 + STILL_CELLS.widest * 3, 0, 300)]);
-  const always: InstancedMesh = batch([new Vector3(300, 0, 300)]);
+  const wide: InstancedMesh = moving([new Vector3(300, 0, 300), new Vector3(300 + STILL_CELLS.widest * 3, 0, 300)]);
+  const always: InstancedMesh = moving([new Vector3(300, 0, 300)]);
   always.frustumCulled = false;
   still.hold(wide);
   still.hold(always);
@@ -152,11 +158,11 @@ void test('a batch as wide as a level and one that is never culled stay outside 
 void test('a batch that arrives late widens its cell and is placed by the next update', (): void => {
   const { scene, still } = level();
   const { storm, viewer } = above();
-  const first: InstancedMesh = batch([new Vector3(39, 0, 39)]);
+  const first: InstancedMesh = moving([new Vector3(39, 0, 39)]);
   still.hold(first);
   scene.updateMatrixWorld();
   drawSeenCells(viewer, storm, (): void => assert.equal(shown(first), false));
-  const late: InstancedMesh = batch([new Vector3(2, 0, 2), new Vector3(39, 0, 39)]);
+  const late: InstancedMesh = moving([new Vector3(2, 0, 2), new Vector3(39, 0, 39)]);
   late.position.set(0, 0.5, 0);
   still.hold(late);
   scene.updateMatrixWorld();
@@ -190,13 +196,41 @@ void test('a thing of several parts is held as a whole, wherever its parts stand
 void test('a level that is disposed frees its batches and is no longer looked at', (): void => {
   const { still } = level();
   const { storm, viewer } = above();
-  const far: InstancedMesh = batch([new Vector3(300, 0, 300)]);
+  const far: InstancedMesh = moving([new Vector3(300, 0, 300)]);
   const freed: string[] = [];
   far.addEventListener('dispose', (): void => void freed.push('batch'));
   still.hold(far);
   still.dispose();
   assert.deepEqual(freed, ['batch']);
   drawSeenCells(viewer, storm, (): void => assert.equal(shown(far), true));
+});
+
+void test('batches of one look all over a level are one draw of the pieces in view, and leave the scene themselves', (): void => {
+  const { scene, still } = level();
+  const { storm, viewer } = above();
+  const near: InstancedMesh = batch([new Vector3(0, 0, 0), new Vector3(3, 0, 3)]);
+  const far: InstancedMesh = batch([new Vector3(300, 0, 300)]);
+  const other: InstancedMesh = batch([new Vector3(1, 0, 1)]);
+  other.receiveShadow = true;
+  for (const mesh of [near, far, other]) still.hold(mesh);
+  const drawnNow = (): number[] => still.children.flatMap((child: Object3D): number[] => (child instanceof InstancedMesh && child.visible ? [child.count] : []));
+  assert.deepEqual([near.parent, far.parent, other.parent], [null, null, null]);
+  scene.updateMatrixWorld();
+  drawSeenCells(viewer, storm, (): void => assert.deepEqual(drawnNow(), [2, 1]));
+  still.hold(batch([new Vector3(-2, 0, -2)]));
+  drawSeenCells(viewer, storm, (): void => assert.deepEqual(drawnNow(), [3, 1]));
+  assert.equal(still.children.length, 2);
+  still.dispose();
+});
+
+void test('a level that is not in the scene is not worked on', (): void => {
+  const still: StillCells = stillCellsIn(new Group());
+  const { storm, viewer } = above();
+  still.hold(batch([new Vector3(300, 0, 300), new Vector3(306, 0, 300)]));
+  const [joined]: readonly Object3D[] = still.children;
+  assert.ok(joined instanceof InstancedMesh);
+  drawSeenCells(viewer, storm, (): void => assert.deepEqual([joined.visible, joined.count], [true, 2]));
+  still.dispose();
 });
 
 void test('three still skips everything under a hidden group, for the view and for the shadow map', (): void => {

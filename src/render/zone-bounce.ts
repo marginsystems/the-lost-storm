@@ -14,7 +14,9 @@ import {
 import type { BounceScene, BounceStats, BounceVolumeData } from '../three-kit/bounce-light/types.ts';
 import type { BounceBakeAsyncOptions, BounceWorkerLike } from '../three-kit/bounce-light/worker-client.ts';
 import { bakeBounceLightAsync } from '../three-kit/bounce-light/worker-client.ts';
+import { withPackedLamps } from '../three-kit/packed-lamps.ts';
 import { assetUrl } from './asset-url.ts';
+import { withBouncePlaced } from './lit-place.ts';
 import { buildZoneBounceScene } from './zone-bounce-scene.ts';
 import { ZONE_LIGHT_BAKES } from './zone-light-bake.ts';
 import { readZoneProbes, zoneProbePath } from './zone-probes.ts';
@@ -65,7 +67,7 @@ let activeOwner: symbol | null = null;
 let activeGpu: BounceGpuVolume | null = null;
 
 export function patchZoneBounceMaterial(material: MeshStandardMaterial): MeshStandardMaterial {
-  return patchStandardMaterial(material, ZONE_BOUNCE_UNIFORMS);
+  return withBouncePlaced(patchStandardMaterial(withPackedLamps(material), ZONE_BOUNCE_UNIFORMS));
 }
 
 export function withZoneBounceSuspended<T>(work: () => T): T {

@@ -216,7 +216,7 @@ export function skipEnemyFaceMirror(root: Object3D): void {
 export interface BodyMesh {
   readonly mesh: SkinnedMesh;
   readonly skin: Material;
-  readonly baseGeometry: BufferGeometry;
+  baseGeometry: BufferGeometry;
 }
 
 export function collectBodyMeshes(model: Object3D, physique: HeroPhysique | null, lean: boolean): BodyMesh[] {

@@ -6,6 +6,7 @@ import { warnInConsole } from '../backend/console-log.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { LiveAct, LiveMove, LivePlayer, Worn } from '../backend/live-protocol.ts';
 import type { SupporterCrest } from '../hideout/supporter-crest.ts';
+import { setOffView } from './actor-guard.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -25,7 +26,7 @@ import { HEAD_TOP } from './head-top.ts';
 import type { WorldTag } from './world-tag.ts';
 import type { MapCharacter } from '../minimap/marks.ts';
 import { cullCrowdSkins } from './skin-sight.ts';
-import { SEES_ALL } from './sight.ts';
+import { drawnBy, SEES_ALL } from './sight.ts';
 import type { GestureClips } from './gesture-clips.ts';
 import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
 import { createGestureState, gestureNeeds, holdsPlace, placeAct, plantedBy, queueAct, shownPose, stepGesture } from './other-gesture.ts';
@@ -252,7 +253,7 @@ export function createOthers(options: OthersOptions): Others {
   const makeFigure = (other: Other, dressed: Dressed, loaded: LoadedRig): Figure => {
     const ghost: VisitorFade = { visitor: true, dissolve: { value: 1 } };
     shadows ??= createContactShadowPool(scene);
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident, 0, shadows);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { hero: content, tint: content.player.tint, glow: content.player.color, ghost, feather: options.feather, bystander: true }, 'together'), 1, 0, ACTOR.friendlyHover, undefined, !other.resident, 0, shadows);
     view.rig.setGear(dressed.look.held);
     view.rig.setWear(dressed.look.wearables, dressed.look.hidden);
     cullCrowdSkins(view.rig.root);
@@ -454,7 +455,7 @@ export function createOthers(options: OthersOptions): Others {
         figure.ghost.dissolve.value = 1 - presence;
         figure.view.setShadowOpacity(presence);
         figure.blink?.update(now);
-        figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
+        setOffView(figure.view.rig.root, presence <= OTHERS.hiddenBelow || !drawnBy(sight, pose.x, floor, pose.z, figure.view.height));
         if (!other.resident) figure.view.rig.setShade(other.shadeColor, other.shade.value, true, 0);
         const seen: boolean = sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height);
         figure.view.sync(dt, poseFrom(pose, acted), {

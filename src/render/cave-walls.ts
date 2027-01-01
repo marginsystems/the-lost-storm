@@ -24,7 +24,7 @@ import type { PropDressing } from './surfaces.ts';
 import { carryLook, propSurfaceMaterial } from './surfaces.ts';
 import { glsl } from './glsl.ts';
 import { tileLift } from './terrain-lift.ts';
-import { patchZoneLightMaterial } from './zone-light-bake.ts';
+import { patchZoneLightMaterial, ZONE_LIGHT_PLACE } from './zone-light-bake.ts';
 
 interface FootingRow {
   readonly past: number;
@@ -557,8 +557,8 @@ export function* caveWallBatches(zone: ZoneDef, look: CaveWallLook): Work<WallBa
   return [...batches.values()];
 }
 
-const VERTEX_HEAD: string = 'invariant gl_Position;\nattribute float wallRise;\nvarying float vWallRise;';
-const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;';
+const VERTEX_HEAD: string = 'invariant gl_Position;\nattribute float wallRise;\nvarying float vWallRise;\nvarying vec2 vWallFoot;';
+const VERTEX_FOOT: string = 'vWallFoot = uv;\nvWallRise = wallRise;';
 const COVER_HEAD: Readonly<Record<WallPart, string>> = { body: '', foot: '\nattribute float wallCover;\nvarying float vWallCover;' };
 const COVER_FOOT: Readonly<Record<WallPart, string>> = { body: '', foot: '\nvWallCover = wallCover;' };
 const SHADOW_STEP: string = '#include <shadowmap_vertex>';
@@ -581,6 +581,7 @@ const FOOT_BREAK: string = [
   `if ( vWallCover < ${glsl(CAVE_WALLS.breakWhole)} && wallKeep < fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;`,
   `diffuseColor.rgb *= mix( ${glsl(CAVE_WALLS.breakShade)}, 1.0, smoothstep( 0.0, ${glsl(CAVE_WALLS.breakThick)}, wallEdge ) );`,
 ].join('\n');
+const LIT_AT_FOOT: string = `${ZONE_LIGHT_PLACE}\nzoneLightWorld.xz = vWallFoot;`;
 const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
 const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
 const FOLD: string = 'float propEdge = ';
@@ -591,6 +592,7 @@ const ROUND_NORMAL: string = 'vec3 faceLightNormal = nonPerturbedNormal;';
 export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook, part: WallPart = 'foot'): void {
   if (!shader.fragmentShader.includes(COLOUR)) throw new Error('The wall shader has no colour step to break the foot of the rock in');
   if (!shader.fragmentShader.includes(FOLD)) throw new Error('The wall shader has no lit edges to calm along the folds of the rock');
+  if (!shader.fragmentShader.includes(ZONE_LIGHT_PLACE)) throw new Error('The wall shader has no baked light to read at the foot of the rock');
   if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
   if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
   if (!shader.fragmentShader.includes(FACE_LIGHT.face)) throw new Error('The wall shader has no flat faces to round off for the light from above');
@@ -600,7 +602,8 @@ export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms,
   const full: number = wallTint(look).g;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}${COVER_HEAD[part]}\nvoid main() {`).replace(SHADOW_STEP, clearOfOwnShade()).replace(/}\s*$/, `${VERTEX_FOOT}${COVER_FOOT[part]}\n}`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `varying float vWallRise;${part === 'foot' ? '\nvarying float vWallCover;' : ''}\nvoid main() {`)
+    .replace('void main() {', `varying float vWallRise;\nvarying vec2 vWallFoot;${part === 'foot' ? '\nvarying float vWallCover;' : ''}\nvoid main() {`)
+    .replace(ZONE_LIGHT_PLACE, LIT_AT_FOOT)
     .replace(COLOUR, part === 'foot' ? `${COLOUR}\n${FOOT_BREAK}` : COLOUR)
     .replace(SKIRT, 'float propSkirtNoise = 0.0;')
     .replace(PUDDLE, `( propUp > 0.0 ? ${PUDDLE} : 0.0 )`)

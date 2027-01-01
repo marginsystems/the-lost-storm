@@ -22,16 +22,18 @@ void test('each face takes the two axes it spans, so a texture lies flat on it i
 
 void test('a model with no UVs gets them in scaled metres, one projection per face, and a model with UVs is left alone', (): void => {
   const made: BufferGeometry = withBoxUvs(bareBox(), new Vector3(2, 2, 2));
-  assert.equal(made.index, null);
   const position = made.getAttribute('position');
+  const triangles: readonly number[] = [...(made.index?.array ?? [])];
+  assert.equal(triangles.length, 36);
   const uv = made.getAttribute('uv');
   assert.equal(uv.count, position.count);
   let spread: number = 0;
   for (let index: number = 0; index < uv.count; index += 1) spread = Math.max(spread, Math.abs(uv.getX(index)), Math.abs(uv.getY(index)));
   assert.equal(spread, 1);
-  for (let first: number = 0; first < position.count; first += 3) {
-    const us: Set<number> = new Set<number>([0, 1, 2].map((offset: number): number => uv.getX(first + offset)));
-    const vs: Set<number> = new Set<number>([0, 1, 2].map((offset: number): number => uv.getY(first + offset)));
+  for (let first: number = 0; first < triangles.length; first += 3) {
+    const corners: readonly number[] = triangles.slice(first, first + 3);
+    const us: Set<number> = new Set<number>(corners.map((corner: number): number => uv.getX(corner)));
+    const vs: Set<number> = new Set<number>(corners.map((corner: number): number => uv.getY(corner)));
     assert.ok(us.size > 1 && vs.size > 1, `triangle ${first / 3} collapsed`);
   }
   const textured: BoxGeometry = new BoxGeometry(1, 1, 1);

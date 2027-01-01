@@ -5,6 +5,7 @@ import type { ZoneDef } from '../../sim/content/types.ts';
 import { CAUSEWAYS, SHAFT, tickShafts } from './causeway.ts';
 import { glsl } from './glsl.ts';
 import { landscapePalette } from './landscape.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { liftAt } from './terrain-lift.ts';
 import { placeHash } from './zone-placements.ts';
 
@@ -143,6 +144,7 @@ export function createSunBreak(zone: ZoneDef): SunBreak | null {
     new ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: { uTime: clock, uDensity: share, uTint: tint }, transparent: true, side: DoubleSide, forceSinglePass: true, blending: AdditiveBlending, depthWrite: false });
   const shafts: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(shape(cloud), material('sun-break', CLOUD_VERTEX, CLOUD_FRAGMENT));
   const motes: Points<BufferGeometry, ShaderMaterial> = new Points(shape(dust), material('sun-dust', MOTE_VERTEX, MOTE_FRAGMENT));
+  skipRainMirror(motes);
   motes.geometry.computeBoundingSphere();
   if (motes.geometry.boundingSphere !== null) motes.geometry.boundingSphere.radius += SUN.height;
   const group: Group = new Group();

@@ -3,7 +3,7 @@ import type { IUniform } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
 import { COURSE_UNIFORMS, SHAFT_UNIFORMS, showCauseway } from './causeway.ts';
-import { COURSE_FINISH, COURSE_HEAD, SHAFT_HEAD, SHAFT_LIGHT } from './causeway-shader.ts';
+import { COURSE_FINISH, COURSE_HEAD, SHAFT_HEAD, SHAFT_LIGHT, SHAFT_SIGHT } from './causeway-shader.ts';
 
 import profiles from '../../data/landscapes.json' with { type: 'json' };
 import { readLandscapes, type Landscape, type Finish } from '../../sim/content/landscapes.ts';
@@ -139,12 +139,16 @@ float landRim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3
 landRim *= smoothstep(0.003, 0.05, landValue);
 `;
 
-const LIGHTING: string = `
+const GLOW: string = `
 float landBounce = landLight * (0.32 + 0.86 * landFace + landCrown * 0.68);
-reflectedLight.indirectDiffuse *= 1. + uRelief * (landLight - 0.45) * 0.5;
+float landLift = 1. + uRelief * (landLight - 0.45) * 0.5;
 reflectedLight.directDiffuse += uRelief * uShaft * ((diffuseColor.rgb + vec3(0.022)) * landBounce * 0.49
   + landRim * (0.014 + landFace * 0.049) * (0.6 + landLight)
   + landCoat * landFace * 0.036);
+`;
+
+const LIFT: string = `
+reflectedLight.indirectDiffuse *= landLift;
 `;
 
 interface LandscapeShader {
@@ -159,9 +163,9 @@ export function patchLandscape(shader: LandscapeShader, prop: boolean): void {
   if (!prop) Object.assign(shader.uniforms, COURSE_UNIFORMS);
   const point: string = prop ? 'vPropWorld' : 'cameraPosition - vViewPosition * mat3(viewMatrix)';
   const height: string = prop ? 'propAbove' : '0.';
-  const body: string = SURFACE.replaceAll('landNoise', prop ? 'propNoise' : 'groundNoise') + (prop ? '' : COURSE_FINISH);
+  const body: string = SURFACE.replaceAll('landNoise', prop ? 'propNoise' : 'groundNoise') + (prop ? '' : COURSE_FINISH) + SHAFT_SIGHT;
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', HEAD + SHAFT_HEAD + (prop ? '' : COURSE_HEAD) + '\nvoid main() {')
-    .replace(anchor, `vec3 landPoint = ${point};\nfloat landAbove = ${height};\nfloat landCover = ${prop ? '1.' : 'uLandFloor.x'};\nfloat landGather = 0.32 * uLandFloor.y;\n${body}\n${anchor}`)
-    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHTING + SHAFT_LIGHT);
+    .replace(anchor, `vec3 landPoint = ${point};\nfloat landAbove = ${height};\nfloat landCover = ${prop ? '1.' : 'uLandFloor.x'};\nfloat landGather = 0.32 * uLandFloor.y;\n${body}\n${anchor}\n${GLOW}`)
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIFT + SHAFT_LIGHT);
 }

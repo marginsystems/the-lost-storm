@@ -9,7 +9,8 @@ import type { ShoreSeaParts } from './shore-sea-shader.ts';
 
 export const SHORE_GROUND_LOOK = {
   noise: { wide: 0.027, mid: 0.107, fine: 0.39, midShift: 0.37, fineShift: 0.61, turnCos: 0.829, turnSin: 0.559 },
-  over: { soft: 0.1, spread: 1.44, height: 0.62 },
+  over: { soft: 0.1, spread: 1.44, height: 0.62, seen: 0.215 },
+  read: { stretch: 0.6, least: 1e-10 },
   relief: { wide: 0.3, mid: 0.16 },
   sand: { dark: 0.85, light: 1.55, normal: 0.9, ripples: 5.6, rippleWarp: 7, rippleDepth: 0.3, rippleFrom: 9, rippleTo: 26, rough: 0.8 },
   pebbles: { wrackAt: 7.5, wrackWide: 2.2, wrackSway: 9, drifts: 0.6, driftSoft: 0.14, beside: 0.62, besideWide: 1.5, turnCos: 0.921, turnSin: 0.389, normal: 1, rough: 0.7, dark: 0.5, light: 1.1, offRoad: 0.85, heapFrom: 0.05, heapTo: 0.3, heapLow: 0.28, heapHigh: 0.56, heaped: 0.92 },
@@ -62,6 +63,8 @@ uniform sampler2D uShelfNormal;
 uniform sampler2D uRoadColor;
 uniform sampler2D uRoadNormal;
 uniform vec4 uShoreTile;
+uniform vec4 uColourLevel;
+uniform vec4 uBumpLevel;
 uniform vec3 uShoreFind;
 uniform sampler2D uMirror;
 uniform vec2 uMirrorLean;
@@ -88,6 +91,11 @@ varying vec2 vShoreWorld;
 float shoreOver( float share, float height ) {
   return smoothstep( 0.5 - $over.soft$, 0.5 + $over.soft$, share * $over.spread$ - ( $over.spread$ - 1.0 ) * 0.5 + ( height - 0.5 ) * $over.height$ );
 }
+#ifdef SHORE_FINE
+#define SHORE_READ( map, at, across, down, level ) textureGrad( map, at, across, down )
+#else
+#define SHORE_READ( map, at, across, down, level ) textureLod( map, at, level )
+#endif
 float shoreLuma( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
 vec2 shoreLean( vec3 texel, float amount ) { vec2 n = texel.xy * 2.0 - 1.0; return vec2( n.x, - n.y ) * amount; }
 vec2 shoreDice( vec2 cell ) { return fract( sin( vec2( dot( cell, vec2( 127.1, 311.7 ) ), dot( cell, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ); }
@@ -102,7 +110,7 @@ vec2 shoreRing( vec2 p, float turn ) {
 }
 `;
 
-const SURFACE: string = `
+const OPENING: string = `
 vec2 shoreAt = vShoreAt;
 vec2 shadeAt = ( shoreAt - uShadeArea.xy ) * uShadeArea.zw;
 #ifdef SHORE_FINE
@@ -119,129 +127,168 @@ vec4 wide = texture2D( uShoreNoise, shoreAt * $noise.wide$ );
 vec4 mid = texture2D( uShoreNoise, shoreTurned * $noise.mid$ + $noise.midShift$ );
 vec4 fine = texture2D( uShoreNoise, shoreAt.yx * $noise.fine$ + $noise.fineShift$ );
 float inland = shoreAt.y;
+`;
+
+const SURFACE: string = `
 float steep = 1.0 - smoothstep( $shelf.slopeTo$, $shelf.slopeFrom$, normalize( vShoreUp ).y );
-
-vec2 sandUv = vec2( shoreAt.x, - shoreAt.y ) * uShoreTile.x;
-vec3 sand = texture2D( uSandColor, sandUv ).rgb * uSandTint * mix( $sand.dark$, $sand.light$, mid.g * 0.6 + wide.r * 0.4 );
-vec2 lean = shoreLean( texture2D( uSandNormal, sandUv ).xyz, $sand.normal$ );
-float crest = shoreAt.y * $sand.ripples$ + ( mid.r - 0.5 ) * $sand.rippleWarp$ + ( wide.g - 0.5 ) * $sand.rippleWarp$ * 1.7;
-float rippled = ( 1.0 - smoothstep( $sand.rippleFrom$, $sand.rippleTo$, inland + ( wide.r - 0.5 ) * 12.0 ) ) * smoothstep( 0.32, 0.6, mid.g );
-float ripple = sin( crest );
-lean.y += cos( crest ) * $sand.rippleDepth$ * rippled;
-sand *= 1.0 + ripple * 0.16 * rippled;
-float grit = shoreLuma( sand );
-float height = 0.34 + ripple * 0.1 * rippled;
-vec3 ground = sand;
-float groundRough = $sand.rough$;
-
 float centre = uRoad.x * sin( ( inland - uRoad.w ) * uRoad.y );
 float aside = abs( shoreAt.x - centre ) + ( mid.g - 0.5 ) * $road.ragged$ + ( fine.r - 0.5 ) * $road.grain$;
-float gap = 1.0 - $road.broken$ * ( 1.0 - smoothstep( $road.brokenFrom$, $road.brokenTo$, mid.r * 0.55 + wide.g * 0.45 ) );
-float ends = smoothstep( uRoadEnds.x, uRoadEnds.y, inland ) * ( 1.0 - smoothstep( uRoadEnds.z, uRoadEnds.w, inland ) );
-float road = ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * ends * gap;
-
-float shelfShare = smoothstep( $shelf.from$, $shelf.to$, wide.g * 0.7 + mid.g * 0.3 + ( fine.g - 0.5 ) * $shelf.ragged$ + $shelf.inland$ * ( smoothstep( $shelf.inlandFrom$, $shelf.inlandTo$, inland ) - 0.5 ) );
-shelfShare = max( shelfShare, steep );
-float shelf = 0.0;
-vec2 shoreAcross = dFdx( shoreAt );
-vec2 shoreDown = dFdy( shoreAt );
-if ( shelfShare > 0.0 ) {
-  vec2 slabAt = shoreTurned * $slab.scale$ + ( mid.rg - 0.5 ) * $slab.warp$;
-  vec2 slabCell = floor( slabAt );
-  vec2 slabNear = vec2( 9.0 );
-  vec2 slabMiddle = vec2( 0.0 );
-  vec2 slabBeside = vec2( 0.0 );
-  vec2 slabDice = vec2( 0.0 );
-  for ( int row = - 1; row <= 1; row ++ ) {
-    for ( int column = - 1; column <= 1; column ++ ) {
-      vec2 aim = vec2( float( column ), float( row ) );
-      vec2 dice = shoreDice( slabCell + aim );
-      vec2 away = aim + 0.5 + ( dice - 0.5 ) * $slab.loose$ - ( slabAt - slabCell );
-      float reach = dot( away, away );
-      if ( reach < slabNear.x ) {
-        slabNear = vec2( reach, slabNear.x );
-        slabBeside = slabMiddle;
-        slabMiddle = away;
-        slabDice = dice;
-      } else if ( reach < slabNear.y ) {
-        slabNear.y = reach;
-        slabBeside = away;
-      }
-    }
-  }
-  vec2 slabOut = normalize( slabBeside - slabMiddle + vec2( 0.00001, 0.0 ) );
-  float slabEdge = dot( 0.5 * ( slabMiddle + slabBeside ), slabOut );
-  float slabOpen = smoothstep( $slab.openFrom$, $slab.openTo$, fine.r * 0.6 + mid.g * 0.4 );
-  float slabSeam = ( 1.0 - smoothstep( 0.0, $slab.seam$ * ( 0.35 + slabOpen ), slabEdge ) ) * mix( $slab.closed$, 1.0, slabOpen );
-  float slabBevel = ( 1.0 - smoothstep( 0.0, $slab.bevelWide$, slabEdge ) ) * mix( 0.4, 1.0, slabOpen ) * $slab.bevel$;
-  float slabTurn = $shelf.turn$ + ( fract( slabDice.x * 7.31 ) * 2.0 - 1.0 ) * $slab.turn$;
-  mat2 slabFrame = mat2( cos( slabTurn ), - sin( slabTurn ), sin( slabTurn ), cos( slabTurn ) );
-  vec2 slabUv = ( shoreAt * slabFrame + slabDice * $slab.apart$ ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
-  vec2 slabAcross = ( shoreAcross * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
-  vec2 slabDown = ( shoreDown * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
-  vec3 shelfTexel = textureGrad( uShelfColor, slabUv, slabAcross, slabDown ).rgb;
-  vec3 shelfBump = textureGrad( uShelfNormal, slabUv, slabAcross, slabDown ).xyz;
-  float shelfHigh = clamp( 0.5 + ( shoreLuma( shelfTexel ) - 0.03 ) * 7.0 + ( fine.g - 0.5 ) * 0.5, 0.0, 1.0 );
-  shelf = shoreOver( shelfShare, shelfHigh );
-  vec2 slabEdgeLean = vec2( slabOut.x * $noise.turnCos$ + slabOut.y * $noise.turnSin$, - slabOut.x * $noise.turnSin$ + slabOut.y * $noise.turnCos$ ) * slabBevel;
-  vec2 shelfLean = slabFrame * shoreLean( shelfBump, $shelf.normal$ ) + slabEdgeLean + ( slabDice - 0.5 ) * $slab.tilt$;
-  vec3 stone = shelfTexel * uShelfTint * mix( $shelf.dark$, $shelf.light$, mid.r ) * mix( $slab.low$, $slab.high$, slabDice.y ) * ( 1.0 - $slab.dark$ * slabSeam );
-  ground = mix( ground, stone, shelf );
-  lean = mix( lean, shelfLean, shelf );
-  groundRough = mix( groundRough, $shelf.rough$, shelf );
-  height = mix( height, 0.42 + shelfHigh * 0.2 - slabSeam * $slab.sunk$, shelf );
-}
-
+vec2 sandUv = vec2( shoreAt.x, - shoreAt.y ) * uShoreTile.x;
 vec2 pebbleAt = vec2( shoreAt.x * $pebbles.turnCos$ - shoreAt.y * $pebbles.turnSin$, shoreAt.x * $pebbles.turnSin$ + shoreAt.y * $pebbles.turnCos$ );
 vec2 pebbleUv = vec2( pebbleAt.x, - pebbleAt.y ) * uShoreTile.y;
-vec3 pebbleTexel = texture2D( uPebbleColor, pebbleUv ).rgb;
-float wrackAway = ( inland - $pebbles.wrackAt$ - ( wide.r - 0.5 ) * $pebbles.wrackSway$ ) / $pebbles.wrackWide$;
-float wrack = exp( - wrackAway * wrackAway ) * smoothstep( 0.2, 0.5, mid.g );
-float drifts = smoothstep( $pebbles.drifts$ - $pebbles.driftSoft$, $pebbles.drifts$ + $pebbles.driftSoft$, mid.r * 0.62 + wide.r * 0.38 );
-float verge = ends * $pebbles.beside$ * ( 1.0 - smoothstep( 0.0, $pebbles.besideWide$, abs( aside - uRoad.z ) ) );
-float pebbleShare = clamp( max( max( wrack, drifts * ( 1.0 - steep ) ), verge * smoothstep( 0.3, 0.62, fine.g ) ), 0.0, 1.0 );
-float pebbleHigh = clamp( shoreLuma( pebbleTexel ) * 2.4 + 0.1, 0.0, 1.0 );
-pebbleShare = max( pebbleShare, smoothstep( $pebbles.heapFrom$, $pebbles.heapTo$, 1.0 - shoreTouch ) * smoothstep( $pebbles.heapLow$, $pebbles.heapHigh$, mid.g ) * $pebbles.heaped$ );
-pebbleShare *= 1.0 - $pebbles.offRoad$ * road;
-float pebbles = shoreOver( pebbleShare, pebbleHigh );
-vec2 pebbleTilt = shoreLean( texture2D( uPebbleNormal, pebbleUv ).xyz, $pebbles.normal$ );
-vec2 pebbleLean = vec2( pebbleTilt.x * $pebbles.turnCos$ + pebbleTilt.y * $pebbles.turnSin$, - pebbleTilt.x * $pebbles.turnSin$ + pebbleTilt.y * $pebbles.turnCos$ );
-vec3 shingle = mix( vec3( shoreLuma( pebbleTexel ) ), pebbleTexel, 0.45 ) * uPebbleTint * mix( $pebbles.dark$, $pebbles.light$, fine.r * 0.5 + wide.g * 0.5 );
-ground = mix( ground * ( 1.0 - 0.45 * pebbleShare * ( 1.0 - pebbles ) ), shingle, pebbles );
-lean = mix( lean, pebbleLean, pebbles );
-groundRough = mix( groundRough, $pebbles.rough$, pebbles );
-height = mix( height, 0.42 + pebbleHigh * 0.4, pebbles );
-
 vec2 roadUv = vec2( shoreAt.x - centre, - shoreAt.y ) * uShoreTile.w;
-vec3 roadTexel = texture2D( uRoadColor, roadUv ).rgb;
-vec3 roadBump = texture2D( uRoadNormal, roadUv ).xyz;
-float roadHigh = clamp( ( roadBump.z - 0.82 ) * 5.0, 0.0, 1.0 ) * 0.6 + clamp( shoreLuma( roadTexel ) * 4.0, 0.0, 1.0 ) * 0.4;
-float paved = shoreOver( road, roadHigh );
-ground = mix( ground * ( 1.0 - 0.35 * road * ( 1.0 - paved ) ), mix( vec3( shoreLuma( roadTexel ) ), roadTexel, 0.4 ) * uRoadTint * mix( $road.dark$, $road.light$, fine.g ), paved );
-lean = mix( lean, shoreLean( roadBump, $road.normal$ ), paved );
-groundRough = mix( groundRough, $road.rough$, paved );
-height = mix( height, 0.5 + roadHigh * 0.24, paved );
+#ifdef SHORE_FINE
+vec2 sandAcross = dFdx( sandUv );
+vec2 sandDown = dFdy( sandUv );
+vec2 pebbleAcross = dFdx( pebbleUv );
+vec2 pebbleDown = dFdy( pebbleUv );
+vec2 roadAcross = dFdx( roadUv );
+vec2 roadDown = dFdy( roadUv );
+#endif
+vec2 shoreAcross = dFdx( shoreAt );
+vec2 shoreDown = dFdy( shoreAt );
+#ifndef SHORE_FINE
+float shoreSpan = 0.5 * log2( max( max( abs( shoreAcross.x * shoreDown.y - shoreAcross.y * shoreDown.x ), max( dot( shoreAcross, shoreAcross ), dot( shoreDown, shoreDown ) ) * $read.stretch$ ), $read.least$ ) );
+vec4 colourLevel = uColourLevel + shoreSpan;
+vec4 bumpLevel = uBumpLevel + shoreSpan;
+#endif
+vec3 sand = vec3( 0.0 );
+vec3 ground = vec3( 0.0 );
+vec2 lean = vec2( 0.0 );
+float groundRough = $sand.rough$;
+float height = 0.0;
 
-float moss = smoothstep( $moss.from$, $moss.to$, fine.r * 0.4 + mid.g * 0.35 + ( 1.0 - wide.r ) * 0.25 ) * $moss.amount$ * max( shelf, paved * 0.7 ) * ( 1.0 - pebbles );
-ground = mix( ground, uMossTint * ( 0.5 + shoreLuma( ground ) * 6.0 ), moss );
-groundRough = mix( groundRough, 0.95, moss );
+if ( seaBed ) {
+  sand = SHORE_READ( uSandColor, sandUv, sandAcross, sandDown, colourLevel.x ).rgb * uSandTint * mix( $sand.dark$, $sand.light$, mid.g * 0.6 + wide.r * 0.4 );
+  lean = shoreLean( SHORE_READ( uSandNormal, sandUv, sandAcross, sandDown, bumpLevel.x ).xyz, $sand.normal$ );
+  float crest = shoreAt.y * $sand.ripples$ + ( mid.r - 0.5 ) * $sand.rippleWarp$ + ( wide.g - 0.5 ) * $sand.rippleWarp$ * 1.7;
+  float rippled = ( 1.0 - smoothstep( $sand.rippleFrom$, $sand.rippleTo$, inland + ( wide.r - 0.5 ) * 12.0 ) ) * smoothstep( 0.32, 0.6, mid.g );
+  float ripple = sin( crest );
+  lean.y += cos( crest ) * $sand.rippleDepth$ * rippled;
+  sand *= 1.0 + ripple * 0.16 * rippled;
+  height = 0.34 + ripple * 0.1 * rippled;
+  ground = sand;
+
+  float gap = 1.0 - $road.broken$ * ( 1.0 - smoothstep( $road.brokenFrom$, $road.brokenTo$, mid.r * 0.55 + wide.g * 0.45 ) );
+  float ends = smoothstep( uRoadEnds.x, uRoadEnds.y, inland ) * ( 1.0 - smoothstep( uRoadEnds.z, uRoadEnds.w, inland ) );
+  float road = ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * ends * gap;
+
+  float shelfShare = smoothstep( $shelf.from$, $shelf.to$, wide.g * 0.7 + mid.g * 0.3 + ( fine.g - 0.5 ) * $shelf.ragged$ + $shelf.inland$ * ( smoothstep( $shelf.inlandFrom$, $shelf.inlandTo$, inland ) - 0.5 ) );
+  shelfShare = max( shelfShare, steep );
+  float shelf = 0.0;
+  if ( shelfShare > $over.seen$ ) {
+    vec2 slabAt = shoreTurned * $slab.scale$ + ( mid.rg - 0.5 ) * $slab.warp$;
+    vec2 slabCell = floor( slabAt );
+    vec2 slabNear = vec2( 9.0 );
+    vec2 slabMiddle = vec2( 0.0 );
+    vec2 slabBeside = vec2( 0.0 );
+    vec2 slabDice = vec2( 0.0 );
+    for ( int row = - 1; row <= 1; row ++ ) {
+      for ( int column = - 1; column <= 1; column ++ ) {
+        vec2 aim = vec2( float( column ), float( row ) );
+        vec2 dice = shoreDice( slabCell + aim );
+        vec2 away = aim + 0.5 + ( dice - 0.5 ) * $slab.loose$ - ( slabAt - slabCell );
+        float reach = dot( away, away );
+        if ( reach < slabNear.x ) {
+          slabNear = vec2( reach, slabNear.x );
+          slabBeside = slabMiddle;
+          slabMiddle = away;
+          slabDice = dice;
+        } else if ( reach < slabNear.y ) {
+          slabNear.y = reach;
+          slabBeside = away;
+        }
+      }
+    }
+    vec2 slabOut = normalize( slabBeside - slabMiddle + vec2( 0.00001, 0.0 ) );
+    float slabEdge = dot( 0.5 * ( slabMiddle + slabBeside ), slabOut );
+    float slabOpen = smoothstep( $slab.openFrom$, $slab.openTo$, fine.r * 0.6 + mid.g * 0.4 );
+    float slabSeam = ( 1.0 - smoothstep( 0.0, $slab.seam$ * ( 0.35 + slabOpen ), slabEdge ) ) * mix( $slab.closed$, 1.0, slabOpen );
+    float slabBevel = ( 1.0 - smoothstep( 0.0, $slab.bevelWide$, slabEdge ) ) * mix( 0.4, 1.0, slabOpen ) * $slab.bevel$;
+    float slabTurn = $shelf.turn$ + ( fract( slabDice.x * 7.31 ) * 2.0 - 1.0 ) * $slab.turn$;
+    mat2 slabFrame = mat2( cos( slabTurn ), - sin( slabTurn ), sin( slabTurn ), cos( slabTurn ) );
+    vec2 slabUv = ( shoreAt * slabFrame + slabDice * $slab.apart$ ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+#ifdef SHORE_FINE
+    vec2 slabAcross = ( shoreAcross * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+    vec2 slabDown = ( shoreDown * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+#endif
+    vec3 shelfTexel = SHORE_READ( uShelfColor, slabUv, slabAcross, slabDown, colourLevel.z ).rgb;
+    vec3 shelfBump = SHORE_READ( uShelfNormal, slabUv, slabAcross, slabDown, bumpLevel.z ).xyz;
+    float shelfHigh = clamp( 0.5 + ( shoreLuma( shelfTexel ) - 0.03 ) * 7.0 + ( fine.g - 0.5 ) * 0.5, 0.0, 1.0 );
+    shelf = shoreOver( shelfShare, shelfHigh );
+    vec2 slabEdgeLean = vec2( slabOut.x * $noise.turnCos$ + slabOut.y * $noise.turnSin$, - slabOut.x * $noise.turnSin$ + slabOut.y * $noise.turnCos$ ) * slabBevel;
+    vec2 shelfLean = slabFrame * shoreLean( shelfBump, $shelf.normal$ ) + slabEdgeLean + ( slabDice - 0.5 ) * $slab.tilt$;
+    vec3 stone = shelfTexel * uShelfTint * mix( $shelf.dark$, $shelf.light$, mid.r ) * mix( $slab.low$, $slab.high$, slabDice.y ) * ( 1.0 - $slab.dark$ * slabSeam );
+    ground = mix( ground, stone, shelf );
+    lean = mix( lean, shelfLean, shelf );
+    groundRough = mix( groundRough, $shelf.rough$, shelf );
+    height = mix( height, 0.42 + shelfHigh * 0.2 - slabSeam * $slab.sunk$, shelf );
+  }
+
+  float wrackAway = ( inland - $pebbles.wrackAt$ - ( wide.r - 0.5 ) * $pebbles.wrackSway$ ) / $pebbles.wrackWide$;
+  float wrack = exp( - wrackAway * wrackAway ) * smoothstep( 0.2, 0.5, mid.g );
+  float drifts = smoothstep( $pebbles.drifts$ - $pebbles.driftSoft$, $pebbles.drifts$ + $pebbles.driftSoft$, mid.r * 0.62 + wide.r * 0.38 );
+  float verge = ends * $pebbles.beside$ * ( 1.0 - smoothstep( 0.0, $pebbles.besideWide$, abs( aside - uRoad.z ) ) );
+  float pebbleShare = clamp( max( max( wrack, drifts * ( 1.0 - steep ) ), verge * smoothstep( 0.3, 0.62, fine.g ) ), 0.0, 1.0 );
+  pebbleShare = max( pebbleShare, smoothstep( $pebbles.heapFrom$, $pebbles.heapTo$, 1.0 - shoreTouch ) * smoothstep( $pebbles.heapLow$, $pebbles.heapHigh$, mid.g ) * $pebbles.heaped$ );
+  pebbleShare *= 1.0 - $pebbles.offRoad$ * road;
+  float pebbles = 0.0;
+  if ( pebbleShare > $over.seen$ ) {
+    vec3 pebbleTexel = SHORE_READ( uPebbleColor, pebbleUv, pebbleAcross, pebbleDown, colourLevel.y ).rgb;
+    float pebbleHigh = clamp( shoreLuma( pebbleTexel ) * 2.4 + 0.1, 0.0, 1.0 );
+    pebbles = shoreOver( pebbleShare, pebbleHigh );
+    vec2 pebbleTilt = shoreLean( SHORE_READ( uPebbleNormal, pebbleUv, pebbleAcross, pebbleDown, bumpLevel.y ).xyz, $pebbles.normal$ );
+    vec2 pebbleLean = vec2( pebbleTilt.x * $pebbles.turnCos$ + pebbleTilt.y * $pebbles.turnSin$, - pebbleTilt.x * $pebbles.turnSin$ + pebbleTilt.y * $pebbles.turnCos$ );
+    vec3 shingle = mix( vec3( shoreLuma( pebbleTexel ) ), pebbleTexel, 0.45 ) * uPebbleTint * mix( $pebbles.dark$, $pebbles.light$, fine.r * 0.5 + wide.g * 0.5 );
+    ground = mix( ground * ( 1.0 - 0.45 * pebbleShare * ( 1.0 - pebbles ) ), shingle, pebbles );
+    lean = mix( lean, pebbleLean, pebbles );
+    groundRough = mix( groundRough, $pebbles.rough$, pebbles );
+    height = mix( height, 0.42 + pebbleHigh * 0.4, pebbles );
+  } else {
+    ground *= 1.0 - 0.45 * pebbleShare;
+  }
+
+  float paved = 0.0;
+  if ( road > $over.seen$ ) {
+    vec3 roadTexel = SHORE_READ( uRoadColor, roadUv, roadAcross, roadDown, colourLevel.w ).rgb;
+    vec3 roadBump = SHORE_READ( uRoadNormal, roadUv, roadAcross, roadDown, bumpLevel.w ).xyz;
+    float roadHigh = clamp( ( roadBump.z - 0.82 ) * 5.0, 0.0, 1.0 ) * 0.6 + clamp( shoreLuma( roadTexel ) * 4.0, 0.0, 1.0 ) * 0.4;
+    paved = shoreOver( road, roadHigh );
+    ground = mix( ground * ( 1.0 - 0.35 * road * ( 1.0 - paved ) ), mix( vec3( shoreLuma( roadTexel ) ), roadTexel, 0.4 ) * uRoadTint * mix( $road.dark$, $road.light$, fine.g ), paved );
+    lean = mix( lean, shoreLean( roadBump, $road.normal$ ), paved );
+    groundRough = mix( groundRough, $road.rough$, paved );
+    height = mix( height, 0.5 + roadHigh * 0.24, paved );
+  } else {
+    ground *= 1.0 - 0.35 * road;
+  }
+
+  float moss = smoothstep( $moss.from$, $moss.to$, fine.r * 0.4 + mid.g * 0.35 + ( 1.0 - wide.r ) * 0.25 ) * $moss.amount$ * max( shelf, paved * 0.7 ) * ( 1.0 - pebbles );
+  ground = mix( ground, uMossTint * ( 0.5 + shoreLuma( ground ) * 6.0 ), moss );
+  groundRough = mix( groundRough, 0.95, moss );
+}
 
 vec2 swell = ( wide.ba * 2.0 - 1.0 ) * $relief.wide$ + vec2( mid.b * 2.0 - 1.0, mid.a * 2.0 - 1.0 ) * $relief.mid$;
 float hollow = wide.r * 0.55 + mid.r * 0.45;
 float level = ( 1.0 - hollow ) - $pool.from$ - height * $pool.stone$ - ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * $road.raised$ + 0.08;
 level -= steep;
-float pool = smoothstep( 0.0, max( $pool.edge$, fwidth( level ) * $pool.grain$ ), level );
-float poolDeep = smoothstep( 0.0, $pool.depth$, level );
-float damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
-float poolRim = smoothstep( - $pool.rim$, 0.0, level ) * ( 1.0 - steep );
-ground = mix( ground, sand, pool * $pool.sandy$ );
-ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.rimDark$, poolRim * ( 1.0 - pool ) ) * mix( 1.0, mix( $pool.shallow$, $pool.dark$, poolDeep ), pool );
-groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, smoothstep( $pool.glossFrom$, 1.0, pool ) );
-lean = mix( lean, vec2( 0.0 ), smoothstep( 0.0, $pool.glossFrom$, pool ) * $pool.flat$ );
+float poolSoft = max( $pool.edge$, fwidth( level ) * $pool.grain$ );
+float pool = 0.0;
+float poolDeep = 0.0;
+float damp = 0.0;
+if ( seaBed ) {
+  pool = smoothstep( 0.0, poolSoft, level );
+  poolDeep = smoothstep( 0.0, $pool.depth$, level );
+  damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
+  float poolRim = smoothstep( - $pool.rim$, 0.0, level ) * ( 1.0 - steep );
+  ground = mix( ground, sand, pool * $pool.sandy$ );
+  ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.rimDark$, poolRim * ( 1.0 - pool ) ) * mix( 1.0, mix( $pool.shallow$, $pool.dark$, poolDeep ), pool );
+  groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, smoothstep( $pool.glossFrom$, 1.0, pool ) );
+  lean = mix( lean, vec2( 0.0 ), smoothstep( 0.0, $pool.glossFrom$, pool ) * $pool.flat$ );
 #ifdef SHORE_FINE
-if ( pool > 0.01 ) lean += ( shoreRing( shoreAt * $pool.ringCell$, uShoreTime * $pool.ringRate$ ) + shoreRing( shoreTurned * $pool.ringCell$ * 1.31, uShoreTime * $pool.ringRate$ * 1.13 + 0.4 ) ) * $pool.ring$ * pool;
+  if ( pool > 0.01 ) lean += ( shoreRing( shoreAt * $pool.ringCell$, uShoreTime * $pool.ringRate$ ) + shoreRing( shoreTurned * $pool.ringCell$ * 1.31, uShoreTime * $pool.ringRate$ * 1.13 + 0.4 ) ) * $pool.ring$ * pool;
 #endif
-lean -= swell * ( 1.0 - pool );
+  lean -= swell * ( 1.0 - pool );
+}
 `;
 
 const FINISH: string = `
@@ -294,7 +341,7 @@ export function shoreGroundParts(): ShoreGroundParts {
     vertexHead: VERTEX_HEAD,
     vertexBody: VERTEX_BODY,
     head: `${filledShader(HEAD, SHORE_GROUND_LOOK)}${sea.head}`,
-    surface: `${filledShader(SURFACE, SHORE_GROUND_LOOK)}${sea.surface}${filledShader(FINISH, SHORE_GROUND_LOOK)}`,
+    surface: `${filledShader(OPENING, SHORE_GROUND_LOOK)}${sea.line}${filledShader(SURFACE, SHORE_GROUND_LOOK)}${sea.surface}${filledShader(FINISH, SHORE_GROUND_LOOK)}`,
     rough: 'float roughnessFactor = groundRough;',
     normal: 'normal = normalize( normalMatrix * shoreNormal );',
     glow: filledShader(GLOW, SHORE_GROUND_LOOK),

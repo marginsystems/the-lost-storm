@@ -19,11 +19,14 @@ function shaderFor(kind: RainBed, wet: number): Shader {
   return shader;
 }
 
-void test('rain disturbs the normal before lighting and reads the live scene only after lighting, for each wet receiver', (): void => {
+void test('rain disturbs the normal before lighting, and a floor reads its reflection before the lamps while a film reads it after them', (): void => {
   for (const kind of ['tile', 'lake', 'layers', 'film'] as const) {
     const shader: Shader = shaderFor(kind, 0.8);
     const source: string = shader.fragmentShader;
-    const order = ['rainSlope = rainWakes(', 'normal = normalize( normal - mat3( viewMatrix )', '#include <lights_physical_fragment>', 'vec3 outgoingLight =', 'textureLod( uRainMirror', 'rainFresnel =', '#include <opaque_fragment>'].map((word: string): number => source.indexOf(word));
+    const mirrored: readonly string[] = ['textureLod( uRainMirror', 'rainFresnel ='];
+    const lit: readonly string[] = ['#include <lights_fragment_begin>', 'vec3 outgoingLight ='];
+    const laid: readonly string[] = kind === 'film' ? [...lit, ...mirrored] : [...mirrored, ...lit];
+    const order = ['rainSlope = rainWakes(', 'normal = normalize( normal - mat3( viewMatrix )', '#include <lights_physical_fragment>', ...laid, '#include <opaque_fragment>'].map((word: string): number => source.indexOf(word));
     assert.ok(order.every((at: number): boolean => at > 0));
     assert.deepEqual(order, order.toSorted((a: number, b: number): number => a - b));
     assert.deepEqual(unsafeGlsl(source), []);

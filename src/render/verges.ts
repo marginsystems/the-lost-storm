@@ -2,6 +2,7 @@ import { Color, DoubleSide, InstancedMesh, MeshLambertMaterial, Object3D } from 
 import type { BufferGeometry, WebGLProgramParametersWithUniforms } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { floorCells, tileAtCell } from '../../sim/nav/layout.ts';
+import { packLamps } from '../three-kit/packed-lamps.ts';
 import { contactShadows, CONTACT_SHADOW } from './contact-shadow.ts';
 import { propCell } from './prop-cells.ts';
 import { vergeBlades } from './verge-blades.ts';
@@ -113,6 +114,7 @@ export function createVerges(zone: ZoneDef, mobile: boolean): Verges | null {
   const clock = { value: 0 };
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     shader.uniforms['vergeTime'] = clock;
+    packLamps(shader);
     shader.vertexShader = 'uniform float vergeTime;\n' + shader.vertexShader.replace('#include <project_vertex>', `
       vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
       float wave = dot(instanceMatrix[3].xz, vec2(${WIND.x}, ${WIND.z})) - vergeTime * ${WIND.speed};

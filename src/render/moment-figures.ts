@@ -103,7 +103,7 @@ export function createMomentFigures(deps: MomentFiguresDeps): MomentFigures {
       const gear: readonly string[] = echo.look?.gear ?? monster.gear;
       const ghost: GhostUniforms = createGhostUniforms(STILL, MOMENT_FIGURES.echoMix);
       ghost.phases.value.copy(rimPhases(seed));
-      const rig: RigInstance = instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost, feather: deps.feather });
+      const rig: RigInstance = instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost, feather: deps.feather, bystander: true });
       rig.setGear(gear);
       const worn: string[] = wornWearables(content, rigId, wear, null);
       rig.setWear(worn, hiddenBodyParts(content, worn));

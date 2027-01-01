@@ -9,7 +9,8 @@ import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene, Vector3 } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
-import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
+import { browserPacer, PACED_WORK, stepPaced, workPaced, type FramePacer } from './paced-work.ts';
+import { joinWaiting } from './joined-body.ts';
 import { HERO, heroRig } from '../../sim/hero.ts';
 import { heroBase } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
@@ -208,7 +209,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       if (!live()) return [];
       const awaited: readonly Object3D[] = npcs.expect(awaitedPeople(current));
       const company: readonly Object3D[] = await minionViews.prepare(current);
-      return live() ? [...awaited, ...company, ...(await roster.prepareEchoes(current))] : [];
+      const echoes: readonly Object3D[] = live() ? await roster.prepareEchoes(current) : [];
+      await stepPaced(joinWaiting(), pacer, PACED_WORK.frameBudgetMs, live);
+      return live() ? [...awaited, ...company, ...echoes] : [];
     },
     standIns(zone: ZoneDef): Object3D[] {
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];

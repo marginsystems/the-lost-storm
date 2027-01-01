@@ -316,7 +316,10 @@ function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, dr
     extras.perf.afterRender();
   }
   const moved: boolean = renderScale.fit(adaptive ? stage.pixelRatio : 1);
-  if (!adaptive) return;
+  if (!adaptive) {
+    renderScale.hold();
+    return;
+  }
   const work = { intervalMs: time.interval, workMs: performance.now() - time.began, gpuQueued: time.gpuQueued };
   if ((!travel.transition.blocking && !firstFallback && !document.hidden && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
 }

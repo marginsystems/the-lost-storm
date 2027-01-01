@@ -14,5 +14,5 @@ void test('wet rock shines without burning to white', (): void => {
 
 void test('the rim of a pool lies flat before it turns to mirror, so no slope of it glares', (): void => {
   const { surface } = shoreGroundParts();
-  assert.match(surface, /, smoothstep\( ([\d.]+), 1\.0, pool \) \);\nlean = mix\( lean, vec2\( 0\.0 \), smoothstep\( 0\.0, \1, pool \)/);
+  assert.match(surface, /, smoothstep\( ([\d.]+), 1\.0, pool \) \);\s+lean = mix\( lean, vec2\( 0\.0 \), smoothstep\( 0\.0, \1, pool \)/);
 });

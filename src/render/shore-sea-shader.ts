@@ -29,81 +29,90 @@ float seaRun( float age ) {
 float seaVein( float n ) { return 1.0 - abs( n * 2.0 - 1.0 ); }
 `;
 
-const SURFACE: string = `
+const LINE: string = `
 float seaAt = inland - $line.at$ - ( wide.r - 0.5 ) * $line.sway$ - ( mid.g - 0.5 ) * $line.ragged$;
-float seaTurn = uShoreTime * $swash.rate$ + wide.g * $line.lag$;
-float seaAge = fract( seaTurn );
-float seaFront = mix( $swash.low$, $swash.high$, seaRun( seaAge ) );
-float seaNext = fract( seaTurn + 0.5 );
-seaFront = max( seaFront, mix( $swash.low$, $swash.high$ * $swash.second$, seaRun( seaNext ) ) );
-float seaFilm = seaFront - seaAt + ( fine.g - 0.5 ) * $swash.grain$;
-float sea = smoothstep( 0.0, $swash.wet$, seaFilm );
-float seaOut = max( 0.0, - seaAt );
-vec2 seaFlow = vec2( uShoreTime * $foam.drift$, - uShoreTime * $swell.chopDrift$ );
-vec4 chopA = vec4( 0.5 );
-vec4 chopB = vec4( 0.5 );
-if ( seaFilm > - $foam.margin$ ) {
-  chopA = textureLod( uShoreNoise, shoreTurned * $foam.laceScale$ + seaFlow, 0.0 );
-  chopB = textureLod( uShoreNoise, shoreAt * $foam.fineScale$ - seaFlow.yx * $foam.fineDrift$, 0.0 );
-}
-float seaTold = smoothstep( $swell.depthFrom$, $swell.depthTo$, seaOut );
-float seaPhase = inland * $swell.length$ - uShoreTime * $swell.rate$ + ( wide.r + mid.r * $swell.fray$ ) * $swell.warp$;
-float seaPhaseB = ( inland * $swell.along$ + shoreAt.x * $swell.across$ ) * $swell.length$ * $swell.second$ - uShoreTime * $swell.secondRate$ + wide.g * $swell.warp$;
-float seaWave = pow( 0.5 + 0.5 * sin( seaPhase ), $swell.sharp$ );
-float seaWaveB = pow( 0.5 + 0.5 * sin( seaPhaseB ), $swell.sharp$ );
-vec2 seaLean = vec2( 0.0, cos( seaPhase ) * ( $swell.slack$ + seaWave ) ) * $swell.lean$ * seaTold + vec2( $swell.across$, $swell.along$ ) * cos( seaPhaseB ) * ( $swell.slack$ + seaWaveB ) * $swell.lean$ * $swell.secondLean$ * seaTold;
-seaLean += ( ( chopA.ba + chopB.ba ) - 1.0 ) * $swell.chop$ * mix( $swell.nearChop$, 1.0, smoothstep( 0.0, $swell.chopTo$, seaOut ) );
-#ifdef SHORE_FINE
-if ( sea > 0.5 ) seaLean += ( shoreRing( shoreAt * $rain.cell$, uShoreTime * $rain.rate$ ) + shoreRing( shoreTurned * $rain.cell$ * $rain.secondCell$, uShoreTime * $rain.secondRate$ + $rain.secondLag$ ) ) * $rain.ring$;
-#endif
-float seaVeins = seaVein( chopA.r + ( chopB.r - 0.5 ) * $foam.fray$ );
-float seaEdge = smoothstep( 0.0, $foam.thin$, seaFilm ) * ( 1.0 - smoothstep( $foam.thin$, $foam.edge$, seaFilm + ( chopB.g - 0.5 ) * $foam.edgeFray$ ) );
-float seaFroth = seaVein( chopB.r ) * $crest.coarse$ + seaVein( chopB.g ) * $crest.fine$;
-float seaLace = smoothstep( 1.0 - $foam.lace$, 1.0, seaVeins ) * mix( $foam.laceLow$, 1.0, seaFroth ) * ( 1.0 - smoothstep( $foam.fadeFrom$, $foam.fade$, seaFilm ) ) * ( 1.0 - $foam.ageing$ * seaAge );
-float seaBreak = smoothstep( $crest.from$, $crest.to$, max( seaWave, seaWaveB * $crest.second$ ) * ( $crest.base$ + chopA.g * $crest.fray$ ) ) * smoothstep( $crest.near$ - $crest.nearSoft$, $crest.near$, seaOut ) * ( 1.0 - smoothstep( $crest.fadeFrom$, $crest.far$, seaOut ) );
-float seaTorn = seaBreak * smoothstep( $crest.open$ - $crest.openBy$ * seaBreak, $crest.solid$ - $crest.solidBy$ * seaBreak, seaFroth );
-float seaFoam = clamp( max( max( seaEdge, seaLace ), seaTorn ), 0.0, 1.0 ) * sea;
-float seaFoot = 1.0 - shoreTouch;
-float seaRound = seaFoot;
-#ifdef SHORE_FINE
-if ( sea > 0.0 ) seaRound = textureLod( uShade, shadeAt, $rocks.wide$ ).g * uShadeShown;
-#endif
-if ( uRuinShown > 0.0 && sea > 0.0 ) {
-  float ruinGap = $ruins.to$ + $ruins.footTo$;
-  for ( int i = 0; i < ${RUIN_TIDE.most}; i ++ ) {
-    vec2 ruinAway = shoreAt - uRuinAt[ i ].xy;
-    vec2 ruinHalf = uRuinAt[ i ].zw;
-    float ruinAlong = clamp( dot( ruinAway, ruinHalf ) / max( dot( ruinHalf, ruinHalf ), 0.0001 ), -1.0, 1.0 );
-    ruinGap = min( ruinGap, length( ruinAway - ruinHalf * ruinAlong ) - uRuinWide[ i ] );
+bool seaBed = seaAt > - $water.deepTo$;
+`;
+
+const SURFACE: string = `
+float sea = 0.0;
+float seaMist = 1.0;
+if ( seaAt < $swash.reach$ ) {
+  float seaTurn = uShoreTime * $swash.rate$ + wide.g * $line.lag$;
+  float seaAge = fract( seaTurn );
+  float seaFront = mix( $swash.low$, $swash.high$, seaRun( seaAge ) );
+  float seaNext = fract( seaTurn + 0.5 );
+  seaFront = max( seaFront, mix( $swash.low$, $swash.high$ * $swash.second$, seaRun( seaNext ) ) );
+  float seaFilm = seaFront - seaAt + ( fine.g - 0.5 ) * $swash.grain$;
+  sea = smoothstep( 0.0, $swash.wet$, seaFilm );
+  float seaOut = max( 0.0, - seaAt );
+  vec2 seaFlow = vec2( uShoreTime * $foam.drift$, - uShoreTime * $swell.chopDrift$ );
+  vec4 chopA = vec4( 0.5 );
+  vec4 chopB = vec4( 0.5 );
+  if ( seaFilm > - $foam.margin$ ) {
+    chopA = textureLod( uShoreNoise, shoreTurned * $foam.laceScale$ + seaFlow, 0.0 );
+    chopB = textureLod( uShoreNoise, shoreAt * $foam.fineScale$ - seaFlow.yx * $foam.fineDrift$, 0.0 );
   }
-  seaRound = max( seaRound, ( 1.0 - smoothstep( $ruins.from$, $ruins.to$, ruinGap ) ) * $ruins.most$ * uRuinShown );
-  seaFoot = max( seaFoot, ( 1.0 - smoothstep( $ruins.footFrom$, $ruins.footTo$, ruinGap ) ) * uRuinShown );
+  float seaTold = smoothstep( $swell.depthFrom$, $swell.depthTo$, seaOut );
+  float seaPhase = inland * $swell.length$ - uShoreTime * $swell.rate$ + ( wide.r + mid.r * $swell.fray$ ) * $swell.warp$;
+  float seaPhaseB = ( inland * $swell.along$ + shoreAt.x * $swell.across$ ) * $swell.length$ * $swell.second$ - uShoreTime * $swell.secondRate$ + wide.g * $swell.warp$;
+  float seaWave = pow( 0.5 + 0.5 * sin( seaPhase ), $swell.sharp$ );
+  float seaWaveB = pow( 0.5 + 0.5 * sin( seaPhaseB ), $swell.sharp$ );
+  vec2 seaLean = vec2( 0.0, cos( seaPhase ) * ( $swell.slack$ + seaWave ) ) * $swell.lean$ * seaTold + vec2( $swell.across$, $swell.along$ ) * cos( seaPhaseB ) * ( $swell.slack$ + seaWaveB ) * $swell.lean$ * $swell.secondLean$ * seaTold;
+  seaLean += ( ( chopA.ba + chopB.ba ) - 1.0 ) * $swell.chop$ * mix( $swell.nearChop$, 1.0, smoothstep( 0.0, $swell.chopTo$, seaOut ) );
+#ifdef SHORE_FINE
+  if ( sea > 0.5 ) seaLean += ( shoreRing( shoreAt * $rain.cell$, uShoreTime * $rain.rate$ ) + shoreRing( shoreTurned * $rain.cell$ * $rain.secondCell$, uShoreTime * $rain.secondRate$ + $rain.secondLag$ ) ) * $rain.ring$;
+#endif
+  float seaVeins = seaVein( chopA.r + ( chopB.r - 0.5 ) * $foam.fray$ );
+  float seaEdge = smoothstep( 0.0, $foam.thin$, seaFilm ) * ( 1.0 - smoothstep( $foam.thin$, $foam.edge$, seaFilm + ( chopB.g - 0.5 ) * $foam.edgeFray$ ) );
+  float seaFroth = seaVein( chopB.r ) * $crest.coarse$ + seaVein( chopB.g ) * $crest.fine$;
+  float seaLace = smoothstep( 1.0 - $foam.lace$, 1.0, seaVeins ) * mix( $foam.laceLow$, 1.0, seaFroth ) * ( 1.0 - smoothstep( $foam.fadeFrom$, $foam.fade$, seaFilm ) ) * ( 1.0 - $foam.ageing$ * seaAge );
+  float seaBreak = smoothstep( $crest.from$, $crest.to$, max( seaWave, seaWaveB * $crest.second$ ) * ( $crest.base$ + chopA.g * $crest.fray$ ) ) * smoothstep( $crest.near$ - $crest.nearSoft$, $crest.near$, seaOut ) * ( 1.0 - smoothstep( $crest.fadeFrom$, $crest.far$, seaOut ) );
+  float seaTorn = seaBreak * smoothstep( $crest.open$ - $crest.openBy$ * seaBreak, $crest.solid$ - $crest.solidBy$ * seaBreak, seaFroth );
+  float seaFoam = clamp( max( max( seaEdge, seaLace ), seaTorn ), 0.0, 1.0 ) * sea;
+  float seaFoot = 1.0 - shoreTouch;
+  float seaRound = seaFoot;
+#ifdef SHORE_FINE
+  if ( sea > 0.0 ) seaRound = textureLod( uShade, shadeAt, $rocks.wide$ ).g * uShadeShown;
+#endif
+  if ( uRuinShown > 0.0 && sea > 0.0 ) {
+    float ruinGap = $ruins.to$ + $ruins.footTo$;
+    for ( int i = 0; i < ${RUIN_TIDE.most}; i ++ ) {
+      vec2 ruinAway = shoreAt - uRuinAt[ i ].xy;
+      vec2 ruinHalf = uRuinAt[ i ].zw;
+      float ruinAlong = clamp( dot( ruinAway, ruinHalf ) / max( dot( ruinHalf, ruinHalf ), 0.0001 ), -1.0, 1.0 );
+      ruinGap = min( ruinGap, length( ruinAway - ruinHalf * ruinAlong ) - uRuinWide[ i ] );
+    }
+    seaRound = max( seaRound, ( 1.0 - smoothstep( $ruins.from$, $ruins.to$, ruinGap ) ) * $ruins.most$ * uRuinShown );
+    seaFoot = max( seaFoot, ( 1.0 - smoothstep( $ruins.footFrom$, $ruins.footTo$, ruinGap ) ) * uRuinShown );
+  }
+  float seaSpread = smoothstep( $rocks.from$, $rocks.to$, seaRound + ( mid.r - 0.5 ) * $rocks.uneven$ * smoothstep( 0.0, $rocks.unevenFrom$, seaRound ) ) * mix( $rocks.slack$, 1.0, seaWave );
+  float seaCollar = seaSpread * smoothstep( $rocks.open$ - $rocks.openBy$ * seaSpread, $rocks.solid$ - $rocks.solidBy$ * seaSpread, seaFroth * $rocks.froth$ + seaVeins * $rocks.vein$ );
+  seaFoam = max( seaFoam, seaCollar * sea );
+  shoreTouch = mix( shoreTouch, 1.0, sea );
+  shoreCast = mix( shoreCast, 1.0, sea * $rocks.shade$ );
+  float seaDepth = smoothstep( $water.deepFrom$, $water.deepTo$, seaOut );
+  float seaWet = ( 1.0 - smoothstep( $swash.reach$ - $swash.reachSoft$, $swash.reach$, seaAt ) );
+  ground *= mix( 1.0, $swash.dark$, seaWet * $swash.damp$ * ( 1.0 - damp ) * ( 1.0 - sea ) );
+  vec3 seaBody = mix( ground * mix( $water.film$, $water.shallow$, smoothstep( 0.0, $water.shallowTo$, seaFilm ) ), uSeaDeep, seaDepth );
+  seaBody += uSeaCrest * max( seaWave, seaWaveB * $crest.secondGlow$ ) * seaTold * $crest.glow$;
+  ground = mix( ground, seaBody * ( 1.0 - $rocks.dark$ * seaFoot ), sea );
+  ground = mix( ground, uSeaFoam * mix( $foam.hollow$, 1.0, seaFroth ), seaFoam * $foam.white$ );
+  groundRough = mix( groundRough, groundRough * $swash.gloss$, seaWet );
+  groundRough = mix( mix( groundRough, $water.rough$, sea ), $foam.rough$, seaFoam );
+  lean = mix( lean * ( 1.0 - $swash.smooth$ * seaWet ), seaLean, sea );
+  pool = max( pool * ( 1.0 - sea ), sea * ( 1.0 - seaFoam ) * mix( $water.clear$, 1.0, smoothstep( 0.0, $water.clearTo$, seaOut ) ) );
+  damp = max( damp, seaWet * $swash.damp$ );
+  seaMist = smoothstep( $mist.from$, $mist.to$, inland + ( wide.g - 0.5 ) * $mist.sway$ );
 }
-float seaSpread = smoothstep( $rocks.from$, $rocks.to$, seaRound + ( mid.r - 0.5 ) * $rocks.uneven$ * smoothstep( 0.0, $rocks.unevenFrom$, seaRound ) ) * mix( $rocks.slack$, 1.0, seaWave );
-float seaCollar = seaSpread * smoothstep( $rocks.open$ - $rocks.openBy$ * seaSpread, $rocks.solid$ - $rocks.solidBy$ * seaSpread, seaFroth * $rocks.froth$ + seaVeins * $rocks.vein$ );
-seaFoam = max( seaFoam, seaCollar * sea );
-shoreTouch = mix( shoreTouch, 1.0, sea );
-shoreCast = mix( shoreCast, 1.0, sea * $rocks.shade$ );
-float seaDepth = smoothstep( $water.deepFrom$, $water.deepTo$, seaOut );
-float seaWet = ( 1.0 - smoothstep( $swash.reach$ - $swash.reachSoft$, $swash.reach$, seaAt ) );
-ground *= mix( 1.0, $swash.dark$, seaWet * $swash.damp$ * ( 1.0 - damp ) * ( 1.0 - sea ) );
-vec3 seaBody = mix( ground * mix( $water.film$, $water.shallow$, smoothstep( 0.0, $water.shallowTo$, seaFilm ) ), uSeaDeep, seaDepth );
-seaBody += uSeaCrest * max( seaWave, seaWaveB * $crest.secondGlow$ ) * seaTold * $crest.glow$;
-ground = mix( ground, seaBody * ( 1.0 - $rocks.dark$ * seaFoot ), sea );
-ground = mix( ground, uSeaFoam * mix( $foam.hollow$, 1.0, seaFroth ), seaFoam * $foam.white$ );
-groundRough = mix( groundRough, groundRough * $swash.gloss$, seaWet );
-groundRough = mix( mix( groundRough, $water.rough$, sea ), $foam.rough$, seaFoam );
-lean = mix( lean * ( 1.0 - $swash.smooth$ * seaWet ), seaLean, sea );
-pool = max( pool * ( 1.0 - sea ), sea * ( 1.0 - seaFoam ) * mix( $water.clear$, 1.0, smoothstep( 0.0, $water.clearTo$, seaOut ) ) );
-damp = max( damp, seaWet * $swash.damp$ );
-float seaMist = smoothstep( $mist.from$, $mist.to$, inland + ( wide.g - 0.5 ) * $mist.sway$ );
 `;
 
 export interface ShoreSeaParts {
   readonly head: string;
+  readonly line: string;
   readonly surface: string;
 }
 
 export function shoreSeaParts(): ShoreSeaParts {
-  return { head: filledShader(HEAD, SHORE_SEA_LOOK), surface: filledShader(SURFACE, SHORE_SEA_LOOK) };
+  return { head: filledShader(HEAD, SHORE_SEA_LOOK), line: filledShader(LINE, SHORE_SEA_LOOK), surface: filledShader(SURFACE, SHORE_SEA_LOOK) };
 }

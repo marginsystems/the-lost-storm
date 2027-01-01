@@ -70,12 +70,14 @@ export function createForkView(scene: Scene): ForkView {
   const material: LineBasicMaterial = new LineBasicMaterial({ color: FORK_BOLT.color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false });
   const lines: LineSegments = new LineSegments(geometry, material);
   lines.frustumCulled = false;
+  lines.visible = false;
   scene.add(lines);
   let shape: number = -1;
 
   return {
     update(bolt: ForkBolt, focusX: number, focusZ: number): void {
       material.opacity = bolt.shown * FORK_BOLT.opacity;
+      lines.visible = bolt.shown > 0;
       if (bolt.shown <= 0) return;
       if (bolt.seed !== shape) {
         shape = bolt.seed;

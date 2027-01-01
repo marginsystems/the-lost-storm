@@ -35,7 +35,7 @@ export function createMinionBodyMaker(library: CharacterLibrary, content: Conten
     const identity = echoLook(figure);
     const color: string = identity?.color ?? figure.def.look.color;
     const ghost: GhostUniforms = createGhostUniforms(new Color(color), figure.def.look.mix);
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather }, 'together'), figure.def.look.scale * (identity?.stature ?? 1), figure.facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather, bystander: true }, 'together'), figure.def.look.scale * (identity?.stature ?? 1), figure.facing, ACTOR.friendlyHover, undefined, undefined, undefined, shadows);
     const dressed: boolean = identity !== undefined && dressCompany(world, figure, library, view.rig);
     if (!dressed) {
       view.rig.setGear([]);

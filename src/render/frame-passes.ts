@@ -1,10 +1,12 @@
 import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { Vector2 } from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Display } from '../settings/display.ts';
 import { compileWhatDraws } from '../three-kit/dry-draw.ts';
+import { FrameComposer } from './frame-composer.ts';
 import type { GradeUniforms } from './grade.ts';
 import { gradedOutputPass } from './grade.ts';
 import type { Haze } from './haze.ts';
@@ -12,6 +14,7 @@ import type { OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { repeatableHooksOf } from './scene-hooks.ts';
 import type { ScenePass } from './scene-pass.ts';
 import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
+import { SmoothedOutput } from './smoothed-output.ts';
 import { TemporalPass } from './temporal.ts';
 
 export interface DrawnLook {
@@ -63,9 +66,9 @@ export interface FramePassBuilder {
 
 export function createFramePasses({ renderer, scene, camera, haze, grade, openingEdge, tuning }: FramePassParts): FramePassBuilder {
   const build = ({ samples, bloom: blooming, filter }: DrawnLook, finishing: Pass | null, tearing: Pass | null): FramePasses => {
-    const made: EffectComposer = new EffectComposer(renderer, postBufferTarget(false));
+    const made: FrameComposer = new FrameComposer(renderer, postBufferTarget(false));
     made.setPixelRatio(1);
-    const drawn: ScenePass = scenePass(scene, camera, samples, blooming);
+    const drawn: ScenePass = scenePass(scene, camera, samples, blooming, (picture: WebGLRenderTarget): void => made.handOn(picture));
     made.addPass(drawn.pass);
     const steadied: TemporalPass | null = filter === 'taa' ? new TemporalPass(drawn.target) : null;
     if (steadied !== null) made.addPass(steadied);
@@ -79,9 +82,9 @@ export function createFramePasses({ renderer, scene, camera, haze, grade, openin
       made.addPass(bloom);
     }
     if (finishing !== null) made.addPass(finishing);
-    const output = haze.patch(gradedOutputPass(grade));
-    made.addPass(samples > 0 ? openingEdge.output(output) : output);
-    if (filter === 'fxaa') made.addPass(singleSampleAntialias());
+    const graded: OutputPass = haze.patch(gradedOutputPass(grade));
+    const output: OutputPass = samples > 0 ? openingEdge.output(graded) : graded;
+    made.addPass(filter === 'fxaa' ? new SmoothedOutput(output, singleSampleAntialias()) : output);
     if (tearing !== null) made.addPass(tearing);
     return { composer: made, target: drawn.target, temporal: steadied };
   };

@@ -4,6 +4,7 @@ import type { TailwindTier } from '../../sim/content/tailwind-types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
+import { skipRainMirror } from './rain-mirror.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
 
@@ -127,6 +128,7 @@ function createMotes(random: () => number): Motes {
   });
   const points: Points = new Points(geometry, material);
   points.frustumCulled = false;
+  skipRainMirror(points);
   points.renderOrder = 9;
   return { points, color, centre, time, strength };
 }
