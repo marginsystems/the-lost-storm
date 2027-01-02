@@ -157,6 +157,7 @@ cp public/models/wear/man/ranger.glb public/models/wear/man/peasant.glb scratch/
 node tools/build-traveller-armour.ts scratch/tailored
 node tools/build-traveller-boots.ts
 node tools/repack-models.ts 89 public/models/wear/man/armour.glb
+node tools/repack-models.ts 90 public/models/wear/man/peasant.glb public/models/wear/man/ranger.glb
 node tools/phone-models.ts
 ```
 
@@ -166,7 +167,7 @@ The general leg adjustment for the male frame starts at 0.30 m above the ground 
 
 The male armour borrows the shape of the calf and the overlapping waist from the Met’s [Italian greaves](https://www.metmuseum.org/art/collection/search/27676) and [cuirass](https://www.metmuseum.org/art/collection/search/24827). The models use original geometry to fit the game’s rig and separate equipment slots. The cloth, hide and iron use the original outfit’s seams, pixel shading from `tools/traveller-atlas.ts` and new procedural surfaces. No museum images or meshes ship with the game.
 
-To reproduce just the armour pass, populate `scratch/tailored/` with `ranger.glb` and `peasant.glb` from `public/models/wear/man/` at commit `b14134130d4014e71a01fe995e031f1eec43db13`. Keep the corresponding `public/models/characters/man.glb` in place and run the last three commands. This avoids reshaping an already altered outfit.
+To reproduce just the armour pass, populate `scratch/tailored/` with `ranger.glb` and `peasant.glb` from `public/models/wear/man/` at commit `b14134130d4014e71a01fe995e031f1eec43db13`. Keep the corresponding `public/models/characters/man.glb` in place and run the commands from `build-traveller-armour.ts` on. This avoids reshaping an already altered outfit.
 
 The builders write their pictures at close to full quality. `tools/repack-models.ts` encodes each picture again at its own size and rounds the points to 0.015 mm, and `tools/phone-models.ts` makes the copies a phone loads.
 
@@ -178,7 +179,7 @@ node tools/shrink-textures.ts 1024 public/models/characters/wight_man.glb public
 node tools/compress-models.ts public/models/characters/wight_man.glb public/models/characters/wight_woman.glb
 ```
 
-For both wights, match the skull and neck UVs to `public/models/characters/wight_man.glb` at `fe16129b8dd2d7d57acf530fb1a16bc7ce12673f`, copy its `skull` and `bone` materials with their 1024 px base colour, tangent-space normal and packed roughness maps and `heroSurface` flag, then run `node tools/phone-models.ts` for the phone copies.
+For both wights, match the skull and neck UVs to `public/models/characters/wight_man.glb` at `fe16129b8dd2d7d57acf530fb1a16bc7ce12673f`, copy its `skull` and `bone` materials with their 1024 px base colour, tangent-space normal and packed roughness maps and `heroSurface` flag. Those maps are stored without loss, so run `node tools/repack-models.ts 90` on both wights, then `node tools/phone-models.ts` for the phone copies.
 
 Build the head pieces from the two bodies already in this repository (no outside sources):
 
@@ -434,7 +435,7 @@ A phone shows no model picture larger than 256 pixels, so it loads a small copy 
 node tools/phone-models.ts
 ```
 
-`tools/phone-models.files.test.ts` fails while a copy is out of step and when another model holds more than 500 KB of pictures over 256 pixels. `tools/phone-models.start.test.ts` fails when the files a new hero waits for pass 14 MB on a computer or 5.5 MB on a phone.
+`tools/phone-models.files.test.ts` fails while a copy is out of step, when another model holds more than 500 KB of pictures over 256 pixels, and when any model carries a picture over 32 KB stored without loss. `tools/phone-models.start.test.ts` fails when the files a new hero waits for pass 14 MB on a computer or 5.5 MB on a phone.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
@@ -649,6 +650,13 @@ The original Mage import recipe splits the default clothes and writes the trimme
 ```sh
 git show cb750f19:public/models/characters/dawn-mage.glb > /tmp/dawn-mage-untrimmed.glb
 node tools/build-mage-wear.ts /tmp/dawn-mage-untrimmed.glb
+```
+
+Her builders keep their pictures without loss. End a rebuild of her body, her starting outfit or her Ranger clothes by encoding the pictures of that file, and only once, because each pass wears a picture down a little:
+
+```sh
+node tools/repack-models.ts 90 public/models/characters/dawn-mage.glb public/models/wear/mage/default.glb public/models/wear/mage/ranger.glb
+node tools/phone-models.ts
 ```
 
 

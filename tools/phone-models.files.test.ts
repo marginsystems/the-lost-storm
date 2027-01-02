@@ -4,10 +4,13 @@ import { join, sep } from 'node:path';
 import { test } from 'node:test';
 import type { GLTF, NodeIO } from '@gltf-transform/core';
 import { PHONE_COPIED, PHONE_MODELS, phoneCopyOf } from '../src/mobile/phone-models.ts';
+import type { LosslessPicture } from './glb-pictures.ts';
+import { losslessPictures } from './glb-pictures.ts';
 import { largePictureBytes, modelFiles } from './model-size.ts';
 import { markOf, PHONE_COPY, sourceMark } from './phone-models.ts';
 
 const COPY_FROM_BYTES: number = 500_000;
+const LOSSLESS_MOST: number = 32 * 1024;
 const REFRESH: string = 'run node tools/phone-models.ts';
 
 function onDisk(path: string): string {
@@ -51,6 +54,15 @@ void test('a phone copy has the pieces, joints and expressions of its original, 
       assert.ok(copy.byteLength < statSync(onDisk(path)).size, `${path} gains nothing from its phone copy`);
     }),
   );
+});
+
+void test('no model carries a large picture stored without loss, which is many times the download for the same look', (): void => {
+  const heavy: readonly string[] = modelsUnder(PHONE_MODELS.root).flatMap((path: string): string[] =>
+    losslessPictures(readFileSync(onDisk(path)))
+      .filter((picture: LosslessPicture): boolean => picture.bytes > LOSSLESS_MOST)
+      .map((picture: LosslessPicture): string => `${path}: ${picture.name}`),
+  );
+  assert.deepEqual(heavy, [], `encode its pictures again with node tools/repack-models.ts 90 <model.glb>, then ${REFRESH}`);
 });
 
 void test('a model with heavy pictures has a phone copy', async (): Promise<void> => {
