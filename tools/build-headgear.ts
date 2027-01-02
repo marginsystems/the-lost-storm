@@ -15,7 +15,7 @@ import { anglesOf, envelopeOf, innerRadius, smoothParts, triangleCount } from '.
 const BUILD = {
   out: 'public/models/wear/{frame}/headgear.glb',
   body: 'public/models/characters/{frame}.glb',
-  hair: 'public/models/wear/{frame}/hair.glb',
+  hair: ['public/models/wear/{frame}/hair.glb', 'public/models/wear/{frame}/long_hair.glb'],
   hairRegion: 'hair',
   bodyFolder: 'models/characters/',
   headMesh: 'Head',
@@ -250,8 +250,12 @@ async function readHead(io: NodeIO, target: FrameTarget): Promise<{ readonly doc
       },
     };
   }
-  const hairDocument: Document = await io.read(framed(BUILD.hair, frame));
-  const hair: Vector3[] = hairPieces.flatMap((piece: string): Vector3[] => primitivesOf(meshNode(hairDocument, piece)).flatMap(positionsOf));
+  const hairDocuments: readonly Document[] = await Promise.all(BUILD.hair.map((path: string): Promise<Document> => io.read(framed(path, frame))));
+  const hair: Vector3[] = hairPieces.flatMap((piece: string): Vector3[] => {
+    const found: Node | undefined = hairDocuments.map((styles: Document): Node | undefined => findMeshNode(styles, piece)).find((style: Node | undefined): boolean => style !== undefined);
+    if (found === undefined) throw new Error(`no hairstyle ${piece} for ${frame}`);
+    return primitivesOf(found).flatMap(positionsOf);
+  });
   const eyes: Node = meshNode(document, BUILD.eyesMesh);
   const brows: Node = meshNode(document, BUILD.browsMesh);
   const face: Vector3[] = [...primitivesOf(eyes), ...primitivesOf(brows)].flatMap(positionsOf);

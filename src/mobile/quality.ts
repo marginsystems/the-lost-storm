@@ -64,7 +64,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     rain: { near: 140, mid: 9000, far: 7000, splashes: 2600, sprays: 3, mist: 14, lens: true },
     halfTextures: false,
     releaseOtherZones: false,
-    entryWaitMs: 4000,
+    entryWaitMs: 12_000,
     zoneWaitMs: 2500,
     backgroundInPlay: true,
   },

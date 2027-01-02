@@ -1029,7 +1029,7 @@
   },
   {
     "id": "hair_ponytail",
-    "model": "models/wear/{frame}/hair.glb",
+    "model": "models/wear/{frame}/long_hair.glb",
     "pieces": [
       "Hair_Long"
     ],
@@ -1041,7 +1041,7 @@
   },
   {
     "id": "hair_man_half_tie",
-    "model": "models/wear/man/hair.glb",
+    "model": "models/wear/man/long_hair.glb",
     "pieces": [
       "Hair_Man_TiedUp"
     ],
@@ -1065,7 +1065,7 @@
   },
   {
     "id": "hair_man_low_tie",
-    "model": "models/wear/man/hair.glb",
+    "model": "models/wear/man/long_hair.glb",
     "pieces": [
       "Hair_Man_LowTie"
     ],
@@ -1077,7 +1077,7 @@
   },
   {
     "id": "hair_man_long",
-    "model": "models/wear/man/hair.glb",
+    "model": "models/wear/man/long_hair.glb",
     "pieces": [
       "Hair_Man_Long"
     ],

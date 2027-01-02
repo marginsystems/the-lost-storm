@@ -31,6 +31,8 @@ import { areaToRaise, keptZonesOf, nearZonesOf, reachableZonesOf, zonesToHold, z
 import type { RaisedView, RaisePace, ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, raiseZoneView, releaseOtherZones, standZoneView } from './render/zone-view.ts';
 
+export { firstPictures } from './first-pictures.ts';
+
 export interface ZonePartsDeps {
   readonly world: World;
   readonly content: Content;

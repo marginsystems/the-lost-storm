@@ -2,7 +2,7 @@ import { type Box3, type Material, type Ray, Raycaster, type Vector2 } from 'thr
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createModelLoader } from './render/model-loader.ts';
 import { uiActionForCommand } from '../sim/audio.ts';
-import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
+import { type CharacterNeeds, seenCharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
 import { heroRig } from '../sim/hero.ts';
 import { warnInConsole } from './backend/console-log.ts';
@@ -67,7 +67,7 @@ import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
 import type { ZoneView } from './render/zone-view.ts';
-import { createZoneStage, lightZone, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
+import { createZoneStage, firstPictures, lightZone, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
 import { enterLabel, titleNotice } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
@@ -135,7 +135,9 @@ async function start(): Promise<void> {
   const watching: Watching | null = watchAsked === null ? null : await fetchWatching(content, watchAsked);
   const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, { now: Date.now(), seed: Date.now() >>> 0, save, opening: true, stash: backend.stash(), gold: backend.gold(), ...(keptHero === null ? {} : { hero: keptHero }) });
   if (watching === null) world.minionBrain = shippedShadeBrain();
-  const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
+  const follower = (): string | null => (world.porterUntil > world.now ? content.trade.porter.npc : null);
+  const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, follower(), appearance);
+  const seenNow = (): CharacterNeeds => seenCharacterNeeds(content, world.zone, world.player.equipped, world.player.hero, follower(), world.player.appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
   let loadingStarter: boolean = save === null && watchAsked === null && world.ledger.waiting.length > 0;
@@ -158,7 +160,9 @@ async function start(): Promise<void> {
   });
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
   const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs, inWorld });
-  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
+  const bodies: Promise<CharacterLibrary> = loadCharacters(loader, content, dresser, seenNow());
+  const pictured: () => Promise<void> = firstPictures({ after: bodies, world, waitMs: mobile.quality.tier.entryWaitMs });
+  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([bodies, parts.build()]);
   boot.progress.report('models', 1, 1);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
   await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
@@ -166,6 +170,9 @@ async function start(): Promise<void> {
   })));
   const loot: LootView = createLootView(stage.scene, library, stage);
   const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
+  const underneath: Promise<void> = loadGear(needsFor(world.player.equipped, world.player.hero, world.player.appearance)).catch((error: unknown): void => {
+    warnInConsole(`Loading what the hero wears underneath failed: ${String(error)}`);
+  });
   const loadGearPaced = (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate);
   const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, loadGearPaced, warnInConsole, (): readonly GroundItem[] => play.hideout?.drops() ?? []);
   boot.progress.report('scene', 1, 4);
@@ -405,7 +412,7 @@ async function start(): Promise<void> {
     pauseMenu,
     queue,
     titleWarm,
-    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive(arrivalLoad.reporter('finish'))]),
+    ready: (): Promise<unknown> => Promise.all([underneath, pictured(), effects.ready, titleWarm.arrive(arrivalLoad.reporter('finish'))]),
     load: arrivalLoad,
     qualityTier,
     leavePlay,

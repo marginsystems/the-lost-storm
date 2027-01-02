@@ -4,7 +4,7 @@ import type { Content, PropDef, SurfaceDef, ZoneDef } from '../../sim/content/ty
 import { renderBudget, texturePath } from '../mobile/quality.ts';
 import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
-import { browserBitmaps, browserImageLoad, createBitmapTextures } from './bitmap-texture.ts';
+import { browserBitmaps, browserImageLoad, createBitmapTextures, fetchedInTurn } from './bitmap-texture.ts';
 import { withoutMetal } from '../three-kit/no-metal.ts';
 import { assetUrl } from './asset-url.ts';
 import type { SharedImage, SharedImages } from './shared-images.ts';
@@ -49,7 +49,8 @@ export function matte(material: Material): Material {
 export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed' | 'feather';
 
 const textures: Map<string, SharedImage> = new Map<string, SharedImage>();
-const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
+let turn: Promise<void> = Promise.resolve();
+const bitmaps: BitmapTextures = createBitmapTextures(fetchedInTurn(browserBitmaps(), (): Promise<void> => turn), browserImageLoad);
 const images: SharedImages = createSharedImages(
   (url: string, loaded: (texture: Texture) => void, failed: () => void): Texture => bitmaps.load(url, loaded, failed),
   (loaded: Texture): void => void shrinkTexture(loaded, renderBudget().maxTextureSize),
@@ -96,6 +97,10 @@ function surfaceTexture(def: SurfaceDef, path: string, colour: boolean): Texture
 async function wholeTextures(keys: ReadonlySet<string>): Promise<boolean> {
   const found: readonly boolean[] = await Promise.all([...keys].map((key: string): Promise<boolean> => textures.get(key)?.whole() ?? Promise.resolve(true)));
   return found.every((whole: boolean): boolean => whole);
+}
+
+export function surfacesAfter(first: Promise<unknown>): void {
+  turn = Promise.allSettled([first]).then((): void => undefined);
 }
 
 export function surfacesWhole(ids: Iterable<string>): Promise<boolean> {

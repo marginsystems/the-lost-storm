@@ -58,6 +58,19 @@ export function browserBitmaps(): BitmapSource<ImageBitmap> | null {
   };
 }
 
+export function fetchedInTurn<Decoded extends object>(source: BitmapSource<Decoded> | null, turn: () => Promise<void>): BitmapSource<Decoded> | null {
+  if (source === null) return null;
+  return {
+    async fetch(url: string): Promise<Blob> {
+      await turn();
+      return source.fetch(url);
+    },
+    decode: (blob: Blob, options: ImageBitmapOptions): Promise<Decoded> => source.decode(blob, options),
+    flipsRows: (): Promise<boolean> => source.flipsRows(),
+    close: (decoded: Decoded): void => source.close(decoded),
+  };
+}
+
 const imageLoader: TextureLoader = new TextureLoader();
 
 export function browserImageLoad(url: string, loaded: (texture: Texture) => void, failed: () => void): Texture {

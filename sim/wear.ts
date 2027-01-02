@@ -181,13 +181,20 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
 }
 
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
+  const seen: CharacterNeeds = seenCharacterNeeds(content, zone, equipped, hero, follower, appearance);
+  if (equipped === null) return seen;
+  const rig: string = heroRig(content, hero);
+  const underneath: readonly string[] = wornWearables(content, rig, heroBase(content, rig, appearance), null).map((id: string): string => wearKey(frameOf(content, rig), id));
+  return { ...seen, wearables: new Set<string>([...seen.wearables, ...underneath]) };
+}
+
+export function seenCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
   const base: readonly string[] = heroBase(content, rig, appearance);
   const look: Look = lookOf(content, rig, base, equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
-  if (equipped !== null) for (const id of wornWearables(content, rig, base, null)) wearables.add(wearKey(heroFrame, id));
   const attachments: Set<string> = new Set<string>(look.held);
   const add = (other: string, wear: readonly string[], gear: readonly string[]): void => {
     rigs.add(other);

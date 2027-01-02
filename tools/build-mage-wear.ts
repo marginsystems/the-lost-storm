@@ -128,11 +128,13 @@ function defaultOutfit(donor: Document, original: Primitive, bone: Skin): Docume
   return document;
 }
 
+const HAIR_FILES: ReadonlySet<string> = new Set<string>(['hair.glb', 'long_hair.glb']);
+
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry): string[] => {
     const path: string = join(folder, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);
-    return path.endsWith('.glb') && entry.name !== 'hair.glb' ? [path] : [];
+    return path.endsWith('.glb') && !HAIR_FILES.has(entry.name) ? [path] : [];
   });
 }
 
